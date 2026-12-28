@@ -578,7 +578,7 @@ await SnoozeService.initialize();
 // Handle alarms
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name.startsWith('snooze_')) {
-    SnoozeService.handleSnoozeAlarm(alarm);
+    SnoozeService.handleAlarm(alarm);
   }
 });
 ```
