@@ -190,7 +190,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 | **Tab Read** (9) | `getTabs`, `getTabInfo`, `getStatistics`, `getTab`, `getTabsByFolder`, `getUngroupedTabs`, `getAllWindows`, `getCurrentWindow`, `getTabTimeData` | Thin → query service or Chrome API |
 | **Tab Write** (8) | `closeTabs`, `groupTabs`, `moveToWindow`, `ungroupTabs`, `groupByDomain`, `suspendInactiveTabs`, `focusTab`, `focusWindow` | Thin → execution service or engine |
 | **Rules** (12) | `getRules`, `addRule`, `updateRule`, `toggleRule`, `updateRules`, `deleteRule`, `previewRule`, `executeRule`, `executeAllRules`, `getSchedulerStatus`, `getRule`, `getScheduledTriggers` | Mixed — CRUD is thin, preview/execute build engine context |
-| **Snooze** (10) | `snoozeTabs`, `detectSnoozeOperations`, `executeSnoozeOperations`, `getSnoozedTabs`, `wakeSnoozedTab`, `wakeAllSnoozed`, `deleteSnoozedTab`, `restoreWindow`, `deleteWindow`, `snoozeCurrent` | Thin → SnoozeService / WindowService |
+| **Snooze** (11) | `snoozeTabs`, `detectSnoozeOperations`, `executeSnoozeOperations`, `getSnoozedTabs`, `wakeSnoozedTab`, `wakeAllSnoozed`, `deleteSnoozedTab`, `rescheduleSnoozedTab`, `restoreWindow`, `deleteWindow`, `snoozeCurrent` | Thin → SnoozeService / WindowService |
 | **Collections** (8) | `createCollection`, `updateCollection`, `deleteCollection`, `getCollection`, `getCollections`, `getCompleteCollection`, `updateCollectionSettings`, `captureWindow`, `restoreCollection` | Thin → CollectionService / composite services |
 | **Folders/Tabs/Tasks** (12) | `createFolder`, `updateFolder`, `deleteFolder`, `createTab`, `updateTab`, `deleteTab`, `createTask`, `updateTask`, `deleteTask`, `getTasks`, `getTask`, `openTaskTabs` | Thin → CRUD services |
 | **Progressive Sync** (8) | `getSyncStatus`, `syncCollectionFromWindow`, `flushSync`, `checkProgressiveSyncInit`, `getProgressiveSyncCache`, `checkCollectionSync`, `refreshProgressiveSyncCache`, `getProgressiveSyncPending` | Thin → ProgressiveSyncService |
@@ -314,7 +314,7 @@ The **rules engine** is the actual orchestrator. It's the only component that is
 
 **Dependency rules**:
 - Selection → Execution: **forbidden** (read-only layer cannot mutate)
-- Leaf service → composite service: **forbidden** (would create cycles; one exception: SnoozeService → WindowService for cleanup only)
+- Leaf service → composite service: **forbidden** (would create cycles; one exception: SnoozeService → WindowService, see 7.5)
 - Any service → IndexedDB directly: **forbidden** (must go through storage-queries → db.withTransaction)
 - UI → any service directly: **forbidden** (must go through message passing → background → service)
 
@@ -457,17 +457,17 @@ WindowService.snoozeWindow(windowId)        ← Composite Service
 SnoozeService.snoozeTabs(tabIds, until)     ← Execution Layer
   │  1. Captures each tab's metadata (URL, title, favicon, group)
   │  2. Stores in chrome.storage.local
-  │  3. Creates chrome.alarm per tab
+  │  3. Sets one chrome.alarm for the earliest wake time
   │  4. Closes tabs via chrome.tabs.remove()
   ▼
 [2 hours later] chrome.alarms fires
   ▼
 SnoozeService.handleAlarm(alarm)
-  │  Restores individual tabs
+  │  Wakes everything due: tabs itself, windows via ↓
   ▼
 WindowService.restoreWindow(windowSnoozeId)
   │  Recreates window with original metadata
-  │  Reuses ExportImportService's 137-line window creation logic
+  │  Tabs that fail to open stay snoozed
   ▼
 windowCreation.createWindowWithTabsAndGroups()  ← Utility
   │  Creates window, opens tabs, recreates groups
@@ -687,10 +687,11 @@ await engine.runRules([tempRule], context, { dryRun: false, forceExecution: true
 
 ```
 WindowService → SnoozeService (core snooze operations)
-SnoozeService → WindowService.cleanupOrphanedWindowMetadata (periodic cleanup only)
+SnoozeService → WindowService.restoreWindow (waking a snoozed window)
+SnoozeService → WindowService.cleanupOrphanedWindowMetadata (periodic cleanup)
 ```
 
-**Why accepted**: Different concerns — SnoozeService manages tab-level snooze/wake, WindowService manages window-level orchestration. The reverse dependency is a single named import for a cleanup utility, not a deep coupling. Both services are lazy-initialized, so there's no initialization deadlock.
+**Why accepted**: Different concerns — SnoozeService manages tab-level snooze/wake, WindowService manages window-level orchestration. The reverse dependency is two named imports: an alarm that wakes a snoozed window has to restore it as a window. Both services are lazy-initialized, so there's no initialization deadlock.
 
 **All other dependency relationships are strictly unidirectional.** TabTaskTick's collection services have zero circular dependencies (enforced by the storage layer abstraction — all services depend down to storage-queries.js, never laterally).
 

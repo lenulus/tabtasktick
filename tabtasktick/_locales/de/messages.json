@@ -496,6 +496,22 @@
       }
     }
   },
+  "popup_notify_stillSnoozed_one": {
+    "message": "$count$ Tab konnte nicht geöffnet werden und schlummert weiter",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_stillSnoozed_other": {
+    "message": "$count$ Tabs konnten nicht geöffnet werden und schlummern weiter",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noSnoozedToRestore": {
     "message": "Keine schlummernden Tabs zum Wiederherstellen"
   },
@@ -4856,6 +4872,44 @@
     "placeholders": {
       "summary": {
         "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_one": {
+    "message": "Dadurch wird der $count$ derzeit geöffnete Tab, einschließlich dieser Seite, geschlossen, nachdem die Sicherung wiederhergestellt wurde. Fortfahren?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_other": {
+    "message": "Dadurch werden alle $count$ derzeit geöffneten Tabs, einschließlich dieser Seite, geschlossen, nachdem die Sicherung wiederhergestellt wurde. Fortfahren?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_one": {
+    "message": "$count$ Tab konnte nicht geöffnet werden. Wiederhergestellt: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_other": {
+    "message": "$count$ Tabs konnten nicht geöffnet werden. Wiederhergestellt: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
       }
     }
   },

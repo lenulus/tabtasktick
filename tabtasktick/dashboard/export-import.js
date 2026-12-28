@@ -1,6 +1,7 @@
 // Export/Import functionality for the dashboard
 
 import { t, tPlural } from '../services/utils/i18n.js';
+import { showNotification } from './modules/core/shared-utils.js';
 
 let importedData = null;
 
@@ -268,7 +269,7 @@ async function handleFileSelect(file) {
     }
 
     document.getElementById('importPreview').style.display = 'block';
-    document.getElementById('importSettings').style.display = 'block';
+    document.getElementById('importOptions').style.display = 'block';
 
     // Update warning based on importable tabs only
     const warning = document.getElementById('importWarning');
@@ -302,6 +303,8 @@ async function handleImport() {
     return;
   }
 
+  const confirmButton = document.getElementById('confirmImport');
+
   try {
     const options = {
       scope: document.querySelector('input[name="importScope"]:checked')?.value || 'new-windows',
@@ -312,6 +315,12 @@ async function handleImport() {
       shouldImportCollections: document.getElementById('importCollections')?.checked ?? true
     };
 
+    if (options.scope === 'replace-all') {
+      const openTabs = await chrome.tabs.query({});
+      if (!confirm(tPlural('dashboard_backup_confirmReplaceAll', openTabs.length))) return;
+    }
+
+    confirmButton.disabled = true; // A second click would open everything twice
     showNotification(t('dashboard_backup_importing'), 'info');
 
     const result = await chrome.runtime.sendMessage({
@@ -320,15 +329,16 @@ async function handleImport() {
       options
     });
 
-    if (result.success) {
-      const imported = result.imported || {};
-      const summary = [];
-      if (imported.windows) summary.push(tPlural('dashboard_backup_summaryWindows', imported.windows));
-      if (imported.tabs) summary.push(tPlural('dashboard_backup_summaryTabs', imported.tabs));
-      if (imported.groups) summary.push(tPlural('dashboard_backup_summaryGroups', imported.groups));
-      if (imported.rules) summary.push(tPlural('dashboard_backup_summaryRules', imported.rules));
-      if (imported.snoozed) summary.push(tPlural('dashboard_backup_summarySnoozed', imported.snoozed));
+    const imported = result.imported || {};
+    const failedTabs = result.failed?.tabs || 0;
+    const summary = [];
+    if (imported.windows) summary.push(tPlural('dashboard_backup_summaryWindows', imported.windows));
+    if (imported.tabs) summary.push(tPlural('dashboard_backup_summaryTabs', imported.tabs));
+    if (imported.groups) summary.push(tPlural('dashboard_backup_summaryGroups', imported.groups));
+    if (imported.rules) summary.push(tPlural('dashboard_backup_summaryRules', imported.rules));
+    if (imported.snoozed) summary.push(tPlural('dashboard_backup_summarySnoozed', imported.snoozed));
 
+    if (result.success) {
       if (summary.length > 0) {
         showNotification(t('dashboard_backup_importSuccess', summary.join(', ')), 'success');
       } else {
@@ -337,13 +347,19 @@ async function handleImport() {
 
       // Reset the import form
       resetImport();
+    } else if (failedTabs > 0 && summary.length > 0) {
+      showNotification(tPlural('dashboard_backup_importPartial', failedTabs, [summary.join(', ')]), 'error');
+      console.error('Import incomplete:', result.errors);
+      resetImport();
     } else {
-      showNotification(t('dashboard_backup_importFailed', result.error || t('common_unknownError')), 'error');
+      showNotification(t('dashboard_backup_importFailed', result.error || result.errors?.[0] || t('common_unknownError')), 'error');
+      confirmButton.disabled = false;
     }
 
   } catch (error) {
     console.error('Failed to import data:', error);
     showNotification(t('dashboard_backup_importFailed', error.message), 'error');
+    confirmButton.disabled = false;
   }
 }
 
@@ -352,46 +368,10 @@ function resetImport() {
   importedData = null;
   document.getElementById('fileInfo').style.display = 'none';
   document.getElementById('importPreview').style.display = 'none';
-  document.getElementById('importSettings').style.display = 'none';
+  document.getElementById('importOptions').style.display = 'none';
   document.getElementById('confirmImport').disabled = true;
   document.getElementById('importFile').value = '';
   document.getElementById('importWarning').style.display = 'none';
-}
-
-// Show notification
-function showNotification(message, type = 'info') {
-  // Check if we're in the dashboard
-  const existingToast = document.querySelector('.toast-container');
-  if (existingToast) {
-    // Use dashboard's toast notification
-    const toast = document.createElement('div');
-    toast.className = `toast toast-${type} show`;
-    toast.innerHTML = `
-      <div class="toast-content">
-        <span class="toast-message">${message}</span>
-        <button class="toast-close">&times;</button>
-      </div>
-    `;
-    existingToast.appendChild(toast);
-
-    // Auto remove after 3 seconds
-    setTimeout(() => {
-      toast.classList.remove('show');
-      setTimeout(() => toast.remove(), 300);
-    }, 3000);
-
-    // Close button
-    const closeBtn = toast.querySelector('.toast-close');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', () => {
-        toast.classList.remove('show');
-        setTimeout(() => toast.remove(), 300);
-      });
-    }
-  } else {
-    // Fallback to console
-    console.log(`[${type.toUpperCase()}] ${message}`);
-  }
 }
 
 // ============================================================================

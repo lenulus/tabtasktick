@@ -604,6 +604,30 @@
       }
     }
   },
+  "popup_notify_stillSnoozed_one": {
+    "message": "$count$ onglet n'a pas pu être ouvert et reste reporté",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_stillSnoozed_many": {
+    "message": "$count$ onglets n'ont pas pu être ouverts et restent reportés",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_stillSnoozed_other": {
+    "message": "$count$ onglets n'ont pas pu être ouverts et restent reportés",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noSnoozedToRestore": {
     "message": "Aucun onglet reporté à restaurer"
   },
@@ -5336,6 +5360,63 @@
     "placeholders": {
       "summary": {
         "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_one": {
+    "message": "Cela fermera le $count$ onglet actuellement ouvert, y compris cette page, une fois la sauvegarde restaurée. Continuer ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_many": {
+    "message": "Cela fermera les $count$ onglets actuellement ouverts, y compris cette page, une fois la sauvegarde restaurée. Continuer ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_other": {
+    "message": "Cela fermera les $count$ onglets actuellement ouverts, y compris cette page, une fois la sauvegarde restaurée. Continuer ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_one": {
+    "message": "$count$ onglet n'a pas pu être ouvert. Restauré : $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_many": {
+    "message": "$count$ onglets n'ont pas pu être ouverts. Restauré : $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_other": {
+    "message": "$count$ onglets n'ont pas pu être ouverts. Restauré : $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
       }
     }
   },

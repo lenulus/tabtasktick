@@ -13,10 +13,11 @@
  *
  * Key Features:
  * - Window creation with state preservation (normal, maximized, minimized)
- * - System tab filtering (chrome://, about:, etc.)
+ * - System tab filtering (chrome://, about:, etc.), optional per caller
  * - Batch tab creation (10 tabs per batch with 100ms delay)
- * - Tab group recreation with colors/titles/collapsed state
+ * - Tab group recreation with colors/titles/collapsed state (one group per key)
  * - Default "New Tab" cleanup
+ * - Per-tab failure reporting, so callers never discard a tab that did not open
  * - Extensible via callbacks for storage updates
  *
  * @module services/utils/windowCreation
@@ -24,7 +25,7 @@
  * @architecture
  * - Layer: Utility (pure orchestration logic)
  * - Dependencies: chrome.windows, chrome.tabs, chrome.tabGroups
- * - Used By: ExportImportService, RestoreCollectionService
+ * - Used By: ExportImportService, RestoreCollectionService, WindowService (snoozed windows)
  * - Storage: None (delegates to callbacks)
  *
  * @example
@@ -68,6 +69,49 @@ const TAB_CREATION_BATCH_SIZE = 10;
 const BATCH_DELAY_MS = 100;
 
 /**
+ * Window states applied after creation. Anything else is left as 'normal'.
+ * @constant
+ */
+const APPLIED_WINDOW_STATES = ['maximized', 'minimized', 'fullscreen'];
+
+/**
+ * Creates a browser window and then applies its state.
+ *
+ * Chrome rejects several state/focus combinations at creation time with "Invalid
+ * value for state" (maximized or fullscreen while unfocused, minimized while
+ * focused). Creating the window as 'normal' and updating it afterwards works for
+ * every combination, so all window restoration goes through this function.
+ *
+ * A state that cannot be applied is logged, not thrown: the window itself is usable.
+ *
+ * @param {Object} [options={}] - Window options
+ * @param {boolean} [options.focused=true] - Focus the new window
+ * @param {string} [options.windowState='normal'] - 'normal', 'maximized', 'minimized' or 'fullscreen'
+ * @param {string} [options.url] - URL for the first tab (Chrome's New Tab page if omitted)
+ * @returns {Promise<chrome.windows.Window>} The created window
+ * @throws {Error} If Chrome cannot create the window
+ *
+ * @example
+ * const win = await createBrowserWindow({ focused: false, windowState: 'maximized' });
+ */
+export async function createBrowserWindow({ focused = true, windowState = 'normal', url } = {}) {
+  const createData = { focused, state: 'normal' };
+  if (url) createData.url = url;
+
+  const newWindow = await chrome.windows.create(createData);
+
+  if (APPLIED_WINDOW_STATES.includes(windowState)) {
+    try {
+      await chrome.windows.update(newWindow.id, { state: windowState });
+    } catch (error) {
+      console.warn(`Could not set window ${newWindow.id} to ${windowState}:`, error);
+    }
+  }
+
+  return newWindow;
+}
+
+/**
  * Creates a browser window with tabs and tab groups.
  *
  * This is the shared window creation logic extracted from ExportImportService.
@@ -98,6 +142,7 @@ const BATCH_DELAY_MS = 100;
  * - windowState: Window state ('normal', 'maximized', 'minimized')
  * - onTabCreated: Callback after each tab created (chromeTab, tabData) => Promise<void>
  * - onGroupCreated: Callback after each group created (groupId, groupInfo) => Promise<void>
+ * - includeSystemTabs: Try to open chrome://, about: etc. instead of skipping them
  *
  * @param {Object} options - Window creation options
  * @param {Object[]} options.tabs - Array of tab data objects
@@ -107,21 +152,26 @@ const BATCH_DELAY_MS = 100;
  * @param {string} [options.windowState='normal'] - Window state
  * @param {Function} [options.onTabCreated] - Called after each tab created
  * @param {Function} [options.onGroupCreated] - Called after each group created
+ * @param {boolean} [options.includeSystemTabs=false] - Open system URLs instead of skipping them.
+ *   Use when the tabs came from this browser (snoozed windows), not from a file.
  *
  * @returns {Promise<Object>} Creation result
  * @returns {number} return.windowId - Chrome window ID
  * @returns {Object[]} return.tabs - Created tabs with Chrome tab IDs
+ * @returns {Object[]} return.failedTabs - Tabs Chrome refused to open ({ url, metadata, error })
  * @returns {Map<string,number>} return.groups - Map of groupKey -> Chrome group ID
  * @returns {Object} return.stats - Creation statistics
  * @returns {number} return.stats.tabsCreated - Tabs created count
  * @returns {number} return.stats.tabsSkipped - System tabs skipped count
+ * @returns {number} return.stats.tabsFailed - Tabs that could not be opened
  * @returns {number} return.stats.groupsCreated - Tab groups created count
  * @returns {string[]} return.stats.warnings - Warning messages
  *
  * @throws {Error} If tabs array is empty
  * @throws {Error} If windowId required but not provided
  * @throws {Error} If no restorable tabs (all are system tabs)
- * @throws {Error} If Chrome API operations fail
+ * @throws {Error} If the window cannot be created, or none of the tabs could be opened
+ *   (a window created by this call is closed again first)
  *
  * @example
  * // Create new window with tabs and groups
@@ -152,7 +202,8 @@ export async function createWindowWithTabsAndGroups(options) {
     focused = true,
     windowState = 'normal',
     onTabCreated,
-    onGroupCreated
+    onGroupCreated,
+    includeSystemTabs = false
   } = options;
 
   if (!tabs || tabs.length === 0) {
@@ -171,7 +222,7 @@ export async function createWindowWithTabsAndGroups(options) {
   let skippedCount = 0;
 
   for (const tab of tabs) {
-    if (isSystemTab(tab.url)) {
+    if (!includeSystemTabs && isSystemTab(tab.url)) {
       skippedCount++;
       warnings.push(`Skipped system tab: ${tab.url}`);
       continue;
@@ -186,9 +237,9 @@ export async function createWindowWithTabsAndGroups(options) {
   // Step 2: Create window if requested
   let defaultTabIds = []; // Track default tabs to remove after creating real tabs
   if (createNewWindow) {
-    const newWindow = await chrome.windows.create({
+    const newWindow = await createBrowserWindow({
       focused,
-      state: windowState,
+      windowState,
       url: 'about:blank' // Create with blank tab first
     });
     targetWindowId = newWindow.id;
@@ -207,90 +258,59 @@ export async function createWindowWithTabsAndGroups(options) {
     // No default tabs to remove when using existing window
   }
 
-  // Step 3: Prepare tab groups
-  // groupKey -> Chrome group ID
-  const groupKeyToGroupId = new Map();
-  const createdGroups = new Set();
-
-  // Step 4: Sort all tabs by position (preserves window order regardless of grouping)
+  // Step 3: Sort all tabs by position (preserves window order regardless of grouping)
   const sortedTabs = restorableTabs.slice().sort((a, b) => {
     const posA = a.metadata?.position ?? 999;
     const posB = b.metadata?.position ?? 999;
     return posA - posB;
   });
 
-  // Step 5: Create tabs in position order with proper grouping
+  // Step 4: Create tabs in position order, in parallel batches
   const createdTabs = [];
-  let tabsCreated = 0;
+  const failedTabs = [];
 
-  // Process tabs in batches while maintaining position order
   for (let i = 0; i < sortedTabs.length; i += TAB_CREATION_BATCH_SIZE) {
     const batch = sortedTabs.slice(i, i + TAB_CREATION_BATCH_SIZE);
 
-    // Create tabs in parallel within batch
-    await Promise.all(batch.map(async (tabData) => {
+    const outcomes = await Promise.all(batch.map(async (tabData) => {
+      let chromeTab;
       try {
-        // Create Chrome tab
-        const chromeTab = await chrome.tabs.create({
+        chromeTab = await chrome.tabs.create({
           windowId: targetWindowId,
           url: tabData.url || 'about:blank',
           pinned: tabData.pinned || false,
           active: false
         });
+      } catch (error) {
+        return { tabData, error };
+      }
 
-        tabsCreated++;
-
-        // Handle grouping if tab belongs to a group
-        let groupId = null;
-        if (tabData.groupKey && tabData.groupInfo) {
-          groupId = groupKeyToGroupId.get(tabData.groupKey);
-
-          if (!groupId) {
-            // Create new group
-            groupId = await chrome.tabs.group({
-              tabIds: [chromeTab.id],
-              createProperties: { windowId: targetWindowId }
-            });
-
-            // Update group properties
-            await chrome.tabGroups.update(groupId, {
-              title: tabData.groupInfo.name || '',
-              color: tabData.groupInfo.color || 'grey',
-              collapsed: tabData.groupInfo.collapsed || false
-            });
-
-            groupKeyToGroupId.set(tabData.groupKey, groupId);
-            createdGroups.add(groupId);
-
-            // Call onGroupCreated callback
-            if (onGroupCreated) {
-              await onGroupCreated(groupId, tabData.groupInfo);
-            }
-          } else {
-            // Add to existing group
-            await chrome.tabs.group({
-              tabIds: [chromeTab.id],
-              groupId
-            });
-          }
-        }
-
-        // Call onTabCreated callback
-        if (onTabCreated) {
+      // The tab is open from here on, so a callback error must not report it as failed
+      if (onTabCreated) {
+        try {
           await onTabCreated(chromeTab, tabData);
+        } catch (error) {
+          warnings.push(`Opened ${tabData.url} but could not record it: ${error.message}`);
         }
+      }
+      return { tabData, chromeTab };
+    }));
 
+    for (const { tabData, chromeTab, error } of outcomes) {
+      if (error) {
+        failedTabs.push({ url: tabData.url, metadata: tabData.metadata, error: error.message });
+        warnings.push(`Failed to create tab ${tabData.url}: ${error.message}`);
+      } else {
         createdTabs.push({
           chromeTabId: chromeTab.id,
           url: tabData.url,
-          groupId,
+          groupId: null,
+          groupKey: tabData.groupKey,
+          groupInfo: tabData.groupInfo,
           metadata: tabData.metadata
         });
-
-      } catch (error) {
-        warnings.push(`Failed to create tab ${tabData.url}: ${error.message}`);
       }
-    }));
+    }
 
     // Rate limiting: delay between batches
     if (i + TAB_CREATION_BATCH_SIZE < sortedTabs.length) {
@@ -298,26 +318,70 @@ export async function createWindowWithTabsAndGroups(options) {
     }
   }
 
-  // Step 6: Remove default blank tabs (now that we have real tabs)
-  if (defaultTabIds.length > 0) {
-    for (const tabId of defaultTabIds) {
-      try {
-        await chrome.tabs.remove(tabId);
-      } catch (error) {
-        // Ignore errors removing default tabs (they may have been auto-closed)
+  if (createdTabs.length === 0) {
+    if (createNewWindow) {
+      await chrome.windows.remove(targetWindowId).catch(error => {
+        console.warn(`Could not close empty window ${targetWindowId}:`, error);
+      });
+    }
+    throw new Error(`None of the tabs could be opened: ${failedTabs[0].error}`);
+  }
+
+  // Step 5: Create each tab group once, now that all of its tabs exist.
+  // Grouping while tabs are still being created in parallel splits the group.
+  const groupKeyToGroupId = new Map();
+  const tabsByGroupKey = new Map();
+
+  for (const tab of createdTabs) {
+    if (!tab.groupKey || !tab.groupInfo) continue;
+    if (!tabsByGroupKey.has(tab.groupKey)) tabsByGroupKey.set(tab.groupKey, []);
+    tabsByGroupKey.get(tab.groupKey).push(tab);
+  }
+
+  for (const [groupKey, groupTabs] of tabsByGroupKey) {
+    const { groupInfo } = groupTabs[0];
+    try {
+      const groupId = await chrome.tabs.group({
+        tabIds: groupTabs.map(tab => tab.chromeTabId),
+        createProperties: { windowId: targetWindowId }
+      });
+      groupKeyToGroupId.set(groupKey, groupId);
+      groupTabs.forEach(tab => { tab.groupId = groupId; });
+
+      await chrome.tabGroups.update(groupId, {
+        title: groupInfo.name || '',
+        color: groupInfo.color || 'grey',
+        collapsed: groupInfo.collapsed || false
+      });
+
+      if (onGroupCreated) {
+        await onGroupCreated(groupId, groupInfo);
       }
+    } catch (error) {
+      warnings.push(`Failed to restore group "${groupInfo.name || ''}": ${error.message}`);
+    }
+  }
+
+  // Step 6: Remove default blank tabs (now that we have real tabs)
+  for (const tabId of defaultTabIds) {
+    try {
+      await chrome.tabs.remove(tabId);
+    } catch (error) {
+      // Ignore errors removing default tabs (they may have been auto-closed)
     }
   }
 
   // Step 7: Return result
   return {
     windowId: targetWindowId,
-    tabs: createdTabs,
+    tabs: createdTabs.map(({ chromeTabId, url, groupId, metadata }) => ({ chromeTabId, url, groupId, metadata })),
+    failedTabs,
     groups: groupKeyToGroupId,
     stats: {
-      tabsCreated,
+      tabsCreated: createdTabs.length,
       tabsSkipped: skippedCount,
-      groupsCreated: createdGroups.size,
+      tabsFailed: failedTabs.length,
+      groupsCreated: groupKeyToGroupId.size,
       warnings
     }
   };
@@ -328,10 +392,8 @@ export async function createWindowWithTabsAndGroups(options) {
  *
  * @param {string} url - URL to check
  * @returns {boolean} True if URL is a system URL
- *
- * @private
  */
-function isSystemTab(url) {
+export function isSystemTab(url) {
   if (!url) return false;
   return SYSTEM_URL_PREFIXES.some(prefix => url.startsWith(prefix));
 }

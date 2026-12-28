@@ -84,7 +84,12 @@ graph TB
     EXECSNOOZE --> WINDOW
     EXECSNOOZE --> SNOOZE
     WINDOW --> SNOOZE
-    WINDOW --> EXPORT
+    WINDOW --> WINDOWCREATION[windowCreation]
+    SNOOZE --> WINDOWCREATION
+    SNOOZE --> WINDOW
+    EXPORT --> WINDOWCREATION
+    EXPORT --> SNOOZE
+    EXPORT --> TABACTIONS
     WINDOW --> SELECT
     WINDOW --> DEDUP
     SCHEDULED --> EXPORT
@@ -237,12 +242,12 @@ graph TB
 | **detectSnoozeOperations** | Selection | chrome.tabs | executeSnoozeOperations, UI |
 | **TabActionsService** | Execution | chrome.tabs, chrome.tabGroups, chrome.windows | DeduplicationOrchestrator, rules engine |
 | **SuspensionService** | Execution | chrome.tabs | Rules engine, bulk actions |
-| **SnoozeService** | Execution | chrome.tabs, chrome.alarms, chrome.storage | WindowService, executeSnoozeOperations |
+| **SnoozeService** | Execution | WindowService, windowCreation, chrome.tabs, chrome.alarms, chrome.storage | WindowService, ExportImportService, executeSnoozeOperations |
 | **groupTabs** | Execution | chrome.tabs, chrome.tabGroups, chrome.windows | Rules engine, bulk actions |
-| **ExportImportService** | Execution | chrome.tabs, chrome.windows, chrome.downloads | WindowService, ScheduledExportService |
+| **ExportImportService** | Execution | windowCreation, SnoozeService, TabActionsService, chrome.tabs, chrome.windows, chrome.downloads | ScheduledExportService |
 | **DeduplicationOrchestrator** | Execution | selectTabs, TabActionsService | WindowService, rules engine |
 | **executeSnoozeOperations** | Orchestrator | WindowService, SnoozeService | Background handlers, UI |
-| **WindowService** | Orchestrator | SnoozeService, ExportImportService, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick) | executeSnoozeOperations, context menus |
+| **WindowService** | Orchestrator | SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick) | executeSnoozeOperations, context menus |
 | **ScheduledExportService** | Orchestrator | ExportImportService, chrome.alarms, chrome.storage | Background alarm handlers |
 
 ### TabTaskTick Services
@@ -251,7 +256,7 @@ graph TB
 |---------|-------|------------|---------|
 | **db.js** | Storage (Utility) | IndexedDB | storage-queries.js, all services (via queries) |
 | **storage-queries.js** | Storage (Utility) | db.js, IndexedDB | All execution/selection services |
-| **windowCreation** | Utility | chrome.windows, chrome.tabs, chrome.tabGroups | RestoreCollectionService, ExportImportService |
+| **windowCreation** | Utility | chrome.windows, chrome.tabs, chrome.tabGroups | RestoreCollectionService, ExportImportService, WindowService, SnoozeService |
 | **domainUtils** | Utility | None (pure functions) | UI surfaces, grouping logic |
 | **tab-snapshot** | Utility | chrome.tabs | TaskService, TaskExecutionService |
 | **collectionExportBuilder** | Utility | storage-queries.js | CollectionExportService, ExportImportService |
@@ -403,7 +408,7 @@ IndexedDB (Database)
 
 **Why**:
 - `WindowService` calls `SnoozeService.snoozeTabs()` to snooze individual tabs
-- `SnoozeService` calls `WindowService.cleanupOrphanedWindowMetadata()` for periodic cleanup
+- `SnoozeService` calls `WindowService.restoreWindow()` when a snoozed window is due, and `WindowService.cleanupOrphanedWindowMetadata()` for periodic cleanup
 
 **Pattern**: This is acceptable because they serve different purposes:
 - SnoozeService: Core snooze/wake operations
@@ -411,11 +416,11 @@ IndexedDB (Database)
 
 **Note**: This is the only circular dependency in TabMaster Pro services.
 
-#### WindowService → ExportImportService
+#### WindowService, ExportImportService, RestoreCollectionService → windowCreation
 
 **Type**: Logic reuse
 
-**Why**: WindowService reuses ExportImportService's 137-line battle-tested window creation/restoration logic for window snooze restoration.
+**Why**: Restoring a snoozed window, a backup and a collection all go through `createWindowWithTabsAndGroups()`, so window states, groups and tabs that fail to open are handled in one place.
 
 **Pattern**: DRY principle - no code duplication, single source of truth for complex window operations.
 
@@ -490,7 +495,6 @@ These services have no dependencies on other services (only Chrome APIs):
 6. **TabActionsService** - Thin Chrome API wrappers
 7. **SuspensionService** - Thin Chrome API wrapper
 8. **groupTabs** - Self-contained grouping logic
-9. **ExportImportService** - Self-contained data management
 
 **Benefit**: These services can be tested in isolation with mocked Chrome APIs.
 
@@ -498,10 +502,10 @@ These services have no dependencies on other services (only Chrome APIs):
 
 These services orchestrate multiple other services:
 
-1. **SnoozeService** → WindowService (cleanup only)
+1. **SnoozeService** → WindowService (restoring windows, cleanup), windowCreation
 2. **DeduplicationOrchestrator** → selectTabs, TabActionsService
 3. **executeSnoozeOperations** → WindowService, SnoozeService
-4. **WindowService** → SnoozeService, ExportImportService, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick)
+4. **WindowService** → SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick)
 5. **ScheduledExportService** → ExportImportService
 
 **Benefit**: Clear separation of orchestration from execution.
@@ -687,7 +691,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 5. **Service → Same Layer Service (limited)**
    - Allowed when reusing logic (DRY principle)
-   - Example: `WindowService` → `ExportImportService` (window restoration logic)
+   - Example: `WindowService` → `windowCreation` (window restoration logic)
 
 #### TabTaskTick Rules
 
@@ -723,7 +727,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 2. **Execution → Orchestrator**
    - Execution services should be self-contained
-   - Example: ❌ `SnoozeService` → `WindowService` (except cleanup)
+   - Example: ❌ `SnoozeService` → `WindowService` (except waking windows and cleanup)
 
 3. **UI → Multiple Services (without orchestrator)**
    - UI should call orchestrators for complex workflows
@@ -842,7 +846,7 @@ These services require other service mocks:
 
 - DeduplicationOrchestrator (needs selectTabs)
 - executeSnoozeOperations (needs WindowService, SnoozeService)
-- WindowService (needs SnoozeService, ExportImportService, CollectionService)
+- WindowService (needs SnoozeService, windowCreation, CollectionService)
 - ScheduledExportService (needs ExportImportService)
 
 #### Testing Strategy
@@ -986,7 +990,7 @@ SnoozeService ↔ WindowService
 ```
 
 **Why Acceptable**:
-- SnoozeService → WindowService: Only for periodic cleanup (`cleanupOrphanedWindowMetadata`)
+- SnoozeService → WindowService: To wake a snoozed window (`restoreWindow`) and for periodic cleanup (`cleanupOrphanedWindowMetadata`)
 - WindowService → SnoozeService: For core snooze operations (`snoozeTabs`)
 - Different concerns: one is data management, other is orchestration
 - No initialization deadlock (both are lazy-initialized)

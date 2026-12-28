@@ -229,6 +229,14 @@
     "message": "Restored $count$ snoozed tabs",
     "placeholders": { "count": { "content": "$1" } }
   },
+  "popup_notify_stillSnoozed_one": {
+    "message": "$count$ tab could not be opened and is still snoozed",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "popup_notify_stillSnoozed_other": {
+    "message": "$count$ tabs could not be opened and are still snoozed",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "popup_notify_noSnoozedToRestore": { "message": "No snoozed tabs to restore" },
   "popup_notify_wakeAllFailed": { "message": "Failed to wake snoozed tabs" },
   "popup_notify_suspended_one": {
@@ -1865,6 +1873,22 @@
   "dashboard_backup_importSuccess": {
     "message": "Successfully imported: $summary$",
     "placeholders": { "summary": { "content": "$1" } }
+  },
+  "dashboard_backup_confirmReplaceAll_one": {
+    "message": "This will close the $count$ tab that is open now, including this page, after the backup has been restored. Continue?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_backup_confirmReplaceAll_other": {
+    "message": "This will close all $count$ tabs that are open now, including this page, after the backup has been restored. Continue?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_backup_importPartial_one": {
+    "message": "$count$ tab could not be opened. Restored: $summary$",
+    "placeholders": { "count": { "content": "$1" }, "summary": { "content": "$2" } }
+  },
+  "dashboard_backup_importPartial_other": {
+    "message": "$count$ tabs could not be opened. Restored: $summary$",
+    "placeholders": { "count": { "content": "$1" }, "summary": { "content": "$2" } }
   },
   "dashboard_backup_importNoItems": { "message": "Import completed but no items were imported" },
   "dashboard_backup_importFailed": {

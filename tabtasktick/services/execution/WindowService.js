@@ -7,11 +7,10 @@
  * deduplication. It maintains window metadata for preservation across snooze/restore
  * cycles and delegates execution to specialized services.
  *
- * This service follows the DRY principle by reusing existing battle-tested logic
- * from ExportImportService for window creation/restoration instead of duplicating
- * 137 lines of complex window management code. It stores minimal window metadata
- * separately (position, size, state) while delegating tab-level operations to
- * SnoozeService and deduplication to DeduplicationOrchestrator.
+ * Window creation is shared with backup import and collections through
+ * utils/windowCreation. This service stores minimal window metadata separately
+ * (position, size, state) while delegating tab-level operations to SnoozeService and
+ * deduplication to DeduplicationOrchestrator.
  *
  * The service handles graceful degradation when metadata is missing and implements
  * cleanup routines to prevent orphaned data from accumulating in storage.
@@ -21,11 +20,12 @@
  * @architecture
  * - Layer: Execution Service (Orchestrator)
  * - Dependencies:
- *   - ExportImportService (window creation/restoration - reuses logic)
+ *   - windowCreation (window, tab and group creation)
  *   - SnoozeService (tab-level snoozing and wake operations)
  *   - SelectionService (window-scoped tab filtering)
  *   - DeduplicationOrchestrator (window-scoped duplicate removal)
- * - Used By: executeSnoozeOperations, background context menus, message handlers
+ * - Used By: SnoozeService (waking snoozed windows), executeSnoozeOperations, background
+ *   context menus, message handlers
  * - Storage: chrome.storage.local (windowMetadata - separate from snoozed tabs)
  *
  * @example
@@ -44,8 +44,15 @@
  * console.log(`Restored ${result.tabCount} tabs to new window`);
  */
 
-import { importData } from '../ExportImportService.js';
-import { snoozeTabs, deleteSnoozedTab } from './SnoozeService.js';
+import { createWindowWithTabsAndGroups } from '../utils/windowCreation.js';
+import {
+  snoozeTabs,
+  getSnoozedTabs,
+  deleteSnoozedTab,
+  claimForWaking,
+  finishWaking,
+  releaseFromWaking
+} from './SnoozeService.js';
 import { selectTabs } from '../selection/selectTabs.js';
 import { deduplicateWindow as deduplicateWindowOrchestrator } from './DeduplicationOrchestrator.js';
 import * as CollectionService from './CollectionService.js';
@@ -54,6 +61,13 @@ import { getCollection } from '../utils/storage-queries.js';
 
 // Storage keys
 const WINDOW_METADATA_KEY = 'windowMetadata';
+
+// How long cleanup leaves new metadata alone. It is written just before the window's tabs
+// are snoozed, so for a moment it looks orphaned.
+const METADATA_GRACE_PERIOD_MS = 60 * 1000;
+
+// Metadata changes run one at a time: each is a read followed by a write of the whole object
+let metadataUpdates = Promise.resolve();
 
 // Collection cache (windowId → collectionId mapping)
 // Used for fast lookups of collection-window bindings
@@ -121,13 +135,28 @@ export async function getWindowMetadata(windowId) {
 }
 
 /**
+ * Applies a change to the stored window metadata.
+ * @param {function(Object): boolean|void} change - Edits the metadata; return false to skip saving
+ */
+function updateWindowMetadata(change) {
+  const update = metadataUpdates.then(async () => {
+    const stored = await chrome.storage.local.get(WINDOW_METADATA_KEY);
+    const allMetadata = stored[WINDOW_METADATA_KEY] || {};
+    if (change(allMetadata) !== false) {
+      await chrome.storage.local.set({ [WINDOW_METADATA_KEY]: allMetadata });
+    }
+  });
+  metadataUpdates = update.catch(() => {}); // A failed update must not block later ones
+  return update;
+}
+
+/**
  * Store window metadata for later restoration
  */
 async function storeWindowMetadata(metadata) {
-  const stored = await chrome.storage.local.get(WINDOW_METADATA_KEY);
-  const allMetadata = stored[WINDOW_METADATA_KEY] || {};
-  allMetadata[metadata.snoozeId] = metadata;
-  await chrome.storage.local.set({ [WINDOW_METADATA_KEY]: allMetadata });
+  await updateWindowMetadata(allMetadata => {
+    allMetadata[metadata.snoozeId] = metadata;
+  });
 }
 
 /**
@@ -143,10 +172,11 @@ async function retrieveWindowMetadata(snoozeId) {
  * Delete window metadata after restoration
  */
 async function deleteWindowMetadata(snoozeId) {
-  const stored = await chrome.storage.local.get(WINDOW_METADATA_KEY);
-  const allMetadata = stored[WINDOW_METADATA_KEY] || {};
-  delete allMetadata[snoozeId];
-  await chrome.storage.local.set({ [WINDOW_METADATA_KEY]: allMetadata });
+  await updateWindowMetadata(allMetadata => {
+    if (!(snoozeId in allMetadata)) return false;
+    delete allMetadata[snoozeId];
+    return true;
+  });
 }
 
 /**
@@ -174,27 +204,23 @@ async function deleteWindowMetadata(snoozeId) {
  * await cleanupOrphanedWindowMetadata();
  */
 export async function cleanupOrphanedWindowMetadata() {
-  const stored = await chrome.storage.local.get([WINDOW_METADATA_KEY, 'snoozedTabs']);
-  const allMetadata = stored[WINDOW_METADATA_KEY] || {};
-  const snoozedTabs = stored.snoozedTabs || [];
-
-  // Get all window snooze IDs that have associated tabs
+  // Window snooze IDs that still have tabs
   const activeWindowSnoozeIds = new Set(
-    snoozedTabs
-      .filter(tab => tab.windowSnoozeId)
-      .map(tab => tab.windowSnoozeId)
+    (await getSnoozedTabs()).map(tab => tab.windowSnoozeId).filter(Boolean)
   );
+  const newestToClean = Date.now() - METADATA_GRACE_PERIOD_MS;
+  let orphanedIds = [];
 
-  // Find orphaned metadata (no tabs reference this window snooze)
-  const orphanedIds = Object.keys(allMetadata).filter(
-    snoozeId => !activeWindowSnoozeIds.has(snoozeId)
-  );
+  await updateWindowMetadata(allMetadata => {
+    orphanedIds = Object.keys(allMetadata).filter(snoozeId =>
+      !activeWindowSnoozeIds.has(snoozeId) && (allMetadata[snoozeId].createdAt || 0) <= newestToClean
+    );
+    if (orphanedIds.length === 0) return false;
 
-  if (orphanedIds.length > 0) {
     console.log(`Cleaning up ${orphanedIds.length} orphaned window metadata entries:`, orphanedIds);
     orphanedIds.forEach(id => delete allMetadata[id]);
-    await chrome.storage.local.set({ [WINDOW_METADATA_KEY]: allMetadata });
-  }
+    return true;
+  });
 
   return { cleaned: orphanedIds.length, orphanedIds };
 }
@@ -207,7 +233,9 @@ export async function cleanupOrphanedWindowMetadata() {
  * 2. Creating unique window snooze ID to link tabs together
  * 3. Storing window metadata separately from tab metadata
  * 4. Delegating tab snoozing to SnoozeService (with shared windowSnoozeId)
- * 5. Closing the window gracefully (may auto-close when tabs removed)
+ *
+ * The window closes by itself with its last tab. It is not closed explicitly: a tab opened
+ * while the snooze was running is not in the snoozed list and must stay open.
  *
  * CRITICAL: Uses same timestamp for both snoozeId and snoozeUntil to prevent
  * race conditions during concurrent window snooze operations.
@@ -254,6 +282,7 @@ export async function snoozeWindow(windowId, duration, options = {}) {
     snoozeId,
     windowId,
     snoozeUntil,
+    createdAt: now,
     ...windowMeta
   });
 
@@ -261,192 +290,144 @@ export async function snoozeWindow(windowId, duration, options = {}) {
   const tabs = await chrome.tabs.query({ windowId });
   const tabIds = tabs.map(t => t.id);
 
-  // 5. Delegate tab snoozing to SnoozeService
-  // Pass snoozeId so tabs know they belong to a snoozed window
-  // NOTE: SnoozeService.snoozeTabs() closes the tabs, which will auto-close
-  // the window if all tabs are removed. We wrap chrome.windows.remove()
-  // in a try-catch to handle this gracefully.
-  const snoozedTabs = await snoozeTabs(tabIds, snoozeUntil, {
-    ...options,
-    windowSnoozeId: snoozeId
-  });
-
-  // 6. Close the window (tabs already snoozed)
-  // Window may already be closed if all tabs were removed
+  // 5. Delegate tab snoozing to SnoozeService, which saves the tabs and then closes them.
+  // Pass snoozeId so tabs know they belong to a snoozed window.
+  let snoozedTabs;
   try {
-    await chrome.windows.remove(windowId);
+    snoozedTabs = await snoozeTabs(tabIds, snoozeUntil, {
+      ...options,
+      windowSnoozeId: snoozeId
+    });
   } catch (error) {
-    // Window already closed - this is expected and not an error
-    if (!error.message.includes('No window with id')) {
-      // If it's a different error, log it
-      console.warn('Unexpected error closing window:', error);
-    }
+    // cleanupOrphanedWindowMetadata also covers this if some tabs were saved after all
+    const saved = (await getSnoozedTabs()).some(tab => tab.windowSnoozeId === snoozeId);
+    if (!saved) await deleteWindowMetadata(snoozeId);
+    throw error;
   }
 
   return {
     snoozeId,
     snoozeUntil,
     windowMetadata: windowMeta,
-    tabCount: tabIds.length,
+    tabCount: snoozedTabs.length,
     snoozedTabs
   };
 }
 
 /**
- * Restores a previously snoozed window with all its tabs.
- *
- * Delegates to ExportImportService.importData() to reuse 137 lines of battle-tested
- * window creation logic. Handles graceful degradation when metadata is missing and
- * ensures proper cleanup of both window metadata and snoozed tab records.
+ * Restores a previously snoozed window with all its tabs and tab groups.
  *
  * Process:
  * 1. Retrieve snoozed tabs for window (required - fail if none found)
- * 2. Retrieve window metadata (optional - create fallback if missing)
- * 3. Format data for ExportImportService (matches import payload structure)
- * 4. Delegate window creation to ExportImportService
- * 5. Clean up window metadata and snoozed tab records
+ * 2. Retrieve window metadata (optional - restored as a normal window if missing)
+ * 3. Recreate the window, its tabs and its groups
+ * 4. Remove the records of the tabs that opened, and the metadata once none are left
  *
- * CRITICAL: Tabs are cleaned up via deleteSnoozedTab() to maintain cache consistency.
- * Direct storage manipulation would cause cache desync.
+ * Tabs that could not be opened stay snoozed and are returned in `failed`. If the window
+ * cannot be created at all, nothing is removed and the error is thrown.
+ *
+ * A window that was minimized comes back as a normal window: it is being brought back to
+ * be used, and Chrome does not allow a minimized window to have focus.
  *
  * @param {string} snoozeId - Window snooze identifier (e.g., 'window_snooze_1234567890_123')
  *
  * @returns {Promise<Object>} Restoration result
- * @returns {boolean} return.success - Whether restoration succeeded
- * @returns {string|null} return.windowId - New window ID or 'new window created'
+ * @returns {boolean} return.success - Whether every tab was restored
+ * @returns {number|null} return.windowId - New window ID, or null if another call is already
+ *   restoring this window
  * @returns {number} return.tabCount - Number of tabs restored
  * @returns {number} return.groupCount - Number of groups restored
  * @returns {Object} return.metadata - Original window metadata
- * @returns {string[]} return.errors - Array of error messages (may be partial success)
+ * @returns {Object[]} return.failed - Tabs that are still snoozed ({ id, url, error })
+ * @returns {string[]} return.errors - Messages for anything that could not be restored
  *
  * @throws {Error} If no snoozed tabs found for window (orphaned metadata cleaned up)
+ * @throws {Error} If the window or none of its tabs could be opened (everything stays snoozed)
  *
  * @example
  * // Restore snoozed window
  * const snoozeId = 'window_snooze_1234567890_123';
  * const result = await restoreWindow(snoozeId);
- * if (result.success) {
- *   console.log(`Restored ${result.tabCount} tabs to new window`);
- * }
- *
- * @example
- * // Handle partial restoration errors
- * const result = await restoreWindow(snoozeId);
- * if (result.errors.length > 0) {
- *   console.warn(`${result.errors.length} errors during restore:`, result.errors);
+ * if (!result.success) {
+ *   console.warn(`${result.failed.length} tabs are still snoozed:`, result.errors);
  * }
  */
 export async function restoreWindow(snoozeId) {
   // 1. Get all snoozed tabs for this window FIRST
-  const snoozedTabs = await getSnoozedTabsForWindow(snoozeId);
+  const windowTabs = (await getSnoozedTabs()).filter(tab => tab.windowSnoozeId === snoozeId);
 
-  if (snoozedTabs.length === 0) {
+  if (windowTabs.length === 0) {
     // No tabs found - clean up any orphaned metadata and fail
-    const windowMeta = await retrieveWindowMetadata(snoozeId);
-    if (windowMeta) {
-      await deleteWindowMetadata(snoozeId);
-    }
+    await deleteWindowMetadata(snoozeId);
     throw new Error(`No snoozed tabs found for window: ${snoozeId}. Metadata has been cleaned up.`);
   }
 
-  // 2. Retrieve window metadata (optional - used for position/size)
-  let windowMeta = await retrieveWindowMetadata(snoozeId);
+  // 2. Retrieve window metadata. Missing metadata isn't fatal - we have the tabs!
+  const metadata = await retrieveWindowMetadata(snoozeId) || { snoozeId, state: 'normal', type: 'normal' };
 
-  if (!windowMeta) {
-    // Missing metadata isn't fatal - we have the tabs!
-    // Create fallback metadata and continue with restore
-    console.warn(`Window metadata missing for ${snoozeId}, using fallback. This may be due to a timing issue during snooze.`);
-    windowMeta = {
-      snoozeId,
-      windowId: parseInt(snoozeId.split('_').pop()), // Extract original window ID
-      state: 'normal',
-      type: 'normal',
-      focused: true
-    };
-    // Clean up any other orphaned metadata while we're at it
-    await cleanupOrphanedWindowMetadata();
+  const claimed = await claimForWaking(windowTabs.map(tab => tab.id));
+  if (claimed.length === 0) {
+    // An alarm or a second click got here first; that call does the work
+    return { success: true, windowId: null, tabCount: 0, groupCount: 0, metadata, failed: [], errors: [] };
   }
 
-  // 3. Format data for ExportImportService
-  // This matches the structure ExportImportService expects
-  const importPayload = {
-    session: {
-      windows: [{
-        id: `w${windowMeta.windowId}`,
-        windowId: windowMeta.windowId,
-        state: windowMeta.state,
-        type: windowMeta.type,
-        focused: true
-      }],
-      tabs: snoozedTabs.map(tab => ({
-        id: `t${tab.id}`,
-        windowId: `w${windowMeta.windowId}`,
+  // 3. Recreate the window
+  let created;
+  try {
+    created = await createWindowWithTabsAndGroups({
+      tabs: claimed.map(tab => ({
         url: tab.url,
-        title: tab.title,
         pinned: tab.pinned || false,
-        groupId: tab.groupId || null
+        groupKey: tab.groupId || null,
+        groupInfo: tab.groupId ? (tab.groupInfo || {}) : null,
+        metadata: { id: tab.id }
       })),
-      groups: [] // Groups handled separately if needed
-    }
-  };
+      createNewWindow: true,
+      focused: true,
+      windowState: metadata.state === 'minimized' ? 'normal' : metadata.state,
+      includeSystemTabs: true // These tabs were open in this browser, so try them all
+    });
+  } catch (error) {
+    // Nothing was opened: keep every tab snoozed
+    await releaseFromWaking(claimed);
+    throw error;
+  }
 
-  // 4. Delegate to ExportImportService
-  // This handles all window creation, tab restoration, and error handling
-  const result = await importData(
-    importPayload,
-    {
-      scope: 'new-windows',  // Create new window with metadata
-      importGroups: true     // Restore tab groups if present
-    },
-    {}, // state (not needed for window restoration)
-    null, // loadRules (not needed)
-    null  // scheduler (not needed)
-  );
-
-  // 5. Clean up after restoration
-  // Always clean up, even if there were some errors during import
-  // (importData may partially succeed - some tabs restored, some failed)
-  console.log('Window restore result:', result);
-  console.log(`Cleaning up ${snoozedTabs.length} tabs for window ${snoozeId}`);
-
-  // Delete window metadata (if it exists)
-  const metadataExists = await retrieveWindowMetadata(snoozeId);
-  if (metadataExists) {
+  // 4. Remove only what was actually restored
+  const failed = created.failedTabs.map(tab => ({ id: tab.metadata.id, url: tab.url, error: tab.error }));
+  await finishWaking(claimed, new Map(failed.map(tab => [tab.id, tab.error])));
+  if (failed.length === 0) {
     await deleteWindowMetadata(snoozeId);
-    console.log('Window metadata deleted');
   }
-
-  // CRITICAL: Remove tabs from SnoozeService
-  // The tabs were restored via importData (not wakeTabs), so we need
-  // to manually clean up via SnoozeService which manages both storage and in-memory cache
-  const tabIds = snoozedTabs.map(t => t.id);
-  console.log('Cleaning up snoozed tabs via SnoozeService:', tabIds);
-
-  // Delete each tab through SnoozeService (updates both storage and in-memory state)
-  for (const tabId of tabIds) {
-    await deleteSnoozedTab(tabId);
-    console.log(`Deleted snoozed tab: ${tabId}`);
-  }
-
-  console.log('Window restore cleanup complete');
 
   return {
-    success: true,
-    windowId: result.imported.windows > 0 ? 'new window created' : null,
-    tabCount: result.imported.tabs,
-    groupCount: result.imported.groups,
-    metadata: windowMeta,
-    errors: result.errors
+    success: failed.length === 0,
+    windowId: created.windowId,
+    tabCount: created.stats.tabsCreated,
+    groupCount: created.stats.groupsCreated,
+    metadata,
+    failed,
+    errors: created.stats.warnings
   };
 }
 
 /**
- * Get snoozed tabs for a specific window snooze
+ * Deletes a snoozed window and all its tabs without restoring them.
+ *
+ * @param {string} snoozeId - Window snooze identifier
+ *
+ * @returns {Promise<number>} Number of snoozed tabs deleted
+ *
+ * @example
+ * const deletedCount = await deleteSnoozedWindow('window_snooze_1234567890_123');
  */
-async function getSnoozedTabsForWindow(windowSnoozeId) {
-  const stored = await chrome.storage.local.get('snoozedTabs');
-  const allSnoozed = stored.snoozedTabs || [];
-  return allSnoozed.filter(t => t.windowSnoozeId === windowSnoozeId);
+export async function deleteSnoozedWindow(snoozeId) {
+  const windowTabs = (await getSnoozedTabs()).filter(tab => tab.windowSnoozeId === snoozeId);
+  for (const tab of windowTabs) {
+    await deleteSnoozedTab(tab.id);
+  }
+  await deleteWindowMetadata(snoozeId);
+  return windowTabs.length;
 }
 
 /**

@@ -429,11 +429,8 @@ describe('RestoreCollectionService', () => {
         windowState: 'maximized'
       });
 
-      expect(chrome.windows.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          state: 'maximized'
-        })
-      );
+      // Applied after creation: Chrome rejects some state/focus combinations in create()
+      expect(chrome.windows.update).toHaveBeenCalledWith(456, { state: 'maximized' });
     });
 
     test('handles focused option', async () => {

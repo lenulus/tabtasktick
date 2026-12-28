@@ -193,11 +193,11 @@ console.log(`Closed ${result.closed.length}, errors: ${result.errors.length}`);
 
 **Key Features**:
 - Tab metadata storage (URL, title, favicon, group)
-- Automatic wake-up with chrome.alarms
-- Window snooze support (entire windows with metadata)
-- Flexible restoration modes (original/current/new window)
+- Stored list is the source of truth; one alarm (`snooze_next_wake`) is derived from it, so alarms lost in an extension update are rebuilt on worker start
+- An entry is removed only after its tab has opened; a tab that cannot be opened stays snoozed with a `wakeError` and is retried by the periodic check
+- Snoozed windows always wake as windows (via WindowService.restoreWindow)
+- Flexible restoration modes for individual tabs (original/current/new window)
 - Lazy initialization (handles service worker restarts)
-- Periodic fallback checks (ensures no missed wake-ups)
 
 **When to Use**: For snoozing individual tabs or window-level operations (typically via WindowService)
 
@@ -205,7 +205,7 @@ console.log(`Closed ${result.closed.length}, errors: ${result.errors.length}`);
 ```javascript
 import * as SnoozeService from './services/execution/SnoozeService.js';
 
-await SnoozeService.initialize(); // Required once
+await SnoozeService.initialize(); // On worker start: loads the list and rebuilds alarms
 
 const snoozeUntil = Date.now() + (60 * 60 * 1000); // 1 hour
 await SnoozeService.snoozeTabs([123, 456], snoozeUntil, {
@@ -214,9 +214,9 @@ await SnoozeService.snoozeTabs([123, 456], snoozeUntil, {
 });
 ```
 
-**Dependencies**: chrome.tabs, chrome.alarms, chrome.storage, WindowService (cleanup only)
+**Dependencies**: chrome.tabs, chrome.alarms, chrome.storage, windowCreation, WindowService (waking windows and metadata cleanup)
 
-**Exports**: initialize, snoozeTabs, wakeTab, wakeTabs, getAllSnoozedTabs, getAllSnoozedWindows, handleSnoozeAlarm, cleanupExpiredSnoozes
+**Exports**: initialize, snoozeTabs, addSnoozedTabs, wakeTabs, wakeAllSnoozed, claimForWaking, finishWaking, releaseFromWaking, getSnoozedTabs, deleteSnoozedTab, rescheduleSnoozedTab, handleAlarm
 
 ---
 
@@ -227,7 +227,7 @@ await SnoozeService.snoozeTabs([123, 456], snoozeUntil, {
 **Key Features**:
 - Window metadata preservation (position, state, focused status)
 - Delegates to SnoozeService for tab-level operations
-- Reuses ExportImportService for window creation (DRY principle)
+- Reuses the windowCreation utility to restore windows (DRY principle)
 - Window-scoped deduplication
 - Orphaned metadata cleanup
 
@@ -247,9 +247,9 @@ await WindowService.snoozeWindow(123, 2 * 60 * 60 * 1000, {
 await WindowService.deduplicateWindow(123, 'oldest');
 ```
 
-**Dependencies**: SnoozeService, ExportImportService, selectTabs, DeduplicationOrchestrator
+**Dependencies**: SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator
 
-**Exports**: snoozeWindow, restoreWindow, getWindowMetadata, deleteWindowMetadata, getAllWindows, deduplicateWindow, cleanupOrphanedWindowMetadata
+**Exports** (snooze and window operations): snoozeWindow, restoreWindow, deleteSnoozedWindow, getWindowMetadata, getAllWindows, deduplicateWindow, cleanupOrphanedWindowMetadata
 
 ---
 
@@ -459,8 +459,9 @@ console.log(`Backup: ${backup.filename}`);
 **Key Features**:
 - Three output formats: JSON (complete), CSV (spreadsheet), Markdown (human-readable)
 - Three import scopes: new-windows, current-window, replace-all
-- Complete session restoration (windows, groups, metadata)
-- 137-line window creation logic (reused by WindowService)
+- Session restoration (window states, groups, pinned tabs), one source window at a time via windowCreation
+- `success` is false if any tab could not be opened; `failed.tabs` has the count
+- replace-all restores first, then closes the tabs that were open before, and only if every tab opened
 
 **When to Use**: For manual exports, imports, or session restoration
 
@@ -476,16 +477,12 @@ const jsonData = await exportData({
 });
 
 // Import session (new windows)
-const result = await importData({
-  data: jsonData,
-  scope: 'new-windows',
-  preserveGroups: true
-});
+const result = await importData(jsonData, { scope: 'new-windows' }, state, loadRules, scheduler);
 
-console.log(`Restored ${result.windowsRestored} windows, ${result.tabsRestored} tabs`);
+console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs} tabs, ${result.failed.tabs} failed`);
 ```
 
-**Dependencies**: chrome.tabs, chrome.windows, chrome.downloads
+**Dependencies**: windowCreation, SnoozeService, TabActionsService, chrome.tabs, chrome.windows, chrome.downloads
 
 **Exports**: exportData, importData
 

@@ -604,6 +604,30 @@
       }
     }
   },
+  "popup_notify_stillSnoozed_one": {
+    "message": "Não foi possível abrir $count$ aba, que continua adiada",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_stillSnoozed_many": {
+    "message": "Não foi possível abrir $count$ abas, que continuam adiadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_stillSnoozed_other": {
+    "message": "Não foi possível abrir $count$ abas, que continuam adiadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noSnoozedToRestore": {
     "message": "Nenhuma aba adiada para restaurar"
   },
@@ -5336,6 +5360,63 @@
     "placeholders": {
       "summary": {
         "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_one": {
+    "message": "Isso fechará a $count$ aba aberta agora, incluindo esta página, depois que o backup for restaurado. Continuar?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_many": {
+    "message": "Isso fechará as $count$ abas abertas agora, incluindo esta página, depois que o backup for restaurado. Continuar?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_other": {
+    "message": "Isso fechará as $count$ abas abertas agora, incluindo esta página, depois que o backup for restaurado. Continuar?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_one": {
+    "message": "Não foi possível abrir $count$ aba. Restaurado: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_many": {
+    "message": "Não foi possível abrir $count$ abas. Restaurado: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_other": {
+    "message": "Não foi possível abrir $count$ abas. Restaurado: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
       }
     }
   },

@@ -61,7 +61,7 @@ TabMaster Pro follows a strict services-first architecture where all business lo
 
 1. **Same Layer (Execution → Execution)**
    - Execution services MAY depend on other execution services
-   - Example: `WindowService` → `ExportImportService`
+   - Example: `ExportImportService` → `SnoozeService`
    - Rationale: Eliminates code duplication, maintains DRY
 
 2. **Execution → Selection**
@@ -109,9 +109,9 @@ TabMaster Pro follows a strict services-first architecture where all business lo
    - Status: ✅ Allowed
    - Rationale: Export needs to include snoozed tabs
 
-2. **WindowService → ExportImportService** (Planned)
+2. **WindowService → windowCreation**
    - File: `/services/execution/WindowService.js`
-   - Type: Execution → Execution
+   - Type: Execution → Utility
    - Status: ✅ Allowed
    - Rationale: Reuses window creation logic, maintains DRY
 

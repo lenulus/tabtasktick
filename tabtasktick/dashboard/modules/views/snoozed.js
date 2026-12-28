@@ -291,12 +291,9 @@ async function restoreWindow(windowSnoozeId) {
       windowSnoozeId
     });
     console.log('Restore result:', result);
-    if (result && result.success) {
-      // Small delay to ensure storage write completes before UI refresh
-      await new Promise(resolve => setTimeout(resolve, 100));
-      // Reload the snoozed view
-      await loadSnoozedView();
-    } else {
+    // Reload either way: a partial restore leaves only the tabs that did not open
+    await loadSnoozedView();
+    if (!result?.success) {
       console.error('Failed to restore window:', result?.error || 'Unknown error');
       alert(t('dashboard_snoozed_restoreWindowFailed', result?.error || t('common_unknownError')));
     }

@@ -61,9 +61,10 @@ console.log(`Snoozed ${result.summary.tabsSnoozed} tabs in ${result.summary.wind
 1. `executeSnoozeOperations` delegates window snooze to `WindowService.snoozeWindow()`
 2. `WindowService` captures window metadata (position, state, focus)
 3. `WindowService` delegates individual tab snoozing to `SnoozeService.snoozeTabs()`
-4. `SnoozeService` stores tab metadata and schedules chrome.alarms
-5. In 2 hours, `SnoozeService.handleSnoozeAlarm()` wakes the tabs
-6. `WindowService.restoreWindow()` recreates the window with original metadata
+4. `SnoozeService` stores tab metadata, sets one alarm for the next wake time, then closes the tabs
+5. In 2 hours, `SnoozeService.handleAlarm()` wakes everything that is due
+6. For a snoozed window it calls `WindowService.restoreWindow()`, which recreates the window with its tabs, groups and state
+7. Tabs that could not be opened stay snoozed and are retried by the periodic check
 
 ---
 
