@@ -347,6 +347,17 @@
   gap: 12px;
 }
 
+.next-backup {
+  margin-left: auto;
+  color: #666;
+  font-size: 13px;
+  text-align: right;
+}
+
+.next-backup.backup-failed {
+  color: #dc3545;
+}
+
 .setting-row {
   display: flex;
   align-items: center;

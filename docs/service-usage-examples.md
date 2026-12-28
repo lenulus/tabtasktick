@@ -169,55 +169,46 @@ console.log(`Closed ${closedCount} duplicates, kept ${keptCount} originals`);
 **Services**: `ScheduledExportService` → `ExportImportService`
 
 ```javascript
-// 1. Initialize scheduled export system
+// 1. On every service worker start: rebuild the alarm if Chrome dropped it
 import * as ScheduledExportService from './services/execution/ScheduledExportService.js';
 
 await ScheduledExportService.initialize();
 
 // 2. Configure daily backups
-const schedule = {
-  enabled: true,
+await ScheduledExportService.enableScheduledExports({
   frequency: 'daily',
   time: '02:00',        // 2 AM
-  retention: 30,        // Keep 30 days
-  formats: ['json']
-};
+  retention: 5          // Keep the last 5 backups
+});
 
-await ScheduledExportService.updateSchedule(schedule);
+// 3. Check the schedule
+const config = await ScheduledExportService.getScheduledExportConfig();
+console.log(`Next backup: ${new Date(config.nextRun)}`);
+if (config.lastError) console.log(`Last backup failed: ${config.lastError}`);
 
-// 3. Check next backup time
-const status = await ScheduledExportService.getScheduleStatus();
-console.log(`Next backup: ${new Date(status.nextBackupTime)}`);
-console.log(`Last backup: ${new Date(status.lastBackupTime)}`);
-
-// 4. Force backup now (testing)
-const backupResult = await ScheduledExportService.performBackup();
-console.log(`Backup saved: ${backupResult.filename}`);
-console.log(`Size: ${backupResult.sizeKB} KB`);
+// 4. Force backup now. getExportContext (in background-integrated.js) waits until the
+//    rules, settings and statistics are loaded, then returns { state, tabTimeData }
+const backup = await ScheduledExportService.triggerManualBackup(getExportContext);
+console.log(backup.success ? `Backup saved: ${backup.filename}` : `Failed: ${backup.error}`);
 
 // 5. List all backups
-const backups = await ScheduledExportService.listBackups();
-console.log(`Total backups: ${backups.length}`);
+const backups = await ScheduledExportService.getBackupHistory();
 backups.forEach(backup => {
   console.log(`${backup.filename} - ${new Date(backup.timestamp)}`);
 });
-
-// 6. Restore from backup
-const restoreFile = backups[0]; // Most recent
-const restored = await ScheduledExportService.restoreFromBackup(restoreFile.downloadId);
-console.log(`Restored ${restored.windowsRestored} windows, ${restored.tabsRestored} tabs`);
 ```
+
+To restore a backup, import its file in the dashboard (`ExportImportService.importData()`).
 
 **What happens under the hood:**
 
-1. `ScheduledExportService.initialize()` sets up chrome.alarms for scheduled backups
-2. Creates fallback alarm (every 6 hours) to handle missed schedules
-3. Alarm triggers → `handleBackupAlarm()` → `performBackup()`
-4. `performBackup()` delegates to `ExportImportService.exportData()` for snapshot
-5. Saves JSON to Downloads folder via chrome.downloads API
-6. Stores only metadata (filename, timestamp, size) in chrome.storage.local
-7. Automatic cleanup removes backups older than retention period
-8. Restore operation uses `ExportImportService.importData()` to recreate session
+1. `enableScheduledExports()` stores when the next backup is due (`nextRun`) and sets one alarm for it
+2. `initialize()` recreates that alarm on worker start if it is missing; an overdue backup runs about a minute later
+3. Alarm triggers → `handleAlarm()` checks that a backup is due, then creates one
+4. The snapshot comes from `ExportImportService.exportData()` and is saved to the Downloads folder via chrome.downloads
+5. Once the file is saved, its metadata (filename, timestamp, size) and the next `nextRun` are stored together
+6. If the file cannot be saved, nothing is recorded, `lastError` is stored and the backup is retried an hour later
+7. Backups beyond the retention limit are deleted, oldest first
 
 ---
 
@@ -395,9 +386,7 @@ chrome.tabs.remove (Chrome API)
 ```
 chrome.alarms (trigger)
   ↓
-ScheduledExportService.handleBackupAlarm (orchestrator)
-  ↓
-ScheduledExportService.performBackup (execution)
+ScheduledExportService.handleAlarm (orchestrator)
   ↓
 ExportImportService.exportData (data management)
   ↓
@@ -516,18 +505,16 @@ import * as SnoozeService from './services/execution/SnoozeService.js';
 import * as ScheduledExportService from './services/execution/ScheduledExportService.js';
 import { safeAsyncListener } from './services/utils/listeners.js';
 
-// Initialize services once
-await SnoozeService.initialize();
-await ScheduledExportService.initialize();
+// On every worker start (no top-level await in a service worker)
+SnoozeService.initialize().catch(error => console.error('Failed to load snoozed tabs:', error));
+ScheduledExportService.initialize().catch(error => console.error('Failed to schedule backups:', error));
 
 // Handle alarms - CRITICAL: Use safeAsyncListener for async handlers
 chrome.alarms.onAlarm.addListener(safeAsyncListener(async (alarm) => {
   if (alarm.name.startsWith('snooze_')) {
     await SnoozeService.handleAlarm(alarm);
   } else if (alarm.name === 'scheduled_backup') {
-    await ScheduledExportService.handleAlarm(alarm);
-  } else if (alarm.name === 'backup_cleanup') {
-    await ScheduledExportService.handleAlarm(alarm);
+    await ScheduledExportService.handleAlarm(alarm, getExportContext);
   }
 }));
 ```

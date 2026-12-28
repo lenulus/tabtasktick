@@ -1895,9 +1895,6 @@
     "message": "Import failed: $error$",
     "placeholders": { "error": { "content": "$1" } }
   },
-  "dashboard_backup_nextEveryHour": { "message": "Every hour" },
-  "dashboard_backup_nextEveryDay": { "message": "Every day" },
-  "dashboard_backup_nextEveryWeek": { "message": "Every week" },
   "dashboard_backup_nextInHM": {
     "message": "Next backup in $hours$h $minutes$m",
     "placeholders": { "hours": { "content": "$1" }, "minutes": { "content": "$2" } }
@@ -1907,8 +1904,15 @@
     "placeholders": { "minutes": { "content": "$1" } }
   },
   "dashboard_backup_nextSoon": { "message": "Next backup soon" },
+  "dashboard_backup_lastFailed": {
+    "message": "Last backup failed ($error$). Retrying every hour.",
+    "placeholders": { "error": { "content": "$1" } }
+  },
   "dashboard_backup_enabledFirstBackup": { "message": "Automatic backups enabled - first backup created" },
-  "dashboard_backup_enabled": { "message": "Automatic backups enabled" },
+  "dashboard_backup_enabledFirstFailed": {
+    "message": "Automatic backups enabled, but the first backup failed: $error$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
   "dashboard_backup_disabled": { "message": "Automatic backups disabled" },
   "dashboard_backup_updateSettingsFailed": { "message": "Failed to update backup settings" },
   "dashboard_backup_scheduleUpdated": { "message": "Backup schedule updated" },

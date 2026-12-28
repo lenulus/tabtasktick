@@ -1,6 +1,8 @@
 /**
  * Tests for ScheduledExportService
  * Phase 8.4: Automatic Backup System
+ *
+ * Stored settings and history. When backups run is covered in scheduled-backups.test.js.
  */
 
 import { jest } from '@jest/globals';
@@ -31,7 +33,9 @@ describe('ScheduledExportService', () => {
         frequency: 'daily',
         retention: 5,
         time: null,
-        lastRun: null
+        lastRun: null,
+        nextRun: null,
+        lastError: null
       });
     });
 
@@ -49,88 +53,7 @@ describe('ScheduledExportService', () => {
 
       const config = await ScheduledExportService.getScheduledExportConfig();
 
-      expect(config).toEqual(storedConfig);
-    });
-  });
-
-  describe('enableScheduledExports', () => {
-    it('should store config and setup alarms', async () => {
-      const config = {
-        enabled: true,
-        frequency: 'daily',
-        retention: 7
-      };
-
-      await ScheduledExportService.enableScheduledExports(config);
-
-      expect(chrome.storage.local.set).toHaveBeenCalledWith({
-        scheduled_export_config: expect.objectContaining({
-          enabled: true,
-          frequency: 'daily',
-          retention: 7
-        })
-      });
-
-      // Should clear old alarms
-      expect(chrome.alarms.clear).toHaveBeenCalledWith('scheduled_backup');
-      expect(chrome.alarms.clear).toHaveBeenCalledWith('scheduled_backup_cleanup');
-
-      // Should create new alarms
-      expect(chrome.alarms.create).toHaveBeenCalledWith(
-        'scheduled_backup',
-        expect.objectContaining({
-          periodInMinutes: 60 * 24 // daily
-        })
-      );
-    });
-
-    it('should setup hourly alarms correctly', async () => {
-      await ScheduledExportService.enableScheduledExports({
-        frequency: 'hourly'
-      });
-
-      expect(chrome.alarms.create).toHaveBeenCalledWith(
-        'scheduled_backup',
-        expect.objectContaining({
-          periodInMinutes: 60
-        })
-      );
-    });
-
-    it('should setup weekly alarms correctly', async () => {
-      await ScheduledExportService.enableScheduledExports({
-        frequency: 'weekly'
-      });
-
-      expect(chrome.alarms.create).toHaveBeenCalledWith(
-        'scheduled_backup',
-        expect.objectContaining({
-          periodInMinutes: 60 * 24 * 7
-        })
-      );
-    });
-  });
-
-  describe('disableScheduledExports', () => {
-    it('should disable config and clear alarms', async () => {
-      chrome.storage.local.get.mockResolvedValue({
-        scheduled_export_config: {
-          enabled: true,
-          frequency: 'daily',
-          retention: 7
-        }
-      });
-
-      await ScheduledExportService.disableScheduledExports();
-
-      expect(chrome.storage.local.set).toHaveBeenCalledWith({
-        scheduled_export_config: expect.objectContaining({
-          enabled: false
-        })
-      });
-
-      expect(chrome.alarms.clear).toHaveBeenCalledWith('scheduled_backup');
-      expect(chrome.alarms.clear).toHaveBeenCalledWith('scheduled_backup_cleanup');
+      expect(config).toMatchObject(storedConfig);
     });
   });
 
@@ -242,68 +165,6 @@ describe('ScheduledExportService', () => {
         fileSize: 1024,
         state: 'complete'
       });
-    });
-  });
-
-  describe('handleAlarm', () => {
-    beforeEach(() => {
-      // Mock full state for export
-      chrome.runtime.sendMessage.mockResolvedValue({
-        state: {
-          rules: [],
-          snoozedTabs: [],
-          settings: {},
-          statistics: {}
-        },
-        tabTimeData: new Map()
-      });
-
-      // Mock chrome APIs for snapshot creation
-      chrome.downloads.download.mockResolvedValue(123);
-    });
-
-    it('should trigger backup on scheduled_backup alarm when enabled', async () => {
-      chrome.storage.local.get.mockResolvedValue({
-        scheduled_export_config: {
-          enabled: true,
-          frequency: 'daily',
-          retention: 7
-        },
-        backup_history: []
-      });
-
-      // Mock export dependencies
-      chrome.windows.getAll.mockResolvedValue([]);
-      chrome.tabGroups.query.mockResolvedValue([]);
-
-      const alarm = { name: 'scheduled_backup' };
-      await ScheduledExportService.handleAlarm(alarm);
-
-      // Should create download
-      expect(chrome.downloads.download).toHaveBeenCalled();
-    });
-
-    it('should not trigger backup when disabled', async () => {
-      chrome.storage.local.get.mockResolvedValue({
-        scheduled_export_config: {
-          enabled: false,
-          frequency: 'daily',
-          retention: 7
-        }
-      });
-
-      const alarm = { name: 'scheduled_backup' };
-      await ScheduledExportService.handleAlarm(alarm);
-
-      expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
-      expect(chrome.downloads.download).not.toHaveBeenCalled();
-    });
-
-    it('should ignore unrelated alarms', async () => {
-      const alarm = { name: 'some_other_alarm' };
-      await ScheduledExportService.handleAlarm(alarm);
-
-      expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
     });
   });
 });

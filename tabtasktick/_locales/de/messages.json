@@ -4924,15 +4924,6 @@
       }
     }
   },
-  "dashboard_backup_nextEveryHour": {
-    "message": "Stündlich"
-  },
-  "dashboard_backup_nextEveryDay": {
-    "message": "Täglich"
-  },
-  "dashboard_backup_nextEveryWeek": {
-    "message": "Wöchentlich"
-  },
   "dashboard_backup_nextInHM": {
     "message": "Nächste Sicherung in $hours$ Std. $minutes$ Min.",
     "placeholders": {
@@ -4955,11 +4946,24 @@
   "dashboard_backup_nextSoon": {
     "message": "Nächste Sicherung in Kürze"
   },
+  "dashboard_backup_lastFailed": {
+    "message": "Letzte Sicherung fehlgeschlagen ($error$). Neuer Versuch jede Stunde.",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_enabledFirstBackup": {
     "message": "Automatische Sicherungen aktiviert – erste Sicherung erstellt"
   },
-  "dashboard_backup_enabled": {
-    "message": "Automatische Sicherungen aktiviert"
+  "dashboard_backup_enabledFirstFailed": {
+    "message": "Automatische Sicherungen aktiviert, aber die erste Sicherung ist fehlgeschlagen: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_backup_disabled": {
     "message": "Automatische Sicherungen deaktiviert"

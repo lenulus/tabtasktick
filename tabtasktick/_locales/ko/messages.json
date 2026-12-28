@@ -4906,15 +4906,6 @@
       }
     }
   },
-  "dashboard_backup_nextEveryHour": {
-    "message": "매시간"
-  },
-  "dashboard_backup_nextEveryDay": {
-    "message": "매일"
-  },
-  "dashboard_backup_nextEveryWeek": {
-    "message": "매주"
-  },
   "dashboard_backup_nextInHM": {
     "message": "다음 백업까지 $hours$시간 $minutes$분",
     "placeholders": {
@@ -4937,11 +4928,24 @@
   "dashboard_backup_nextSoon": {
     "message": "곧 다음 백업"
   },
+  "dashboard_backup_lastFailed": {
+    "message": "마지막 백업에 실패했습니다($error$). 1시간마다 다시 시도합니다.",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_enabledFirstBackup": {
     "message": "자동 백업이 활성화되었습니다 - 첫 백업이 생성되었습니다"
   },
-  "dashboard_backup_enabled": {
-    "message": "자동 백업이 활성화되었습니다"
+  "dashboard_backup_enabledFirstFailed": {
+    "message": "자동 백업이 활성화되었지만 첫 백업에 실패했습니다: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_backup_disabled": {
     "message": "자동 백업이 비활성화되었습니다"
