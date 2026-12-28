@@ -12,11 +12,18 @@
  * per backup) is tracked in chrome.storage.local. This allows tracking dozens of backups
  * without hitting Chrome's storage quota.
  *
- * Key features include manual on-demand backups, retention policy enforcement (keeps last
- * 5 backups by default), chrome.alarms persistence across browser restarts, and lazy
- * initialization to handle service worker restarts. The service delegates actual snapshot
- * creation to ExportImportService (reuses existing export logic) and manages only the
- * scheduling, download tracking, and cleanup concerns.
+ * Key features include manual on-demand backups and retention policy enforcement (keeps last
+ * 5 backups by default). The service delegates actual snapshot creation to
+ * ExportImportService (reuses existing export logic) and manages only the scheduling,
+ * download tracking, and cleanup concerns.
+ *
+ * Rules that keep the schedule reliable:
+ * - The stored `nextRun` is the source of truth. One alarm is derived from it, so an alarm
+ *   that Chrome dropped (extension update, browser restart) can be rebuilt at any time.
+ * - Starting the service worker never moves `nextRun`. Only a finished backup or a change of
+ *   settings does.
+ * - A backup counts only once its file is saved. A failed one is retried, never recorded, and
+ *   never pushes an older backup out of the retention limit.
  *
  * Implemented during Phase 8.4 to provide disaster recovery for power users managing
  * 200+ tabs across multiple windows.
@@ -28,7 +35,7 @@
  * - Dependencies:
  *   - ExportImportService (snapshot creation - reuses export logic)
  *   - chrome.downloads (file storage - unlimited)
- *   - chrome.alarms (scheduling - persists across restarts)
+ *   - chrome.alarms (one alarm for the next backup)
  *   - chrome.storage.local (metadata only - <5KB)
  * - Used By: Background message handlers, Dashboard backup UI
  * - Pattern: Orchestrator - delegates execution, manages scheduling
@@ -45,7 +52,7 @@
  *
  * @example
  * // Trigger manual backup immediately
- * const result = await ScheduledExportService.triggerManualBackup(state, tabTimeData);
+ * const result = await ScheduledExportService.triggerManualBackup(getExportContext);
  * if (result.success) {
  *   console.log(`Backup saved: ${result.filename}`);
  * }
@@ -57,82 +64,81 @@ import * as ExportImportService from '../ExportImportService.js';
 const CONFIG_KEY = 'scheduled_export_config';
 const HISTORY_KEY = 'backup_history';
 
-// Alarm names
+// Alarm name
 const ALARM_NAME = 'scheduled_backup';
-const ALARM_CLEANUP = 'scheduled_backup_cleanup';
+
+const FREQUENCIES = ['hourly', 'daily', 'weekly'];
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+// Shortest wait before a scheduled backup. An overdue one is usually noticed while Chrome is
+// starting, when only part of the session has been reopened.
+const MIN_DELAY_MS = MINUTE_MS;
+const RETRY_DELAY_MS = HOUR_MS;
+
+const DOWNLOAD_TIMEOUT_MS = 30 * 1000;
+const DOWNLOAD_POLL_MS = 200;
 
 // Default configuration
 const DEFAULT_CONFIG = {
   enabled: false,
   frequency: 'daily', // 'hourly', 'daily', 'weekly'
-  time: null, // Time of day for daily/weekly backups (HH:MM format, null = use current time)
+  time: null, // Time of day for daily/weekly backups (HH:MM format)
   retention: 5, // Keep last 5 backups (fixed)
-  lastRun: null
+  lastRun: null,
+  nextRun: null, // When the next scheduled backup is due
+  lastError: null // Why the last scheduled backup failed, until one succeeds
 };
 
 // Service state
-let isInitialized = false;
+let initPromise = null;
+let scheduledRun = null; // The scheduled backup in progress, if any
+let storageUpdates = Promise.resolve();
 
 /**
- * Lazy initialization for service worker restarts
- */
-async function ensureInitialized() {
-  if (!isInitialized) {
-    await initialize();
-  }
-}
-
-/**
- * Initializes the ScheduledExportService on extension startup.
+ * Initializes the ScheduledExportService.
  *
- * Loads saved configuration from storage and sets up chrome.alarms if backups
- * are enabled. Must be called once during background service worker initialization
- * (both onInstalled and onStartup events).
+ * Makes sure the alarm for the next backup exists. Call this every time the background
+ * service worker starts, not only from onInstalled/onStartup: Chrome clears alarms when an
+ * extension updates and may drop them at other times. A backup that was missed runs about a
+ * minute later.
  *
- * The service implements lazy initialization to handle service worker restarts,
- * but explicit initialization is recommended for proper alarm setup.
+ * Safe to call repeatedly: it never moves a backup that is already scheduled.
  *
  * @returns {Promise<void>}
  *
  * @example
- * // In background service worker
+ * // At the top level of the background service worker
  * import * as ScheduledExportService from './services/execution/ScheduledExportService.js';
  *
- * chrome.runtime.onInstalled.addListener(async () => {
- *   await ScheduledExportService.initialize();
- * });
- *
- * chrome.runtime.onStartup.addListener(async () => {
- *   await ScheduledExportService.initialize();
- * });
+ * ScheduledExportService.initialize().catch(error => console.error('Failed to schedule backups:', error));
  */
-export async function initialize() {
-  console.log('ScheduledExportService: Initializing...');
-
-  // Load config and setup alarms if enabled
-  const config = await getScheduledExportConfig();
-  if (config.enabled) {
-    await setupAlarms(config.frequency, config.time);
+export function initialize() {
+  if (!initPromise) {
+    initPromise = restoreSchedule().catch(error => {
+      initPromise = null; // Let the next caller retry
+      throw error;
+    });
   }
-
-  isInitialized = true;
-  console.log('ScheduledExportService: Initialized');
+  return initPromise;
 }
 
 /**
  * Enables scheduled backups with specified configuration.
  *
- * Sets up chrome.alarms to trigger periodic backups at the configured frequency
- * and time. Alarms persist across browser restarts. Configuration is saved to
- * chrome.storage.local for persistence.
+ * Saves the configuration and schedules the next backup. Daily and weekly backups run at the
+ * configured local time, weekly ones on the weekday they were first due. Hourly backups run
+ * an hour from now and every hour after that, whatever the configured time.
  *
  * @param {Object} config - Backup configuration
  * @param {boolean} config.enabled - Whether backups are enabled (forced to true)
  * @param {string} config.frequency - Backup frequency: 'hourly', 'daily', or 'weekly'
- * @param {string} [config.time=null] - Time of day in HH:MM format (e.g., '02:00' for 2 AM). If null, uses current time.
+ * @param {string} [config.time] - Time of day in HH:MM format (e.g., '02:00' for 2 AM). Defaults to the current time.
  * @param {number} [config.retention=5] - Number of recent backups to keep (older ones auto-deleted)
  *
  * @returns {Promise<void>}
+ *
+ * @throws {Error} If the frequency is unknown or the settings cannot be saved
  *
  * @example
  * // Daily backups at 2:00 AM, keep last 7
@@ -146,12 +152,11 @@ export async function initialize() {
  * // Hourly backups starting now, keep last 24
  * await enableScheduledExports({
  *   frequency: 'hourly',
- *   time: null, // uses current time
  *   retention: 24
  * });
  *
  * @example
- * // Weekly backups every Sunday at midnight
+ * // Weekly backups at midnight, the first one a week from today
  * await enableScheduledExports({
  *   frequency: 'weekly',
  *   time: '00:00',
@@ -159,24 +164,30 @@ export async function initialize() {
  * });
  */
 export async function enableScheduledExports(config) {
-  await ensureInitialized();
+  if (!FREQUENCIES.includes(config.frequency)) {
+    throw new Error(`Unknown backup frequency: ${config.frequency}`);
+  }
+  await initialize();
 
-  const newConfig = {
-    ...DEFAULT_CONFIG,
-    ...config,
-    enabled: true
-  };
+  const now = Date.now();
+  const { config: saved } = await updateStored(({ config: current }) => {
+    const updated = {
+      ...current,
+      ...config,
+      time: config.time || formatTime(now),
+      enabled: true,
+      lastError: null
+    };
+    return { config: { ...updated, nextRun: getNextRun(updated, now) } };
+  });
+  await setAlarm(saved.nextRun);
 
-  await chrome.storage.local.set({ [CONFIG_KEY]: newConfig });
-  await setupAlarms(newConfig.frequency, newConfig.time);
-
-  console.log('ScheduledExportService: Enabled with frequency:', newConfig.frequency, 'at', newConfig.time);
+  console.log(`ScheduledExportService: Enabled ${saved.frequency} backups, next at ${new Date(saved.nextRun).toLocaleString()}`);
 }
 
 /**
- * Disables scheduled backups and clears alarms.
+ * Disables scheduled backups and clears the alarm.
  *
- * Stops all scheduled backups by clearing chrome.alarms and updating configuration.
  * Existing backup files and metadata are preserved - only future automatic backups
  * are prevented. Manual backups can still be triggered.
  *
@@ -188,16 +199,11 @@ export async function enableScheduledExports(config) {
  * console.log('Automatic backups disabled (existing backups preserved)');
  */
 export async function disableScheduledExports() {
-  await ensureInitialized();
-
-  const config = await getScheduledExportConfig();
-  config.enabled = false;
-
-  await chrome.storage.local.set({ [CONFIG_KEY]: config });
-
-  // Clear alarms
+  await initialize();
+  await updateStored(({ config }) => ({
+    config: { ...config, enabled: false, nextRun: null, lastError: null }
+  }));
   await chrome.alarms.clear(ALARM_NAME);
-  await chrome.alarms.clear(ALARM_CLEANUP);
 
   console.log('ScheduledExportService: Disabled');
 }
@@ -205,16 +211,18 @@ export async function disableScheduledExports() {
 /**
  * Retrieves current backup configuration from storage.
  *
- * Returns configuration including enabled status, frequency, time, retention policy,
- * and timestamp of last successful backup. If no configuration exists, returns default
+ * Returns configuration including enabled status, frequency, time, retention policy, and
+ * when backups last ran and will run next. If no configuration exists, returns default
  * configuration (disabled, daily, no time set, retain 5 backups).
  *
  * @returns {Promise<Object>} Backup configuration
  * @returns {boolean} return.enabled - Whether scheduled backups are enabled
  * @returns {string} return.frequency - Backup frequency ('hourly', 'daily', 'weekly')
- * @returns {string|null} return.time - Scheduled time in HH:MM format (null = use current time)
+ * @returns {string|null} return.time - Scheduled time in HH:MM format (null if never set)
  * @returns {number} return.retention - Number of backups to keep
  * @returns {number|null} return.lastRun - Timestamp of last backup (null if never run)
+ * @returns {number|null} return.nextRun - When the next scheduled backup is due (null if disabled)
+ * @returns {string|null} return.lastError - Why the last scheduled backup failed (null once one succeeds)
  *
  * @example
  * // Check current backup settings
@@ -224,8 +232,8 @@ export async function disableScheduledExports() {
  * }
  */
 export async function getScheduledExportConfig() {
-  const data = await chrome.storage.local.get(CONFIG_KEY);
-  return data[CONFIG_KEY] || DEFAULT_CONFIG;
+  await initialize();
+  return (await readStored()).config;
 }
 
 /**
@@ -236,8 +244,10 @@ export async function getScheduledExportConfig() {
  * before major operations. The backup is tracked in history and counts toward
  * retention policy (may trigger cleanup of old backups).
  *
- * @param {Object} state - Export state from background (rules, settings, etc.)
- * @param {Map} tabTimeData - Tab time tracking data (lastAccessed times)
+ * The schedule itself is not affected.
+ *
+ * @param {Function} getExportContext - Async function returning `{ state, tabTimeData }`: the
+ *   background's loaded state (rules, settings, statistics) and its tab time Map
  *
  * @returns {Promise<Object>} Backup result
  * @returns {boolean} return.success - Whether backup succeeded
@@ -250,21 +260,20 @@ export async function getScheduledExportConfig() {
  *
  * @example
  * // Trigger backup from background message handler
- * const result = await triggerManualBackup(state, tabTimeData);
+ * const result = await triggerManualBackup(getExportContext);
  * if (result.success) {
  *   console.log(`Manual backup saved: ${result.filename} (${result.tabCount} tabs)`);
  * } else {
  *   console.error(`Backup failed: ${result.error}`);
  * }
  */
-export async function triggerManualBackup(state, tabTimeData) {
-  await ensureInitialized();
-
+export async function triggerManualBackup(getExportContext) {
   console.log('ScheduledExportService: Manual backup triggered');
 
   try {
-    const result = await performScheduledExport(false, state, tabTimeData); // false = manual backup
-    return { success: true, ...result };
+    await initialize();
+    const backup = await performBackup(getExportContext);
+    return { success: true, ...backup };
   } catch (error) {
     console.error('ScheduledExportService: Manual backup failed:', error);
     return { success: false, error: error.message };
@@ -298,9 +307,7 @@ export async function triggerManualBackup(state, tabTimeData) {
  * });
  */
 export async function getBackupHistory() {
-  await ensureInitialized();
-  const data = await chrome.storage.local.get(HISTORY_KEY);
-  return data[HISTORY_KEY] || [];
+  return (await readStored()).history;
 }
 
 /**
@@ -325,41 +332,29 @@ export async function getBackupHistory() {
  * await deleteBackup(123, true);
  */
 export async function deleteBackup(downloadId, deleteFile = false) {
-  await ensureInitialized();
-
-  const history = await getBackupHistory();
-  const filtered = history.filter(b => b.downloadId !== downloadId);
-
-  await chrome.storage.local.set({ [HISTORY_KEY]: filtered });
+  await updateStored(({ history }) => ({
+    history: history.filter(backup => backup.downloadId !== downloadId)
+  }));
 
   if (deleteFile) {
-    try {
-      // Remove file from disk
-      await chrome.downloads.removeFile(downloadId);
-      // Remove from download history
-      await chrome.downloads.erase({ id: downloadId });
-      console.log(`ScheduledExportService: Deleted backup file for downloadId ${downloadId}`);
-    } catch (error) {
-      console.log(`ScheduledExportService: Could not delete file for downloadId ${downloadId}:`, error.message);
-    }
+    await deleteBackupFile(downloadId);
   }
 
   console.log(`ScheduledExportService: Removed backup ${downloadId} from tracking`);
 }
 
 /**
- * Handles chrome.alarms events for scheduled backups and cleanup.
+ * Handles the chrome.alarms event for scheduled backups.
  *
- * This function should be called from the chrome.alarms.onAlarm listener in the
- * background service worker. It processes two types of alarms:
+ * This function should be called from the chrome.alarms.onAlarm listener in the background
+ * service worker for the 'scheduled_backup' alarm.
  *
- * 1. Scheduled backup alarm (ALARM_NAME) - triggers automatic backup if enabled
- * 2. Cleanup alarm (ALARM_CLEANUP) - runs daily cleanup of old backups per retention policy
+ * The alarm is only a trigger: a backup runs if the stored schedule says one is due, and
+ * never twice at once. If it fails, it is retried an hour later until it succeeds.
  *
- * Alarms persist across browser restarts and service worker restarts via chrome.alarms API.
- *
- * @param {Object} alarm - Chrome alarm object with name property
- * @param {string} alarm.name - Alarm identifier
+ * @param {Object} alarm - Chrome alarm object with name and scheduledTime properties
+ * @param {Function} getExportContext - Async function returning `{ state, tabTimeData }`, as
+ *   for triggerManualBackup(). It must wait for the background's state to be loaded.
  *
  * @returns {Promise<void>}
  *
@@ -369,152 +364,82 @@ export async function deleteBackup(downloadId, deleteFile = false) {
  * import { safeAsyncListener } from './services/utils/listeners.js';
  *
  * chrome.alarms.onAlarm.addListener(safeAsyncListener(async (alarm) => {
- *   if (alarm.name === 'scheduled_backup' || alarm.name === 'backup_cleanup') {
- *     await ScheduledExportService.handleAlarm(alarm);
+ *   if (alarm.name === 'scheduled_backup') {
+ *     await ScheduledExportService.handleAlarm(alarm, getExportContext);
  *   }
  * }));
  */
-export async function handleAlarm(alarm, state = null, tabTimeData = null) {
-  await ensureInitialized();
+export async function handleAlarm(alarm, getExportContext) {
+  if (alarm.name !== ALARM_NAME) return;
 
-  if (alarm.name === ALARM_NAME) {
-    console.log('ScheduledExportService: Scheduled backup alarm fired');
-    const config = await getScheduledExportConfig();
-
-    if (config.enabled) {
-      await performScheduledExport(true, state, tabTimeData); // true = automatic backup
-    }
-  } else if (alarm.name === ALARM_CLEANUP) {
-    console.log('ScheduledExportService: Cleanup alarm fired');
-    await cleanupOldBackups();
-  }
-}
-
-/**
- * Sets up chrome.alarms for scheduled backups
- * @param {string} frequency - Backup frequency
- * @param {string|null} time - Time of day in HH:MM format (for daily/weekly), null = use current time
- * @returns {Promise<void>}
- */
-async function setupAlarms(frequency, time = null) {
-  // Clear existing alarms
-  await chrome.alarms.clear(ALARM_NAME);
-  await chrome.alarms.clear(ALARM_CLEANUP);
-
-  const now = new Date();
-
-  // Parse time (HH:MM format) or use current time
-  let hours, minutes;
-  if (time) {
-    [hours, minutes] = time.split(':').map(Number);
-  } else {
-    hours = now.getHours();
-    minutes = now.getMinutes();
-  }
-
-  // Calculate next occurrence
-  const nextRun = new Date();
-  nextRun.setHours(hours, minutes, 0, 0);
-
-  // If the time has already passed today, schedule for the next period
-  if (nextRun <= now) {
-    if (frequency === 'weekly') {
-      nextRun.setDate(nextRun.getDate() + 7);
-    } else if (frequency === 'daily') {
-      nextRun.setDate(nextRun.getDate() + 1);
-    } else {
-      // For hourly, start next hour
-      nextRun.setTime(now.getTime() + (60 * 60 * 1000));
-    }
-  }
-
-  const periods = {
-    'hourly': 60,
-    'daily': 60 * 24,
-    'weekly': 60 * 24 * 7
-  };
-
-  const periodInMinutes = periods[frequency];
-  if (periodInMinutes) {
-    await chrome.alarms.create(ALARM_NAME, {
-      periodInMinutes,
-      when: nextRun.getTime()
+  await initialize();
+  if (!scheduledRun) {
+    scheduledRun = runScheduledBackup(alarm, getExportContext).finally(() => {
+      scheduledRun = null;
     });
+  }
+  await scheduledRun;
+}
 
-    const timeStr = time || `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-    console.log(`ScheduledExportService: Alarm set for ${frequency} backups at ${timeStr} (first run: ${nextRun.toLocaleString()})`);
+// --- Private Helper Functions ---
+
+/**
+ * Makes sure the alarm for the next backup exists, without moving the backup.
+ */
+async function restoreSchedule() {
+  let { config } = await readStored();
+  if (!config.enabled) return;
+
+  if (!config.nextRun) {
+    // Saved by a version that did not store the next run: continue from the last backup
+    ({ config } = await updateStored(({ config: current }) => {
+      const from = current.lastRun || Date.now();
+      const updated = { ...current, time: current.time || formatTime(from) };
+      return { config: { ...updated, nextRun: getNextRun(updated, from) } };
+    }));
+    await chrome.alarms.clear('scheduled_backup_cleanup'); // Every backup cleans up by itself now
+  } else if (await chrome.alarms.get(ALARM_NAME)) {
+    return;
   }
 
-  // Daily cleanup check
-  await chrome.alarms.create(ALARM_CLEANUP, {
-    periodInMinutes: 60 * 24,
-    when: Date.now() + (60 * 24 * 60 * 1000) // First run in 24 hours
-  });
+  await setAlarm(config.nextRun);
 }
 
 /**
- * Performs the actual backup export
- * @param {boolean} automatic - Whether this is an automatic backup
- * @param {Object} state - Export state (for manual backups, passed from background)
- * @param {Map} tabTimeData - Tab time data (for manual backups)
- * @returns {Promise<Object>} Result with downloadId and metadata
+ * Runs the scheduled backup if it is due, then schedules the next one or a retry.
  */
-async function performScheduledExport(automatic = true, state = null, tabTimeData = null) {
+async function runScheduledBackup(alarm, getExportContext) {
+  const { config } = await readStored();
+  if (!config.enabled) return;
+
+  const now = Math.max(Date.now(), alarm.scheduledTime || 0);
+  if (config.nextRun > now) {
+    await setAlarm(config.nextRun);
+    return;
+  }
+
+  try {
+    await performBackup(getExportContext, config.nextRun);
+  } catch (error) {
+    console.error('ScheduledExportService: Scheduled backup failed, retrying in an hour:', error);
+    const { config: current } = await updateStored(({ config: latest }) => ({
+      config: { ...latest, lastError: latest.enabled ? error.message : null }
+    }));
+    if (current.enabled) await setAlarm(Date.now() + RETRY_DELAY_MS);
+  }
+}
+
+/**
+ * Creates a full snapshot, saves it, records it and applies the retention limit.
+ * @param {Function} getExportContext - Async function returning `{ state, tabTimeData }`
+ * @param {number|null} [due=null] - For a scheduled backup, the `nextRun` it was due at
+ * @returns {Promise<Object>} Backup metadata, as stored in the history
+ */
+async function performBackup(getExportContext, due = null) {
+  const automatic = due !== null;
   console.log(`ScheduledExportService: Starting ${automatic ? 'automatic' : 'manual'} backup...`);
 
-  // Step 1: Create full snapshot by delegating to ExportImportService
-  const exportData = await createFullSnapshot(state, tabTimeData);
-
-  // Step 2: Download snapshot to Downloads folder
-  const downloadResult = await downloadSnapshot(exportData, automatic);
-
-  // Step 3: Update last run time
-  const config = await getScheduledExportConfig();
-  config.lastRun = Date.now();
-  await chrome.storage.local.set({ [CONFIG_KEY]: config });
-
-  // Step 4: Trigger cleanup if needed
-  const history = await getBackupHistory();
-  if (config.retention > 0 && history.length >= config.retention) {
-    await cleanupOldBackups();
-  }
-
-  console.log(`ScheduledExportService: Backup complete (downloadId: ${downloadResult.downloadId})`);
-
-  return downloadResult;
-}
-
-/**
- * Creates a full snapshot of the current session
- * Delegates to ExportImportService for actual export logic
- * @param {Object} state - Export state (passed from background for manual backups, null for automatic)
- * @param {Map} tabTimeData - Tab time data (passed from background for manual backups, null for automatic)
- * @returns {Promise<Object>} Full export data
- */
-async function createFullSnapshot(state = null, tabTimeData = null) {
-  // If state not provided (automatic backup from alarm), fetch it via message
-  // Note: This should not happen in normal operation as background should pass state directly
-  if (!state) {
-    try {
-      const response = await chrome.runtime.sendMessage({
-        action: 'getExportState'
-      });
-
-      if (!response || !response.state) {
-        throw new Error('Failed to get export state from background');
-      }
-
-      state = response.state;
-      tabTimeData = response.tabTimeData;
-    } catch (error) {
-      // In service worker context, sendMessage to self fails with "Could not establish connection"
-      // This indicates the background didn't pass state directly, which it should
-      console.error('ScheduledExportService: Cannot get state via messaging (service worker cannot message itself)');
-      throw new Error('State must be provided directly to ScheduledExportService in service worker context');
-    }
-  }
-
-  // Create FULL export with ALL data using ExportImportService
+  const { state, tabTimeData } = await getExportContext();
   const exportData = await ExportImportService.exportData(
     {
       scope: 'all-windows',
@@ -529,16 +454,37 @@ async function createFullSnapshot(state = null, tabTimeData = null) {
     tabTimeData
   );
 
-  return exportData;
+  const backup = await saveToDownloads(exportData, automatic);
+
+  // One write, so a worker stopped here cannot leave the backup recorded but still due
+  const stored = await updateStored(({ config, history }) => ({
+    config: {
+      ...config,
+      lastRun: backup.timestamp,
+      lastError: null,
+      // Unless the schedule was changed while the backup ran
+      nextRun: automatic && config.nextRun === due
+        ? getNextRun(config, due, Math.max(due, backup.timestamp))
+        : config.nextRun
+    },
+    history: [...history, backup]
+  }));
+  if (automatic && stored.config.enabled) await setAlarm(stored.config.nextRun);
+
+  await deleteOldBackups(stored);
+
+  console.log(`ScheduledExportService: Backup complete (downloadId: ${backup.downloadId})`);
+  return backup;
 }
 
 /**
- * Downloads a snapshot to the Downloads folder
+ * Saves a snapshot to the Downloads folder.
  * @param {Object} exportData - Full export data
  * @param {boolean} automatic - Whether this is an automatic backup
- * @returns {Promise<Object>} Download metadata with downloadId
+ * @returns {Promise<Object>} Backup metadata with downloadId
+ * @throws {Error} If the file could not be saved
  */
-async function downloadSnapshot(exportData, automatic) {
+async function saveToDownloads(exportData, automatic) {
   // Convert snapshot to JSON string
   const jsonString = JSON.stringify(exportData, null, 2);
 
@@ -556,9 +502,9 @@ async function downloadSnapshot(exportData, automatic) {
     saveAs: false, // Auto-save to Downloads
     conflictAction: 'uniquify' // Add number if file exists
   });
+  await waitForDownload(downloadId);
 
-  // Track download metadata
-  const metadata = {
+  return {
     downloadId,
     timestamp: Date.now(),
     filename,
@@ -567,64 +513,138 @@ async function downloadSnapshot(exportData, automatic) {
     windowCount: exportData.session.windows.length,
     automatic
   };
-
-  await trackDownload(metadata);
-
-  return metadata;
 }
 
 /**
- * Tracks a download in backup history
- * @param {Object} metadata - Download metadata
+ * Waits until a download has been saved. chrome.downloads.download() resolves as soon as the
+ * download starts, so a full disk or a missing folder only shows up afterwards.
+ * @param {number} downloadId - Chrome download ID
  * @returns {Promise<void>}
+ * @throws {Error} If the download was interrupted
  */
-async function trackDownload(metadata) {
-  const history = await getBackupHistory();
-  history.push(metadata);
-  await chrome.storage.local.set({ [HISTORY_KEY]: history });
+async function waitForDownload(downloadId) {
+  const deadline = Date.now() + DOWNLOAD_TIMEOUT_MS;
 
-  console.log(`ScheduledExportService: Tracked backup - ${metadata.filename}`);
-}
-
-/**
- * Cleans up old backups based on retention policy
- * @returns {Promise<void>}
- */
-async function cleanupOldBackups() {
-  const config = await getScheduledExportConfig();
-  const history = await getBackupHistory();
-
-  if (config.retention === 0 || history.length <= config.retention) {
-    console.log('ScheduledExportService: No cleanup needed');
-    return;
-  }
-
-  // Sort by timestamp, oldest first
-  history.sort((a, b) => a.timestamp - b.timestamp);
-
-  // Identify backups to delete and keep
-  const toKeep = history.slice(-config.retention);
-  const toDelete = history.slice(0, -config.retention);
-
-  console.log(`ScheduledExportService: Cleaning up ${toDelete.length} old backups`);
-
-  // Delete old downloads from disk
-  for (const backup of toDelete) {
-    try {
-      // Remove file from Downloads folder
-      await chrome.downloads.removeFile(backup.downloadId);
-      // Remove from download history
-      await chrome.downloads.erase({ id: backup.downloadId });
-      console.log(`ScheduledExportService: Deleted old backup - ${backup.filename}`);
-    } catch (error) {
-      console.log(`ScheduledExportService: Could not delete backup file ${backup.filename}:`, error.message);
+  while (Date.now() < deadline) {
+    const [download] = await chrome.downloads.search({ id: downloadId });
+    if (download?.state === 'complete') return;
+    if (download?.state === 'interrupted') {
+      await chrome.downloads.erase({ id: downloadId }); // Leave no failed entry behind per retry
+      throw new Error(download.error || 'Download interrupted');
     }
+    await new Promise(resolve => setTimeout(resolve, DOWNLOAD_POLL_MS));
   }
 
-  // Update stored history to only keep recent backups
-  await chrome.storage.local.set({ [HISTORY_KEY]: toKeep });
+  console.warn(`ScheduledExportService: Download ${downloadId} is still in progress, assuming it will finish`);
+}
 
-  console.log(`ScheduledExportService: Cleanup complete, kept ${toKeep.length} backups`);
+/**
+ * Deletes the oldest backups beyond the retention limit (0 keeps everything).
+ * @param {Object} stored - Stored `{ config, history }`
+ * @returns {Promise<void>}
+ */
+async function deleteOldBackups({ config, history }) {
+  if (!config.retention || history.length <= config.retention) return;
+
+  const expired = [...history]
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .slice(0, -config.retention);
+  for (const backup of expired) {
+    await deleteBackupFile(backup.downloadId);
+  }
+
+  const expiredIds = new Set(expired.map(backup => backup.downloadId));
+  await updateStored(({ history: current }) => ({
+    history: current.filter(backup => !expiredIds.has(backup.downloadId))
+  }));
+  console.log(`ScheduledExportService: Cleaned up ${expired.length} old backups`);
+}
+
+/**
+ * Deletes a backup file from disk and from Chrome's download history.
+ * A file that is already gone is not an error.
+ */
+async function deleteBackupFile(downloadId) {
+  try {
+    await chrome.downloads.removeFile(downloadId);
+    await chrome.downloads.erase({ id: downloadId });
+    console.log(`ScheduledExportService: Deleted backup file for downloadId ${downloadId}`);
+  } catch (error) {
+    console.log(`ScheduledExportService: Could not delete file for downloadId ${downloadId}:`, error.message);
+  }
+}
+
+/**
+ * Returns the first scheduled time later than `after`, in the series that starts at `from`.
+ *
+ * Daily and weekly runs step by calendar day, so the local time of day and the weekday stay
+ * the same when the clocks change.
+ *
+ * @param {Object} config - Backup configuration with `frequency` and `time`
+ * @param {number} from - A time in the series: now for a new schedule, else the run that was due
+ * @param {number} [after=from] - The result is later than this
+ * @returns {number} Timestamp in milliseconds
+ */
+function getNextRun({ frequency, time }, from, after = from) {
+  if (frequency === 'hourly') {
+    return from + (Math.floor((after - from) / HOUR_MS) + 1) * HOUR_MS;
+  }
+
+  const [hours, minutes] = time.split(':').map(Number);
+  const next = new Date(from);
+  next.setHours(hours, minutes, 0, 0);
+  while (next.getTime() <= after) {
+    next.setDate(next.getDate() + (frequency === 'weekly' ? 7 : 1));
+    next.setHours(hours, minutes, 0, 0); // Again: a skipped hour moves the time on that day
+  }
+  return next.getTime();
+}
+
+/**
+ * Formats a timestamp as a local HH:MM time of day.
+ */
+function formatTime(timestamp) {
+  const date = new Date(timestamp);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/**
+ * Sets the alarm for the next backup, replacing any earlier one.
+ */
+async function setAlarm(when) {
+  await chrome.alarms.create(ALARM_NAME, { when: Math.max(when, Date.now() + MIN_DELAY_MS) });
+}
+
+/**
+ * Reads the configuration and history from storage.
+ * @returns {Promise<{config: Object, history: Object[]}>}
+ */
+async function readStored() {
+  const data = await chrome.storage.local.get([CONFIG_KEY, HISTORY_KEY]);
+  return {
+    config: { ...DEFAULT_CONFIG, ...data[CONFIG_KEY] },
+    history: data[HISTORY_KEY] || []
+  };
+}
+
+/**
+ * Changes the stored configuration and/or history. Updates run one after another, so a
+ * finishing backup cannot overwrite settings that were changed while it ran.
+ * @param {Function} change - Receives the stored `{ config, history }`, returns the parts to save
+ * @returns {Promise<{config: Object, history: Object[]}>} The stored values after the change
+ */
+function updateStored(change) {
+  const update = storageUpdates.then(async () => {
+    const stored = await readStored();
+    const changed = change(stored);
+    const items = {};
+    if (changed.config) items[CONFIG_KEY] = changed.config;
+    if (changed.history) items[HISTORY_KEY] = changed.history;
+    await chrome.storage.local.set(items);
+    return { ...stored, ...changed };
+  });
+  storageUpdates = update.catch(() => {}); // A failed update must not block later ones
+  return update;
 }
 
 /**

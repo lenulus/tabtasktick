@@ -4906,15 +4906,6 @@
       }
     }
   },
-  "dashboard_backup_nextEveryHour": {
-    "message": "毎時"
-  },
-  "dashboard_backup_nextEveryDay": {
-    "message": "毎日"
-  },
-  "dashboard_backup_nextEveryWeek": {
-    "message": "毎週"
-  },
   "dashboard_backup_nextInHM": {
     "message": "次のバックアップまで $hours$ 時間 $minutes$ 分",
     "placeholders": {
@@ -4937,11 +4928,24 @@
   "dashboard_backup_nextSoon": {
     "message": "まもなく次のバックアップ"
   },
+  "dashboard_backup_lastFailed": {
+    "message": "前回のバックアップに失敗しました（$error$）。1時間ごとに再試行します。",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_enabledFirstBackup": {
     "message": "自動バックアップを有効にしました - 最初のバックアップを作成しました"
   },
-  "dashboard_backup_enabled": {
-    "message": "自動バックアップを有効にしました"
+  "dashboard_backup_enabledFirstFailed": {
+    "message": "自動バックアップを有効にしましたが、最初のバックアップに失敗しました: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_backup_disabled": {
     "message": "自動バックアップを無効にしました"

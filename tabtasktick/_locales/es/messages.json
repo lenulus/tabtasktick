@@ -4969,15 +4969,6 @@
       }
     }
   },
-  "dashboard_backup_nextEveryHour": {
-    "message": "Cada hora"
-  },
-  "dashboard_backup_nextEveryDay": {
-    "message": "Cada día"
-  },
-  "dashboard_backup_nextEveryWeek": {
-    "message": "Cada semana"
-  },
   "dashboard_backup_nextInHM": {
     "message": "Próximo respaldo en $hours$ h $minutes$ min",
     "placeholders": {
@@ -5000,11 +4991,24 @@
   "dashboard_backup_nextSoon": {
     "message": "Próximo respaldo pronto"
   },
+  "dashboard_backup_lastFailed": {
+    "message": "El último respaldo falló ($error$). Se reintentará cada hora.",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_enabledFirstBackup": {
     "message": "Respaldos automáticos activados: se creó el primer respaldo"
   },
-  "dashboard_backup_enabled": {
-    "message": "Respaldos automáticos activados"
+  "dashboard_backup_enabledFirstFailed": {
+    "message": "Respaldos automáticos activados, pero el primer respaldo falló: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_backup_disabled": {
     "message": "Respaldos automáticos desactivados"

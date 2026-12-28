@@ -5431,15 +5431,6 @@
       }
     }
   },
-  "dashboard_backup_nextEveryHour": {
-    "message": "Toutes les heures"
-  },
-  "dashboard_backup_nextEveryDay": {
-    "message": "Tous les jours"
-  },
-  "dashboard_backup_nextEveryWeek": {
-    "message": "Toutes les semaines"
-  },
   "dashboard_backup_nextInHM": {
     "message": "Prochaine sauvegarde dans $hours$ h $minutes$ min",
     "placeholders": {
@@ -5462,11 +5453,24 @@
   "dashboard_backup_nextSoon": {
     "message": "Prochaine sauvegarde bientôt"
   },
+  "dashboard_backup_lastFailed": {
+    "message": "Échec de la dernière sauvegarde ($error$). Nouvelle tentative toutes les heures.",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_enabledFirstBackup": {
     "message": "Sauvegardes automatiques activées - première sauvegarde créée"
   },
-  "dashboard_backup_enabled": {
-    "message": "Sauvegardes automatiques activées"
+  "dashboard_backup_enabledFirstFailed": {
+    "message": "Sauvegardes automatiques activées, mais la première a échoué : $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_backup_disabled": {
     "message": "Sauvegardes automatiques désactivées"

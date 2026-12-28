@@ -547,23 +547,29 @@ Chrome Manifest V3 service workers are **ephemeral** — Chrome may terminate th
 ```javascript
 // background-integrated.js:2876 — Runs on EVERY script load
 (async function initializeOnLoad() {
-  await loadRules();           // from chrome.storage.local
-  await loadSettings();        // from chrome.storage.local
-  await loadStatistics();      // from chrome.storage.local
+  await ensureStateLoaded();   // rules, settings, statistics from chrome.storage.local
   await loadActivityLog();     // from chrome.storage.local
   await initializeScheduler(); // re-registers chrome.alarms
 })();
 ```
 
-**Lazy initialization pattern** (SnoozeService, ScheduledExportService):
+An event handler can run before this has finished. Handlers that export or merge into `state` await `ensureStateLoaded()` first.
+
+**Initialization on every worker start** (SnoozeService, ScheduledExportService):
 ```javascript
-async function ensureInitialized() {
-  if (isInitialized) return;
-  // Load state from chrome.storage.local
-  // Re-register alarms
-  isInitialized = true;
+let initPromise = null;
+
+export function initialize() {
+  if (!initPromise) {
+    initPromise = load().catch(error => {   // Read chrome.storage.local, rebuild missing alarms
+      initPromise = null;                   // Let the next caller retry
+      throw error;
+    });
+  }
+  return initPromise;
 }
-// Called at the start of every public method
+// Called at the top level of background-integrated.js and by the public methods that need it.
+// It must not move an alarm that is already set: workers start many times a day.
 ```
 
 **No dynamic imports** — Chrome service workers crash on `import()`. All 30+ service imports are static at the top of `background-integrated.js`.
@@ -575,8 +581,10 @@ Service worker script loads
   │
   ├─ Static imports: all services loaded
   │
+  ├─ SnoozeService.initialize(), ScheduledExportService.initialize() → rebuild missing alarms
+  │
   ├─ IIFE: initializeOnLoad()
-  │   ├─ loadRules(), loadSettings(), loadStatistics()
+  │   ├─ ensureStateLoaded() → loadRules(), loadSettings(), loadStatistics()
   │   ├─ loadActivityLog(), loadDomainCategories()
   │   └─ initializeScheduler()
   │       ├─ scheduler.init() → reads scheduledTriggers from storage

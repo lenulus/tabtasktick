@@ -392,7 +392,7 @@ chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   console.log('TabTaskTick installed');
   await loadDomainCategories();
   await initializeExtension();
-  // SnoozeService loads on every worker start (see Startup); ScheduledExportService is lazy
+  // SnoozeService and ScheduledExportService load on every worker start (see Startup)
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
@@ -411,7 +411,7 @@ chrome.runtime.onStartup.addListener(safeAsyncListener(async () => {
   await setupContextMenus(); // Ensure context menus are set up on startup
   await loadSettings();
   await loadRules();
-  // SnoozeService loads on every worker start (see Startup); ScheduledExportService is lazy
+  // SnoozeService and ScheduledExportService load on every worker start (see Startup)
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
@@ -505,6 +505,31 @@ async function loadSettings() {
     state.testEngine = activeEngine;
     console.log(`Loaded engine preference: ${activeEngine}`);
   }
+}
+
+let stateLoad = null;
+
+/**
+ * Loads rules, settings and statistics once per service worker lifetime.
+ * An event can wake the worker and run its handler before the startup load has finished:
+ * await this before exporting `state` or merging into it.
+ */
+function ensureStateLoaded() {
+  if (!stateLoad) {
+    stateLoad = Promise.all([loadRules(), loadSettings(), loadStatistics()]).catch(error => {
+      stateLoad = null; // Let the next caller retry
+      throw error;
+    });
+  }
+  return stateLoad;
+}
+
+/**
+ * Provides the data ScheduledExportService needs from the background to create a backup.
+ */
+async function getExportContext() {
+  await ensureStateLoaded();
+  return { state, tabTimeData };
 }
 
 /**
@@ -1651,6 +1676,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         // Export/Import Operations
       case 'exportData':
         // Call ExportImportService with explicit parameters
+        await ensureStateLoaded();
         const exportResult = await ExportImportService.exportData(
           request.options,
           state,
@@ -1661,6 +1687,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       case 'importData':
         // Call ExportImportService with explicit context
+        await ensureStateLoaded(); // Imported rules and settings are merged into the state
         const importResult = await ExportImportService.importData(
           request.data,
           request.options,
@@ -1688,13 +1715,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'triggerManualBackup':
-        const exportState = {
-          rules: state.rules,
-          snoozedTabs: await SnoozeService.getSnoozedTabs(),
-          settings: state.settings,
-          statistics: state.statistics
-        };
-        const backupResult = await ScheduledExportService.triggerManualBackup(exportState, tabTimeData);
+        const backupResult = await ScheduledExportService.triggerManualBackup(getExportContext);
         sendResponse(backupResult);
         break;
 
@@ -1706,19 +1727,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       case 'deleteBackup':
         await ScheduledExportService.deleteBackup(request.downloadId, request.deleteFile);
         sendResponse({ success: true });
-        break;
-
-      case 'getExportState':
-        // Return FULL state for creating complete snapshots
-        sendResponse({
-          state: {
-            rules: state.rules,
-            snoozedTabs: await SnoozeService.getSnoozedTabs(),
-            settings: state.settings,
-            statistics: state.statistics
-          },
-          tabTimeData
-        });
         break;
 
       case 'validateBackup':
@@ -2548,6 +2556,7 @@ async function exportFromContextMenu(scope, windowId = null) {
       includeCollections: true // Include collections and tasks from IndexedDB
     };
 
+    await ensureStateLoaded();
     const exportData = await ExportImportService.exportData(
       options,
       state,
@@ -2738,15 +2747,9 @@ chrome.alarms.onAlarm.addListener(safeAsyncListener(async (alarm) => {
   } else if (alarm.name.startsWith('rule-repeat:')) {
     const ruleId = alarm.name.substring('rule-repeat:'.length);
     await onSchedulerTrigger({ ruleId, type: 'repeat' });
-  } else if (alarm.name === 'scheduled_backup' || alarm.name === 'scheduled_backup_cleanup') {
+  } else if (alarm.name === 'scheduled_backup') {
     // Phase 8.4: Delegate to ScheduledExportService
-    // Pass state directly to avoid service worker messaging to itself (which fails)
-    await ScheduledExportService.handleAlarm(alarm, {
-      rules: state.rules,
-      snoozedTabs: await SnoozeService.getSnoozedTabs(),
-      settings: state.settings,
-      statistics: state.statistics
-    }, tabTimeData);
+    await ScheduledExportService.handleAlarm(alarm, getExportContext);
   }
 }));
 
@@ -2853,18 +2856,20 @@ SnoozeService.initialize().catch(error => {
   console.error('Failed to load snoozed tabs:', error);
 });
 
+// The same applies to scheduled backups.
+ScheduledExportService.initialize().catch(error => {
+  console.error('Failed to schedule backups:', error);
+});
+
 // Initialize state on script load
 (async function initializeOnLoad() {
   try {
-    await loadRules();
-    await loadSettings();
-    await loadStatistics();
+    await ensureStateLoaded();
     await loadActivityLog();
     await loadDomainCategories();
     // CRITICAL: Initialize scheduler on every service worker load
     // Service workers can restart mid-session without triggering onStartup/onInstalled
     // Scheduler needs proactive init to set up rule triggers with isRestart flag
-    // ScheduledExportService uses lazy initialization (when alarms fire)
     await initializeScheduler();
     console.log('Initial state loaded and scheduler initialized');
   } catch (error) {

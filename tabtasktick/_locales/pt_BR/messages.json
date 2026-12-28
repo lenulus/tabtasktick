@@ -5431,15 +5431,6 @@
       }
     }
   },
-  "dashboard_backup_nextEveryHour": {
-    "message": "A cada hora"
-  },
-  "dashboard_backup_nextEveryDay": {
-    "message": "Todos os dias"
-  },
-  "dashboard_backup_nextEveryWeek": {
-    "message": "Toda semana"
-  },
   "dashboard_backup_nextInHM": {
     "message": "Próximo backup em $hours$h $minutes$m",
     "placeholders": {
@@ -5462,11 +5453,24 @@
   "dashboard_backup_nextSoon": {
     "message": "Próximo backup em breve"
   },
+  "dashboard_backup_lastFailed": {
+    "message": "O último backup falhou ($error$). Nova tentativa a cada hora.",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_enabledFirstBackup": {
     "message": "Backups automáticos ativados - primeiro backup criado"
   },
-  "dashboard_backup_enabled": {
-    "message": "Backups automáticos ativados"
+  "dashboard_backup_enabledFirstFailed": {
+    "message": "Backups automáticos ativados, mas o primeiro backup falhou: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_backup_disabled": {
     "message": "Backups automáticos desativados"

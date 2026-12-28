@@ -417,38 +417,38 @@ console.log(`Snoozed ${result.summary.tabsSnoozed} tabs`);
 **Purpose**: Automatic backup system with scheduled snapshots
 
 **Key Features**:
-- Configurable frequency (hourly, daily, weekly)
+- Configurable frequency (hourly, daily, weekly); hourly ignores the time of day
 - Automatic backup to Downloads folder
-- Retention policy with automatic cleanup
+- Retention policy, applied after every backup
 - Storage-optimized (files on disk, metadata in storage)
-- Fallback alarm system (handles missed schedules)
-- Full restore capability
+- Stored `nextRun` is the source of truth; one alarm (`scheduled_backup`) is derived from it, so alarms lost in an extension update are rebuilt on worker start. Starting the worker never moves `nextRun`
+- A backup missed while Chrome was closed runs about a minute after the worker starts
+- A backup is recorded only once its file is saved; a failed one is stored as `lastError` (shown in the dashboard) and retried every hour
 
-**When to Use**: For automatic backup scheduling - initialize once, runs in background
+**When to Use**: For automatic backup scheduling - call `initialize()` on every worker start
 
 **Example**:
 ```javascript
 import * as ScheduledExportService from './services/execution/ScheduledExportService.js';
 
-await ScheduledExportService.initialize();
+await ScheduledExportService.initialize(); // On worker start: rebuilds the alarm if it is missing
 
-// Configure daily backups at 2 AM
-await ScheduledExportService.updateSchedule({
-  enabled: true,
+// Configure daily backups at 2 AM, keep the last 5
+await ScheduledExportService.enableScheduledExports({
   frequency: 'daily',
   time: '02:00',
-  retention: 30, // Keep 30 days
-  formats: ['json']
+  retention: 5
 });
 
-// Force backup now
-const backup = await ScheduledExportService.performBackup();
-console.log(`Backup: ${backup.filename}`);
+// Force backup now. getExportContext is an async function that returns the background's
+// loaded `{ state, tabTimeData }`, so a backup never runs on state that is not loaded yet
+const backup = await ScheduledExportService.triggerManualBackup(getExportContext);
+console.log(backup.success ? `Backup: ${backup.filename}` : `Failed: ${backup.error}`);
 ```
 
 **Dependencies**: ExportImportService (snapshot creation), chrome.alarms, chrome.storage, chrome.downloads
 
-**Exports**: initialize, updateSchedule, performBackup, listBackups, deleteBackup, restoreFromBackup, getScheduleStatus, handleBackupAlarm, handleFallbackCheck
+**Exports**: initialize, enableScheduledExports, disableScheduledExports, getScheduledExportConfig, triggerManualBackup, getBackupHistory, deleteBackup, validateBackup, handleAlarm
 
 ---
 

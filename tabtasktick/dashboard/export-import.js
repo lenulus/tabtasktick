@@ -409,8 +409,6 @@ async function loadBackupConfiguration() {
 
     const config = response?.config || { enabled: false, frequency: 'daily', retention: 7 };
 
-    console.log('loadBackupConfiguration - received config:', config);
-
     // Update UI
     const toggleBackups = document.getElementById('toggleBackups');
     if (toggleBackups) {
@@ -435,7 +433,7 @@ async function loadBackupConfiguration() {
       }
     }
 
-    // Update status
+    updateBackupTimeInput();
     updateBackupStatus(config);
 
   } catch (error) {
@@ -445,73 +443,41 @@ async function loadBackupConfiguration() {
 
 function updateBackupStatus(config) {
   const nextBackupText = document.getElementById('nextBackupTime');
+  if (!nextBackupText) return;
 
-  console.log('updateBackupStatus - config:', config);
+  nextBackupText.classList.toggle('backup-failed', Boolean(config.enabled && config.lastError));
 
-  if (!nextBackupText) {
-    console.warn('updateBackupStatus - missing nextBackupTime element');
+  if (!config.enabled) {
+    nextBackupText.textContent = '';
     return;
   }
 
-  if (config.enabled) {
+  if (config.lastError) {
+    nextBackupText.textContent = t('dashboard_backup_lastFailed', config.lastError);
+    return;
+  }
 
-    // Calculate next backup time based on configured time
-    const now = new Date();
-    let nextRun = new Date();
-
-    if (config.time) {
-      const [hours, minutes] = config.time.split(':').map(Number);
-      nextRun.setHours(hours, minutes, 0, 0);
-
-      // If the time has already passed today, schedule for next period
-      if (nextRun <= now) {
-        if (config.frequency === 'weekly') {
-          nextRun.setDate(nextRun.getDate() + 7);
-        } else if (config.frequency === 'daily') {
-          nextRun.setDate(nextRun.getDate() + 1);
-        } else {
-          // Hourly - next hour
-          nextRun.setTime(now.getTime() + (60 * 60 * 1000));
-        }
-      }
-    } else {
-      // No time set, use lastRun if available
-      const periods = {
-        'hourly': 60,
-        'daily': 60 * 24,
-        'weekly': 60 * 24 * 7
-      };
-
-      const periodMinutes = periods[config.frequency];
-      if (config.lastRun && periodMinutes) {
-        nextRun = new Date(config.lastRun + (periodMinutes * 60 * 1000));
-      } else {
-        const periodKey = {
-          hourly: 'dashboard_backup_nextEveryHour',
-          daily: 'dashboard_backup_nextEveryDay',
-          weekly: 'dashboard_backup_nextEveryWeek'
-        }[config.frequency];
-        nextBackupText.textContent = t(periodKey);
-        return;
-      }
-    }
-
-    // Calculate time until next backup
-    const msUntil = nextRun.getTime() - now.getTime();
-    if (msUntil > 0) {
-      const hoursUntil = Math.floor(msUntil / (1000 * 60 * 60));
-      const minutesUntil = Math.floor(msUntil / (1000 * 60)) % 60;
-
-      if (hoursUntil > 0) {
-        nextBackupText.textContent = t('dashboard_backup_nextInHM', [String(hoursUntil), String(minutesUntil)]);
-      } else {
-        nextBackupText.textContent = t('dashboard_backup_nextInM', String(minutesUntil));
-      }
-    } else {
-      nextBackupText.textContent = t('dashboard_backup_nextSoon');
-    }
+  const minutes = Math.floor((config.nextRun - Date.now()) / (1000 * 60));
+  if (minutes >= 60) {
+    nextBackupText.textContent = t('dashboard_backup_nextInHM', [String(Math.floor(minutes / 60)), String(minutes % 60)]);
+  } else if (minutes > 0) {
+    nextBackupText.textContent = t('dashboard_backup_nextInM', String(minutes));
   } else {
-    nextBackupText.textContent = '';
+    nextBackupText.textContent = t('dashboard_backup_nextSoon');
+  }
+}
+
+// Hourly backups have no time of day
+function updateBackupTimeInput() {
+  const timeInput = document.getElementById('backupTime');
+  const frequencySelect = document.getElementById('backupFrequency');
+  if (timeInput) timeInput.disabled = frequencySelect?.value === 'hourly';
+}
+
+async function enableScheduledBackups(config) {
+  const response = await chrome.runtime.sendMessage({ action: 'enableScheduledExports', config });
+  if (!response?.success) {
+    throw new Error(response?.error || 'No response from background');
   }
 }
 
@@ -530,10 +496,7 @@ async function handleToggleBackups(event) {
     };
 
     if (enabled) {
-      await chrome.runtime.sendMessage({
-        action: 'enableScheduledExports',
-        config
-      });
+      await enableScheduledBackups(config);
 
       // Trigger immediate first backup
       const backupResult = await chrome.runtime.sendMessage({
@@ -544,11 +507,8 @@ async function handleToggleBackups(event) {
         showNotification(t('dashboard_backup_enabledFirstBackup'), 'success');
         await loadBackupHistory(); // Refresh history to show new backup
       } else {
-        showNotification(t('dashboard_backup_enabled'), 'success');
+        showNotification(t('dashboard_backup_enabledFirstFailed', backupResult.error || t('common_unknownError')), 'error');
       }
-
-      // Small delay to ensure config is saved with lastRun
-      await new Promise(resolve => setTimeout(resolve, 100));
     } else {
       await chrome.runtime.sendMessage({
         action: 'disableScheduledExports'
@@ -566,6 +526,8 @@ async function handleToggleBackups(event) {
 }
 
 async function handleFrequencyChange() {
+  updateBackupTimeInput();
+
   const toggleBackups = document.getElementById('toggleBackups');
   if (!toggleBackups || !toggleBackups.checked) return;
   await saveBackupConfiguration();
@@ -575,10 +537,9 @@ async function handleTimeChange() {
   const toggleBackups = document.getElementById('toggleBackups');
   if (!toggleBackups || !toggleBackups.checked) return;
 
-  // Save configuration and update alarms
-  await saveBackupConfiguration();
-
-  showNotification(t('dashboard_backup_scheduleUpdated'), 'success');
+  if (await saveBackupConfiguration()) {
+    showNotification(t('dashboard_backup_scheduleUpdated'), 'success');
+  }
 }
 
 async function saveBackupConfiguration() {
@@ -594,17 +555,16 @@ async function saveBackupConfiguration() {
       retention: 5 // Fixed at 5 backups
     };
 
-    await chrome.runtime.sendMessage({
-      action: 'enableScheduledExports',
-      config
-    });
+    await enableScheduledBackups(config);
 
-    // Reload configuration to get updated state and recalculate next backup time
+    // Reload configuration to show the new next backup time
     await loadBackupConfiguration();
+    return true;
 
   } catch (error) {
     console.error('Failed to save backup configuration:', error);
     showNotification(t('dashboard_backup_saveSettingsFailed'), 'error');
+    return false;
   }
 }
 

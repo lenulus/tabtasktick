@@ -11,8 +11,10 @@ export function createFakeBrowser() {
   const tabs = new Map();    // id -> tab, in strip order
   const groups = new Map();  // id -> { id, windowId, title, color, collapsed }
   const alarms = new Map();  // name -> alarm
+  const downloads = new Map(); // id -> { id, filename, url, state, error }
   let storage = {};
   const unopenableUrls = new Set(); // Chrome refuses these with an error
+  let downloadError = null; // When set, downloads start and are then interrupted with it
 
   const getOr = (map, id, what) => {
     if (!map.has(id)) throw new Error(`No ${what} with id: ${id}.`);
@@ -157,6 +159,30 @@ export function createFakeBrowser() {
       }
     },
 
+    downloads: {
+      // Like Chrome, resolves when the download starts: whether it worked shows up later
+      async download({ url, filename }) {
+        await later();
+        const download = { id: nextId++, filename, url, state: 'in_progress' };
+        downloads.set(download.id, download);
+        const error = downloadError;
+        setTimeout(() => Object.assign(download, error ? { state: 'interrupted', error } : { state: 'complete' }), 5);
+        return download.id;
+      },
+      async search({ id }) {
+        await later();
+        return clone(downloads.has(id) ? [downloads.get(id)] : []);
+      },
+      async removeFile(id) {
+        await later();
+        getOr(downloads, id, 'download').removed = true;
+      },
+      async erase({ id }) {
+        await later();
+        downloads.delete(id);
+      }
+    },
+
     runtime: { getManifest: () => ({ version: '1.0.0' }) }
   };
 
@@ -167,6 +193,15 @@ export function createFakeBrowser() {
 
     get storage() { return storage; },
     set storage(value) { storage = clone(value); },
+
+    set downloadError(value) { downloadError = value; },
+
+    /** Contents of the backup files on disk, oldest first. */
+    savedFiles() {
+      return [...downloads.values()]
+        .filter(download => download.state === 'complete')
+        .map(download => JSON.parse(decodeURIComponent(download.url.slice(download.url.indexOf(',') + 1))));
+    },
 
     /** Opens a window holding the given URLs, optionally with the first `grouped` tabs in a group. */
     openWindow(urls, { state = 'normal', focused = false, group = null, grouped = 0 } = {}) {

@@ -248,7 +248,7 @@ graph TB
 | **DeduplicationOrchestrator** | Execution | selectTabs, TabActionsService | WindowService, rules engine |
 | **executeSnoozeOperations** | Orchestrator | WindowService, SnoozeService | Background handlers, UI |
 | **WindowService** | Orchestrator | SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick) | executeSnoozeOperations, context menus |
-| **ScheduledExportService** | Orchestrator | ExportImportService, chrome.alarms, chrome.storage | Background alarm handlers |
+| **ScheduledExportService** | Orchestrator | ExportImportService, chrome.alarms, chrome.storage, chrome.downloads | Background alarm handlers |
 
 ### TabTaskTick Services
 
@@ -571,7 +571,7 @@ These services have no service dependencies (only storage utilities):
 | groupTabs | tabs, tabGroups, windows | 3 |
 | ExportImportService | tabs, windows, downloads | 3 |
 | SnoozeService | tabs, alarms, storage | 3 |
-| ScheduledExportService | alarms, storage (+ ExportImportService) | 2 |
+| ScheduledExportService | alarms, storage, downloads (+ ExportImportService) | 3 |
 | WindowService | windows (via TabTaskTick extension) | 1* |
 | SuspensionService | tabs | 1 |
 | selectTabs | tabs | 1 |
