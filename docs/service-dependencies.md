@@ -238,7 +238,8 @@ graph TB
 | **snoozeFormatters** | Utility | None (pure functions) | UI surfaces (popup, dashboard) |
 | **listeners** (safeAsyncListener) | Utility | None | Background event handlers (alarms, tabs, windows, storage) |
 | **SidePanelNavigationService** | Utility | chrome.storage | popup (setPendingAction), sidepanel (consumePendingAction) |
-| **selectTabs** | Selection | chrome.tabs | All orchestrators, rules engine |
+| **selectTabs** | Selection | chrome.tabs, ruleConditions | All orchestrators, rules engine |
+| **ruleConditions** | Selection | None (pure) | selectTabs, rule editor (`lib/conditions-builder.js`) |
 | **detectSnoozeOperations** | Selection | chrome.tabs | executeSnoozeOperations, UI |
 | **TabActionsService** | Execution | chrome.tabs, chrome.tabGroups, chrome.windows | DeduplicationOrchestrator, rules engine |
 | **SuspensionService** | Execution | chrome.tabs | Rules engine, bulk actions |
@@ -428,7 +429,7 @@ IndexedDB (Database)
 
 **Type**: URL normalization
 
-**Why**: Deduplication uses `selectTabs.normalizeUrlForDuplicates()` for consistent URL comparison across all deduplication operations.
+**Why**: Deduplication uses `selectTabs.getDuplicateKey()` for consistent URL comparison across all deduplication operations. Tabs that are still loading have no key and are never duplicates.
 
 **Pattern**: Centralized normalization logic ensures YouTube video IDs, Google searches, etc. are handled consistently.
 
@@ -687,7 +688,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 4. **Execution → Selection Services**
    - Execution can use selection utilities
-   - Example: `DeduplicationOrchestrator` → `selectTabs.normalizeUrlForDuplicates()`
+   - Example: `DeduplicationOrchestrator` → `selectTabs.getDuplicateKey()`
 
 5. **Service → Same Layer Service (limited)**
    - Allowed when reusing logic (DRY principle)

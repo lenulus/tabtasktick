@@ -517,17 +517,17 @@ Scheduler trigger fires (alarm or debounced immediate)
   │
   ▼
 onSchedulerTrigger({ ruleId, type })
-  │  Lazy-loads rules from storage if state is empty
+  │  Awaits ensureStateLoaded(): rules and settings
   │  (handles service worker restart)
   ▼
 executeRule(ruleId, triggerType, testMode)
   │  1. Gets all tabs + windows from Chrome
   │  2. Enhances tabs with timeData, categories
   │  3. Builds context: { tabs, windows, chrome, idx }
-  │     idx = { byDomain, byOrigin, byDupeKey, byCategory }
+  │     idx = { byDomain, byDupeKey, byCategory }
   ▼
-engine.runRules([rule], context, { dryRun: false })
-  │  1. Calls selectTabsMatchingRule(rule, context) → matched tabs
+engine.runRules([rule], context, { dryRun: false, skipPinned: settings.skipPinnedByDefault })
+  │  1. Calls selectTabsMatchingRule(rule, tabs, windows, { skipPinned }) → matched tabs
   │  2. For each action in rule.then:
   │     dispatches to appropriate execution service
   │  3. Aggregates results

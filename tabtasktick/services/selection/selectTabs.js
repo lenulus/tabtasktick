@@ -27,6 +27,7 @@
  * - Dependencies:
  *   - chrome.tabs API (read-only queries)
  *   - domain-categories.js (domain categorization for rules)
+ *   - ruleConditions.js (what rule conditions mean)
  * - Used By: Rules engine, executeSnoozeOperations, dashboard bulk actions, popup filters
  * - Pattern: Filter Service - provides flexible querying with composition
  *
@@ -58,6 +59,7 @@
 
 import { getCategoriesForDomain } from '../../lib/domain-categories.js';
 import { extractDomain } from '../utils/domainUtils.js';
+import { matchesConditions, usesSubject } from './ruleConditions.js';
 
 /**
  * Selects tabs based on flexible filter criteria.
@@ -230,8 +232,8 @@ export async function selectTabs(filters = {}) {
 
     // First pass: count occurrences
     for (const tab of filtered) {
-      if (!tab.url) continue;
-      const normalized = normalizeUrlForDuplicates(tab.url);
+      const normalized = getDuplicateKey(tab);
+      if (!normalized) continue;
       if (!urlCounts.has(normalized)) {
         urlCounts.set(normalized, []);
       }
@@ -432,6 +434,21 @@ export function normalizeUrlForDuplicates(url) {
 }
 
 /**
+ * Get the key that duplicate tabs have in common.
+ *
+ * A tab that is still on its way to a page has no key: its URL is empty, or it is the page the
+ * tab is leaving. Such tabs look alike without being duplicates of anything.
+ *
+ * @param {Object} tab - Chrome tab object
+ * @returns {string} Normalized URL, or '' if the tab cannot be compared yet
+ */
+export function getDuplicateKey(tab) {
+  const key = normalizeUrlForDuplicates(tab.url);
+  const isLeaving = tab.pendingUrl && normalizeUrlForDuplicates(tab.pendingUrl) !== key;
+  return isLeaving ? '' : key;
+}
+
+/**
  * Test if a single tab matches the filter criteria.
  * Useful for rules engine to test tabs without querying.
  *
@@ -544,12 +561,19 @@ export function matchesFilter(tab, filters = {}) {
 
 /**
  * Select tabs that match a rule's conditions
+ *
+ * Conditions are evaluated by ruleConditions.js. A condition that cannot be checked (blank value,
+ * unknown subject, page not loaded yet) never matches.
+ *
  * @param {Object} rule - The rule object with conditions
  * @param {Array} tabs - Optional tab array (queries all if not provided)
  * @param {Array} windows - Optional window array for context
+ * @param {Object} [options]
+ * @param {boolean} [options.skipPinned=false] - Leave pinned tabs alone, unless the rule is itself
+ *   about pinned tabs (see isAboutPinnedTabs). The `skipPinned` flag of a rule overrides this.
  * @returns {Promise<Array>} Tabs that match the rule with all their properties
  */
-export async function selectTabsMatchingRule(rule, tabs = null, windows = null) {
+export async function selectTabsMatchingRule(rule, tabs = null, windows = null, { skipPinned = false } = {}) {
   if (!tabs) {
     tabs = await chrome.tabs.query({});
   }
@@ -558,46 +582,58 @@ export async function selectTabsMatchingRule(rule, tabs = null, windows = null) 
     windows = await chrome.windows.getAll();
   }
 
-  // Build context for evaluation (duplicates, counts, indices)
+  const conditions = getRuleConditions(rule);
   const context = buildRuleContext(tabs, windows);
-
-  // Filter tabs that match the rule
-  const matches = [];
-
-  for (const tab of tabs) {
-    const isMatch = matchesRuleWithContext(tab, rule, context, windows);
-    if (isMatch) {
-      matches.push(tab);
-    }
+  if (usesSubject(conditions, 'group_name')) {
+    const groups = await chrome.tabGroups.query({});
+    context.groupTitles = new Map(groups.map(group => [group.id, group.title || '']));
   }
 
-  return matches;
+  const protectPinned = (rule.flags?.skipPinned ?? skipPinned) && !isAboutPinnedTabs(rule);
+  return tabs.filter(tab => {
+    if (protectPinned && tab.pinned) return false;
+    return matchesConditions(tab, conditions, context);
+  });
 }
 
 /**
- * Build context for rule evaluation (duplicates, domain counts, etc.)
- * Compatible with engine.js indices structure
+ * Get the conditions of a rule: `when`, or `conditions` in older rules
+ * @private
+ */
+function getRuleConditions(rule) {
+  if (rule.when) return rule.when;
+
+  // In older rules an empty object means every tab
+  const isEmptyObject = rule.conditions && Object.keys(rule.conditions).length === 0;
+  return isEmptyObject ? { all: [] } : rule.conditions;
+}
+
+/**
+ * Whether a rule decides about pinned tabs itself, so that the general protection of pinned tabs
+ * must not get in its way: it has a condition about them, or it unpins tabs.
+ * @private
+ */
+function isAboutPinnedTabs(rule) {
+  const actions = [rule.then || rule.actions || []].flat();
+  return usesSubject(getRuleConditions(rule), 'pinned') ||
+    actions.some(action => (action.action || action.type) === 'unpin');
+}
+
+/**
+ * Add the derived fields that conditions use to each tab, and count duplicates and domains
  * @private
  * @param {Array} tabs - Array of tabs to build context from
  * @param {Array} windows - Array of windows for context
- * @returns {Object} Context with indices and counts
+ * @returns {Object} Context for matchesConditions
  */
 function buildRuleContext(tabs, windows) {
-  // Import normalize functions for consistency with engine
-  const { extractDomain: normExtractDomain, generateDupeKey, extractOrigin } =
-    { extractDomain, generateDupeKey: normalizeUrlForDuplicates, extractOrigin: (url) => extractDomain(url) };
+  const tabsByDupeKey = new Map();
+  const domainCounts = new Map();
 
-  const byDomain = {};
-  const byOrigin = {};
-  const byDupeKey = {};
-  const byCategory = {};
-
-  // Enhance tabs with derived fields (like engine.js does)
   for (const tab of tabs) {
     // Add derived fields
     tab.domain = tab.domain || extractDomain(tab.url);
-    tab.dupeKey = tab.dupeKey || normalizeUrlForDuplicates(tab.url);
-    tab.origin = tab.origin || extractDomain(tab.referrer || '');
+    tab.dupeKey = tab.dupeKey || getDuplicateKey(tab);
 
     // Get categories for this domain
     const categories = getCategoriesForDomain(tab.domain);
@@ -616,355 +652,21 @@ function buildRuleContext(tabs, windows) {
       tab.last_access = Date.now() - tab.lastAccessed;
     }
 
-    // Add to indices
-    (byDomain[tab.domain] ||= []).push(tab);
-    (byOrigin[tab.origin] ||= []).push(tab);
-    (byDupeKey[tab.dupeKey] ||= []).push(tab);
-    (byCategory[tab.category] ||= []).push(tab);
+    domainCounts.set(tab.domain, (domainCounts.get(tab.domain) || 0) + 1);
+    if (tab.dupeKey) {
+      if (!tabsByDupeKey.has(tab.dupeKey)) tabsByDupeKey.set(tab.dupeKey, []);
+      tabsByDupeKey.get(tab.dupeKey).push(tab);
+    }
   }
 
-  // Build duplicate set
   const duplicates = new Set();
-  const domainCounts = new Map();
-
-  // Mark duplicates and count domains
-  for (const [dupeKey, tabList] of Object.entries(byDupeKey)) {
-    if (tabList.length > 1) {
-      tabList.forEach(tab => duplicates.add(tab.id));
+  for (const sameTabs of tabsByDupeKey.values()) {
+    if (sameTabs.length > 1) {
+      sameTabs.forEach(tab => duplicates.add(tab.id));
     }
   }
 
-  for (const [domain, tabList] of Object.entries(byDomain)) {
-    domainCounts.set(domain, tabList.length);
-  }
-
-  return {
-    tabs,
-    windows,
-    idx: { byDomain, byOrigin, byDupeKey, byCategory },
-    duplicates,
-    domainCounts
-  };
-}
-
-/**
- * Test if a single tab matches a rule with full context
- * SIMPLIFIED VERSION - Dynamic imports removed to prevent crashes
- * @private
- * @param {Object} tab - Tab to test
- * @param {Object} rule - Rule with conditions
- * @param {Object} context - Full context with tabs, windows, idx
- * @param {Array} windows - Window array
- * @returns {boolean}
- */
-function matchesRuleWithContext(tab, rule, context, windows) {
-  // TEMPORARILY SIMPLIFIED - Use basic matching instead of predicate compiler
-  // This prevents crashes from dynamic imports in Chrome extension context
-
-  try {
-    // For now, fall back to the simpler matchesRule function
-    const result = matchesRule(tab, rule, context);
-    return result;
-  } catch (error) {
-    console.error('Error evaluating rule for tab:', tab.url, error);
-    return false;
-  }
-}
-
-/**
- * Test if a single tab matches a rule (simplified version without async)
- * @private
- * @param {Object} tab - Tab to test
- * @param {Object} rule - Rule with conditions
- * @param {Object} context - Context with indices and counts
- * @returns {boolean}
- */
-function matchesRule(tab, rule, context) {
-  // Handle "match all" case - empty conditions object
-  if (rule.conditions && typeof rule.conditions === 'object' && Object.keys(rule.conditions).length === 0) {
-    return true;
-  }
-
-  // Handle different rule formats
-  if (rule.conditions) {
-    const result = evaluateLegacyConditions(tab, rule.conditions, context);
-    return result;
-  }
-
-  if (rule.when) {
-    const result = evaluateWhenConditions(tab, rule.when, context);
-    return result;
-  }
-
-  // No conditions property means match all tabs
-  return true;
-}
-
-/**
- * Evaluate legacy-format conditions (older rules)
- * @private
- */
-function evaluateLegacyConditions(tab, conditions, context) {
-  // Handle array of conditions (AND logic)
-  if (Array.isArray(conditions)) {
-    return conditions.every(cond => evaluateSingleCondition(tab, cond, context));
-  }
-
-  // Handle object with logical operators
-  if (conditions.all) {
-    return conditions.all.every(cond => evaluateSingleCondition(tab, cond, context));
-  }
-
-  if (conditions.any) {
-    return conditions.any.some(cond => evaluateSingleCondition(tab, cond, context));
-  }
-
-  // Single condition object
-  return evaluateSingleCondition(tab, conditions, context);
-}
-
-/**
- * Evaluate modern when-format conditions
- * @private
- */
-function evaluateWhenConditions(tab, when, context) {
-  // Handle nested logical operators by recursing
-  if (when.all) {
-    return when.all.every(cond => {
-      // Check if this is a nested logical operator or a single condition
-      if (cond.all || cond.any) {
-        return evaluateWhenConditions(tab, cond, context);
-      }
-      return evaluateSingleCondition(tab, cond, context);
-    });
-  }
-
-  if (when.any) {
-    return when.any.some(cond => {
-      // Check if this is a nested logical operator or a single condition
-      if (cond.all || cond.any) {
-        return evaluateWhenConditions(tab, cond, context);
-      }
-      return evaluateSingleCondition(tab, cond, context);
-    });
-  }
-
-  // Direct condition
-  return evaluateSingleCondition(tab, when, context);
-}
-
-/**
- * Normalize duration values - convert strings like "1h" to milliseconds
- * @private
- */
-function normalizeDurationValue(value) {
-  // Already a number - return as-is
-  if (typeof value === 'number') return value;
-
-  // Not a string - return as-is
-  if (typeof value !== 'string') return value;
-
-  // Try to parse as duration string (e.g., "1h", "30m", "2d")
-  const units = {
-    m: 60 * 1000,           // minutes
-    h: 60 * 60 * 1000,      // hours
-    d: 24 * 60 * 60 * 1000  // days
-  };
-
-  const match = value.match(/^(\d+)([mhd])$/);
-  if (match) {
-    const [, num, unit] = match;
-    return parseInt(num) * units[unit];
-  }
-
-  // Not a duration string - return as-is
-  return value;
-}
-
-/**
- * Get value from an object using dot-notation path
- * @private
- */
-function getValueFromPath(obj, path, context) {
-  // Handle simple cases
-  if (!path || typeof path !== 'string') return undefined;
-
-  // Handle special countPerOrigin paths
-  if (path.startsWith('tab.countPerOrigin:')) {
-    const metric = path.split(':')[1];
-    const tab = obj;
-    if (!tab) return 0;
-
-    switch (metric) {
-    case 'domain':
-      return context?.idx?.byDomain?.[tab.domain]?.length || 0;
-    case 'origin':
-      return context?.idx?.byOrigin?.[tab.origin || 'unknown']?.length || 0;
-    case 'dupeKey':
-      return context?.idx?.byDupeKey?.[tab.dupeKey]?.length || 0;
-    default:
-      return 0;
-    }
-  }
-
-  // Remove 'tab.' prefix if present
-  const cleanPath = path.startsWith('tab.') ? path.slice(4) : path;
-
-  // Handle nested paths
-  const parts = cleanPath.split('.');
-  let value = obj;
-
-  for (const part of parts) {
-    if (value == null) return undefined;
-    value = value[part];
-  }
-
-  return value;
-}
-
-/**
- * Evaluate a single condition against a tab
- * @private
- */
-function evaluateSingleCondition(tab, condition, context) {
-  // Map Chrome properties to expected names
-  const mappedTab = {
-    ...tab,
-    isPinned: tab.pinned,
-    isMuted: tab.mutedInfo?.muted || false,
-    isAudible: tab.audible || false,
-    isActive: tab.active,
-    isDupe: context.duplicates.has(tab.id),
-    domainCount: context.domainCounts.get(tab.domain) || 1,
-    duplicate: context.duplicates.has(tab.id), // Alias for isDupe
-    grouped: tab.groupId && tab.groupId !== -1 // Add grouped mapping
-  };
-
-  // V2 ENGINE: ONLY handle UI format { subject, operator, value }
-  const { subject, operator, value } = condition;
-
-  if (!subject || !operator) {
-    console.warn('Invalid condition - missing subject or operator:', condition);
-    return false;
-  }
-
-  // Get the actual value from the tab or window
-  let actualValue;
-
-  // Handle window.* properties
-  if (subject.startsWith('window.')) {
-    const windowProp = subject.replace('window.', '');
-    const window = context.windows?.find(w => w.id === tab.windowId);
-    actualValue = window?.[windowProp];
-  }
-  // Handle nested properties (e.g., "tab.url")
-  else if (subject.includes('.')) {
-    const parts = subject.split('.');
-    actualValue = mappedTab;
-    for (const part of parts) {
-      actualValue = actualValue?.[part];
-      if (actualValue === undefined) break;
-    }
-  }
-  // Handle direct properties
-  else {
-    actualValue = mappedTab[subject];
-  }
-
-  // Normalize expected value for certain subjects (e.g., age comparisons)
-  let expectedValue = value;
-  if ((subject === 'age' || subject === 'last_access') && typeof value === 'string') {
-    expectedValue = normalizeDurationValue(value);
-  }
-
-  // Evaluate the operator
-  return evaluateOperator(actualValue, operator, expectedValue, subject);
-}
-
-/**
- * Evaluate an operator comparison
- * @private
- */
-function evaluateOperator(actual, operator, expected) {
-  switch (operator) {
-  case '=':
-  case '==':
-  case 'eq':
-  case 'equals':
-    return actual == expected;
-
-  case '!=':
-  case 'neq':
-  case 'not_equals':
-  case 'notEquals':
-    return actual != expected;
-
-  case '>':
-  case 'gt':
-  case 'greater_than':
-  case 'greaterThan':
-    return actual > expected;
-
-  case '>=':
-  case 'gte':
-  case 'greater_than_or_equal':
-  case 'greaterThanOrEqual':
-    return actual >= expected;
-
-  case '<':
-  case 'lt':
-  case 'less_than':
-  case 'lessThan':
-    return actual < expected;
-
-  case '<=':
-  case 'lte':
-  case 'less_than_or_equal':
-  case 'lessThanOrEqual':
-    return actual <= expected;
-
-  case 'contains':
-    return String(actual).toLowerCase().includes(String(expected).toLowerCase());
-
-  case 'not_contains':
-  case 'notContains':
-    return !String(actual).toLowerCase().includes(String(expected).toLowerCase());
-
-  case 'starts_with':
-  case 'startsWith':
-    return String(actual).toLowerCase().startsWith(String(expected).toLowerCase());
-
-  case 'ends_with':
-  case 'endsWith':
-    return String(actual).toLowerCase().endsWith(String(expected).toLowerCase());
-
-  case 'matches':
-  case 'regex':
-    try {
-      return new RegExp(expected, 'i').test(String(actual));
-    } catch (error) {
-      console.warn(`Invalid regex pattern: ${expected}`, error);
-      return false;
-    }
-
-  case 'in':
-    return Array.isArray(expected) ? expected.includes(actual) : expected == actual;
-
-  case 'not_in':
-  case 'notIn':
-    return Array.isArray(expected) ? !expected.includes(actual) : expected != actual;
-
-  case 'is':
-    return Boolean(actual) === Boolean(expected);
-
-  case 'is_not':
-  case 'isNot':
-    return Boolean(actual) !== Boolean(expected);
-
-  default:
-    console.warn(`Unknown operator: ${operator}`);
-    return false;
-  }
+  return { windows, duplicates, domainCounts };
 }
 
 // Pre-built filter combinations for common use cases
@@ -1101,7 +803,7 @@ export async function getTabStatistics() {
     }
 
     // Track duplicates using normalized URL
-    const dupeKey = normalizeUrlForDuplicates(tab.url);
+    const dupeKey = getDuplicateKey(tab);
     if (dupeKey) {
       dupeMap.set(dupeKey, (dupeMap.get(dupeKey) || 0) + 1);
     }
@@ -1237,9 +939,9 @@ export function findDuplicates(tabs) {
   const dupeGroups = new Map();
 
   for (const tab of tabs) {
-    if (!tab.url) continue;
+    const dupeKey = getDuplicateKey(tab);
+    if (!dupeKey) continue;
 
-    const dupeKey = generateDupeKey(tab.url);
     if (!dupeGroups.has(dupeKey)) {
       dupeGroups.set(dupeKey, []);
     }

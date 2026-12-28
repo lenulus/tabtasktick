@@ -5570,6 +5570,33 @@
   "dashboard_rules_condUnknown": {
     "message": "Condición desconocida"
   },
+  "dashboard_rules_condNot": {
+    "message": "NO ($condition$)",
+    "placeholders": {
+      "condition": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_condProblemEmpty": {
+    "message": "añade al menos una condición"
+  },
+  "dashboard_rules_condProblemValue": {
+    "message": "introduce un valor para «$subject$»",
+    "placeholders": {
+      "subject": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_condProblemRegex": {
+    "message": "«$pattern$» no es una expresión regular válida",
+    "placeholders": {
+      "pattern": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_condJunctionOf": {
     "message": "$junction$ de: $conditions$",
     "placeholders": {

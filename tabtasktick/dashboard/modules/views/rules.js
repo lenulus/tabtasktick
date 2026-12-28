@@ -465,6 +465,44 @@ function updateSampleRulesDropdown() {
   }
 }
 
+// Localized label of a condition subject
+function getSubjectLabel(subject) {
+  const subjectLabels = {
+    url: t('dashboard_rules_subject_url'),
+    title: t('dashboard_rules_subject_title'),
+    domain: t('dashboard_rules_subject_domain'),
+    domainCount: t('dashboard_rules_subject_domainCount'),
+    origin: t('dashboard_rules_subject_origin'),
+    age: t('dashboard_rules_subject_age'),
+    last_access: t('dashboard_rules_subject_lastAccess'),
+    pinned: t('dashboard_rules_subject_pinned'),
+    audible: t('dashboard_rules_subject_audible'),
+    muted: t('dashboard_rules_subject_muted'),
+    group: t('dashboard_rules_subject_group'),
+    group_name: t('dashboard_rules_subject_groupName'),
+    window_id: t('dashboard_rules_subject_windowId'),
+    duplicate: t('dashboard_rules_subject_duplicate'),
+    category: t('dashboard_rules_subject_category'),
+    index: t('dashboard_rules_subject_index'),
+    active: t('dashboard_rules_subject_active')
+  };
+  return subjectLabels[subject] || subject;
+}
+
+// Explain why the conditions builder rejected the conditions
+function getConditionProblemText({ problem, condition }) {
+  switch (problem) {
+  case 'empty':
+    return t('dashboard_rules_condProblemEmpty');
+  case 'value':
+    return t('dashboard_rules_condProblemValue', getSubjectLabel(condition.subject));
+  case 'regex':
+    return t('dashboard_rules_condProblemRegex', String(condition.value));
+  default:
+    return t('dashboard_rules_condUnknown');
+  }
+}
+
 // Helper to describe conditions in new format
 export function getNewFormatConditionDescription(conditions) {
   const junction = conditions.all ? 'all' : conditions.any ? 'any' : 'none';
@@ -475,27 +513,6 @@ export function getNewFormatConditionDescription(conditions) {
   // Build description
   const descriptions = items.map(item => {
     if (item.subject) {
-      // Simple condition - map DSL subject identifiers to localized labels
-      const subjectLabels = {
-        url: t('dashboard_rules_subject_url'),
-        title: t('dashboard_rules_subject_title'),
-        domain: t('dashboard_rules_subject_domain'),
-        domainCount: t('dashboard_rules_subject_domainCount'),
-        origin: t('dashboard_rules_subject_origin'),
-        age: t('dashboard_rules_subject_age'),
-        last_access: t('dashboard_rules_subject_lastAccess'),
-        pinned: t('dashboard_rules_subject_pinned'),
-        audible: t('dashboard_rules_subject_audible'),
-        muted: t('dashboard_rules_subject_muted'),
-        group: t('dashboard_rules_subject_group'),
-        group_name: t('dashboard_rules_subject_groupName'),
-        window_id: t('dashboard_rules_subject_windowId'),
-        duplicate: t('dashboard_rules_subject_duplicate'),
-        category: t('dashboard_rules_subject_category'),
-        index: t('dashboard_rules_subject_index'),
-        active: t('dashboard_rules_subject_active')
-      };
-
       const operatorLabels = {
         // Equality
         eq: t('dashboard_rules_op_eq'),
@@ -521,7 +538,7 @@ export function getNewFormatConditionDescription(conditions) {
         is: t('dashboard_rules_op_is')
       };
 
-      const subject = subjectLabels[item.subject] || item.subject;
+      const subject = getSubjectLabel(item.subject);
       const operator = operatorLabels[item.operator] || item.operator;
 
       // Format value based on type
@@ -548,7 +565,8 @@ export function getNewFormatConditionDescription(conditions) {
         }
       }
 
-      return t('dashboard_rules_condTriple', [String(subject), String(operator), String(value)]);
+      const description = t('dashboard_rules_condTriple', [String(subject), String(operator), String(value)]);
+      return item.not ? t('dashboard_rules_condNot', description) : description;
     } else {
       // Nested condition group
       return `(${getNewFormatConditionDescription(item)})`;
@@ -1569,7 +1587,7 @@ export async function saveRule() {
   const conditions = conditionsBuilder.getConditions();
   const validation = conditionsBuilder.validate();
   if (!validation.valid) {
-    alert(t('dashboard_rules_invalidConditions', validation.error));
+    alert(t('dashboard_rules_invalidConditions', getConditionProblemText(validation)));
     return;
   }
 

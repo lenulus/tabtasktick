@@ -9,7 +9,7 @@ import * as SnoozeService from './services/execution/SnoozeService.js';
 import * as WindowService from './services/execution/WindowService.js';
 import * as ExportImportService from './services/ExportImportService.js';
 import { groupTabs } from './services/execution/groupTabs.js';
-import { getTabStatistics, extractDomain, normalizeUrlForDuplicates, extractOrigin } from './services/selection/selectTabs.js';
+import { getTabStatistics, extractDomain, getDuplicateKey } from './services/selection/selectTabs.js';
 import { getCategoriesForDomain } from './lib/domain-categories.js';
 
 // Phase 8.3: Import snooze operation services for proper message routing
@@ -83,15 +83,13 @@ function getEngine() {
  */
 function buildContextForEngine(tabs, windows) {
   const byDomain = {};
-  const byOrigin = {};
   const byDupeKey = {};
   const byCategory = {};
 
   // Enhance tabs with derived fields and build indices
   for (const tab of tabs) {
     tab.domain = tab.domain || extractDomain(tab.url);
-    tab.dupeKey = tab.dupeKey || normalizeUrlForDuplicates(tab.url);
-    tab.origin = tab.origin || extractOrigin(tab.referrer || '');
+    tab.dupeKey = tab.dupeKey || getDuplicateKey(tab);
 
     // Get categories for this domain
     const categories = getCategoriesForDomain(tab.domain);
@@ -112,8 +110,7 @@ function buildContextForEngine(tabs, windows) {
 
     // Add to indices
     (byDomain[tab.domain] ||= []).push(tab);
-    (byOrigin[tab.origin] ||= []).push(tab);
-    (byDupeKey[tab.dupeKey] ||= []).push(tab);
+    if (tab.dupeKey) (byDupeKey[tab.dupeKey] ||= []).push(tab);
     (byCategory[tab.category] ||= []).push(tab);
   }
 
@@ -121,7 +118,7 @@ function buildContextForEngine(tabs, windows) {
     tabs,
     windows,
     chrome,
-    idx: { byDomain, byOrigin, byDupeKey, byCategory }
+    idx: { byDomain, byDupeKey, byCategory }
   };
 }
 
@@ -159,11 +156,8 @@ const state = {
 async function onSchedulerTrigger(trigger) {
   console.log('Rule trigger fired:', trigger);
 
-  // Lazy load rules if state is empty (service worker may have restarted)
-  if (!state.rules || state.rules.length === 0) {
-    console.log('State is empty, lazy loading rules from storage...');
-    await loadRules();
-  }
+  // The service worker may have just restarted
+  await ensureStateLoaded();
 
   console.log('Current rules in state:', state.rules.map(r => ({ id: r.id, name: r.name, enabled: r.enabled })));
   const rule = state.rules.find(r => r.id === trigger.ruleId);
@@ -440,49 +434,6 @@ async function initializeExtension() {
 }
 
 // ============================================================================
-// Pinned Tab Protection Helper
-// ============================================================================
-
-/**
- * Inject pinned condition into rule when skipPinnedByDefault is enabled
- * This allows UI to enforce pinned protection without engine having default behavior
- */
-function injectPinnedCondition(rule, skipPinned) {
-  if (!skipPinned) return rule;
-
-  // Clone rule to avoid mutating original
-  const modifiedRule = { ...rule };
-  const when = modifiedRule.when || modifiedRule.conditions;
-
-  if (!when) return rule;
-
-  // Add pinned: false condition to existing conditions
-  const pinnedCondition = { subject: 'pinned', operator: 'equals', value: false };
-
-  if (when.all) {
-    modifiedRule.when = {
-      ...when,
-      all: [...when.all, pinnedCondition]
-    };
-  } else if (when.any) {
-    // Wrap any in all with pinned condition
-    modifiedRule.when = {
-      all: [
-        { any: when.any },
-        pinnedCondition
-      ]
-    };
-  } else {
-    // Simple condition, wrap in all
-    modifiedRule.when = {
-      all: [when, pinnedCondition]
-    };
-  }
-
-  return modifiedRule;
-}
-
-// ============================================================================
 // Rules Engine 2.0 Implementation
 // ============================================================================
 
@@ -545,6 +496,7 @@ async function loadStatistics() {
 
 // Execute rules using the new engine
 async function executeRule(ruleId, triggerType = 'manual', testMode = false) {
+  await ensureStateLoaded();
   const rule = state.rules.find(r => r.id === ruleId || r.id === String(ruleId) || r.name === ruleId);
   if (!rule) {
     console.error('executeRule - Rule not found:', ruleId);
@@ -618,9 +570,9 @@ async function executeRule(ruleId, triggerType = 'manual', testMode = false) {
 
     // Run the single rule
     // For manual execution, force execution even if rule is disabled
-    // Rule executes as-is (deterministic) - pinned condition should be in rule definition
     const results = await runRules([rule], context, {
       dryRun: false,
+      skipPinned: state.settings.skipPinnedByDefault,
       forceExecution: triggerType === 'manual'
     });
     
@@ -699,6 +651,7 @@ async function executeRule(ruleId, triggerType = 'manual', testMode = false) {
 
 // Preview rule using the new engine
 async function previewRule(ruleId) {
+  await ensureStateLoaded();
   const rule = state.rules.find(r => r.id === ruleId || r.id === String(ruleId));
   if (!rule) {
     console.error('Rule not found:', ruleId);
@@ -733,7 +686,7 @@ async function previewRule(ruleId) {
 
     // Use engine's preview function
     const preview = await previewRuleEngine(rule, context, {
-      skipPinned: rule.flags?.skipPinned !== false
+      skipPinned: state.settings.skipPinnedByDefault
     });
     
     // Transform to match frontend expectations
@@ -796,6 +749,7 @@ async function getTabInfo() {
 
 // Execute all enabled rules
 async function executeAllRules() {
+  await ensureStateLoaded();
   const enabledRules = state.rules.filter(r => r.enabled);
 
   try {
@@ -823,9 +777,9 @@ async function executeAllRules() {
     const context = buildContextForEngine(tabs, windows);
 
     // Run all rules
-    // Rules execute as-is (deterministic) - pinned condition should be in rule definitions
     const results = await runRules(enabledRules, context, {
-      dryRun: false
+      dryRun: false,
+      skipPinned: state.settings.skipPinnedByDefault
     });
     
     // Log activity
@@ -1149,7 +1103,7 @@ async function executeActionViaEngine(action, tabIds, params = {}) {
   };
 
   // Execute through engine
-  // Don't inject pinned condition for manual operations on user-selected tabs
+  // The user picked these tabs, so pinned ones are included (no skipPinned)
   const results = await runRules([tempRule], context, {
     dryRun: false,
     forceExecution: true
@@ -1306,10 +1260,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           
         // Settings
       case 'getSettings':
+        await ensureStateLoaded();
         sendResponse({ settings: state.settings });
         break;
           
       case 'updateSettings':
+        await ensureStateLoaded(); // New settings are merged into the stored ones
         state.settings = { ...state.settings, ...request.settings };
         await chrome.storage.local.set({ settings: state.settings });
         sendResponse({ success: true });
@@ -2188,12 +2144,11 @@ async function findAndCloseDuplicates() {
   };
 
   // Execute via engine.runRules to get proper tab enhancement
-  // Inject pinned condition if skipPinnedByDefault is enabled
-  const ruleToRun = injectPinnedCondition(tempRule, state.settings.skipPinnedByDefault);
+  await ensureStateLoaded();
   const result = await engine.runRules(
-    [ruleToRun],
+    [tempRule],
     { chrome },
-    { dryRun: false }
+    { dryRun: false, skipPinned: state.settings.skipPinnedByDefault }
   );
 
   // Count actions executed (each closed tab is an action)
@@ -2768,9 +2723,12 @@ async function checkAndMigrateTabs() {
     // Check if rule uses old format
     if (rule.conditions && !rule.when) {
       // Migrate to new format
-      rule.when = migrateConditions(rule.conditions);
-      delete rule.conditions;
-      migrated = true;
+      const when = migrateConditions(rule.conditions);
+      if (when) {
+        rule.when = when;
+        delete rule.conditions;
+        migrated = true;
+      }
     }
     
     if (rule.actions && !rule.then) {
@@ -2795,7 +2753,7 @@ async function checkAndMigrateTabs() {
 }
 
 function migrateConditions(oldConditions) {
-  // Convert old condition format to new format
+  // Convert old condition format to new format, or return null if that is not possible
   // This is a simplified migration - expand based on actual old format
   switch (oldConditions.type) {
   case 'domain':
@@ -2805,7 +2763,7 @@ function migrateConditions(oldConditions) {
   case 'duplicate':
     return { is: ['tab.isDupe', true] };
   default:
-    return { all: [] }; // Empty condition
+    return null; // Not known here: the rule keeps its conditions
   }
 }
 

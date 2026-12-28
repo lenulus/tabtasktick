@@ -122,7 +122,7 @@ describe('Engine - selectTabsMatchingRule', () => {
       createTab({ url: 'https://example.com', pinned: false, id: 2 })
     ];
 
-    // When skipPinnedByDefault is true, UI injects pinned condition
+    // A rule can also exclude pinned tabs itself, whatever the protection setting is
     const rule = createRule({
       when: {
         all: [
@@ -467,7 +467,7 @@ describe('Engine - previewRule (via selectTabsMatchingRule)', () => {
       createTab({ url: 'https://example.com', pinned: false, id: 2 })
     ];
 
-    // When skipPinnedByDefault is true, UI injects pinned condition
+    // A rule can also exclude pinned tabs itself, whatever the protection setting is
     const rule = createRule({
       when: {
         all: [

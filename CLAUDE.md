@@ -70,6 +70,7 @@
 /services/               # ALL shared business logic
   ├── selection/         # Selection services (what to act on)
   │   ├── selectTabs.js            # Tab selection patterns
+  │   ├── ruleConditions.js        # What rule conditions mean
   │   ├── detectSnoozeOperations.js # Window/tab snooze detection
   │   └── ...
   ├── execution/         # Execution services (how to act)
@@ -107,7 +108,8 @@ Comprehensive catalog of all services in TabTaskTick. See `/docs/service-depende
 - Flexible filter composition (domain, age, grouping, audio state, etc.)
 - URL normalization for duplicate detection (whitelist approach)
 - Tab statistics calculation (single-pass optimization)
-- Rule engine integration (legacy and modern rule formats)
+- Rule engine integration (legacy and modern rule formats), with optional protection of pinned tabs (`skipPinned`)
+- Tabs that are still loading are never duplicates (`getDuplicateKey`)
 
 **When to Use**: Any time you need to select tabs based on criteria, whether for bulk operations, rule matching, or UI filtering
 
@@ -124,9 +126,36 @@ const tabs = await selectTabs({
 });
 ```
 
-**Dependencies**: chrome.tabs API only
+**Dependencies**: chrome.tabs, chrome.tabGroups (statistics and group names in rules), ruleConditions
 
-**Exports**: selectTabs, getCurrentWindowId, normalizeUrlForDuplicates, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
+**Exports**: selectTabs, selectTabsMatchingRule, getCurrentWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
+
+---
+
+#### ruleConditions.js
+
+**Purpose**: The single definition of rule condition subjects and operators, shared by the rules engine and the rule editor
+
+**Key Features**:
+- A condition is answered with yes, no or unknown. Only "yes" matches, and NOT or a NONE group never turns "unknown" into a match
+- "Unknown" covers blank values, invalid regexes, unknown subjects, tabs whose page has not loaded, and group names of ungrouped tabs
+- The editor uses the same check (`findConditionProblem`) to refuse conditions that could never match
+
+**When to Use**: To add or change a condition subject or operator. Add it here first, then its label in `lib/conditions-builder.js`; a test checks that both sides agree
+
+**Example**:
+```javascript
+import { matchesConditions, findConditionProblem } from './services/selection/ruleConditions.js';
+
+findConditionProblem({ subject: 'url', operator: 'contains', value: '' }); // → 'value' (blank)
+
+// To find the tabs that match a rule, use selectTabsMatchingRule: it builds the context
+const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is', value: false }] }, context);
+```
+
+**Dependencies**: None (pure functions)
+
+**Exports**: CONDITION_SUBJECTS, matchesConditions, usesSubject, findConditionProblem
 
 ---
 
@@ -370,7 +399,7 @@ const closed = result.filter(r => r.action === 'close' && r.success).length;
 console.log(`Closed ${closed} duplicates`);
 ```
 
-**Dependencies**: selectTabs (generateDupeKey), TabActionsService (closeTabs)
+**Dependencies**: selectTabs (getDuplicateKey), closeDuplicatesCore
 
 **Exports**: deduplicate, deduplicateGlobal, deduplicatePerWindow, deduplicateWindow
 
@@ -527,6 +556,8 @@ const description = formatSnoozeDescription({ operations, summary });
 | Need to... | Use This Service |
 |------------|------------------|
 | Select tabs by criteria | `selectTabs` |
+| Find the tabs a rule matches | `selectTabsMatchingRule` (in `selectTabs`) |
+| Add or change a rule condition | `ruleConditions` |
 | Detect window vs tab operations | `detectSnoozeOperations` |
 | Close/pin/mute tabs | `TabActionsService` |
 | Snooze tabs | `SnoozeService` → via `executeSnoozeOperations` |

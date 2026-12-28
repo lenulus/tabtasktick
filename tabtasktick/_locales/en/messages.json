@@ -2114,6 +2114,19 @@
 
   "dashboard_rules_condNoConditions": { "message": "No conditions" },
   "dashboard_rules_condUnknown": { "message": "Unknown condition" },
+  "dashboard_rules_condNot": {
+    "message": "NOT ($condition$)",
+    "placeholders": { "condition": { "content": "$1" } }
+  },
+  "dashboard_rules_condProblemEmpty": { "message": "add at least one condition" },
+  "dashboard_rules_condProblemValue": {
+    "message": "enter a value for “$subject$”",
+    "placeholders": { "subject": { "content": "$1" } }
+  },
+  "dashboard_rules_condProblemRegex": {
+    "message": "“$pattern$” is not a valid regular expression",
+    "placeholders": { "pattern": { "content": "$1" } }
+  },
   "dashboard_rules_condJunctionOf": {
     "message": "$junction$ of: $conditions$",
     "placeholders": { "junction": { "content": "$1" }, "conditions": { "content": "$2" } }
