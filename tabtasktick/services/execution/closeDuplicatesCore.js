@@ -13,7 +13,7 @@
  * This is the core implementation. All callers should use
  * DeduplicationOrchestrator which handles scope and dupeKey generation.
  *
- * @param {Array} tabs - Tabs with dupeKey property for grouping duplicates
+ * @param {Array} tabs - Tabs with dupeKey property for grouping duplicates (none if still loading)
  * @param {string} strategy - Keep strategy: 'oldest', 'newest', 'mru', 'lru', 'all', 'none'
  * @param {boolean} dryRun - If true, return preview without executing
  * @param {object} chromeApi - Chrome API object (for dependency injection in tests)
@@ -25,6 +25,7 @@ export async function closeDuplicatesCore(tabs, strategy = 'oldest', dryRun = fa
   // Group tabs by their dupeKey
   const dupeGroups = {};
   for (const tab of tabs) {
+    if (!tab.dupeKey) continue; // Still loading: not a duplicate of anything yet
     if (!dupeGroups[tab.dupeKey]) {
       dupeGroups[tab.dupeKey] = [];
     }

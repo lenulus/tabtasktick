@@ -53,17 +53,17 @@ function setupTabNavigation() {
 
 async function loadSettings() {
   try {
-    const response = await sendMessage({ action: 'getSettings' });
+    const { settings } = await sendMessage({ action: 'getSettings' });
 
     // Apply valid settings to UI
     const skipPinnedCheckbox = document.getElementById('skipPinnedByDefault');
     if (skipPinnedCheckbox) {
-      skipPinnedCheckbox.checked = response.skipPinnedByDefault ?? true;
+      skipPinnedCheckbox.checked = settings.skipPinnedByDefault ?? true;
     }
 
     const restorationMode = document.getElementById('tabRestorationMode');
     if (restorationMode) {
-      restorationMode.value = response.tabRestorationMode || 'original';
+      restorationMode.value = settings.tabRestorationMode || 'original';
     }
 
     // Load developer settings
@@ -175,9 +175,7 @@ async function renderReviewPromptState() {
 
 async function saveSetting(key, value) {
   try {
-    const response = await sendMessage({ action: 'getSettings' });
-    const newSettings = { ...response, [key]: value };
-    await sendMessage({ action: 'updateSettings', settings: newSettings });
+    await sendMessage({ action: 'updateSettings', settings: { [key]: value } });
     showSaveNotification();
   } catch (error) {
     console.error('Failed to save setting:', error);

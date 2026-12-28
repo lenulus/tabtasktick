@@ -19,7 +19,10 @@ import { deduplicate } from '../services/execution/DeduplicationOrchestrator.js'
  * Run all enabled rules against the current context
  * @param {Array} rules - Array of rule definitions
  * @param {object} context - Execution context with chrome API
- * @param {object} options - Run options (dryRun, skipPinned, forceExecution, etc)
+ * @param {object} options - Run options
+ * @param {boolean} [options.dryRun=false] - Simulate without executing
+ * @param {boolean} [options.forceExecution=false] - Also run disabled rules
+ * @param {boolean} [options.skipPinned=false] - Leave pinned tabs alone in rules that are not about them
  * @returns {object} Execution results and statistics
  */
 export async function runRules(rules, context, options = {}) {
@@ -39,7 +42,9 @@ export async function runRules(rules, context, options = {}) {
     try {
       // 1. Select matching tabs using SelectionService
       // Pass context.tabs if available for better performance
-      const matches = await selectTabsMatchingRule(rule, context.tabs, context.windows);
+      const matches = await selectTabsMatchingRule(rule, context.tabs, context.windows, {
+        skipPinned: options.skipPinned
+      });
 
       if (matches.length > 0) {
         // Get actions from rule (handle both old and new formats)
@@ -311,10 +316,13 @@ export function evaluateRule(rule, context, options = {}) {
  * @param {object} rule - Rule to preview
  * @param {object} context - Context with tabs and windows
  * @param {object} options - Preview options
+ * @param {boolean} [options.skipPinned=false] - Same as for runRules
  * @returns {object} Preview results
  */
 export async function previewRule(rule, context, options = {}) {
-  const matches = await selectTabsMatchingRule(rule, context.tabs, context.windows);
+  const matches = await selectTabsMatchingRule(rule, context.tabs, context.windows, {
+    skipPinned: options.skipPinned
+  });
 
   return {
     rule: {

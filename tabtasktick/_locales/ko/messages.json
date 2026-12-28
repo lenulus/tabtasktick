@@ -5507,6 +5507,33 @@
   "dashboard_rules_condUnknown": {
     "message": "알 수 없는 조건"
   },
+  "dashboard_rules_condNot": {
+    "message": "NOT ($condition$)",
+    "placeholders": {
+      "condition": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_condProblemEmpty": {
+    "message": "조건을 하나 이상 추가하세요"
+  },
+  "dashboard_rules_condProblemValue": {
+    "message": "“$subject$”의 값을 입력하세요",
+    "placeholders": {
+      "subject": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_condProblemRegex": {
+    "message": "“$pattern$”은(는) 올바른 정규식이 아닙니다",
+    "placeholders": {
+      "pattern": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_condJunctionOf": {
     "message": "$conditions$ 중 $junction$",
     "placeholders": {

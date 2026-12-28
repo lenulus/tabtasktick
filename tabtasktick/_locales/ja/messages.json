@@ -5507,6 +5507,33 @@
   "dashboard_rules_condUnknown": {
     "message": "不明な条件"
   },
+  "dashboard_rules_condNot": {
+    "message": "NOT ($condition$)",
+    "placeholders": {
+      "condition": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_condProblemEmpty": {
+    "message": "少なくとも1つの条件を追加してください"
+  },
+  "dashboard_rules_condProblemValue": {
+    "message": "「$subject$」の値を入力してください",
+    "placeholders": {
+      "subject": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_condProblemRegex": {
+    "message": "「$pattern$」は有効な正規表現ではありません",
+    "placeholders": {
+      "pattern": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_condJunctionOf": {
     "message": "$junction$: $conditions$",
     "placeholders": {

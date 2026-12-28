@@ -24,7 +24,7 @@
  * @architecture
  * - Layer: Execution Service (Orchestrator)
  * - Dependencies:
- *   - SelectionService.generateDupeKey (URL normalization for duplicate detection)
+ *   - SelectionService.getDuplicateKey (URL normalization for duplicate detection)
  *   - closeDuplicatesCore (internal - actual duplicate detection and closure)
  * - Used By: Rules engine, WindowService, background context menus, dashboard buttons
  * - Pattern: Orchestrator - handles coordination, delegates execution to core
@@ -48,7 +48,7 @@
  * });
  */
 
-import { generateDupeKey } from '../selection/selectTabs.js';
+import { getDuplicateKey } from '../selection/selectTabs.js';
 import { closeDuplicatesCore } from './closeDuplicatesCore.js';
 
 /**
@@ -142,7 +142,7 @@ export async function deduplicate(options) {
   // 2. Add dupeKeys if missing (single place for this logic)
   const tabsWithKeys = targetTabs.map(tab => ({
     ...tab,
-    dupeKey: tab.dupeKey || generateDupeKey(tab.url)
+    dupeKey: tab.dupeKey || getDuplicateKey(tab)
   }));
 
   // 3. Apply scope-based grouping

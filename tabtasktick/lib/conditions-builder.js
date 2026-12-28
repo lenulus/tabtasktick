@@ -2,6 +2,7 @@
 // Provides a visual interface for building complex logical conditions
 
 import { DOMAIN_CATEGORIES } from './domain-categories.js';
+import { CONDITION_SUBJECTS, findConditionProblem } from '../services/selection/ruleConditions.js';
 
 export class ConditionsBuilder {
   constructor(container, initialConditions = { all: [] }, options = {}) {
@@ -41,24 +42,24 @@ export class ConditionsBuilder {
 
   getAvailableSubjects() {
     return [
-      { value: 'url', label: 'URL', type: 'string' },
-      { value: 'title', label: 'Title', type: 'string' },
-      { value: 'domain', label: 'Domain', type: 'string' },
-      { value: 'domainCount', label: 'Domain Tab Count', type: 'number' },
-      { value: 'origin', label: 'Origin', type: 'origin' },
-      { value: 'age', label: 'Tab Age', type: 'duration' },
-      { value: 'last_access', label: 'Last Accessed', type: 'duration' },
-      { value: 'pinned', label: 'Pinned', type: 'boolean' },
-      { value: 'audible', label: 'Playing Audio', type: 'boolean' },
-      { value: 'muted', label: 'Muted', type: 'boolean' },
-      { value: 'group', label: 'In Group', type: 'boolean' },
-      { value: 'group_name', label: 'Group Name', type: 'string' },
-      { value: 'window_id', label: 'Window ID', type: 'number' },
-      { value: 'duplicate', label: 'Is Duplicate', type: 'boolean' },
-      { value: 'category', label: 'Category', type: 'category' },
-      { value: 'index', label: 'Tab Index', type: 'number' },
-      { value: 'active', label: 'Is Active', type: 'boolean' }
-    ];
+      { value: 'url', label: 'URL' },
+      { value: 'title', label: 'Title' },
+      { value: 'domain', label: 'Domain' },
+      { value: 'domainCount', label: 'Domain Tab Count' },
+      { value: 'origin', label: 'Origin' },
+      { value: 'age', label: 'Tab Age' },
+      { value: 'last_access', label: 'Last Accessed' },
+      { value: 'pinned', label: 'Pinned' },
+      { value: 'audible', label: 'Playing Audio' },
+      { value: 'muted', label: 'Muted' },
+      { value: 'group', label: 'In Group' },
+      { value: 'group_name', label: 'Group Name' },
+      { value: 'window_id', label: 'Window ID' },
+      { value: 'duplicate', label: 'Is Duplicate' },
+      { value: 'category', label: 'Category' },
+      { value: 'index', label: 'Tab Index' },
+      { value: 'active', label: 'Is Active' }
+    ].map(subject => ({ ...subject, type: CONDITION_SUBJECTS[subject.value].type }));
   }
 
   getOperatorsForType(type) {
@@ -265,7 +266,7 @@ export class ConditionsBuilder {
         `;
       
     case 'number':
-      return `<input type="number" class="value-input value-number" value="${value || 0}" min="0">`;
+      return `<input type="number" class="value-input value-number" value="${value ?? ''}" min="0">`;
       
     default: // string
       return `<input type="text" class="value-input value-string" value="${value || ''}" placeholder="Enter value">`;
@@ -490,7 +491,8 @@ export class ConditionsBuilder {
       return Array.from(select.selectedOptions).map(opt => opt.value);
       
     case 'number':
-      return parseInt(rowElement.querySelector('.value-number').value) || 0;
+      const number = parseInt(rowElement.querySelector('.value-number').value);
+      return Number.isNaN(number) ? null : number;
       
     default:
       return rowElement.querySelector('.value-input').value;
@@ -548,7 +550,7 @@ export class ConditionsBuilder {
     const operator = operators.find(op => op.value === condition.operator);
     const operatorLabel = operator?.label || condition.operator;
     
-    let valueText = condition.value;
+    let valueText = condition.value ?? '';
     if (Array.isArray(valueText)) {
       valueText = valueText.join(', ');
     } else if (typeof valueText === 'boolean') {
@@ -573,9 +575,13 @@ export class ConditionsBuilder {
     this.updatePreview();
   }
 
+  /**
+   * Checks whether the conditions can be saved.
+   * @returns {{valid: boolean, problem?: string, condition?: object}} `problem` is 'empty' for a
+   *   group without conditions, or the answer of findConditionProblem for `condition`
+   */
   validate() {
-    const conditions = this.getConditions();
-    return this.validateConditions(conditions);
+    return this.validateConditions(this.getConditions());
   }
 
   validateConditions(conditions) {
@@ -583,49 +589,22 @@ export class ConditionsBuilder {
     const items = conditions[junction];
     
     if (items.length === 0) {
-      return { valid: false, error: 'At least one condition is required' };
+      return { valid: false, problem: 'empty' };
     }
     
     for (const item of items) {
-      if (this.isCondition(item)) {
-        const validation = this.validateCondition(item);
-        if (!validation.valid) return validation;
-      } else {
-        const validation = this.validateConditions(item);
-        if (!validation.valid) return validation;
-      }
+      const validation = this.isCondition(item)
+        ? this.validateCondition(item)
+        : this.validateConditions(item);
+      if (!validation.valid) return validation;
     }
     
     return { valid: true };
   }
 
   validateCondition(condition) {
-    console.log('Validating condition:', condition);
-    
-    if (!condition.subject) {
-      return { valid: false, error: 'Subject is required' };
-    }
-    
-    if (!condition.operator) {
-      return { valid: false, error: 'Operator is required' };
-    }
-    
-    // Validate value based on type
-    const subject = this.subjects.find(s => s.value === condition.subject);
-    if (!subject) {
-      return { valid: false, error: `Unknown subject: ${condition.subject}` };
-    }
-    
-    if (subject.type === 'string' && condition.operator === 'matches') {
-      // Validate regex
-      try {
-        new RegExp(condition.value);
-      } catch (e) {
-        return { valid: false, error: `Invalid regex pattern: ${condition.value}` };
-      }
-    }
-    
-    return { valid: true };
+    const problem = findConditionProblem(condition);
+    return problem ? { valid: false, problem, condition } : { valid: true };
   }
   
   destroy() {
