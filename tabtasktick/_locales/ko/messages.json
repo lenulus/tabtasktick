@@ -478,6 +478,22 @@
       }
     }
   },
+  "popup_notify_stillSnoozed_one": {
+    "message": "탭 $count$개를 열지 못해 미룬 상태로 유지됩니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_stillSnoozed_other": {
+    "message": "탭 $count$개를 열지 못해 미룬 상태로 유지됩니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noSnoozedToRestore": {
     "message": "복원할 미룬 탭이 없습니다"
   },
@@ -4838,6 +4854,44 @@
     "placeholders": {
       "summary": {
         "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_one": {
+    "message": "백업을 복원한 후 이 페이지를 포함하여 현재 열려 있는 탭 $count$개를 닫습니다. 계속하시겠습니까?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_other": {
+    "message": "백업을 복원한 후 이 페이지를 포함하여 현재 열려 있는 탭 $count$개를 닫습니다. 계속하시겠습니까?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_one": {
+    "message": "탭 $count$개를 열지 못했습니다. 복원됨: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_other": {
+    "message": "탭 $count$개를 열지 못했습니다. 복원됨: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
       }
     }
   },

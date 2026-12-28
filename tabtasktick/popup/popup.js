@@ -1027,19 +1027,14 @@ async function rescheduleSnoozedTab(tab) {
 
   snoozeModal.onSnooze = async (snoozeData) => {
     try {
-      // First remove the tab without opening it
-      const tabId = tab.id || tab.url; // Use URL as fallback ID
-      await sendMessage({ action: 'removeSnoozedTab', tabId });
-
-      // Then create new snoozed entry with new time
-      const newSnoozedTab = {
-        ...tab,
-        id: tab.id || Math.random().toString(36).substr(2, 9), // Ensure it has an ID
-        wakeTime: snoozeData.timestamp,
-        snoozeReason: snoozeData.presetId || 'custom'
-      };
-
-      await sendMessage({ action: 'addSnoozedTab', tab: newSnoozedTab });
+      const response = await sendMessage({
+        action: 'rescheduleSnoozedTab',
+        tabId: tab.id,
+        snoozeUntil: snoozeData.timestamp
+      });
+      if (!response?.success) {
+        throw new Error(response?.error || 'No response from background');
+      }
 
       showNotification(t('popup_notify_tabRescheduled'), 'success');
       await loadSnoozedTabs();
@@ -1065,10 +1060,16 @@ function clearSelection() {
 async function handleWakeAll() {
   try {
     const result = await sendMessage({ action: 'wakeAllSnoozed' });
+    if (result?.error) throw new Error(result.error);
     const count = result.count || 0;
+    const failedCount = result.failedCount || 0;
 
-    if (count > 0) {
-      showNotification(tPlural('popup_notify_restoredTabs', count), 'success');
+    if (count > 0 || failedCount > 0) {
+      if (failedCount > 0) {
+        showNotification(tPlural('popup_notify_stillSnoozed', failedCount), 'error');
+      } else {
+        showNotification(tPlural('popup_notify_restoredTabs', count), 'success');
+      }
       // Refresh the snoozed tabs list
       await loadSnoozedTabs();
       await loadStatistics();
@@ -1167,9 +1168,11 @@ async function restoreWindowSnooze(windowSnoozeId) {
       windowSnoozeId
     });
 
+    // Refresh either way: a partial restore leaves only the tabs that did not open
+    await loadSnoozedTabs();
+    await loadStatistics();
+
     if (result && result.success) {
-      await loadSnoozedTabs();
-      await loadStatistics();
       showNotification(t('popup_notify_windowRestored'), 'success');
     } else {
       console.error('Failed to restore window:', result?.error || 'Unknown error');

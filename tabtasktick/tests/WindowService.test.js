@@ -116,7 +116,10 @@ describe('WindowService', () => {
       expect(result.tabCount).toBe(50);
       expect(result.snoozeId).toMatch(/^window_snooze_/);
       expect(result.windowMetadata.id).toBe(windowId);
-      expect(chromeMock.windows.remove).toHaveBeenCalledWith(windowId);
+      // Closing the tabs closes the window. Closing the window itself would also take any
+      // tab opened while snoozing, which is not in the snoozed list.
+      expect(chromeMock.tabs.remove).toHaveBeenCalledWith(mockTabs.map(t => t.id));
+      expect(chromeMock.windows.remove).not.toHaveBeenCalled();
       expect(chromeMock.storage.local.set).toHaveBeenCalled();
     });
 

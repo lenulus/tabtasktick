@@ -514,6 +514,30 @@
       }
     }
   },
+  "popup_notify_stillSnoozed_one": {
+    "message": "No se pudo abrir $count$ pestaña y sigue pospuesta",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_stillSnoozed_many": {
+    "message": "No se pudieron abrir $count$ pestañas y siguen pospuestas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_stillSnoozed_other": {
+    "message": "No se pudieron abrir $count$ pestañas y siguen pospuestas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noSnoozedToRestore": {
     "message": "No hay pestañas pospuestas para restaurar"
   },
@@ -4874,6 +4898,63 @@
     "placeholders": {
       "summary": {
         "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_one": {
+    "message": "Esto cerrará la $count$ pestaña abierta ahora, incluida esta página, después de restaurar la copia de seguridad. ¿Continuar?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_many": {
+    "message": "Esto cerrará las $count$ pestañas abiertas ahora, incluida esta página, después de restaurar la copia de seguridad. ¿Continuar?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_other": {
+    "message": "Esto cerrará las $count$ pestañas abiertas ahora, incluida esta página, después de restaurar la copia de seguridad. ¿Continuar?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_one": {
+    "message": "No se pudo abrir $count$ pestaña. Restaurado: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_many": {
+    "message": "No se pudieron abrir $count$ pestañas. Restaurado: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_other": {
+    "message": "No se pudieron abrir $count$ pestañas. Restaurado: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
       }
     }
   },

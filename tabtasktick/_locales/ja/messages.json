@@ -478,6 +478,22 @@
       }
     }
   },
+  "popup_notify_stillSnoozed_one": {
+    "message": "$count$個のタブを開けなかったため、スヌーズ中のままです",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_stillSnoozed_other": {
+    "message": "$count$個のタブを開けなかったため、スヌーズ中のままです",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noSnoozedToRestore": {
     "message": "復元するスヌーズ中のタブがありません"
   },
@@ -4838,6 +4854,44 @@
     "placeholders": {
       "summary": {
         "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_one": {
+    "message": "バックアップの復元後に、このページを含む現在開いている $count$個のタブを閉じます。続行しますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_confirmReplaceAll_other": {
+    "message": "バックアップの復元後に、このページを含む現在開いている $count$個のタブを閉じます。続行しますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_one": {
+    "message": "$count$個のタブを開けませんでした。復元済み: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_importPartial_other": {
+    "message": "$count$個のタブを開けませんでした。復元済み: $summary$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "summary": {
+        "content": "$2"
       }
     }
   },

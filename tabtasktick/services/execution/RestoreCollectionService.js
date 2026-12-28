@@ -60,7 +60,7 @@ import * as CollectionService from './CollectionService.js';
 import * as WindowService from './WindowService.js';
 import { getCollection, getCompleteCollection } from '../utils/storage-queries.js';
 import * as TabService from './TabService.js';
-import { createWindowWithTabsAndGroups } from '../utils/windowCreation.js';
+import { createBrowserWindow, createWindowWithTabsAndGroups } from '../utils/windowCreation.js';
 
 // Note: System tab filtering, batching, and delays are now handled by
 // the shared windowCreation utility. This service focuses on data transformation
@@ -210,10 +210,7 @@ export async function restoreCollection(options) {
   if (tabsForCreation.length === 0) {
     // Create empty window (Chrome creates with default "New Tab")
     if (createNewWindow) {
-      const newWindow = await chrome.windows.create({
-        focused: focused !== undefined ? focused : true,
-        state: windowState || 'normal'
-      });
+      const newWindow = await createBrowserWindow({ focused, windowState });
       result = {
         windowId: newWindow.id,
         tabs: [],

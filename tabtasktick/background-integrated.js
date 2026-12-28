@@ -392,7 +392,7 @@ chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   console.log('TabTaskTick installed');
   await loadDomainCategories();
   await initializeExtension();
-  // SnoozeService and ScheduledExportService use lazy initialization
+  // SnoozeService loads on every worker start (see Startup); ScheduledExportService is lazy
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
@@ -411,7 +411,7 @@ chrome.runtime.onStartup.addListener(safeAsyncListener(async () => {
   await setupContextMenus(); // Ensure context menus are set up on startup
   await loadSettings();
   await loadRules();
-  // SnoozeService and ScheduledExportService use lazy initialization
+  // SnoozeService loads on every worker start (see Startup); ScheduledExportService is lazy
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
@@ -1474,49 +1474,25 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
           
       case 'wakeSnoozedTab':
-        await SnoozeService.wakeTabs([request.tabId]);
-        sendResponse({ success: true });
+        const wakeResult = await SnoozeService.wakeTabs([request.tabId]);
+        sendResponse({
+          success: wakeResult.failed.length === 0,
+          error: wakeResult.failed[0]?.error
+        });
+        break;
+
+      case 'rescheduleSnoozedTab':
+        const rescheduledTab = await SnoozeService.rescheduleSnoozedTab(request.tabId, request.snoozeUntil);
+        sendResponse({ success: true, tab: rescheduledTab });
         break;
           
       case 'wakeAllSnoozed':
-        const allSnoozed = await SnoozeService.getSnoozedTabs();
-
-        // Separate window snoozes from individual tab snoozes
-        const windowSnoozes = new Map(); // windowSnoozeId -> tab ids
-        const individualTabs = [];
-
-        for (const tab of allSnoozed) {
-          if (tab.windowSnoozeId) {
-            if (!windowSnoozes.has(tab.windowSnoozeId)) {
-              windowSnoozes.set(tab.windowSnoozeId, []);
-            }
-            windowSnoozes.get(tab.windowSnoozeId).push(tab.id);
-          } else {
-            individualTabs.push(tab.id);
-          }
-        }
-
-        // Restore window snoozes first (recreates windows)
-        for (const [windowSnoozeId, tabIds] of windowSnoozes) {
-          try {
-            await WindowService.restoreWindow(windowSnoozeId);
-          } catch (error) {
-            console.error(`Failed to restore window ${windowSnoozeId}:`, error);
-            // Fall back to individual tab wake if window restore fails
-            await SnoozeService.wakeTabs(tabIds);
-          }
-        }
-
-        // Then wake individual tabs (opens in current window)
-        if (individualTabs.length > 0) {
-          await SnoozeService.wakeTabs(individualTabs);
-        }
-
+        const wakeAllResult = await SnoozeService.wakeAllSnoozed();
         sendResponse({
-          success: true,
-          count: allSnoozed.length,
-          windows: windowSnoozes.size,
-          individualTabs: individualTabs.length
+          success: wakeAllResult.failed.length === 0,
+          count: wakeAllResult.tabs,
+          windows: wakeAllResult.windows,
+          failedCount: wakeAllResult.failed.length
         });
         break;
 
@@ -1528,7 +1504,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       case 'restoreWindow':
         try {
           const restoreResult = await WindowService.restoreWindow(request.windowSnoozeId);
-          sendResponse({ success: true, result: restoreResult });
+          sendResponse({
+            success: restoreResult.success,
+            result: restoreResult,
+            error: restoreResult.failed[0]?.error
+          });
         } catch (error) {
           console.error('Failed to restore window:', error);
           sendResponse({ success: false, error: error.message });
@@ -1537,23 +1517,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       case 'deleteWindow':
         try {
-          // Get all tabs for this window snooze
-          const allSnoozed = await SnoozeService.getSnoozedTabs();
-          const windowTabs = allSnoozed.filter(t => t.windowSnoozeId === request.windowSnoozeId);
-          const tabIds = windowTabs.map(t => t.id);
-
-          // Delete all tabs in window snooze
-          for (const tabId of tabIds) {
-            await SnoozeService.deleteSnoozedTab(tabId);
-          }
-
-          // Delete window metadata
-          const stored = await chrome.storage.local.get('windowMetadata');
-          const allMetadata = stored.windowMetadata || {};
-          delete allMetadata[request.windowSnoozeId];
-          await chrome.storage.local.set({ windowMetadata: allMetadata });
-
-          sendResponse({ success: true, deletedCount: tabIds.length });
+          const deletedCount = await WindowService.deleteSnoozedWindow(request.windowSnoozeId);
+          sendResponse({ success: true, deletedCount });
         } catch (error) {
           console.error('Failed to delete window:', error);
           sendResponse({ success: false, error: error.message });
@@ -2248,7 +2213,11 @@ async function quickSnoozeCurrent(minutes = 120) {
   const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (activeTab) {
     const snoozeUntil = Date.now() + (minutes * 60 * 1000);
-    await SnoozeService.snoozeTabs([activeTab.id], snoozeUntil, 'quick_action');
+    await SnoozeService.snoozeTabs([activeTab.id], snoozeUntil, {
+      reason: 'quick_action',
+      restorationMode: state.settings.tabRestorationMode || 'original',
+      sourceWindowId: activeTab.windowId
+    });
     logActivity('snooze', `Snoozed current tab for ${minutes} minutes`, 'manual');
     return { success: true, tabId: activeTab.id };
   }
@@ -2877,6 +2846,13 @@ async function startMonitoring() {
   console.log('TabTaskTick monitoring started');
 }
 
+// Load snoozed tabs on every worker start, not only when an alarm fires: Chrome clears alarms
+// when the extension updates, so waiting for one would leave snoozed tabs asleep.
+// Independent of the state below, so a failure there cannot stop tabs from waking.
+SnoozeService.initialize().catch(error => {
+  console.error('Failed to load snoozed tabs:', error);
+});
+
 // Initialize state on script load
 (async function initializeOnLoad() {
   try {
@@ -2888,7 +2864,7 @@ async function startMonitoring() {
     // CRITICAL: Initialize scheduler on every service worker load
     // Service workers can restart mid-session without triggering onStartup/onInstalled
     // Scheduler needs proactive init to set up rule triggers with isRestart flag
-    // SnoozeService and ScheduledExportService use lazy initialization (when alarms fire)
+    // ScheduledExportService uses lazy initialization (when alarms fire)
     await initializeScheduler();
     console.log('Initial state loaded and scheduler initialized');
   } catch (error) {
