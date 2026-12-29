@@ -6,18 +6,18 @@ import { showNotification } from './modules/core/shared-utils.js';
 
 let importedData = null;
 
+let listenersAttached = false;
+
 // Initialize export/import functionality
 function _initExportImport() {
   // Update tab counts
   updateTabCounts();
 
+  if (listenersAttached) return; // The page was opened before
+  listenersAttached = true;
+
   // Export button
-  const exportBtn = document.getElementById('exportDataBtn');
-  console.log('initializeExportImport - exportDataBtn found:', !!exportBtn);
-  if (exportBtn) {
-    exportBtn.addEventListener('click', handleExport);
-    console.log('Export button click listener attached');
-  }
+  document.getElementById('exportDataBtn')?.addEventListener('click', handleExport);
 
   // File upload handling
   const fileDropZone = document.getElementById('fileDropZone');

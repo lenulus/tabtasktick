@@ -3,6 +3,7 @@
 
 import {
   normalizeUrl,
+  getHostname,
   generateWindowColor,
   getGroupColor,
   getTabState,
@@ -177,6 +178,7 @@ export async function loadTabsView(filter = undefined) {
     // Priority: background timeData > session storage > Chrome API > null
     state.set('tabsData', tabs.map(tab => ({
       ...tab,
+      url: tab.url || tab.pendingUrl || '', // A tab has no address of its own until its page answers
       lastAccessed: tab.timeData?.lastAccessed || tabLastAccess[tab.id] || tab.lastAccessed || null,
       windowColor: windowColorMap.get(tab.windowId),
       windowName: windowNameMap.get(tab.windowId),
@@ -314,7 +316,7 @@ export function renderGridView(tabs) {
         <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="tab-favicon">
         <div class="tab-title" title="${escapeHtml(tab.title)}">${escapeHtml(tab.title)}</div>
       </div>
-      <div class="tab-url" title="${escapeHtml(tab.url)}">${escapeHtml(new URL(tab.url).hostname)}</div>
+      <div class="tab-url" title="${escapeHtml(tab.url)}">${escapeHtml(getHostname(tab.url))}</div>
       ${badges.length > 0 ? `<div class="tab-badges">${badges.join('')}</div>` : ''}
       <div class="tab-hover-info">
         <span class="tab-state">${escapeHtml(getTabState(tab))}</span>
@@ -1111,11 +1113,7 @@ export function sortAndRenderTabs(tabs, sortType) {
     break;
       
   case 'domain':
-    sorted.sort((a, b) => {
-      const domainA = new URL(a.url).hostname;
-      const domainB = new URL(b.url).hostname;
-      return domainA.localeCompare(domainB);
-    });
+    sorted.sort((a, b) => getHostname(a.url).localeCompare(getHostname(b.url)));
     break;
 
   case 'category':

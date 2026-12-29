@@ -17,6 +17,7 @@ import { TabChipRenderer } from './components/tab-chip-renderer.js';
 import { t } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { getFaviconUrl } from '../services/utils/favicon.js';
+import { toDateInputValue } from '../services/utils/dueDate.js';
 
 export class CollectionDetailView {
   constructor(controller) {
@@ -864,7 +865,7 @@ export class CollectionDetailView {
           type="date"
           id="task-due-date"
           name="dueDate"
-          value="${task?.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : ''}"
+          value="${escapeHtml(toDateInputValue(task?.dueDate))}"
           class="form-input"
         >
       </div>
@@ -905,7 +906,7 @@ export class CollectionDetailView {
         notes: formData.get('notes') || null,
         priority: formData.get('priority'),
         status: formData.get('status'),
-        dueDate: formData.get('dueDate') ? new Date(formData.get('dueDate')).getTime() : null,
+        dueDate: formData.get('dueDate') || null,
         tags: formData.get('tags')
           ? formData.get('tags').split(',').map(t => t.trim()).filter(t => t)
           : [],

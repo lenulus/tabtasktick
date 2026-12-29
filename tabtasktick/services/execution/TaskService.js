@@ -68,6 +68,7 @@
 
 import {
   getTask,
+  getAllTasks,
   getTasksByCollection as getTasksByCollectionStorage,
   saveTask,
   deleteTask as deleteTaskStorage,
@@ -76,6 +77,7 @@ import {
 import { getCollection } from '../utils/storage-queries.js';
 import { getFoldersByCollection } from '../utils/storage-queries.js';
 import { getTab } from '../utils/storage-queries.js';
+import { toDueDate } from '../utils/dueDate.js';
 
 /**
  * Valid task status values
@@ -102,7 +104,7 @@ const VALID_PRIORITIES = ['low', 'medium', 'high', 'critical'];
  * - notes: Long-form notes (markdown supported)
  * - status: Task status (default: 'open')
  * - priority: Task priority (default: 'medium')
- * - dueDate: Due date timestamp
+ * - dueDate: Due date (any value that toDueDate accepts)
  * - tags: Array of tag strings (default: [])
  * - collectionId: Parent collection ID (FK, null for uncategorized)
  * - tabIds: Array of tab storage IDs (DEPRECATED - default: [])
@@ -113,7 +115,7 @@ const VALID_PRIORITIES = ['low', 'medium', 'high', 'critical'];
  * @param {string} [params.notes] - Long-form notes
  * @param {string} [params.status] - Task status (default: 'open')
  * @param {string} [params.priority] - Task priority (default: 'medium')
- * @param {number} [params.dueDate] - Due date timestamp
+ * @param {string|number|null} [params.dueDate] - Due date (any value that toDueDate accepts)
  * @param {string[]} [params.tags] - Tag array (default: [])
  * @param {string|null} [params.collectionId] - Parent collection ID (default: null)
  * @param {string[]} [params.tabIds] - Tab storage IDs (DEPRECATED - default: [])
@@ -187,7 +189,7 @@ export async function createTask(params) {
     createdAt: now,
     // Optional fields (only include if provided)
     ...(params.notes !== undefined && { notes: params.notes }),
-    ...(params.dueDate !== undefined && { dueDate: params.dueDate })
+    ...(params.dueDate !== undefined && { dueDate: toDueDate(params.dueDate) })
   };
 
   // Save to IndexedDB
@@ -222,7 +224,7 @@ export async function createTask(params) {
  * @param {string} [updates.notes] - New notes
  * @param {string} [updates.status] - New status
  * @param {string} [updates.priority] - New priority
- * @param {number} [updates.dueDate] - New due date
+ * @param {string|number|null} [updates.dueDate] - New due date (any value that toDueDate accepts)
  * @param {string[]} [updates.tags] - New tags array
  * @param {string[]} [updates.tabIds] - New tab IDs array (DEPRECATED)
  * @param {Array<Object>} [updates.tabReferences] - New tab references array (Phase 11)
@@ -311,6 +313,7 @@ export async function updateTask(id, updates) {
   const updated = {
     ...existing,
     ...updates,
+    ...(updates.dueDate !== undefined && { dueDate: toDueDate(updates.dueDate) }),
     // Preserve immutable fields
     id: existing.id,
     createdAt: existing.createdAt
@@ -396,6 +399,21 @@ export async function addComment(taskId, text) {
   const updated = await updateTask(taskId, { comments });
 
   return updated;
+}
+
+/**
+ * Brings due dates that earlier versions stored in other ways into the form of toDueDate.
+ *
+ * Called when the extension is updated. The day stays the same.
+ *
+ * @returns {Promise<number>} How many tasks were changed
+ */
+export async function normalizeDueDates() {
+  const outdated = (await getAllTasks()).filter(task => (task.dueDate ?? null) !== toDueDate(task.dueDate));
+  for (const task of outdated) {
+    await saveTask({ ...task, dueDate: toDueDate(task.dueDate) });
+  }
+  return outdated.length;
 }
 
 /**

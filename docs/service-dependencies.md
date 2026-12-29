@@ -264,15 +264,16 @@ graph TB
 | **windowCreation** | Utility | chrome.windows, chrome.tabs, chrome.tabGroups | RestoreCollectionService, ExportImportService, WindowService, SnoozeService |
 | **collectionWindow** | Utility | windowCreation (which pages can be reopened) | CaptureWindowService, ProgressiveSyncService, FolderService |
 | **domainUtils** | Utility | None (pure functions) | UI surfaces, grouping logic |
+| **dueDate** | Utility | None (pure functions) | TaskService, selectTasks, UI surfaces |
 | **tab-snapshot** | Utility | chrome.tabs | TaskService, TaskExecutionService |
 | **collectionExportBuilder** | Utility | storage-queries.js | CollectionExportService, ExportImportService |
 | **emoji-suggestions** | Utility | None (pure functions) | UI surfaces (collection creation) |
 | **selectCollections** | Selection | storage-queries.js | UI surfaces, WindowService |
-| **selectTasks** | Selection | storage-queries.js | UI surfaces |
+| **selectTasks** | Selection | storage-queries.js, dueDate | UI surfaces |
 | **CollectionService** | Execution | storage-queries.js | WindowService, CaptureWindowService, background handlers, UI |
 | **FolderService** | Execution | storage-queries.js, collectionWindow | CollectionImportService, UI |
 | **TabService** | Execution | storage-queries.js | CollectionImportService, UI |
-| **TaskService** | Execution | storage-queries.js | CollectionImportService, TaskExecutionService, UI |
+| **TaskService** | Execution | storage-queries.js, dueDate | CollectionImportService, TaskExecutionService, UI |
 | **CollectionExportService** | Execution | storage-queries.js, collectionExportBuilder, chrome.downloads | Background handlers, UI |
 | **CollectionImportService** | Execution | CollectionService, FolderService, TabService, TaskService | Background handlers, UI |
 | **CollectionFilterService** | Execution | None (business logic only) | UI surfaces (filter state management) |
@@ -543,11 +544,11 @@ These are utilities, not services - they contain NO business logic:
 These services have no service dependencies (only utilities):
 
 1. **selectCollections** → storage-queries.js only
-2. **selectTasks** → storage-queries.js only
+2. **selectTasks** → storage-queries.js, dueDate (pure functions)
 3. **CollectionService** → storage-queries.js only
 4. **FolderService** → storage-queries.js, collectionWindow (pure functions)
 5. **TabService** → storage-queries.js only
-6. **TaskService** → storage-queries.js only
+6. **TaskService** → storage-queries.js, dueDate (pure functions)
 
 **Benefit**: Clean separation - all business logic in services, all data access in utilities.
 
@@ -1039,7 +1040,7 @@ SnoozeService ↔ WindowService
 
 ### TabTaskTick
 - **Total Services**: 18 (4 orchestrators + 10 execution + 2 selection + 2 storage utilities)
-- **Utility Services**: 5 (windowCreation, domainUtils, tab-snapshot, collectionExportBuilder, emoji-suggestions)
+- **Utility Services**: 6 (windowCreation, domainUtils, dueDate, tab-snapshot, collectionExportBuilder, emoji-suggestions)
 - **Circular Dependencies**: 0
 - **Storage**: IndexedDB (normalized model)
 - **Primary APIs**: IndexedDB, chrome.windows, chrome.tabs, chrome.sidePanel, chrome.downloads

@@ -40,11 +40,11 @@ class CollectionSelectorController {
     }
 
     if (params.has('url')) {
-      data.url = decodeURIComponent(params.get('url'));
+      data.url = params.get('url');
     }
 
     if (params.has('title')) {
-      data.title = decodeURIComponent(params.get('title'));
+      data.title = params.get('title');
     }
 
     return data;

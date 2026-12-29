@@ -96,6 +96,22 @@ test('a deleted collection is not saved again when its window changes', async ()
   expect(await Windows.getCollectionForWindow(workWindowId)).toBeNull();
 });
 
+test('a collection that is just being saved is forgotten as well', async () => {
+  const { workWindowId } = await useExtension();
+  const [id] = Object.keys(Sync.getSettingsCache());
+  const getWindow = chrome.windows.get;
+  chrome.windows.get = async (...args) => { await wait(DELAY); return getWindow(...args); };
+
+  const saving = Sync.syncCollectionFromWindow(id).catch(() => {}); // The collection is gone when it wants to save
+  await wait(DELAY / 4);
+  await Clear.clearAllData();
+  await saving;
+
+  expect(Sync.getSettingsCache()).toEqual({});
+  expect(await savedItems()).toBe(0);
+  expect(await Windows.getCollectionForWindow(workWindowId)).toBeNull();
+});
+
 test('leaves the open tabs alone', async () => {
   await useExtension();
   await Clear.clearAllData();

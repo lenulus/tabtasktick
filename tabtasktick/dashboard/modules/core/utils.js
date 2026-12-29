@@ -22,6 +22,15 @@ export function normalizeUrl(urlString) {
 }
 
 /**
+ * Host name of an address
+ * @param {string} url
+ * @returns {string} For example "www.example.com", or "" for a tab that has no address yet
+ */
+export function getHostname(url) {
+  return URL.canParse(url) ? new URL(url).hostname : '';
+}
+
+/**
  * Debounce function to limit execution rate
  * @param {Function} func - Function to debounce
  * @param {number} wait - Wait time in milliseconds

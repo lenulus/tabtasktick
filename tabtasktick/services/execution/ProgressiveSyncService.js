@@ -626,10 +626,13 @@ export function clearLogs() {
 
 /**
  * Refresh settings cache for all active collections.
+ *
+ * Waits for a sync that is running, as that would put the settings it has read before back in.
+ *
  * @returns {Promise<void>}
  */
 export async function refreshAllSettings() {
-  await loadSettingsCache();
+  await inTurn(loadSettingsCache);
 }
 
 /**

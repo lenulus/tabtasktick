@@ -248,7 +248,7 @@ collection = {
 | `notes` | string |  | Long-form notes (markdown supported) |
 | `status` | string | ✅ | 'open', 'active', 'fixed', 'abandoned' (default: 'open') |
 | `priority` | string | ✅ | 'low', 'medium', 'high', 'critical' (default: 'medium') |
-| `dueDate` | number |  | Timestamp for due date (optional) |
+| `dueDate` | number |  | Day it is due, as the timestamp of its start in UTC (optional, see `services/utils/dueDate.js`) |
 | `tags` | string[] | ✅ | Tags for filtering, e.g., ["bug", "backend"] (default: []) |
 | `collectionId` | string |  | **FK to collections.id** - parent collection (optional, null for uncategorized) |
 | `tabIds` | string[] | ✅ | **Array of tab.id** - referenced tabs (default: []) |
@@ -291,7 +291,7 @@ interface Comment {
   notes: 'Users logged out after 5min. Extend token refresh window to 10min.',
   status: 'active',
   priority: 'high',
-  dueDate: 1702432000000,
+  dueDate: 1702425600000,
   tags: ['bug', 'backend', 'urgent'],
   collectionId: 'col_a1b2c3d4',
   tabIds: ['tab_m1n2o3p4', 'tab_u1v2w3x4', 'tab_y1z2a3b4'],
@@ -659,7 +659,7 @@ await updateTab(storageTab.id, { position: newIndex });
   notes: 'Users logged out after 5min. Extend token refresh window to 10min.',
   status: 'active',
   priority: 'high',
-  dueDate: 1702432000000,
+  dueDate: 1702425600000,
   tags: ['bug', 'backend', 'urgent'],
   collectionId: 'col_a1b2c3d4',
   tabIds: ['tab_m1n2o3p4', 'tab_u1v2w3x4', 'tab_y1z2a3b4'],

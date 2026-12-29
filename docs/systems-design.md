@@ -196,7 +196,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 | **Progressive Sync** (8) | `getSyncStatus`, `syncCollectionFromWindow`, `flushSync`, `checkProgressiveSyncInit`, `getProgressiveSyncCache`, `checkCollectionSync`, `refreshProgressiveSyncCache`, `getProgressiveSyncPending` | Thin → ProgressiveSyncService |
 | **Export/Import** (10) | `exportData`, `importData`, `getScheduledExportConfig`, `enableScheduledExports`, `triggerManualBackup`, `getBackupHistory`, `exportCollection`, `importCollections`, `exportAllCollections`, `validateBackup` | Thin → Export/Import services |
 | **Settings/Logging** (5) | `getSettings`, `updateSettings`, `getActivityLog`, `clearActivityLog`, `getConsoleLogs` | Thin → in-memory state |
-| **Reset** (1) | `clearAllData` | ClearDataService + in-memory state |
+| **Reset** (2) | `clearAllData`, `resetToDefaults` | ClearDataService + in-memory state; default settings |
 
 **~80% of handlers are thin pass-throughs** — they translate the message into a service call and forward the response. The "thick" handlers assemble engine context, build temporary rules, or coordinate multiple services inline.
 

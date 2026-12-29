@@ -93,6 +93,7 @@
       ├── collectionWindow.js # What a window looks like as a collection
       ├── html.js         # Makes values safe to insert into HTML
       ├── favicon.js      # Icons of web pages, from Chrome's icon store
+      ├── dueDate.js      # Due dates of tasks: days, not moments
       ├── serialQueue.js  # Runs async tasks one at a time
       └── listeners.js    # Safe async listener wrapper
 
@@ -603,6 +604,30 @@ card.innerHTML = `
 
 ---
 
+#### dueDate.js
+
+**Purpose**: Due dates that are the same day in every time zone, and wherever they are entered and shown
+
+**Rules**:
+- A due date is stored as the timestamp at which its day starts in UTC. `new Date(task.dueDate)` with local getters or `toLocaleDateString()` shows the day before in America. Use the functions below
+- `TaskService` accepts the value of a date field ("2030-05-17") and stores it with `toDueDate`. Surfaces send the value as it is
+- A task that is due today is not overdue (`isOverdue`)
+
+**Example**:
+```javascript
+import { toDateInputValue, formatDueDate, isOverdue } from './services/utils/dueDate.js';
+
+dateInput.value = toDateInputValue(task.dueDate); // → "2030-05-17", or "" without a due date
+label.textContent = formatDueDate(task.dueDate);  // → "5/17/2030"
+label.classList.toggle('overdue', isOverdue(task.dueDate));
+```
+
+**Dependencies**: None (pure functions)
+
+**Exports**: toDueDate, toDateInputValue, formatDueDate, isOverdue
+
+---
+
 #### snoozeFormatters.js
 
 **Purpose**: UI text formatting for snooze operations
@@ -693,6 +718,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Format snooze UI text | `snoozeFormatters` |
 | Insert a value into HTML | `escapeHtml` / `safeColor` (in `html.js`) |
 | Show the icon of a page | `getFaviconUrl` (in `favicon.js`) |
+| Show, edit or compare a due date | `dueDate` |
 | Delete all stored data | `clearAllData` message → `ClearDataService` |
 | Change rules in the background | `changeRules` (in `background-integrated.js`) |
 | Run async tasks one at a time | `serialQueue` |
@@ -958,6 +984,14 @@ grep -rn "safeAsyncListener" tabtasktick/**/*.js
 - **Utility**: `/services/utils/listeners.js`
 - **Tests**: `/tests/listeners.test.js` (16 tests, all passing)
 - **Background**: Architectural remediation work (v1.3.19)
+
+## Listeners on Page Elements
+
+Dashboard views are loaded again and again: after every change, on every visit, and some every 30 seconds. Their container element stays, and only its content is replaced. A listener that is added to the container (or to `window`) with every load therefore runs once more each time, so a click deletes twice and a save reloads the page many times over.
+
+- Attach a listener on the container once, behind a module-level `listenersAttached` flag, as in `tasks-list.js`. Read data such as collections from `state` when the event comes, not from the load that attached it
+- Listeners on elements that the load has just created are attached with every load
+- After a change to a task call `reloadTasksView()`. There are no window events for this
 
 ## ESLint and Code Quality
 

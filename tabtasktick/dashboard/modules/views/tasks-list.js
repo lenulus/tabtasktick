@@ -1,77 +1,40 @@
 // Tasks List View Module
 // Desktop-optimized table view with inline editing and keyboard navigation
 
-import { getTimeAgo } from '../core/utils.js';
 import state from '../core/state.js';
 import { showNotification } from '../core/shared-utils.js';
 import {
   loadTasksData,
-  filterTasks,
+  reloadTasksView,
   sortTasks,
   showTaskDetailModal,
   setupBulkActions,
-  handleBulkAction,
   renderEmptyState,
   setupTasksKeyboardShortcuts
 } from './tasks-base.js';
 import keyboardShortcuts from '../keyboard-shortcuts.js';
-import { getSharedFiltersInstance } from './tasks-filters-shared.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
+import { formatDueDate, isOverdue, toDateInputValue } from '../../../services/utils/dueDate.js';
 
 // ============================================================================
 // Main Load Function
 // ============================================================================
 
-export async function loadListView(filters = {}, sortConfig = {}) {
-  console.log('Loading List view...', filters, sortConfig);
-
+export async function loadListView() {
   try {
     const { tasks, collections } = await loadTasksData();
 
-    // Get shared filters instance (creates on first call)
-    const filtersInstance = getSharedFiltersInstance();
-
-    // Initialize filters UI if not already done
-    if (!filtersInstance.initialized) {
-      await filtersInstance.init();
-    }
-
-    // Populate collection dropdown (always update in case collections changed)
-    filtersInstance.populateCollections(collections);
-
-    // Setup callback for filter changes (update each time to ensure correct view)
-    filtersInstance.onFiltersChange = (appliedFilters) => {
-      const sortConfig = state.get('taskSortConfig') || {};
-      loadListView(appliedFilters, sortConfig);
-    };
-
-    // Use saved filters if no filters passed in
-    if (Object.keys(filters).length === 0) {
-      filters = filtersInstance.getFilters();
-    }
-
-    // Apply filters
-    let filtered = filterTasks(tasks, filters);
-
     // Apply sorting
-    if (sortConfig.sortBy) {
-      filtered = sortTasks(filtered, sortConfig.sortBy, sortConfig.sortDirection);
-    }
-
-    // Store in state for later use
-    state.set('filteredTasks', filtered);
-    state.set('taskSortConfig', sortConfig);
+    const { sortBy, sortDirection } = state.get('taskSortConfig') || {};
+    const sorted = sortBy ? sortTasks(tasks, sortBy, sortDirection) : tasks;
 
     // Render the list
-    renderListView(filtered, collections);
+    renderListView(sorted, collections);
 
     // Setup event listeners
-    setupListEventListeners(collections);
-
-    // Setup bulk actions
-    const selectedTasks = setupBulkActions('#tasksListContainer');
-    state.set('selectedTasks', selectedTasks);
+    setupListEventListeners();
+    setupRowDragAndDrop();
 
     // Phase 10: Setup keyboard shortcuts
     setupTasksKeyboardShortcuts(keyboardShortcuts);
@@ -180,12 +143,8 @@ function renderListRow(task, collectionMap, index) {
     ? `${collection.isActive ? '🟢 ' : ''}${escapeHtml(collection.name)}`
     : `<span style="color: #999;">${t('dashboard_tasks_uncategorized')}</span>`;
 
-  const dueDate = task.dueDate
-    ? new Date(task.dueDate).toLocaleDateString()
-    : '-';
-
-  const isOverdue = task.dueDate && new Date(task.dueDate) < new Date();
-  const dueDateClass = isOverdue ? 'overdue' : '';
+  const dueDate = task.dueDate ? formatDueDate(task.dueDate) : '-';
+  const dueDateClass = isOverdue(task.dueDate) ? 'overdue' : '';
 
   const priorityColors = {
     critical: '#f5576c',
@@ -246,7 +205,7 @@ function renderListRow(task, collectionMap, index) {
         </span>
       </td>
       <td class="col-due-date ${dueDateClass}" data-field="dueDate">
-        ${dueDate}
+        ${escapeHtml(dueDate)}
       </td>
       <td class="col-actions">
         <div class="row-actions">
@@ -286,9 +245,15 @@ function renderListError(message) {
 // Event Listeners
 // ============================================================================
 
-function setupListEventListeners(collections) {
+let listenersAttached = false;
+
+/** Attaches the listeners once, as the container stays when the list is loaded again */
+function setupListEventListeners() {
   const container = document.getElementById('tasksListContainer');
-  if (!container) return;
+  if (!container || listenersAttached) return;
+  listenersAttached = true;
+
+  setupBulkActions(container);
 
   // Column sorting
   container.addEventListener('click', (e) => {
@@ -310,20 +275,8 @@ function setupListEventListeners(collections) {
     e.preventDefault();
     e.stopPropagation();
 
-    await handleRowAction(action, taskId, collections);
+    await handleRowAction(action, taskId);
   });
-
-  // Select all checkbox
-  const selectAllCheckbox = document.getElementById('selectAllTasks');
-  if (selectAllCheckbox) {
-    selectAllCheckbox.addEventListener('change', (e) => {
-      const checkboxes = container.querySelectorAll('.task-checkbox');
-      checkboxes.forEach(cb => {
-        cb.checked = e.target.checked;
-        cb.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-    });
-  }
 
   // Double-click inline editing
   container.addEventListener('dblclick', (e) => {
@@ -359,30 +312,8 @@ function setupListEventListeners(collections) {
         tags: [],
         tabIds: []
       };
-      showTaskDetailModal(newTask, collections);
+      showTaskDetailModal(newTask, state.get('collections') || []);
     }
-  });
-
-  // Drag and drop for reordering
-  setupRowDragAndDrop();
-
-  // Listen for task updates
-  window.addEventListener('taskCreated', () => {
-    const filters = state.get('taskFilters') || {};
-    const sortConfig = state.get('taskSortConfig') || {};
-    loadListView(filters, sortConfig);
-  });
-
-  window.addEventListener('taskUpdated', () => {
-    const filters = state.get('taskFilters') || {};
-    const sortConfig = state.get('taskSortConfig') || {};
-    loadListView(filters, sortConfig);
-  });
-
-  window.addEventListener('taskDeleted', () => {
-    const filters = state.get('taskFilters') || {};
-    const sortConfig = state.get('taskSortConfig') || {};
-    loadListView(filters, sortConfig);
   });
 }
 
@@ -403,8 +334,7 @@ function handleColumnSort(sortBy) {
   state.set('taskSortConfig', newConfig);
 
   // Reload with new sort
-  const filters = state.get('taskFilters') || {};
-  loadListView(filters, newConfig);
+  loadListView();
 }
 
 // ============================================================================
@@ -416,7 +346,7 @@ function handleInlineEdit(cell, field, taskId) {
   const task = tasks.find(tk => tk.id === taskId);
   if (!task) return;
 
-  const currentValue = task[field];
+  const currentValue = field === 'dueDate' ? toDateInputValue(task.dueDate) : task[field];
   let input;
 
   // Create appropriate input based on field type
@@ -450,7 +380,7 @@ function handleInlineEdit(cell, field, taskId) {
   case 'dueDate':
     input = document.createElement('input');
     input.type = 'date';
-    input.value = currentValue ? new Date(currentValue).toISOString().split('T')[0] : '';
+    input.value = currentValue;
     break;
 
   default:
@@ -467,8 +397,11 @@ function handleInlineEdit(cell, field, taskId) {
   cell.appendChild(input);
   input.focus();
 
-  // Save on blur or Enter
+  // Save on blur or Enter. Removing the input ends in a blur as well, which must not save (again)
+  let isDone = false;
   const save = async () => {
+    if (isDone) return;
+    isDone = true;
     const newValue = input.value;
 
     // Revert if no change
@@ -478,20 +411,16 @@ function handleInlineEdit(cell, field, taskId) {
     }
 
     try {
-      const updates = { [field]: field === 'dueDate' && newValue ? new Date(newValue).toISOString() : newValue };
-
       const result = await chrome.runtime.sendMessage({
         action: 'updateTask',
         id: taskId,
-        updates
+        updates: { [field]: newValue }
       });
 
       if (result.success) {
         showNotification(t('dashboard_tasks_updated'), 'success');
 
-        // Trigger refresh
-        const event = new CustomEvent('taskUpdated', { detail: { taskId } });
-        window.dispatchEvent(event);
+        reloadTasksView();
       } else {
         showNotification(t('dashboard_tasks_updateFailed'), 'error');
         cell.innerHTML = originalContent;
@@ -508,6 +437,7 @@ function handleInlineEdit(cell, field, taskId) {
     if (e.key === 'Enter') {
       save();
     } else if (e.key === 'Escape') {
+      isDone = true;
       cell.innerHTML = originalContent;
     }
   });
@@ -625,7 +555,7 @@ function handleRowDragEnd(e) {
 // Row Actions
 // ============================================================================
 
-async function handleRowAction(action, taskId, collections) {
+async function handleRowAction(action, taskId) {
   const tasks = state.get('tasks') || [];
   const task = tasks.find(tk => tk.id === taskId);
 
@@ -637,7 +567,7 @@ async function handleRowAction(action, taskId, collections) {
   try {
     switch (action) {
     case 'edit':
-      showTaskDetailModal(task, collections);
+      showTaskDetailModal(task, state.get('collections') || []);
       break;
 
     case 'delete':
@@ -651,9 +581,7 @@ async function handleRowAction(action, taskId, collections) {
       if (result.success) {
         showNotification(t('dashboard_tasks_deleted'), 'success');
 
-        // Trigger refresh
-        const event = new CustomEvent('taskDeleted', { detail: { taskId } });
-        window.dispatchEvent(event);
+        reloadTasksView();
       } else {
         showNotification(t('dashboard_tasks_deleteFailed'), 'error');
       }
