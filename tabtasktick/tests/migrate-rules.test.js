@@ -1,7 +1,8 @@
 // Tests for rule migration utilities
 
 import { describe, test, expect } from '@jest/globals';
-import { migrateRule, migrateAllRules, createDefaultRules, updateInactivityTemplate } from '../lib/migrate-rules.js';
+import { migrateRule, migrateAllRules, createDefaultRules, updateOldRules, RULES_VERSION } from '../lib/migrate-rules.js';
+import { findConditionProblem } from '../services/selection/ruleConditions.js';
 import { selectTabsMatchingRule } from '../services/selection/selectTabs.js';
 
 describe('Rule Migration', () => {
@@ -315,7 +316,8 @@ describe('Default Rules', () => {
   });
 });
 
-describe('updateInactivityTemplate', () => {
+describe('updateOldRules', () => {
+  const updateTemplate = rule => updateOldRules([rule])[0];
   const HOUR = 60 * 60 * 1000;
   const isX = { subject: 'domain', operator: 'eq', value: 'x.com' };
   // As the template was before
@@ -334,14 +336,14 @@ describe('updateInactivityTemplate', () => {
     const matches = async rule => (await selectTabsMatchingRule(rule, tabs(), [])).map(({ id }) => id);
 
     expect(await matches(installed)).toEqual([1, 2, 3]);
-    expect(await matches(updateInactivityTemplate(installed))).toEqual([3]);
+    expect(await matches(updateTemplate(installed))).toEqual([3]);
   });
 
   test('the limit is kept, and there is only one condition about active tabs', () => {
     const video = { ...installed, originalSampleId: 'sample_8', when: { all: [
       isX, { subject: 'active', operator: 'is', value: false }, { subject: 'age', operator: 'gt', value: HOUR / 2 }
     ] } };
-    expect(updateInactivityTemplate(video)).toEqual({ ...video, when: { all: [
+    expect(updateTemplate(video)).toEqual({ ...video, when: { all: [
       isX, { subject: 'last_access', operator: 'gt', value: '30m' }, { subject: 'active', operator: 'is', value: false }
     ] } });
   });
@@ -349,7 +351,71 @@ describe('updateInactivityTemplate', () => {
   test('rules of your own, other templates and updated rules stay the same', () => {
     const own = { ...installed, originalSampleId: undefined };
     const other = { ...installed, originalSampleId: 'sample_1' };
-    const updated = updateInactivityTemplate(installed);
-    for (const rule of [own, other, updated]) expect(updateInactivityTemplate(rule)).toBe(rule);
+    const updated = updateTemplate(installed);
+    for (const rule of [own, other, updated]) expect(updateTemplate(rule)).toBe(rule);
+  });
+
+  test.each([['7d', '7d'], ['90m', '90m'], [String(HOUR), '60m'], [HOUR / 4, '15m']])(
+    'a limit that was edited to %s means the same', (value, expected) => {
+      const { when } = updateTemplate({ ...installed, when: { all: [isX, { subject: 'age', operator: 'gt', value }] } });
+      expect(when.all[1]).toEqual({ subject: 'last_access', operator: 'gt', value: expected });
+      expect(findConditionProblem(when.all[1])).toBeNull();
+    }
+  );
+
+  test('a limit that was left blank matches nothing', async () => {
+    const { when } = updateTemplate({ ...installed, when: { all: [{ subject: 'age', operator: 'gt', value: '' }] } });
+    expect(findConditionProblem(when.all[0])).toBe('value');
+  });
+
+  test('rules that are up to date are never touched, also if a template was edited back to "Tab Age"', () => {
+    const rules = [installed, { id: 'n', enabled: true, when: { none: [isX] } }];
+    expect(updateOldRules(rules, RULES_VERSION)).toBe(rules);
+  });
+
+  describe('switches off rules that would act on tabs they left alone before', () => {
+    const update = when => updateOldRules([{ id: 'r', name: 'R', enabled: true, when, then: [{ type: 'close' }] }])[0];
+    const all = (...conditions) => ({ all: conditions });
+    const c = (subject, operator, value) => ({ subject, operator, value });
+
+    test.each([
+      ['Category is not in', all(c('category', 'nin', ['dev']))],
+      ['a NONE group', { none: [isX] }],
+      ['NOT', all({ ...isX, not: true })],
+      ['In Group', all(c('group', 'is', true))],
+      ['Muted', all(isX, c('muted', 'is', true))],
+      ['Group Name', all(c('group_name', 'eq', 'Work'))],
+      ['Window ID', all(c('window_id', 'eq', 5))],
+      ['Entertainment', all(c('category', 'in', ['entertainment']))],
+      ['a domain with "www."', all(c('domain', 'eq', 'www.x.com'))],
+      ['a duration that could not be read', all(c('last_access', 'gt', '1.5h'))],
+      ['a group within another', { any: [isX, { all: [isX, c('muted', 'is', true)] }] }],
+      ['a list', [isX]]
+    ])('%s', (_, when) => {
+      expect(update(when)).toEqual({ id: 'r', name: 'R', enabled: false, switchedOffByUpdate: true, when, then: [{ type: 'close' }] });
+    });
+
+    test.each([
+      ['Domain', all(isX)],
+      ['Tab Age', all(c('age', 'gt', '7d'))],
+      ['Duplicate, Pinned and Audible', all(c('duplicate', 'is', true), c('pinned', 'is', false), c('audible', 'is', false))],
+      ['Muted is false', all(c('muted', 'is', false))],
+      ['other categories', { any: [c('category', 'in', ['news', 'social'])] }],
+      ['an incomplete condition', all(c('category', 'nin', []), c('domain', 'neq', ''))]
+    ])('but not %s', (_, when) => {
+      expect(update(when).enabled).toBe(true);
+    });
+
+    test('but does not mark rules that are off anyway', () => {
+      const rule = { id: 'r', enabled: false, when: { none: [isX] } };
+      expect(updateOldRules([rule])).toEqual([rule]);
+    });
+
+    test('and never fails on rules that cannot be read', () => {
+      const broken = [undefined, null, 5, 'x', {}, [], [null], { all: null }, { any: 'x' }, { none: null }, { all: [null, 7] },
+        { eq: ['tab.domain', 'x'] }, { subject: 5 }, { subject: 'domain', operator: 'eq' }, { subject: 'constructor', operator: 'eq', value: 1 }];
+      const rules = broken.flatMap(node => [{ enabled: true, when: node }, { enabled: true, conditions: node }, { enabled: true, when: node, conditions: node }]);
+      expect(updateOldRules([...rules, ...rules.map(rule => ({ ...rule, originalSampleId: 'sample_6' }))])).toHaveLength(2 * rules.length);
+    });
   });
 });

@@ -86,6 +86,20 @@
       }
     }
   },
+  "rules_switchedOffTitle": {
+    "message": "규칙을 확인하세요"
+  },
+  "rules_switchedOffMessage_one": {
+    "message": "이전보다 더 많은 탭에 적용될 수 있는 규칙을 업데이트하면서 비활성화했습니다. 클릭하여 확인하세요."
+  },
+  "rules_switchedOffMessage_other": {
+    "message": "이전보다 더 많은 탭에 적용될 수 있는 규칙 $count$개를 업데이트하면서 비활성화했습니다. 클릭하여 확인하세요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "menu_windowNotSaved": {
     "message": "창이 저장되지 않음"
   },
@@ -4860,6 +4874,22 @@
       }
     }
   },
+  "dashboard_backup_summarySwitchedOff_one": {
+    "message": "안전을 위해 규칙 $count$개 비활성화됨(규칙 참조)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summarySwitchedOff_other": {
+    "message": "안전을 위해 규칙 $count$개 비활성화됨(규칙 참조)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_summarySnoozed_one": {
     "message": "미룬 탭 $count$개",
     "placeholders": {
@@ -6294,6 +6324,9 @@
   },
   "dashboard_rules_actionType": {
     "message": "작업 유형:"
+  },
+  "dashboard_rules_switchedOffByUpdate": {
+    "message": "안전을 위해 비활성화했습니다. 이전 버전은 이 규칙에 해당하는 탭 중 일부를 놓쳤기 때문에 이제 이전보다 더 많은 탭에 적용될 수 있습니다. 미리 보기에서 어떤 탭인지 확인한 후 다시 활성화하세요."
   },
   "dashboard_rules_onlyCompatible": {
     "message": "기존 작업과 호환되는 작업만 표시합니다."

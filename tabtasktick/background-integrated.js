@@ -11,7 +11,7 @@ import * as ExportImportService from './services/ExportImportService.js';
 import { groupTabs } from './services/execution/groupTabs.js';
 import { getTabStatistics, extractDomain, getDuplicateKey } from './services/selection/selectTabs.js';
 import { getCategoriesForDomain } from './lib/domain-categories.js';
-import { updateInactivityTemplate } from './lib/migrate-rules.js';
+import { RULES_VERSION, updateOldRules } from './lib/migrate-rules.js';
 
 // Phase 8.3: Import snooze operation services for proper message routing
 import { detectSnoozeOperations } from './services/selection/detectSnoozeOperations.js';
@@ -222,8 +222,11 @@ function changeRules(change, { runStarted = true } = {}) {
 }
 
 async function saveRules(rules) {
-  state.rules = rules;
-  await chrome.storage.local.set({ rules });
+  // The mark is only about rules that are still off
+  state.rules = rules.map(({ switchedOffByUpdate, ...rule }) => (
+    switchedOffByUpdate && !rule.enabled ? { ...rule, switchedOffByUpdate } : rule
+  ));
+  await chrome.storage.local.set({ rules: state.rules, rulesVersion: RULES_VERSION });
 }
 
 /** Rebuild the schedules from the rules as they are, without starting anything new */
@@ -452,13 +455,6 @@ chrome.runtime.onStartup.addListener(safeAsyncListener(async () => {
 }));
 
 async function initializeExtension() {
-  // This function now primarily handles first-time setup
-  const { rules } = await chrome.storage.local.get('rules');
-  if (!rules) {
-    // On first install, if no rules exist, initialize storage with an empty array
-    await chrome.storage.local.set({ rules: [] });
-  }
-
   // Initialize settings
   const { settings } = await chrome.storage.local.get('settings');
   if (settings) {
@@ -470,12 +466,22 @@ async function initializeExtension() {
 // Rules Engine 2.0 Implementation
 // ============================================================================
 
+/**
+ * Loads the rules, and brings those of an older version up to date. That happens here, and not in
+ * onInstalled, because the alarm of a rule may start the service worker first after an update.
+ */
 async function loadRules() {
-  const { rules } = await chrome.storage.local.get('rules');
-  if (rules) {
-    state.rules = rules;
-  } else {
-    state.rules = [];
+  const { rules = [], rulesVersion } = await chrome.storage.local.get(['rules', 'rulesVersion']);
+  state.rules = updateOldRules(rules, rulesVersion);
+  if (state.rules === rules) return;
+
+  const switchedOff = state.rules.filter(rule => rule.switchedOffByUpdate).length;
+  try {
+    await saveRules(state.rules);
+    if (switchedOff > 0) notifyAboutSwitchedOffRules(switchedOff);
+  } catch (error) {
+    // The updated rules are used anyway, and saved with the next change or start
+    console.error('Failed to save the updated rules:', error);
   }
 }
 
@@ -1960,9 +1966,25 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   return true; // Keep message channel open for async response
 });
 
-function showNotification(title, message) {
-  chrome.notifications.create({ type: 'basic', iconUrl: 'icons/icon-128.png', title, message });
+function showNotification(title, message, { id = '', ...options } = {}) {
+  chrome.notifications.create(id, { type: 'basic', iconUrl: 'icons/icon-128.png', title, message, ...options });
 }
+
+const RULES_NOTIFICATION = 'rules-switched-off';
+
+/** The rules also carry a note on the dashboard, in case this one is missed */
+function notifyAboutSwitchedOffRules(count) {
+  showNotification(t('rules_switchedOffTitle'), tPlural('rules_switchedOffMessage', count), {
+    id: RULES_NOTIFICATION,
+    requireInteraction: true // The update may be installed while nobody is looking
+  });
+}
+
+chrome.notifications.onClicked.addListener(safeAsyncListener(async id => {
+  if (id !== RULES_NOTIFICATION) return;
+  await chrome.notifications.clear(id);
+  await chrome.tabs.create({ url: chrome.runtime.getURL('dashboard/dashboard.html#rules') });
+}));
 
 // ============================================================================
 // Tab Operations
@@ -2126,67 +2148,24 @@ async function setupContextMenus() {
  */
 async function createRuleForTab(tab, mode = 'domain') {
   try {
-    // Extract domain and path from tab URL
-    const url = new URL(tab.url);
-    const domain = url.hostname;
-    const pathname = url.pathname;
+    const { hostname, pathname } = new URL(tab.url);
+    const domain = extractDomain(tab.url); // As the condition "Domain" reads it
+    const [target, condition] = mode === 'url'
+      ? [
+        pathname === '/' ? hostname : hostname + pathname,
+        { subject: 'url', operator: 'startsWith', value: tab.url.split(/[?#]/)[0] }
+      ]
+      : [domain, { subject: 'domain', operator: 'eq', value: domain }];
 
-    // Remove trailing slash for cleaner URLs
-    const fullPath = pathname === '/' ? domain : domain + pathname;
-
-    // Create a rule template based on mode
-    // Use UI format for conditions (subject, operator, value)
-    let ruleTemplate;
-
-    if (mode === 'url') {
-      // Match the full URL path (domain + path)
-      ruleTemplate = {
-        name: t('menu_ruleName', fullPath),
-        enabled: false, // Start disabled so user can configure first
-        when: {
-          all: [
-            {
-              subject: 'tab.url',
-              operator: 'starts_with',
-              value: url.origin + pathname
-            }
-          ]
-        },
-        then: [
-          // Leave actions empty for user to configure
-        ],
-        flags: {
-          createdFrom: 'contextMenu',
-          mode: 'url',
-          sourceDomain: domain,
-          sourceUrl: tab.url
-        }
-      };
-    } else {
-      // Match just the domain
-      ruleTemplate = {
-        name: t('menu_ruleName', domain),
-        enabled: false, // Start disabled so user can configure first
-        when: {
-          all: [
-            {
-              subject: 'tab.url',
-              operator: 'contains',
-              value: domain
-            }
-          ]
-        },
-        then: [
-          // Leave actions empty for user to configure
-        ],
-        flags: {
-          createdFrom: 'contextMenu',
-          mode: 'domain',
-          sourceDomain: domain,
-          sourceUrl: tab.url
-        }
-      };
-    }
+    // The actions are left for the user to choose
+    const ruleTemplate = {
+      name: t('menu_ruleName', target),
+      enabled: false,
+      when: { all: [condition] },
+      then: [],
+      trigger: { type: 'immediate' }, // As for any new rule in the editor
+      flags: { createdFrom: 'contextMenu', mode, sourceDomain: hostname, sourceUrl: tab.url }
+    };
 
     // Open dashboard to rules view with the template
     const dashboardUrl = chrome.runtime.getURL('dashboard/dashboard.html');
@@ -2473,7 +2452,7 @@ function migrateRule(rule) {
     changes.trigger = { on_action: true };
   }
 
-  return updateInactivityTemplate(Object.keys(changes).length > 0 ? { ...rule, ...changes } : rule);
+  return Object.keys(changes).length > 0 ? { ...rule, ...changes } : rule;
 }
 
 function migrateConditions(oldConditions) {

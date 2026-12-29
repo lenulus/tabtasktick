@@ -31,6 +31,12 @@
     "message": "Saved $count$ tabs as the collection \"$name$\"",
     "placeholders": { "count": { "content": "$1" }, "name": { "content": "$2" } }
   },
+  "rules_switchedOffTitle": { "message": "Check your rules" },
+  "rules_switchedOffMessage_one": { "message": "The update switched off a rule that may now act on more tabs than before. Click to check it." },
+  "rules_switchedOffMessage_other": {
+    "message": "The update switched off $count$ rules that may now act on more tabs than before. Click to check them.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "menu_windowNotSaved": { "message": "Window Not Saved" },
   "menu_windowWithoutPages": { "message": "This window has no web pages to save." },
 
@@ -1863,6 +1869,14 @@
     "message": "$count$ rules",
     "placeholders": { "count": { "content": "$1" } }
   },
+  "dashboard_backup_summarySwitchedOff_one": {
+    "message": "$count$ rule switched off for safety (see Rules)",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_backup_summarySwitchedOff_other": {
+    "message": "$count$ rules switched off for safety (see Rules)",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "dashboard_backup_summarySnoozed_one": {
     "message": "$count$ snoozed tab",
     "placeholders": { "count": { "content": "$1" } }
@@ -2449,6 +2463,7 @@
 
   "dashboard_rules_addAction": { "message": "Add Action" },
   "dashboard_rules_actionType": { "message": "Action Type:" },
+  "dashboard_rules_switchedOffByUpdate": { "message": "Switched off for safety: older versions missed some of the tabs that this rule describes, so it may now act on more tabs than before. Use the preview to see which ones, then switch it on again." },
   "dashboard_rules_onlyCompatible": { "message": "Only showing actions compatible with existing actions." },
 
   "dashboard_rules_enterName": { "message": "Please enter a rule name" },

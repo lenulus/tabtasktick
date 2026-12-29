@@ -2070,7 +2070,7 @@ body {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
-.rule-card.disabled {
+.rule-card.disabled > :not(.rule-note) {
   opacity: 0.6;
 }
 
@@ -2192,6 +2192,16 @@ body {
 
 .btn-icon svg {
   stroke-width: 2;
+}
+
+.rule-note {
+  margin: 0 0 12px 20px;
+  padding: 8px 12px;
+  background: #fff3cd;
+  border-left: 3px solid #ffc107;
+  border-radius: 4px;
+  color: #664d03;
+  font-size: 13px;
 }
 
 .rule-details {

@@ -31,9 +31,11 @@ const extensionPath = path.resolve(__dirname, '../../..');
  * @param {Object} [options]
  * @param {string} [options.userDataDir] - Profile of an earlier browser. Default: a new, empty one
  * @param {string[]} [options.args] - More arguments for Chrome
+ * @param {string[]} [options.startPages] - Pages that Chrome is set to open at every start
  */
-export async function startBrowser({ userDataDir, args = [] } = {}) {
+export async function startBrowser({ userDataDir, args = [], startPages } = {}) {
   userDataDir ??= fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-chrome-'));
+  if (startPages) setStartPages(userDataDir, startPages);
   const context = await chromium.launchPersistentContext(userDataDir, {
     headless: false, // Windows and focus only behave as for users with a real window
     args: [
@@ -43,12 +45,22 @@ export async function startBrowser({ userDataDir, args = [] } = {}) {
       '--disable-dev-shm-usage',
       ...args,
     ],
+    ignoreDefaultArgs: startPages ? ['about:blank'] : [], // Otherwise Chrome opens that instead
     serviceWorkers: 'allow',
     viewport: { width: 1280, height: 720 },
     slowMo: Number(process.env.E2E_SLOW_MO) || 0, // Milliseconds per step, to watch a test
   });
   await waitForInstallation(context);
   return { context, userDataDir };
+}
+
+/** "On startup: Open a specific set of pages" in the settings of Chrome, which must not be running */
+function setStartPages(userDataDir, urls) {
+  const file = path.join(userDataDir, 'Default', 'Preferences');
+  const preferences = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  preferences.session = { ...preferences.session, restore_on_startup: 4, startup_urls: urls };
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(preferences));
 }
 
 /**

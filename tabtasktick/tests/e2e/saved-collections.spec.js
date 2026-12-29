@@ -6,6 +6,7 @@
 
 import http from 'http';
 import { test, expect } from './fixtures/extension.js';
+import { stopWorker } from './fixtures/pages.js';
 
 const SYNC_DELAY_MS = 200; // Instead of 2000, how soon changes are saved
 
@@ -73,14 +74,6 @@ const countNotes = async (page, id) => (await read(page, id)).tabs.filter(tab =>
 
 /** Leaves time for a change that must not be saved to be saved after all */
 const waitForSync = page => page.waitForTimeout(SYNC_DELAY_MS + 800);
-
-/** Stops the background service worker, as Chrome does when it is idle */
-async function stopWorker(page) {
-  const session = await page.context().newCDPSession(page);
-  await session.send('ServiceWorker.enable');
-  await session.send('ServiceWorker.stopAllWorkers');
-  await session.detach();
-}
 
 test.describe('Saved collections', () => {
   test.afterEach(async ({ page, extensionId }) => {

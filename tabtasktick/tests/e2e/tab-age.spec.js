@@ -5,7 +5,7 @@
  */
 
 import { test, expect, startBrowser, stopBrowser, getExtensionId } from './fixtures/extension.js';
-import { send, startWebsite, openExtensionPage } from './fixtures/pages.js';
+import { send, startWebsite, openExtensionPage, stopWorker } from './fixtures/pages.js';
 
 let website;
 
@@ -26,13 +26,6 @@ async function readCreationTimes(page) {
 async function useTab(page, tabId) {
   await page.evaluate(id => chrome.tabs.update(id, { active: true }), tabId);
   await page.bringToFront();
-}
-
-async function stopWorker(page) {
-  const session = await page.context().newCDPSession(page);
-  await session.send('ServiceWorker.enable');
-  await session.send('ServiceWorker.stopAllWorkers');
-  await session.detach();
 }
 
 test('a rule about the age of tabs works after the background was stopped', async ({ testPage }) => {
@@ -67,23 +60,55 @@ test('a suspended tab keeps its age', async ({ testPage }) => {
   expect(await readCreationTimes(testPage)).toEqual(before);
 });
 
-test('tabs that Chrome opens again after a restart keep their age', async () => {
-  test.setTimeout(60000);
-  const { context, userDataDir } = await startBrowser();
-  let browser = { context, userDataDir };
-  try {
-    let page = await openExtensionPage(context, await getExtensionId(context), 'test-page.html');
-    for (const path of ['/a', '/b', '/c']) await openTab(page, path);
-    await page.waitForTimeout(2500); // Until they are saved
-    const before = await readCreationTimes(page);
-    expect(Object.keys(before)).toEqual(['/a', '/b', '/c']);
+test.describe('after a restart of Chrome', () => {
+  const EIGHT_DAYS = 8 * 24 * 60 * 60 * 1000;
 
-    await context.close();
-    browser = await startBrowser({ userDataDir, args: ['--restore-last-session'] });
-
-    page = await openExtensionPage(browser.context, await getExtensionId(browser.context), 'test-page.html');
-    expect(await readCreationTimes(page)).toEqual(before);
-  } finally {
-    await stopBrowser(browser);
+  /** Makes the tabs of the website look as if they had been opened eight days ago, and waits until that is saved */
+  async function makeOld(page) {
+    const ids = await page.evaluate(async base => (await chrome.tabs.query({})).filter(tab => tab.url.startsWith(base)).map(tab => tab.id), website.base);
+    for (const tabId of ids) await send(page, { action: 'setTestTabTime', tabId, timeData: { created: Date.now() - EIGHT_DAYS } });
+    await page.waitForTimeout(2500);
   }
+
+  test('tabs that Chrome opens again keep their age', async () => {
+    test.setTimeout(60000);
+    let browser = await startBrowser();
+    try {
+      let page = await openExtensionPage(browser.context, await getExtensionId(browser.context), 'test-page.html');
+      for (const path of ['/a', '/b', '/c']) await openTab(page, path);
+      await makeOld(page);
+      const before = await readCreationTimes(page);
+      expect(Object.keys(before)).toEqual(['/a', '/b', '/c']);
+
+      await browser.context.close();
+      browser = await startBrowser({ userDataDir: browser.userDataDir, args: ['--restore-last-session'] });
+
+      page = await openExtensionPage(browser.context, await getExtensionId(browser.context), 'test-page.html');
+      expect(await readCreationTimes(page)).toEqual(before);
+    } finally {
+      await stopBrowser(browser);
+    }
+  });
+
+  test('pages that Chrome is set to open at every start are new each time', async () => {
+    test.setTimeout(60000);
+    const startPages = ['/mail', '/calendar', '/news'].map(path => website.base + path);
+    let browser = await startBrowser({ startPages });
+    try {
+      let page = await openExtensionPage(browser.context, await getExtensionId(browser.context), 'test-page.html');
+      await makeOld(page);
+      await page.close();
+
+      await browser.context.close();
+      const restart = Date.now();
+      browser = await startBrowser({ userDataDir: browser.userDataDir, startPages });
+
+      page = await openExtensionPage(browser.context, await getExtensionId(browser.context), 'test-page.html');
+      const created = await readCreationTimes(page);
+      expect(Object.keys(created)).toEqual(['/mail', '/calendar', '/news']);
+      for (const time of Object.values(created)) expect(time).toBeGreaterThanOrEqual(restart);
+    } finally {
+      await stopBrowser(browser);
+    }
+  });
 });

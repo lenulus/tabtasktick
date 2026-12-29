@@ -164,3 +164,43 @@ test('"Move to window" moves the tabs to one new window', async ({ testPage, con
   await testPage.evaluate(ids => chrome.tabs.remove(ids), tabIds);
   await dashboard.close();
 });
+
+test.describe('"Create Rule" in the right-click menu', () => {
+  /** Chooses an item of the menu on a page, and finishes the rule with the action "Close" */
+  async function createFromMenu({ testPage, context, extensionId }, menuItemId, path) {
+    const tab = await testPage.evaluate(async url => (await chrome.tabs.query({})).find(t => t.url === url), website.base + path);
+    const dashboard = await openDashboard(context, extensionId, 'rules');
+    await context.serviceWorkers()[0].evaluate(([id, clicked]) => chrome.contextMenus.onClicked.dispatch({ menuItemId: id }, clicked), [menuItemId, tab]);
+
+    await expect(dashboard.locator('#ruleModal')).toBeVisible();
+    await expect(dashboard.locator('#ruleModal .subject-select')).toHaveCount(1); // Can be edited
+    await expect(dashboard.locator('#triggerType')).toHaveValue('immediate');
+    await dashboard.click('#addActionBtn');
+    await dashboard.selectOption('#newActionType', 'close');
+    await dashboard.click('.add-action-confirm');
+    await save(dashboard);
+    await dashboard.close();
+    return (await readRules(testPage))[0].id;
+  }
+
+  const openPages = (page, urls) => page.evaluate(async list => {
+    const tabs = await Promise.all(list.map(url => chrome.tabs.create({ url, active: false })));
+    await Promise.all(tabs.map(async ({ id }) => {
+      while ((await chrome.tabs.get(id)).status !== 'complete') await new Promise(resolve => setTimeout(resolve, 50));
+    }));
+  }, urls);
+
+  for (const [item, matching] of [['create-rule-for-domain', ['/shop/1', '/shop/1?b', '/other']], ['create-rule-for-url', ['/shop/1', '/shop/1?b']]]) {
+    test(`${item} makes a rule for the right tabs`, async ({ testPage, context, extensionId }) => {
+      const paths = ['/shop/1', '/shop/1?b', '/other'];
+      const elsewhere = `${website.base.replace('127.0.0.1', 'localhost')}/shop/1?from=127.0.0.1`;
+      await openPages(testPage, [...paths.map(path => website.base + path), elsewhere]);
+
+      const ruleId = await createFromMenu({ testPage, context, extensionId }, item, '/shop/1');
+      const { affectedTabs } = await send(testPage, { action: 'previewRule', ruleId });
+
+      expect(affectedTabs.map(tab => tab.url).sort()).toEqual(matching.map(path => website.base + path).sort());
+      await testPage.evaluate(async () => chrome.tabs.remove((await chrome.tabs.query({ url: ['http://127.0.0.1/*', 'http://localhost/*'] })).map(tab => tab.id)));
+    });
+  }
+});

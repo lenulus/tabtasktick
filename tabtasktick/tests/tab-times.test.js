@@ -44,16 +44,24 @@ async function agesInDays() {
   return Object.fromEntries(await Promise.all(tabs.map(async tab => [tab.url.replace('https://', ''), await ageOf(tab.id) / DAY])));
 }
 
-/** Ends Chrome and starts it again with these windows. All windows and tabs have new IDs */
-async function restartChrome(windows) {
+const openWindow = (urls, options) => browser.openWindow(urls.map(url => `https://${url}`), options);
+
+/** Opens a window of an earlier session again. Chrome knows when its tabs were last used, and shows one of them now */
+function restoreWindow(urls, lastAccessed = now - MINUTE) {
+  const { tabIds } = openWindow(urls, { lastAccessed });
+  return chrome.tabs.update(tabIds[0], { active: true, lastAccessed: now });
+}
+
+/** Ends Chrome and starts it again. All windows and tabs have new IDs */
+async function restartChrome(openWindows) {
   browser.removeListeners();
   TabTimes.reset();
   browser.closeAllWindows();
-  windows.forEach(urls => browser.openWindow(urls.map(url => `https://${url}`)));
+  await openWindows();
   await startWorker();
 }
 
-const openWindow = urls => browser.openWindow(urls.map(url => `https://${url}`));
+const restartAndRestore = windows => restartChrome(() => Promise.all(windows.map(urls => restoreWindow(urls))));
 
 describe('while Chrome is open', () => {
   test('counts from when a tab was opened, not from when it was last used', async () => {
@@ -177,7 +185,7 @@ describe('after a restart of Chrome', () => {
 
   test('restored tabs keep their age', async () => {
     await openWindowsOverDays();
-    await restartChrome([['a.test', 'b.test', 'c.test'], ['x.test', 'y.test']]);
+    await restartAndRestore([['a.test', 'b.test', 'c.test'], ['x.test', 'y.test']]);
 
     expect(await agesInDays()).toEqual({ 'a.test': 3, 'b.test': 2, 'c.test': 1, 'x.test': 1, 'y.test': 1 });
 
@@ -189,7 +197,7 @@ describe('after a restart of Chrome', () => {
 
   test('also if only one of the windows comes back', async () => {
     await openWindowsOverDays();
-    await restartChrome([['x.test', 'y.test']]);
+    await restartAndRestore([['x.test', 'y.test']]);
 
     expect(await agesInDays()).toEqual({ 'x.test': 1, 'y.test': 1 });
   });
@@ -198,7 +206,7 @@ describe('after a restart of Chrome', () => {
     await openWindowsOverDays();
     for (const { id } of await chrome.windows.getAll()) await chrome.windows.remove(id);
     await saved();
-    openWindow(['x.test', 'y.test']);
+    await restoreWindow(['x.test', 'y.test']);
 
     expect(await agesInDays()).toEqual({ 'x.test': 1, 'y.test': 1 });
   });
@@ -208,7 +216,7 @@ describe('after a restart of Chrome', () => {
     const [first, second] = await chrome.windows.getAll({ populate: true });
     await chrome.tabs.move(first.tabs[0].id, { windowId: second.id, index: -1 });
     await saved();
-    await restartChrome([['x.test', 'y.test', 'a.test']]);
+    await restartAndRestore([['x.test', 'y.test', 'a.test']]);
 
     expect(await agesInDays()).toEqual({ 'x.test': 1, 'y.test': 1, 'a.test': 3 });
   });
@@ -219,24 +227,32 @@ describe('after a restart of Chrome', () => {
     now += DAY;
     await chrome.tabs.create({ windowId, url: 'https://same.test' });
     await saved();
-    await restartChrome([['same.test', 'same.test']]);
+    await restartAndRestore([['same.test', 'same.test']]);
 
     const tabs = await chrome.tabs.query({});
     expect(await Promise.all(tabs.map(tab => ageOf(tab.id)))).toEqual([DAY, 0]);
   });
 
-  test('start pages are new, also if the same pages were open before', async () => {
+  test.each([
+    ['one by one', [['a.test'], ['x.test']]],
+    ['as the same windows as in the last session', [['a.test', 'b.test', 'c.test'], ['x.test', 'y.test']]]
+  ])('start pages are new, also if they open %s', async (_, windows) => {
     await openWindowsOverDays();
-    await restartChrome([['a.test'], ['x.test']]);
+    now += MINUTE;
+    await restartChrome(() => windows.forEach(urls => openWindow(urls, { lastAccessed: now })));
 
-    expect(await agesInDays()).toEqual({ 'a.test': 0, 'x.test': 0 });
+    expect(Object.values(await agesInDays()).every(age => age === 0)).toBe(true);
+    now += DAY;
+    await saved();
+    await startWorker();
+    expect(await agesInDays()).toMatchObject({ 'a.test': 1, 'x.test': 1 });
   });
 
   test('waits for the first window', async () => {
     await openWindowsOverDays();
-    await restartChrome([]);
+    await restartAndRestore([]);
     await saved();
-    openWindow(['a.test', 'b.test', 'c.test']);
+    await restoreWindow(['a.test', 'b.test', 'c.test']);
 
     expect(await agesInDays()).toEqual({ 'a.test': 3, 'b.test': 2, 'c.test': 1 });
   });

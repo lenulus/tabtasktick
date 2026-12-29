@@ -95,6 +95,7 @@ graph TB
     EXPORT --> SNOOZE
     EXPORT --> TABACTIONS
     EXPORT --> TABTIMES
+    EXPORT --> WINDOW
     WINDOW --> SELECT
     WINDOW --> DEDUP
     SCHEDULED --> EXPORT
@@ -252,7 +253,7 @@ graph TB
 | **SnoozeService** | Execution | WindowService, windowCreation, chrome.tabs, chrome.alarms, chrome.storage | WindowService, ExportImportService, executeSnoozeOperations |
 | **groupTabs** | Execution | chrome.tabs, chrome.tabGroups, chrome.windows | Rules engine, bulk actions |
 | **TabTimeService** | Execution | chrome.tabs, chrome.storage | Background (rules), ExportImportService, DeduplicationOrchestrator, ClearDataService |
-| **ExportImportService** | Execution | windowCreation, SnoozeService, TabActionsService, TabTimeService, chrome.tabs, chrome.windows, chrome.downloads | ScheduledExportService |
+| **ExportImportService** | Execution | windowCreation, SnoozeService, TabActionsService, TabTimeService, WindowService, ProgressiveSyncService, chrome.tabs, chrome.windows, chrome.downloads | ScheduledExportService |
 | **DeduplicationOrchestrator** | Execution | selectTabs, selectDuplicates, TabTimeService, chrome.tabs | WindowService, rules engine, background (popup, shortcut) |
 | **executeSnoozeOperations** | Orchestrator | WindowService, SnoozeService | Background handlers, UI |
 | **WindowService** | Orchestrator | SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick) | executeSnoozeOperations, context menus |
@@ -282,8 +283,8 @@ graph TB
 | **CollectionImportService** | Execution | CollectionService, FolderService, TabService, TaskService | Background handlers, UI |
 | **CollectionFilterService** | Execution | None (business logic only) | UI surfaces (filter state management) |
 | **TestModeService** | Execution | chrome.storage | Popup, test panel, background |
-| **ProgressiveSyncService** | Orchestrator | WindowService, CollectionService (default settings), collectionWindow, storage-queries.js, chrome.tabs, chrome.tabGroups, chrome.windows | Background (initialized on startup) |
-| **WindowService (extended)** | Orchestrator | CollectionService, storage-queries.js, chrome.windows | Background event handlers, CaptureWindowService, RestoreCollectionService, ProgressiveSyncService |
+| **ProgressiveSyncService** | Orchestrator | WindowService, CollectionService (default settings), collectionWindow, storage-queries.js, chrome.tabs, chrome.tabGroups, chrome.windows | Background (initialized on startup), ExportImportService |
+| **WindowService (extended)** | Orchestrator | CollectionService, storage-queries.js, chrome.windows | Background event handlers, CaptureWindowService, RestoreCollectionService, ProgressiveSyncService, ExportImportService |
 | **CaptureWindowService** | Orchestrator | CollectionService, WindowService, collectionWindow, storage-queries.js | Background handlers, context menus, popup |
 | **RestoreCollectionService** | Orchestrator | WindowService, windowCreation, storage-queries.js | TaskExecutionService, background handlers, UI |
 | **TaskExecutionService** | Orchestrator | RestoreCollectionService, storage-queries.js, tab-snapshot | Background handlers, UI |

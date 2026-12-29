@@ -320,7 +320,10 @@ function readText(subject, operator, value) {
   const text = String(value);
   if (subject !== 'domain' || operator === 'regex') return text;
 
-  // The domain of a tab is lowercase and has no "www.", so "www.GitHub.com" means github.com
-  const domain = text.trim().toLowerCase().replace(/^www\./, '');
-  return domain === '' ? undefined : domain;
+  return toDomain(text) || undefined;
+}
+
+/** The domain of a tab is lowercase and has no "www.", so "www.GitHub.com" means github.com */
+export function toDomain(value) {
+  return String(value).trim().toLowerCase().replace(/^www\./, '');
 }
