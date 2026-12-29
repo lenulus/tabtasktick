@@ -423,8 +423,9 @@ export class TestMode {
           { action: 'assert', type: 'groupExists', title: 'Triggered', tabCount: 3, captureAs: 'triggeredGroupId' },
           { action: 'assert', type: 'groupCount', title: 'Triggered', expected: 1 },  // Verify only ONE group created
           
-          // Test scheduled trigger - create tab first, then rule
-          { action: 'createTab', url: 'https://scheduled-test.com' },
+          // Test scheduled trigger - create tabs first, then rule. A group needs at least two tabs.
+          { action: 'createTab', url: 'https://scheduled-test.com/1' },
+          { action: 'createTab', url: 'https://scheduled-test.com/2' },
 
           {
             action: 'createRule',
@@ -441,7 +442,7 @@ export class TestMode {
           { action: 'wait', ms: 500 },  // Small wait to ensure trigger is saved
           { action: 'assert', type: 'triggerScheduled', ruleId: 'Scheduled Rule', triggerType: 'once' },
           { action: 'wait', ms: 5500 },  // Wait for scheduled trigger to fire (5s + buffer)
-          { action: 'assert', type: 'groupExists', title: 'Scheduled Group', tabCount: 1, captureAs: 'scheduledGroupId' },
+          { action: 'assert', type: 'groupExists', title: 'Scheduled Group', tabCount: 2, captureAs: 'scheduledGroupId' },
           { action: 'assert', type: 'groupCount', title: 'Scheduled Group', expected: 1 },  // Verify only ONE group created
 
           // Cleanup: Remove the groups created during this test
