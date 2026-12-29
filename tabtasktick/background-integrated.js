@@ -112,11 +112,6 @@ function buildContextForEngine(tabs, windows) {
       tab.age = Date.now() - tab.lastAccessed;
     }
 
-    // Calculate time since last access
-    if (tab.last_access) {
-      tab.last_access = Date.now() - tab.last_access;
-    }
-
     // Add to indices
     (byDomain[tab.domain] ||= []).push(tab);
     if (tab.dupeKey) (byDupeKey[tab.dupeKey] ||= []).push(tab);
@@ -542,13 +537,8 @@ const byPriority = (a, b) => (a.priority || 999) - (b.priority || 999);
 
 /** The open tabs and windows as the engine needs them */
 async function getRuleContext() {
-  const [tabs, windows, creationTimes] = await Promise.all([
-    chrome.tabs.query({}),
-    chrome.windows.getAll(),
-    TabTimeService.getCreationTimes()
-  ]);
-  for (const tab of tabs) tab.createdAt = creationTimes.get(tab.id);
-  return buildContextForEngine(tabs, windows);
+  const [tabs, windows] = await Promise.all([chrome.tabs.query({}), chrome.windows.getAll()]);
+  return buildContextForEngine(await TabTimeService.addTabTimes(tabs), windows);
 }
 
 // Execute rules using the new engine

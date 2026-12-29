@@ -33,8 +33,9 @@ export async function clearAllData() {
   await ProgressiveSyncService.refreshAllSettings();
   WindowService.clearCollectionCache();
 
-  TabTimeService.reset();
+  TabTimeService.reset(); // Stops it from storing what it has in memory
   await chrome.storage.local.clear();
+  TabTimeService.reset(); // The user may have switched tabs meanwhile: then it has read the old times again
   await chrome.storage.session.clear();
   await chrome.alarms.clearAll();
 }

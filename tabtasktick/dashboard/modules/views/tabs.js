@@ -35,6 +35,8 @@ import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 import { findDuplicates } from '../../../services/selection/selectTabs.js';
+import { addTabTimes } from '../../../services/execution/TabTimeService.js';
+import { getLastUse } from '../../../services/utils/lastUse.js';
 
 // Track window filter selection to restore after rename dialog
 let lastWindowFilterSelection = 'all';
@@ -143,20 +145,6 @@ export async function loadTabsView(filter = undefined) {
       windowNameMap.set(window.id, windowName);
     });
     
-    // The active tab of each window is in use now. Chrome only says when it was activated.
-    const lastAccessData = await chrome.storage.session.get('tabLastAccess').catch(() => ({}));
-    const tabLastAccess = lastAccessData.tabLastAccess || {};
-
-    // Update last access for active tabs
-    tabs.forEach(tab => {
-      if (tab.active) {
-        tabLastAccess[tab.id] = Date.now();
-      }
-    });
-
-    // Save updated access times
-    await chrome.storage.session.set({ tabLastAccess }).catch(() => {});
-
     // Create group map
     const groupMap = new Map();
     groups.forEach(group => {
@@ -172,10 +160,10 @@ export async function loadTabsView(filter = undefined) {
     window.groupInfo = groupMap;
 
     // Map tab data with real state information and window/group info
-    state.set('tabsData', tabs.map(tab => ({
+    state.set('tabsData', (await addTabTimes(tabs)).map(tab => ({
       ...tab,
       url: tab.url || tab.pendingUrl || '', // A tab has no address of its own until its page answers
-      lastAccessed: Math.max(tab.lastAccessed || 0, tabLastAccess[tab.id] || 0) || null,
+      lastAccessed: getLastUse(tab),
       windowColor: windowColorMap.get(tab.windowId),
       windowName: windowNameMap.get(tab.windowId),
       groupName: tab.groupId > 0 ? groupMap.get(tab.groupId)?.title : null,

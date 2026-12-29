@@ -98,7 +98,7 @@ describe('Conditions the editor offers', () => {
     ['group_name', 'contains', 'wor', [2]],
     ['title', 'notContains', 'o', [1, 4]],
     ['last_access', 'gt', '2h', [1]],
-    ['last_access', 'lt', '2h', [2]]
+    ['last_access', 'lt', '2h', [2, 4]] // The active tab is in use now
   ])('%s %s %s', async (subject, operator, value, expected) => {
     expect(await matchIds({ all: [condition(subject, operator, value)] })).toEqual(expected);
   });

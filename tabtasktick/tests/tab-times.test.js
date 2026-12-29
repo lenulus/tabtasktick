@@ -1,15 +1,16 @@
 /**
- * When a tab was opened: also after the service worker has stopped and after a restart of Chrome.
+ * When a tab was opened, and when it was last in use: also after the service worker has stopped and after a restart of Chrome.
  * Runs the real service on an in-memory browser. tests/e2e/tab-age.spec.js checks it in Chrome.
  */
 
 import { jest } from '@jest/globals';
 import { createFakeBrowser } from './utils/fake-browser.js';
+import { getLastUse } from '../services/utils/lastUse.js';
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 const START = Date.parse('2030-01-01T12:00:00Z');
-const SAVE_DELAY = 10;
+const SAVE_DELAY = 50; // Longer than closing a window takes, as in the extension
 
 let browser, TabTimes, now;
 
@@ -21,21 +22,37 @@ beforeEach(async () => {
   globalThis.chrome = browser.chrome;
 });
 
-afterEach(() => {
-  TabTimes?.reset();
+afterEach(async () => {
+  await stopWorker();
   jest.restoreAllMocks();
 });
 
+/** Ends what is going on in the service worker, so that it does not go on in the next one */
+async function stopWorker() {
+  browser.removeListeners();
+  await settled();
+  TabTimes?.reset();
+}
+
 /** Starts the service like a new service worker: nothing in memory, storage as it was left */
 async function startWorker() {
-  browser.removeListeners();
-  TabTimes?.reset();
+  await stopWorker();
   jest.resetModules();
   TabTimes = await import('../services/execution/TabTimeService.js');
   await TabTimes.initialize({ saveDelayMs: SAVE_DELAY });
 }
 
-const saved = () => new Promise(resolve => setTimeout(resolve, SAVE_DELAY * 4));
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Waits until the browser has answered everything that was asked, however busy the computer is */
+async function settled() {
+  for (let i = 0; i < 10; i++) await wait(0);
+}
+
+async function saved() {
+  await wait(SAVE_DELAY * 2);
+  await settled();
+}
 const ageOf = async tabId => now - (await TabTimes.getCreationTimes()).get(tabId);
 
 /** The age in days of each open tab, by address */
@@ -54,8 +71,7 @@ function restoreWindow(urls, lastAccessed = now - MINUTE) {
 
 /** Ends Chrome and starts it again. All windows and tabs have new IDs */
 async function restartChrome(openWindows) {
-  browser.removeListeners();
-  TabTimes.reset();
+  await stopWorker();
   browser.closeAllWindows();
   await openWindows();
   await startWorker();
@@ -255,5 +271,134 @@ describe('after a restart of Chrome', () => {
     await restoreWindow(['a.test', 'b.test', 'c.test']);
 
     expect(await agesInDays()).toEqual({ 'a.test': 3, 'b.test': 2, 'c.test': 1 });
+  });
+});
+
+describe('when a tab was last in use', () => {
+  const HOUR = 60 * MINUTE;
+  const activate = id => chrome.tabs.update(id, { active: true });
+
+  /** How long each tab has not been in use, in hours, by address */
+  async function unusedHours() {
+    const tabs = await TabTimes.addTabTimes(await chrome.tabs.query({}));
+    return Object.fromEntries(tabs.map(tab => [tab.url.replace('https://', ''), (now - getLastUse(tab)) / HOUR]));
+  }
+
+  /** A window whose tab "read" was in use for three hours, and was left for "next" an hour ago */
+  async function readForHours() {
+    const { id: windowId, tabIds: [read, next, other] } = openWindow(['read.test', 'next.test', 'other.test'], { lastAccessed: now });
+    await activate(read);
+    await startWorker();
+    now += 3 * HOUR;
+    await activate(next);
+    await saved();
+    now += HOUR;
+    return { windowId, read, next, other };
+  }
+
+  test('counts from when it was left, not from when the user switched to it', async () => {
+    await readForHours();
+    expect(await unusedHours()).toEqual({ 'read.test': 1, 'next.test': 0, 'other.test': 4 });
+  });
+
+  test('also if the switch is what starts the service worker', async () => {
+    const { tabIds: [read, next] } = openWindow(['read.test', 'next.test']);
+    await activate(read);
+    await startWorker();
+    await saved();
+    await stopWorker();
+    now += 3 * HOUR;
+    await activate(next);
+    await startWorker();
+    await saved();
+    now += HOUR;
+
+    expect(await unusedHours()).toEqual({ 'read.test': 1, 'next.test': 0 });
+    await startWorker();
+    expect(await unusedHours()).toEqual({ 'read.test': 1, 'next.test': 0 });
+  });
+
+  test('a tab is in use as long as it is the active one of its window', async () => {
+    const { read } = await readForHours();
+    const { tabIds: [elsewhere] } = openWindow(['elsewhere.test']);
+    await activate(elsewhere);
+    now += 5 * HOUR;
+    expect(await unusedHours()).toMatchObject({ 'read.test': 6, 'next.test': 0, 'elsewhere.test': 0 });
+
+    await activate(read);
+    expect(await unusedHours()).toMatchObject({ 'read.test': 0, 'next.test': 0 });
+  });
+
+  test('a suspended tab keeps it under its new ID', async () => {
+    const { read } = await readForHours();
+    await chrome.tabs.discard(read);
+    await saved();
+    expect(await unusedHours()).toMatchObject({ 'read.test': 1 });
+    await startWorker();
+    expect(await unusedHours()).toMatchObject({ 'read.test': 1 });
+  });
+
+  test('a tab that is moved to another window, where another tab stays in front, is left', async () => {
+    const { tabIds: [read] } = openWindow(['read.test']);
+    await activate(read);
+    const { id: target, tabIds: [front] } = openWindow(['front.test']);
+    await activate(front);
+    await startWorker();
+    now += 3 * HOUR;
+    await chrome.tabs.move(read, { windowId: target, index: -1 });
+    browser.setActive(read, false);
+    await saved();
+    now += HOUR;
+
+    expect(await unusedHours()).toEqual({ 'read.test': 1, 'front.test': 0 });
+  });
+
+  test('is still known after a restart of Chrome', async () => {
+    await readForHours();
+    await restartChrome(async () => {
+      // Chrome restores the time at which the user switched to each tab
+      const { tabIds: [read, next, other] } = openWindow(['read.test', 'next.test', 'other.test']);
+      for (const id of [read, other]) await chrome.tabs.update(id, { lastAccessed: START });
+      await chrome.tabs.update(next, { active: true, lastAccessed: START + 3 * HOUR });
+    });
+    expect(await unusedHours()).toEqual({ 'read.test': 1, 'next.test': 0, 'other.test': 4 });
+  });
+
+  test('a page of the extension knows it as well, and always reads the current state', async () => {
+    const { read, next } = await readForHours();
+    jest.resetModules();
+    const onPage = await import('../services/execution/TabTimeService.js'); // Never initialized
+    const unusedOnPage = async id => {
+      const [tab] = await onPage.addTabTimes([await chrome.tabs.get(id)]);
+      return (now - getLastUse(tab)) / HOUR;
+    };
+    expect([await unusedOnPage(read), await unusedOnPage(next)]).toEqual([1, 0]);
+
+    await activate(read);
+    expect([await unusedOnPage(read), await unusedOnPage(next)]).toEqual([0, 0]); // Not even stored yet
+    await saved();
+    now += HOUR;
+    expect([await unusedOnPage(read), await unusedOnPage(next)]).toEqual([0, 1]);
+  });
+
+  test('without a record, Chrome\'s own time counts', async () => {
+    const { tabIds: [id] } = openWindow(['a.test']);
+    await chrome.tabs.update(id, { lastAccessed: START - DAY });
+    await startWorker();
+    expect(await unusedHours()).toEqual({ 'a.test': 24 });
+  });
+
+  test('Quick Organize and filters for old tabs leave a tab alone that was left just now', async () => {
+    const { tabIds: [read, next, unused] } = openWindow(['read.test', 'next.test', 'unused.test'], { lastAccessed: now });
+    await activate(read);
+    await startWorker();
+    const { selectTabs, CommonFilters } = await import('../services/selection/selectTabs.js');
+    now += 8 * DAY;
+    await activate(next);
+    await saved();
+
+    const inactive = await selectTabs({ active: false, minAge: 7 * DAY });
+    expect(inactive.map(tab => tab.id)).toEqual([unused]);
+    expect((await selectTabs(CommonFilters.stale(7))).map(tab => tab.id)).toEqual([unused]);
   });
 });

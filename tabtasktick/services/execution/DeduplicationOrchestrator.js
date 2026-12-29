@@ -23,7 +23,7 @@
  * - Layer: Execution Service (Orchestrator)
  * - Dependencies:
  *   - SelectionService.getDuplicateKey (URL normalization for duplicate detection)
- *   - TabTimeService (which copy is the oldest: a suspended tab gets a new, higher ID)
+ *   - TabTimeService (which copy is the oldest or was used last: a suspended tab gets a new, higher ID)
  *   - closeDuplicatesCore (internal - actual duplicate detection and closure)
  * - Used By: Rules engine, WindowService, background context menus, dashboard buttons
  * - Pattern: Orchestrator - handles coordination, delegates execution to core
@@ -49,7 +49,7 @@
 
 import { getDuplicateKey, getLastFocusedWindowId } from '../selection/selectTabs.js';
 import { closeDuplicatesCore } from './closeDuplicatesCore.js';
-import { getCreationTimes } from './TabTimeService.js';
+import { addTabTimes } from './TabTimeService.js';
 
 /**
  * Orchestrates deduplication with configurable scope and strategy.
@@ -66,14 +66,14 @@ import { getCreationTimes } from './TabTimeService.js';
  * Strategy behavior:
  * - 'oldest': Keep first occurrence (by createdAt), close others
  * - 'newest': Keep last occurrence (by createdAt), close others
- * - 'mru': Keep most recently accessed (by lastAccessed), close others
- * - 'lru': Keep least recently accessed (by lastAccessed), close others
+ * - 'mru': Keep most recently used (see getLastUse), close others
+ * - 'lru': Keep least recently used, close others
  * - 'preferred': Keep a pinned one, or else the one that the user is looking at, or else the oldest
  * - 'all': Keep all copies (closes nothing)
  * - 'none': Keep none (closes every copy)
  *
  * @param {Object} options - Deduplication configuration
- * @param {Array} [options.tabs=null] - Pre-fetched tabs to deduplicate (if null, queries based on scope)
+ * @param {Array} [options.tabs=null] - Tabs to deduplicate, with or without their times (if null, queries based on scope)
  * @param {number} [options.windowId=null] - Specific window ID (required when scope='window')
  * @param {string} [options.scope='global'] - Scope mode: 'global' | 'per-window' | 'window'
  * @param {string} [options.strategy='oldest'] - Keep strategy: 'oldest' | 'newest' | 'mru' | 'lru' | 'preferred' | 'all' | 'none'
@@ -142,13 +142,9 @@ export async function deduplicate(options) {
     targetTabs = await chromeApi.tabs.query({});
   }
 
-  // 2. Add dupeKeys and creation times if missing (single place for this logic)
-  const creationTimes = targetTabs.every(tab => tab.createdAt) ? new Map() : await getCreationTimes();
-  const tabsWithKeys = targetTabs.map(tab => ({
-    ...tab,
-    dupeKey: tab.dupeKey || getDuplicateKey(tab),
-    createdAt: tab.createdAt || creationTimes.get(tab.id)
-  }));
+  // 2. Add dupeKeys and times if missing (single place for this logic)
+  const tabsWithTimes = targetTabs.every(tab => tab.createdAt) ? targetTabs : await addTabTimes(targetTabs);
+  const tabsWithKeys = tabsWithTimes.map(tab => ({ ...tab, dupeKey: tab.dupeKey || getDuplicateKey(tab) }));
   const keepOptions = {
     protectPinned,
     focusedWindowId: strategy === 'preferred' ? await getLastFocusedWindowId(chromeApi) : null

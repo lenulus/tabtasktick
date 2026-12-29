@@ -80,7 +80,7 @@
   │   ├── WindowService.js          # Window-level orchestration
   │   ├── TabActionsService.js      # Basic tab operations
   │   ├── SuspensionService.js      # Tab suspension (discard)
-  │   ├── TabTimeService.js         # Remembers when each tab was opened
+  │   ├── TabTimeService.js         # Remembers when each tab was opened and left
   │   ├── DeduplicationOrchestrator.js # Duplicate removal
   │   ├── executeSnoozeOperations.js # Snooze orchestration
   │   ├── ScheduledExportService.js # Auto-backup system
@@ -95,6 +95,7 @@
       ├── collectionWindow.js # What a window looks like as a collection
       ├── html.js         # Makes values safe to insert into HTML
       ├── favicon.js      # Icons of web pages, from Chrome's icon store
+      ├── lastUse.js      # When a tab was last in use
       ├── dueDate.js      # Due dates of tasks: days, not moments
       ├── changedFields.js # What the user has changed in a form
       ├── serialQueue.js  # Runs async tasks one at a time
@@ -119,7 +120,8 @@ Comprehensive catalog of all services in TabTaskTick. See `/docs/service-depende
 
 **Key Features**:
 - Flexible filter composition (domain, age, grouping, audio state, etc.)
-- URL normalization for duplicate detection. Everything in an address counts, unless it is known not to matter (tracking parameters, `#section`). When in doubt, two tabs are different pages: closing a page that was needed is worse than leaving a copy open
+- URL normalization for duplicate detection. Everything in an address counts, unless it is known not to matter (tracking parameters, `#section`). When in doubt, two tabs are different pages: closing a page that was needed is worse than leaving a copy open. For well-known pages `KNOWN_PAGES` has a list: of the parameters that matter if the path or an ID says what a page shows, and of those that do not matter for every kind of search
+- `minAge` and `maxAge` mean the time since the last use (`getLastUse`)
 - Tab statistics calculation (single-pass optimization)
 - Rule engine integration (legacy and modern rule formats), with optional protection of pinned tabs (`skipPinned`)
 - Tabs that are still loading are never duplicates (`getDuplicateKey`)
@@ -134,13 +136,13 @@ import { selectTabs } from './services/selection/selectTabs.js';
 // Select old, ungrouped tabs from specific domains
 const tabs = await selectTabs({
   domain: ['reddit.com', 'twitter.com'],
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  minAge: 7 * 24 * 60 * 60 * 1000, // Not used for 7 days
   grouped: false,
   currentWindow: true
 });
 ```
 
-**Dependencies**: chrome.tabs, chrome.tabGroups (statistics and group names in rules), chrome.windows, ruleConditions, selectDuplicates
+**Dependencies**: chrome.tabs, chrome.tabGroups (statistics and group names in rules), chrome.windows, ruleConditions, selectDuplicates, lastUse, TabTimeService (reads the times)
 
 **Exports**: selectTabs, selectTabsMatchingRule, selectLastCopies, getCurrentWindowId, getLastFocusedWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
 
@@ -358,27 +360,31 @@ console.log(`Suspended: ${result.suspended.length}, Skipped: ${result.skipped.le
 
 #### TabTimeService.js
 
-**Purpose**: Remembers when each open tab was opened. Chrome only says when a tab was last used (`tab.lastAccessed`)
+**Purpose**: Remembers when each open tab was opened, and when the user left it. Chrome only says when the user switched to a tab (`tab.lastAccessed`): a page that was read for three hours until just now looks as if nobody had used it for three hours
 
 **Key Features**:
 - Stored under `tabTimes`, because the service worker stops whenever it has nothing to do
 - A suspended tab gets a new ID and keeps its time
 - After a restart of Chrome all tabs have new IDs. A restored window is recognized if more than half of its pages, and at least two, are open in one window again, and one of them was last used before the restart (compared with `tabTimesSavedAt`). Pages that Chrome is set to open at every start are new each time
 - If it is not known when a tab was opened, it counts as opened when it was last used. A tab can look younger than it is, but never older: a rule may close old tabs
+- The active tab of each window is in use, also while another window is in front. When it stops being the active one, it was left (`leftAt`)
+- Pages of the extension can read the times as well. They read what is stored each time, and never write
 
-**When to Use**: For the age of a tab (rule condition `age`) and the creation dates in exports. For the last use of a tab, read `tab.lastAccessed`
+**When to Use**: For the age of a tab (rule condition `age`), for its last use (`last_access`, inactive tabs), and for both in exports. **Never use `tab.lastAccessed` for the last use**: get the tabs from `addTabTimes` and call `getLastUse(tab)` (`services/utils/lastUse.js`)
 
 **Example**:
 ```javascript
-import { getCreationTimes } from './services/execution/TabTimeService.js';
+import { addTabTimes } from './services/execution/TabTimeService.js';
+import { getLastUse } from './services/utils/lastUse.js';
 
-const creationTimes = await getCreationTimes(); // Map: tab ID → timestamp
-const age = Date.now() - creationTimes.get(tab.id);
+const [tab] = await addTabTimes(await chrome.tabs.query({}));
+const age = Date.now() - tab.createdAt;
+const unusedFor = Date.now() - getLastUse(tab);
 ```
 
 **Dependencies**: chrome.tabs, chrome.storage
 
-**Exports**: initialize, getCreationTimes, setCreationTime (Test Mode), reset
+**Exports**: initialize, addTabTimes, getCreationTimes, setCreationTime (Test Mode), reset
 
 ---
 
@@ -424,7 +430,7 @@ console.log(`Created ${result.summary.groupsCreated} groups`);
 - Three scope modes: global (all windows), per-window (each isolated), window (specific only)
 - Multiple keep strategies: preferred, oldest, newest, mru, lru, all (closes nothing), none (closes every copy). See `selectDuplicates.js`
 - URL normalization via selectTabs (consistent duplicate detection)
-- Knows when suspended tabs were opened, although they have new IDs (TabTimeService)
+- Knows when suspended tabs were opened and last used, although they have new IDs (TabTimeService)
 - The popup, the shortcut and the context menu go through `findAndCloseDuplicates` in `background-integrated.js`, which adds the setting for pinned tabs, the statistics and the activity log
 
 **When to Use**: Any duplicate removal operation - provides consistent behavior across all surfaces
@@ -560,7 +566,7 @@ const result = await importData(jsonData, { scope: 'new-windows' }, state, chang
 console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs} tabs, ${result.failed.tabs} failed`);
 ```
 
-**Dependencies**: windowCreation, SnoozeService, TabActionsService, TabTimeService, WindowService, ProgressiveSyncService, migrate-rules, chrome.tabs, chrome.windows, chrome.downloads
+**Dependencies**: windowCreation, SnoozeService, TabActionsService, TabTimeService, lastUse, WindowService, ProgressiveSyncService, migrate-rules, chrome.tabs, chrome.windows, chrome.downloads
 
 **Exports**: exportData, importData
 
@@ -605,7 +611,7 @@ await ProgressiveSyncService.trackCollection(collection.id);
 **Purpose**: "Clear All Data" - deletes everything that the extension has stored, and all alarms
 
 **Key Features**:
-- Services keep copies of their data in memory and would write deleted data back with their next change. This service makes each of them drop its copy
+- Services keep copies of their data in memory and would write deleted data back with their next change. This service makes each of them drop its copy. A service that notes events all the time, such as TabTimeService, has to drop it before and after its stored data is deleted: an event in between makes it read the old data again
 - Backup files in the Downloads folder stay
 
 **When to Use**: Send the `clearAllData` message; the background also resets the rules and settings that it keeps itself. **A service that starts to keep stored data in memory has to be reset here**
@@ -788,6 +794,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Snooze windows | `WindowService` → via `executeSnoozeOperations` |
 | Suspend tabs (free memory) | `SuspensionService` |
 | Find out when a tab was opened | `TabTimeService` |
+| Find out when a tab was last used | `getLastUse` (in `lastUse.js`), on tabs from `addTabTimes` |
 | Group tabs | `groupTabs` |
 | Sort tasks, or store their order | `sortTasks` (in `selectTasks`), `reorderTasks` (in `TaskService`) |
 | Remove duplicates | `DeduplicationOrchestrator` |

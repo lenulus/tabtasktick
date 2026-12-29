@@ -81,6 +81,30 @@ describe('closeDuplicatesCore', () => {
       expect(chrome.tabs.remove).not.toHaveBeenCalledWith(2); // Keep MRU (highest lastAccessed)
     });
 
+    test('counts the last use from when a tab was left, not from when it was activated', async () => {
+      const tabs = [
+        { id: 1, dupeKey: 'example.com', lastAccessed: 1000, leftAt: 5000 },
+        { id: 2, dupeKey: 'example.com', lastAccessed: 3000, leftAt: 4000 }
+      ];
+
+      await closeDuplicatesCore(tabs, 'mru', false);
+
+      expect(chrome.tabs.remove).toHaveBeenCalledWith(2);
+      expect(chrome.tabs.remove).not.toHaveBeenCalledWith(1);
+    });
+
+    test('a tab that is in use is the most recently used one', async () => {
+      const tabs = [
+        { id: 1, dupeKey: 'example.com', lastAccessed: 1000, active: true },
+        { id: 2, dupeKey: 'example.com', lastAccessed: 3000, leftAt: 4000 }
+      ];
+
+      await closeDuplicatesCore(tabs, 'mru', false);
+
+      expect(chrome.tabs.remove).toHaveBeenCalledWith(2);
+      expect(chrome.tabs.remove).not.toHaveBeenCalledWith(1);
+    });
+
     test('falls back to createdAt when lastAccessed missing', async () => {
       chrome.tabs.remove.mockResolvedValue(undefined);
 

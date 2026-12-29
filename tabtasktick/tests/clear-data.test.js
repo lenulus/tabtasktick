@@ -51,7 +51,7 @@ async function useExtension() {
   await Snooze.snoozeTabs(loose.tabIds.slice(0, 2), Date.now() + HOUR);
   await Backups.enableScheduledExports({ frequency: 'daily', time: '02:00', retention: 3 });
   await chrome.storage.local.set({ settings: { skipPinnedByDefault: false } });
-  await chrome.storage.session.set({ tabLastAccess: { 1: 2 } });
+  await chrome.storage.session.set({ example: { 1: 2 } });
 
   return { looseTabId: loose.tabIds[2], workWindowId: work.id };
 }
@@ -122,6 +122,58 @@ test('when tabs were opened is not written back', async () => {
 
   expect(browser.storage).toEqual({});
   expect((await TabTimes.getCreationTimes()).get(looseTabId)).toBeGreaterThan(1);
+});
+
+describe('when tabs were opened does not come back if, while it is deleted,', () => {
+  let looseTabId;
+
+  beforeEach(async () => {
+    ({ looseTabId } = await useExtension());
+    await TabTimes.initialize({ saveDelayMs: DELAY });
+    await TabTimes.setCreationTime(looseTabId, 1);
+  });
+
+  const expectForgotten = async () => {
+    await wait(DELAY * 4);
+    expect((await TabTimes.getCreationTimes()).get(looseTabId)).toBeGreaterThan(1);
+    expect((browser.storage.tabTimes ?? []).filter(({ created }) => created === 1)).toEqual([]);
+  };
+
+  test('the user switches to another tab', async () => {
+    await wait(DELAY * 3); // Until it is stored
+    const clear = chrome.storage.local.clear;
+    chrome.storage.local.clear = async () => {
+      await chrome.tabs.update(looseTabId, { active: true });
+      await wait(DELAY / 2);
+      return clear();
+    };
+
+    await Clear.clearAllData();
+    await expectForgotten();
+  });
+
+  test('it is just being saved', async () => {
+    await wait(DELAY * 3);
+    await TabTimes.setCreationTime(looseTabId, 1); // Saves it once more
+    const query = chrome.tabs.query;
+    let startSaving, answer;
+    const saving = new Promise(resolve => { startSaving = resolve; });
+    chrome.tabs.query = async (...args) => {
+      chrome.tabs.query = query;
+      startSaving();
+      await new Promise(resolve => { answer = resolve; });
+      return query(...args);
+    };
+    await saving;
+
+    const clear = chrome.storage.local.clear;
+    chrome.storage.local.clear = async () => {
+      await clear();
+      answer();
+    };
+    await Clear.clearAllData();
+    await expectForgotten();
+  });
 });
 
 test('leaves the open tabs alone', async () => {
