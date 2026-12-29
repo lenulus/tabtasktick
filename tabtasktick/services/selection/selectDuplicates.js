@@ -6,8 +6,12 @@
  * @module services/selection/selectDuplicates
  */
 
+import { getLastUse } from '../utils/lastUse.js';
+
 const byCreation = (a, b) => (a.createdAt && b.createdAt && a.createdAt - b.createdAt) || a.id - b.id;
-const byLastUse = (a, b) => (a.lastAccessed || a.createdAt || 0) - (b.lastAccessed || b.createdAt || 0) || a.id - b.id;
+// Of two tabs that are both in use, in two windows, the user has switched to one of them later
+const getUseTime = tab => (tab.active ? tab.lastAccessed : getLastUse(tab)) || tab.createdAt || 0;
+const byLastUse = (a, b) => Number(Boolean(a.active)) - Number(Boolean(b.active)) || getUseTime(a) - getUseTime(b) || a.id - b.id;
 const isFirst = condition => (a, b) => Number(condition(b)) - Number(condition(a));
 
 /** The copy to keep comes first */

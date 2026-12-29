@@ -29,6 +29,7 @@
  *   - domain-categories.js (domain categorization for rules)
  *   - ruleConditions.js (what rule conditions mean)
  *   - selectDuplicates.js (which copies of a page to close)
+ *   - TabTimeService and lastUse.js (when a tab was last in use)
  * - Used By: Rules engine, executeSnoozeOperations, dashboard bulk actions, popup filters
  * - Pattern: Filter Service - provides flexible querying with composition
  *
@@ -47,7 +48,7 @@
  * // Select old tabs from specific domains
  * const staleTabs = await selectTabs({
  *   domain: ['reddit.com', 'twitter.com'],
- *   maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+ *   minAge: 7 * 24 * 60 * 60 * 1000 // Not used for 7 days
  * });
  *
  * @example
@@ -61,6 +62,8 @@
 import { getCategoriesForDomain } from '../../lib/domain-categories.js';
 import { groupCopies, pickCopyToKeep, selectCopiesToClose } from './selectDuplicates.js';
 import { extractDomain } from '../utils/domainUtils.js';
+import { getLastUse } from '../utils/lastUse.js';
+import { addTabTimes } from '../execution/TabTimeService.js';
 import { matchesConditions, usesSubject } from './ruleConditions.js';
 
 /**
@@ -86,8 +89,8 @@ import { matchesConditions, usesSubject } from './ruleConditions.js';
  * @param {boolean} [filters.pinned] - Pinned state: true = only pinned, false = only unpinned, null = all
  * @param {string|string[]} [filters.domain] - Domain(s) to match (supports subdomain matching)
  * @param {string|string[]} [filters.url] - URL pattern(s) to match (Chrome match patterns)
- * @param {number} [filters.maxAge] - Maximum age in milliseconds (based on lastAccessed)
- * @param {number} [filters.minAge] - Minimum age in milliseconds (based on lastAccessed)
+ * @param {number} [filters.maxAge] - Maximum time in milliseconds since the last use (see getLastUse)
+ * @param {number} [filters.minAge] - Minimum time in milliseconds since the last use (see getLastUse)
  * @param {boolean} [filters.audible] - Audio state: true = playing sound, false = silent, null = all
  * @param {boolean} [filters.muted] - Muted state: true = muted, false = unmuted, null = all
  * @param {boolean} [filters.discarded] - Suspension state: true = suspended, false = active, null = all
@@ -122,7 +125,7 @@ import { matchesConditions, usesSubject } from './ruleConditions.js';
  * // Select old Reddit and Twitter tabs
  * const staleTabs = await selectTabs({
  *   domain: ['reddit.com', 'twitter.com'],
- *   maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+ *   minAge: 7 * 24 * 60 * 60 * 1000 // Not used for 7 days
  * });
  *
  * @example
@@ -215,18 +218,9 @@ export async function selectTabs(filters = {}) {
     });
   }
 
-  // Filter by age
+  // Filter by the time since the last use
   if (maxAge !== null || minAge !== null) {
-    const now = Date.now();
-    filtered = filtered.filter(tab => {
-      // Use lastAccessed if available, otherwise fall back to id-based estimation
-      const tabAge = tab.lastAccessed ? (now - tab.lastAccessed) : null;
-      if (tabAge === null) return true; // Can't filter if we don't know age
-
-      if (maxAge !== null && tabAge > maxAge) return false;
-      if (minAge !== null && tabAge < minAge) return false;
-      return true;
-    });
+    filtered = (await addTabTimes(filtered)).filter(tab => isUnusedFor(tab, minAge, maxAge));
   }
 
   // Filter by duplicates
@@ -279,53 +273,82 @@ export async function getCurrentWindowId() {
   return currentTab?.windowId ?? null;
 }
 
+const anyOf = names => new RegExp(`^(${names.join('|')})$`);
+
 /**
  * Parameters that say where a visitor came from, and never what a page shows.
  */
-const TRACKING_PARAMS = new RegExp(`^(${[
-  'utm_.*', '_ga', '_gid', '_gl', 'gclid', 'gclsrc', 'gbraid', 'wbraid', 'dclid', 'srsltid', // Google
+const TRACKING_PARAMS = anyOf([
+  'utm_.*', '_ga', '_gid', '_gl', 'gclid', 'gclsrc', 'gbraid', 'wbraid', 'dclid', 'gad_(source|campaignid)', 'srsltid', // Google
   'fbclid', 'mibextid', '__cft__.*', '__tn__', '__xts__.*', '__eep__', 'igshid', 'igsh', // Facebook, Instagram
   'msclkid', 'yclid', 'ysclid', 'twclid', 'ttclid', 'li_fat_id', '_openstat', 'ref_src', 'ref_url', // Other networks
   'mc_cid', 'mc_eid', 'mkt_tok', '_hsenc', '_hsmi', '__hs.*', 'hsCtaTracking', 'vero_(id|conv)', 'oly_(anon|enc)_id', 'wickedid', // Newsletters
   'wprov' // Wikipedia
-].join('|')})$`);
+]);
+
+const isNoTracking = name => !TRACKING_PARAMS.test(name);
+
+/** For pages whose path or ID says what they show: only these parameters can change it */
+const only = (...names) => name => names.includes(name);
+
+/** For searches and other pages that parameters describe: everything counts, except what is known not to matter */
+const allBut = (...names) => {
+  const ignored = anyOf(names);
+  return name => !ignored.test(name) && isNoTracking(name);
+};
 
 /**
- * Well-known pages, as [host and path, parameters that matter]. These sites add many more
- * parameters for their own use. Only add a kind of page here if nothing else can change what it shows.
+ * Well-known pages, as [host and path, whether a parameter matters]. These sites add many more
+ * parameters for their own use. Use only() if nothing else can change what a page shows, and
+ * allBut() for every kind of search: no list of what can narrow a search is ever complete.
  */
 const KNOWN_PAGES = [
-  [/(^|\.)youtube\.com\/watch$/, ['v', 'list', 't']],
-  [/(^|\.)youtube\.com\/(shorts|live)\//, ['t']],
-  [/^youtu\.be\//, ['list', 't']],
-  [/^(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?\/search$/, ['q', 'tbm', 'tbs', 'udm', 'start', 'vsrid', 'kgmid']],
-  [/^docs\.google\.com\/(document|spreadsheets|presentation)\//, ['tab', 'gid']],
-  [/^drive\.google\.com\/(file\/d|drive\/(.*\/)?folders)\//, []],
-  [/^(www\.)?amazon\.[a-z]{2,3}(\.[a-z]{2})?\/s$/, ['k', 'i', 'rh', 'bbn', 's', 'page', 'low-price', 'high-price']],
-  [/^(www\.)?amazon\.[a-z]{2,3}(\.[a-z]{2})?\/(.*\/)?(dp|gp\/product)\//, []],
-  [/^github\.com\/[^/]+\/[^/]+\/(issues|pull|discussions)\/\d+$/, []],
-  [/(^|\.)(stackoverflow|stackexchange|superuser|serverfault|askubuntu)\.com\/(questions|q|a)\/\d+/, ['page', 'tab', 'answertab']],
-  [/(^|\.)reddit\.com\/(.*\/)?comments\//, ['context', 'sort']],
-  [/(^|\.)(twitter|x)\.com\/[^/]+\/status\/\d+/, []],
-  [/(^|\.)facebook\.com\/(photo|photo\.php|permalink\.php|story\.php|watch)$/, ['fbid', 'set', 'story_fbid', 'id', 'v']],
-  [/(^|\.)linkedin\.com\/((posts|pulse|feed\/update|jobs\/view)\/|(in|company)\/[^/]+$)/, []],
-  [/(^|\.)instagram\.com\/(.*\/)?(p|reel|tv)\//, []],
-  [/(^|\.)medium\.com\/.*-[0-9a-f]{8,12}$/, []],
-  [/(^|\.)substack\.com\/p\//, []],
-  [/^open\.spotify\.com\/(.*\/)?(track|album|playlist|artist|show|episode)\//, []]
+  [/(^|\.)youtube\.com\/watch$/, only('v', 'list', 't', 'lc')],
+  [/(^|\.)youtube\.com\/(shorts|live)\//, only('t', 'lc')],
+  [/^youtu\.be\//, only('v', 'list', 't', 'lc')],
+  [/^(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?\/search$/, allBut(
+    'ei', 'sei', 'ved', 'vet', 'sa', 'sxsrf', 'sca_(esv|upv)', 'gs_(l|lp|lcp|lcrp)', 'sclient', 'uact', 'iflsig', 'usg', 'cshid', 'fbs', 'ictx',
+    'oq', 'aq[ils]?', 'spell', 'source', 'sourceid', 'client', 'channel', 'rlz', 'ie', 'oe', 'prmd', 'biw', 'bih', 'dpr', 'gws_rd', 'gfe_rd'
+  )],
+  [/^docs\.google\.com\/(document|spreadsheets|presentation)\/(u\/\d+\/)?d\/[^/]+\/(edit|view|preview)$/, only('tab', 'gid', 'range', 'fvid', 'disco')],
+  [/^drive\.google\.com\/(file\/d|drive\/(.*\/)?folders)\//, only()],
+  [/^(www\.)?amazon\.[a-z]{2,3}(\.[a-z]{2})?\/s$/, allBut(
+    'ref_?', 'qid', 'crid', 'sprefix', 'rnid', 'ds', 'dc', 'xpid', 'dib', 'dib_tag', 'sr', 'content-id', 'p[df]_rd_.*', '_encoding', 'ie', '__mk_.*',
+    'tag', 'ascsubtag', 'linkCode', 'linkId', 'camp', 'creative', 'hv[a-z]+', 'hydadcr', 'adgrpid', 'mcid'
+  )],
+  [/^(www\.)?amazon\.[a-z]{2,3}(\.[a-z]{2})?\/(.*\/)?(dp|gp\/product)\//, only('smid', 'm')],
+  [/^github\.com\/[^/]+\/[^/]+\/(issues|pull|discussions)\/\d+$/, only('issue', 'sort')],
+  [/(^|\.)(stackoverflow|stackexchange|superuser|serverfault|askubuntu)\.com\/(questions|q|a)\/\d+/, only('page', 'tab', 'answertab')],
+  [/(^|\.)reddit\.com\/(.*\/)?comments\//, only('context', 'depth', 'limit', 'sort')],
+  [/(^|\.)(twitter|x)\.com\/[^/]+\/status\/\d+/, only()],
+  [/(^|\.)facebook\.com\/(photo|photo\.php|permalink\.php|story\.php|watch)$/, allBut(
+    'ref', 'refid', 'fref', 'hc_(ref|location)', 'type', 'theater', 'notif_(id|t)', 'extid', 'rdid', 'share_url', 'wtsid', 'acontext', 'paipv', 'eav', '_rd[cr]'
+  )],
+  [/(^|\.)linkedin\.com\/((posts|pulse|feed\/update|jobs\/view)\/|(in|company)\/[^/]+$)/, only('commentUrn', 'dashCommentUrn', 'replyUrn', 'dashReplyUrn', 'locale')],
+  [/(^|\.)instagram\.com\/(.*\/)?(p|reel|tv)\//, only('img_index')],
+  [/(^|\.)medium\.com\/.*-[0-9a-f]{8,12}$/, only()],
+  [/(^|\.)substack\.com\/p\//, only()],
+  [/^open\.spotify\.com\/(.*\/)?(track|album|playlist|artist|show|episode)\//, only('t')]
 ];
 
 /** Web apps whose whole address is after the "#" */
 const HASH_APPS = ['mail.google.com', 'web.telegram.org'];
+
+/** What some websites put after the "#" for a place on a page, although it does not look like one */
+const KNOWN_PLACES = [
+  [/^docs\.google\.com$/, /^#(heading|bookmark|slide)=/],
+  [/^(www\.)?google\./, /^#ip=\d+$/] // How many results are shown
+];
 
 /**
  * Normalize a URL for duplicate detection: two tabs show the same page if the results are equal.
  *
  * Closing a page that was needed is worse than leaving a copy open. So everything in an address
  * counts, unless it is known not to matter:
- * - Tracking parameters (`utm_source`, `fbclid`), and on well-known pages all but those that matter
+ * - Tracking parameters (`utm_source`, `fbclid`), and what well-known pages add for their own use
  * - The place on a page (`#section`), but not what a web app shows (`#/orders`)
- * - The order of parameters, default ports and a slash at the end
+ * - The order of parameters, how their letters are written ("+" or "%20"), default ports and a
+ *   slash at the end
  *
  * @param {string} url - The URL to normalize
  * @returns {string} Normalized URL. What is not a URL stays as it is, and nothing becomes ''
@@ -365,21 +388,42 @@ export function normalizeUrlForDuplicates(url) {
   }
 
   const { hostname, pathname } = address;
-  const knownParams = KNOWN_PAGES.find(([page]) => page.test(hostname + pathname))?.[1];
-
-  const params = new URLSearchParams(address.search);
-  for (const name of new Set(params.keys())) {
-    const matters = knownParams ? knownParams.includes(name) : !TRACKING_PARAMS.test(name);
-    if (!matters) params.delete(name);
-  }
-  params.sort();
-  address.search = params.toString();
+  const matters = KNOWN_PAGES.find(([page]) => page.test(hostname + pathname))?.[1] ?? isNoTracking;
+  address.search = readParams(address.search)
+    .filter(([name]) => matters(name))
+    .sort(([a], [b]) => (a < b ? -1 : Number(a > b))) // Keeps the order of equal names
+    .map(param => param.join('='))
+    .join('&');
 
   const isApp = HASH_APPS.includes(hostname);
-  if (knownParams || pathname.endsWith('.pdf') || (!isApp && isPlaceOnPage(address.hash))) {
+  const isKnownPlace = KNOWN_PLACES.some(([site, place]) => site.test(hostname) && place.test(address.hash));
+  if (isKnownPlace || pathname.endsWith('.pdf') || (!isApp && isPlaceOnPage(address.hash))) {
     address.hash = '';
   }
   return address.toString();
+}
+
+/**
+ * Splits the parameters of an address into [name, value], each written in one certain way.
+ *
+ * URLSearchParams would do this, but it reads everything as UTF-8. Some websites still use an older
+ * encoding for Russian, Japanese or Chinese. All of their letters would become the same "�", and
+ * with them all searches.
+ */
+function readParams(search) {
+  return search.slice(1).split('&').filter(Boolean).map(param => {
+    const [name, ...value] = param.split('=');
+    return [name, value.join('=')].map(rewriteEncoding);
+  });
+}
+
+function rewriteEncoding(text) {
+  const encoded = text.replace(/%(?![0-9a-f]{2})/gi, '%25').replace(/\+/g, ' ');
+  try {
+    return new URLSearchParams([['', decodeURIComponent(encoded)]]).toString().slice(1);
+  } catch {
+    return text.replace(/%[0-9a-f]{2}/gi, code => code.toUpperCase()); // Not UTF-8
+  }
 }
 
 /**
@@ -404,6 +448,14 @@ export function getDuplicateKey(tab) {
   const key = normalizeUrlForDuplicates(tab.url);
   const isLeaving = tab.pendingUrl && normalizeUrlForDuplicates(tab.pendingUrl) !== key;
   return isLeaving ? '' : key;
+}
+
+/** Whether the time since the last use of a tab is within the limits. If it is not known, it is */
+function isUnusedFor(tab, minAge, maxAge) {
+  const lastUse = getLastUse(tab);
+  if (!lastUse) return true;
+  const unusedFor = Date.now() - lastUse;
+  return (maxAge === null || unusedFor <= maxAge) && (minAge === null || unusedFor >= minAge);
 }
 
 /**
@@ -498,13 +550,7 @@ export function matchesFilter(tab, filters = {}) {
   }
 
   // Check age
-  if (maxAge !== null || minAge !== null) {
-    if (!tab.lastAccessed) return true; // Can't filter if no age data
-    const now = Date.now();
-    const tabAge = now - tab.lastAccessed;
-    if (maxAge !== null && tabAge > maxAge) return false;
-    if (minAge !== null && tabAge < minAge) return false;
-  }
+  if (!isUnusedFor(tab, minAge, maxAge)) return false;
 
   // Check excluded IDs
   if (excludeIds && excludeIds.length > 0) {
@@ -528,7 +574,7 @@ export function matchesFilter(tab, filters = {}) {
  * unknown subject, page not loaded yet) never matches.
  *
  * @param {Object} rule - The rule object with conditions
- * @param {Array} tabs - Optional tab array (queries all if not provided)
+ * @param {Array} tabs - Optional tab array, from addTabTimes() (queries all if not provided)
  * @param {Array} windows - Optional window array for context
  * @param {Object} [options]
  * @param {boolean} [options.skipPinned=false] - Leave pinned tabs alone, unless the rule is itself
@@ -537,7 +583,7 @@ export function matchesFilter(tab, filters = {}) {
  */
 export async function selectTabsMatchingRule(rule, tabs = null, windows = null, { skipPinned = false } = {}) {
   if (!tabs) {
-    tabs = await chrome.tabs.query({});
+    tabs = await addTabTimes(await chrome.tabs.query({}));
   }
 
   if (!windows) {
@@ -662,9 +708,9 @@ function buildRuleContext(tabs, windows) {
       tab.age = Date.now() - tab.lastAccessed;
     }
 
-    // Calculate time since last access from Chrome's lastAccessed property
-    if (tab.lastAccessed) {
-      tab.last_access = Date.now() - tab.lastAccessed;
+    const lastUse = getLastUse(tab);
+    if (lastUse) {
+      tab.last_access = Date.now() - lastUse;
     }
 
     domainCounts.set(tab.domain, (domainCounts.get(tab.domain) || 0) + 1);
@@ -700,7 +746,7 @@ export const CommonFilters = {
 
   // Old tabs that haven't been accessed recently
   stale: (days = 7, windowId = null) => ({
-    maxAge: days * 24 * 60 * 60 * 1000,
+    minAge: days * 24 * 60 * 60 * 1000,
     ...(windowId && { windowId })
   }),
 

@@ -220,9 +220,9 @@ To restore a backup, import its file in the dashboard (`ExportImportService.impo
 // 1. Select old tabs with filters
 import { selectTabs } from './services/selection/selectTabs.js';
 
-const sevenDaysAgo = 7 * 24 * 60 * 60 * 1000;
+const sevenDays = 7 * 24 * 60 * 60 * 1000;
 const oldTabs = await selectTabs({
-  maxAge: sevenDaysAgo,  // Not accessed in 7 days
+  minAge: sevenDays,     // Not used for 7 days
   pinned: false,         // Exclude pinned
   audible: false,        // Exclude playing audio
   discarded: false       // Exclude already suspended
@@ -250,7 +250,7 @@ console.log(`Errors: ${result.errors.length}`);
 **What happens under the hood:**
 
 1. `selectTabs` applies native Chrome filters (pinned, audible, discarded)
-2. Applies custom age filter using lastAccessed timestamp
+2. Applies the filter for the time since the last use (`getLastUse`)
 3. Returns filtered tab IDs
 4. `SuspensionService.suspendTabs()` iterates through tab IDs
 5. Double-checks protection filters (defense in depth)
@@ -439,7 +439,7 @@ async function closeOldTabs() {
 ✅ **Right**: Separate concerns
 ```javascript
 // Selection
-const oldTabs = await selectTabs({ maxAge: sevenDays });
+const oldTabs = await selectTabs({ minAge: sevenDays });
 
 // Execution
 await closeTabs(oldTabs.map(t => t.id));

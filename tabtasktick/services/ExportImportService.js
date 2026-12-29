@@ -64,10 +64,11 @@
 // Service for handling all export and import functionality.
 import * as SnoozeService from './execution/SnoozeService.js';
 import { closeTabs } from './execution/TabActionsService.js';
-import { getCreationTimes } from './execution/TabTimeService.js';
+import { addTabTimes } from './execution/TabTimeService.js';
 import { closeWindow } from './execution/WindowService.js';
 import * as ProgressiveSyncService from './execution/ProgressiveSyncService.js';
 import { createWindowWithTabsAndGroups, isSystemTab } from './utils/windowCreation.js';
+import { getLastUse } from './utils/lastUse.js';
 import { getAllCollections } from './utils/storage-queries.js';
 import * as CollectionImportService from './execution/CollectionImportService.js';
 import { buildMultipleCollectionExports, buildUncategorizedTasksExport } from './utils/collectionExportBuilder.js';
@@ -181,12 +182,11 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
   });
 
   const currentTime = Date.now();
-  const creationTimes = await getCreationTimes();
 
-  const sessionTabs = tabs.map(tab => {
+  const sessionTabs = (await addTabTimes(tabs)).map(tab => {
     const group = groups.find(g => g.id === tab.groupId);
-    const createdAt = creationTimes.get(tab.id) || currentTime;
-    const lastAccessedAt = tab.lastAccessed || currentTime;
+    const createdAt = tab.createdAt || currentTime;
+    const lastAccessedAt = getLastUse(tab) || currentTime;
     const createdAgo = getTimeAgo(createdAt, currentTime);
     const lastAccessedAgo = getTimeAgo(lastAccessedAt, currentTime);
     let domain = '';
@@ -301,11 +301,10 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
 
 
 async function buildCSVExport(tabs, groups) {
-  const creationTimes = await getCreationTimes();
   const headers = ['Window', 'Group', 'Position', 'Title', 'URL', 'Domain', 'Pinned', 'Active', 'Created', 'Last Accessed'];
   const rows = [headers];
 
-  tabs.forEach(tab => {
+  (await addTabTimes(tabs)).forEach(tab => {
     const group = groups.find(g => g.id === tab.groupId);
     let domain = '';
     try {
@@ -324,8 +323,8 @@ async function buildCSVExport(tabs, groups) {
       domain,
       tab.pinned ? 'true' : 'false',
       tab.active ? 'true' : 'false',
-      creationTimes.has(tab.id) ? new Date(creationTimes.get(tab.id)).toLocaleString() : '',
-      tab.lastAccessed ? new Date(tab.lastAccessed).toLocaleString() : ''
+      tab.createdAt ? new Date(tab.createdAt).toLocaleString() : '',
+      getLastUse(tab) ? new Date(getLastUse(tab)).toLocaleString() : ''
     ];
 
     rows.push(row);

@@ -1,27 +1,29 @@
 /**
- * TabTimeService - Remembers when each open tab was opened
+ * TabTimeService - Remembers when each open tab was opened, and when the user left it
  *
- * Chrome only says when a tab was last used, not when it was opened. This service notes it, and
- * stores it, because the service worker stops whenever it has nothing to do.
+ * Chrome only says when the user switched to a tab (`tab.lastAccessed`). This service notes the
+ * rest, and stores it, because the service worker stops whenever it has nothing to do.
  *
  * Tabs have new IDs after a restart of Chrome. Restored tabs are then recognized by their windows:
  * a window is back if more than half of its pages, and at least two, are open in one window again,
- * and one of them was last used before the restart. Chrome restores the time of the last use, and
- * a new tab cannot have such a time. Without this, the pages that Chrome is set to open at every
+ * and one of them was last used before the restart. Chrome restores `lastAccessed`, and a new tab
+ * cannot have such a time. Without this, the pages that Chrome is set to open at every
  * start would look like the ones of the last session.
  *
  * If it is not known when a tab was opened, it counts as opened when it was last used. A tab can
- * look younger than it is then, but never older: a rule may close old tabs.
+ * look younger than it is then, but never older: a rule may close old tabs. For the same reason, a
+ * tab that was left at an unknown time counts as left when that is noticed.
  *
  * ARCHITECTURE:
  * - Layer: Execution Service
  * - Dependencies: chrome.tabs, chrome.storage
- * - Used By: background (rules, Test Mode), ExportImportService, ClearDataService
+ * - Used By: background (rules, Test Mode), selectTabs, DeduplicationOrchestrator,
+ *   ExportImportService, ClearDataService, dashboard (All Tabs)
  */
 
 import { safeAsyncListener } from '../utils/listeners.js';
 
-/** Stored as [{ id, windowId, url, created }], in the order of the tabs */
+/** Stored as [{ id, windowId, url, created, active, leftAt }], in the order of the tabs */
 const STORAGE_KEY = 'tabTimes';
 
 /** When that was stored. The session of Chrome that it is about was still running then */
@@ -32,7 +34,8 @@ const MAX_URL_LENGTH = 2000;
 
 let saveDelay = null; // Set by initialize(): only the background stores anything
 let saveTimer = null;
-let loading = null; // Promise of a Map: tab ID -> timestamp
+let loading = null; // Promise of a Map: tab ID -> { created, active, leftAt }
+let resets = 0; // Counts the calls of reset()
 
 /**
  * Starts keeping track. Call this on every start of the service worker, before anything
@@ -48,7 +51,7 @@ export async function initialize({ saveDelayMs = 2000 } = {}) {
   chrome.tabs.onCreated.addListener(safeAsyncListener(async tab => {
     const created = getEarliestKnownTime(tab); // Before waiting for anything
     const times = await load();
-    if (!times.has(tab.id)) times.set(tab.id, created);
+    if (!times.has(tab.id)) times.set(tab.id, { created });
     scheduleSave();
   }));
 
@@ -72,9 +75,43 @@ export async function initialize({ saveDelayMs = 2000 } = {}) {
   chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
     if (changeInfo.url) scheduleSave();
   });
-  chrome.tabs.onAttached.addListener(() => scheduleSave());
+
+  // The active tab of a window has changed, or an active tab was moved and is not in front any more
+  const noteChange = async () => {
+    const now = Date.now(); // Before waiting for anything
+    const times = await load();
+    if (noteLeftTabs(times, await chrome.tabs.query({ active: true }), now)) scheduleSave();
+  };
+  chrome.tabs.onActivated.addListener(safeAsyncListener(noteChange));
+  chrome.tabs.onAttached.addListener(safeAsyncListener(async () => {
+    scheduleSave(); // Its window is needed to recognize it after a restart
+    await noteChange();
+  }));
 
   await load();
+}
+
+/**
+ * Adds to tabs what Chrome does not say about them.
+ *
+ * @param {Object[]} tabs - Chrome tabs
+ * @returns {Promise<Object[]>} Copies of the tabs with `createdAt`, and with `leftAt` if the user
+ *   has left them. See getLastUse() for when a tab was last in use
+ *
+ * @example
+ * const tabs = await addTabTimes(await chrome.tabs.query({}));
+ * const unusedFor = Date.now() - getLastUse(tabs[0]);
+ */
+export async function addTabTimes(tabs) {
+  const times = await load();
+  return tabs.map(tab => {
+    const { created, active, leftAt } = times.get(tab.id) ?? {};
+    return {
+      ...tab,
+      createdAt: tab.createdAt || created,
+      leftAt: active && !tab.active ? Date.now() : leftAt // Left just now: the event is still on its way
+    };
+  });
 }
 
 /**
@@ -87,7 +124,7 @@ export async function initialize({ saveDelayMs = 2000 } = {}) {
  * const age = Date.now() - creationTimes.get(tab.id);
  */
 export async function getCreationTimes() {
-  return new Map(await load());
+  return new Map([...await load()].map(([id, { created }]) => [id, created]));
 }
 
 /**
@@ -97,18 +134,23 @@ export async function getCreationTimes() {
  * @param {number} created - Timestamp
  */
 export async function setCreationTime(tabId, created) {
-  (await load()).set(tabId, created);
+  const times = await load();
+  times.set(tabId, { ...times.get(tabId), created });
   scheduleSave();
 }
 
-/** Forgets everything that is in memory. Call this before deleting the stored data. */
+/** Forgets everything that is in memory. Call this before and after deleting the stored data. */
 export function reset() {
+  resets++;
   clearTimeout(saveTimer);
   saveTimer = null;
   loading = null;
 }
 
 function load() {
+  // Pages of the extension do not follow the changes, so they always need what is stored now
+  if (saveDelay === null) return readTimes();
+
   loading ??= readTimes().catch(error => {
     loading = null; // Let the next caller retry
     throw error;
@@ -125,15 +167,39 @@ async function readTimes() {
   const openIds = new Set(tabs.map(tab => tab.id));
   const isSameSession = saved.some(({ id }) => openIds.has(id));
   const times = isSameSession
-    ? new Map(saved.map(({ id, created }) => [id, created]))
+    ? new Map(saved.map(entry => [entry.id, pickTimes(entry)]))
     : findRestoredTabs(saved, tabs, savedAt);
 
   const unknownTabs = tabs.filter(tab => !times.has(tab.id));
-  unknownTabs.forEach(tab => times.set(tab.id, getEarliestKnownTime(tab)));
+  unknownTabs.forEach(tab => times.set(tab.id, { created: getEarliestKnownTime(tab) }));
+  const hasChanged = noteLeftTabs(times, tabs, Date.now()); // Switching to another tab may have started the service worker
 
   if (tabs.length === 0) loading = null; // Chrome has no window yet: look again when it has
-  else if (unknownTabs.length > 0 || !isSameSession) scheduleSave();
+  else if (unknownTabs.length > 0 || hasChanged || !isSameSession) scheduleSave();
   return times;
+}
+
+const pickTimes = ({ created, active, leftAt }) => ({ created, active, leftAt });
+
+/**
+ * Notes which tabs the user has left: they were the active one of a window, and are not any more.
+ *
+ * @param {Map} times - Is updated
+ * @param {Object[]} openTabs - All tabs that are active now, or all tabs
+ * @param {number} now - When they were left, if they were
+ * @returns {boolean} Whether there is anything new to store
+ */
+function noteLeftTabs(times, openTabs, now) {
+  const activeIds = new Set(openTabs.filter(tab => tab.active).map(tab => tab.id));
+  let hasChanged = false;
+  for (const [id, time] of times) {
+    const active = activeIds.has(id);
+    if (active === Boolean(time.active)) continue;
+    if (!active) time.leftAt = now;
+    time.active = active;
+    hasChanged = true;
+  }
+  return hasChanged;
 }
 
 const getEarliestKnownTime = tab => Math.min(tab.lastAccessed || Infinity, Date.now());
@@ -146,7 +212,7 @@ const getUrl = tab => tab.url || tab.pendingUrl; // A tab has no address of its 
  * @param {Object[]} savedTabs - What was stored in that session
  * @param {Object[]} openTabs - The tabs that are open now
  * @param {number} savedAt - When `savedTabs` was stored
- * @returns {Map<number, number>} ID of the open tab -> when it was opened in the earlier session
+ * @returns {Map<number, Object>} ID of the open tab -> its times from the earlier session
  */
 function findRestoredTabs(savedTabs, openTabs, savedAt) {
   const savedWindows = groupByWindow(savedTabs);
@@ -171,12 +237,12 @@ function groupByWindow(tabs) {
   return [...windows.values()];
 }
 
-/** Pairs the tabs that show the same page, in their order: [ID of the open tab, created] */
+/** Pairs the tabs that show the same page, in their order: [ID of the open tab, times] */
 function matchTabs(savedWindow, openWindow) {
   const left = [...savedWindow];
   return openWindow.flatMap(tab => {
     const index = left.findIndex(({ url }) => url && url === getUrl(tab));
-    return index === -1 ? [] : [[tab.id, left.splice(index, 1)[0].created]];
+    return index === -1 ? [] : [[tab.id, pickTimes(left.splice(index, 1)[0])]];
   });
 }
 
@@ -190,18 +256,20 @@ function scheduleSave() {
 }
 
 async function save() {
-  const tabs = await chrome.tabs.query({});
+  const resetsBefore = resets;
+  const [tabs, times] = await Promise.all([chrome.tabs.query({}), load()]);
+  if (resets !== resetsBefore) return; // The stored data is being deleted
   // The last window was closed. Chrome may restore it later, so what is stored is still needed.
   if (tabs.length === 0) return;
 
-  const times = await load();
+  noteLeftTabs(times, tabs, Date.now());
   await chrome.storage.local.set({
     [SAVED_AT_KEY]: Date.now(),
     [STORAGE_KEY]: tabs.map(tab => ({
       id: tab.id,
       windowId: tab.windowId,
       url: isWorthStoring(tab) ? getUrl(tab) : undefined,
-      created: times.get(tab.id) ?? getEarliestKnownTime(tab)
+      ...times.get(tab.id) ?? { created: getEarliestKnownTime(tab), active: tab.active }
     }))
   });
 }

@@ -1,5 +1,5 @@
 /**
- * The age of a tab counts from when it was opened, also after Chrome has stopped the background,
+ * The age of a tab counts from when it was opened, and its last use from when it was left, also after Chrome has stopped the background,
  * suspended the tab, or was closed and started again. The details are covered in
  * tests/tab-times.test.js; this checks them in a real browser.
  */
@@ -14,13 +14,15 @@ test.afterAll(() => website.stop());
 
 const openTab = (page, path) => page.evaluate(url => chrome.tabs.create({ url, active: false }), website.base + path);
 
-/** When each open tab of the website was opened, as a backup has it */
-async function readCreationTimes(page) {
+/** A time of each open tab of the website, as a backup has it */
+async function readTimes(page, property) {
   const { session } = await send(page, { action: 'exportData', options: { format: 'json' } });
   return Object.fromEntries(session.tabs
     .filter(tab => tab.url.startsWith(website.base))
-    .map(tab => [tab.url.slice(website.base.length), Date.parse(tab.createdAt)]));
+    .map(tab => [tab.url.slice(website.base.length), Date.parse(tab[property])]));
 }
+const readCreationTimes = page => readTimes(page, 'createdAt');
+const readLastUses = page => readTimes(page, 'lastAccessedAt');
 
 /** Uses a tab for a moment, so that Chrome notes that it was just used */
 async function useTab(page, tabId) {
@@ -48,6 +50,35 @@ test('a rule about the age of tabs works after the background was stopped', asyn
   await expect.poll(async () => Object.keys(await readCreationTimes(testPage))).toEqual(['/new']);
 });
 
+test('a rule about inactive tabs leaves a tab alone that was in use until just now', async ({ testPage }) => {
+  const rule = {
+    id: 'inactive', name: 'Inactive', enabled: true, trigger: { type: 'manual' }, then: [{ action: 'close' }],
+    when: { all: [
+      { subject: 'url', operator: 'contains', value: website.base },
+      { subject: 'active', operator: 'is', value: false },
+      { subject: 'last_access', operator: 'gt', value: '4s' }
+    ] }
+  };
+  await send(testPage, { action: 'addRule', rule });
+  const readPaths = async () => Object.keys(await readCreationTimes(testPage)).sort();
+  const opened = Date.now();
+  await openTab(testPage, '/unused');
+  const { id: read } = await openTab(testPage, '/read');
+  await testPage.evaluate(id => chrome.tabs.update(id, { active: true }), read);
+  await testPage.waitForTimeout(3000); // Until it is saved that this tab is in use
+  await stopWorker(testPage); // Leaving the tab starts it again
+  await testPage.waitForTimeout(Math.max(0, opened + 6000 - Date.now()));
+  await testPage.bringToFront();
+
+  await send(testPage, { action: 'executeRule', ruleId: 'inactive' });
+  await expect.poll(readPaths).not.toContain('/unused');
+  expect(await readPaths()).toContain('/read');
+
+  await testPage.waitForTimeout(4500);
+  await send(testPage, { action: 'executeRule', ruleId: 'inactive' });
+  await expect.poll(readPaths).not.toContain('/read'); // Now it has not been used for long enough
+});
+
 test('a suspended tab keeps its age', async ({ testPage }) => {
   const { id } = await openTab(testPage, '/suspended');
   await expect.poll(() => testPage.evaluate(async tabId => (await chrome.tabs.get(tabId)).status, id)).toBe('complete');
@@ -70,21 +101,30 @@ test.describe('after a restart of Chrome', () => {
     await page.waitForTimeout(2500);
   }
 
-  test('tabs that Chrome opens again keep their age', async () => {
+  test('tabs that Chrome opens again keep their age and their last use', async () => {
     test.setTimeout(60000);
     let browser = await startBrowser();
     try {
       let page = await openExtensionPage(browser.context, await getExtensionId(browser.context), 'test-page.html');
       for (const path of ['/a', '/b', '/c']) await openTab(page, path);
+      const { id } = (await page.evaluate(() => chrome.tabs.query({}))).find(tab => tab.url.endsWith('/a'));
+      await page.evaluate(tabId => chrome.tabs.update(tabId, { active: true }), id);
+      await page.waitForTimeout(2000);
+      const left = Date.now();
+      await page.bringToFront();
       await makeOld(page);
       const before = await readCreationTimes(page);
+      const lastUse = (await readLastUses(page))['/a'];
       expect(Object.keys(before)).toEqual(['/a', '/b', '/c']);
+      expect(lastUse).toBeGreaterThanOrEqual(left);
 
       await browser.context.close();
       browser = await startBrowser({ userDataDir: browser.userDataDir, args: ['--restore-last-session'] });
 
       page = await openExtensionPage(browser.context, await getExtensionId(browser.context), 'test-page.html');
       expect(await readCreationTimes(page)).toEqual(before);
+      // Chrome counts tabs that were never in front as used now. That is no reason to close them
+      expect((await readLastUses(page))['/a']).toBe(lastUse);
     } finally {
       await stopBrowser(browser);
     }

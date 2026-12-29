@@ -26,7 +26,7 @@ export function createFakeBrowser() {
   const downloads = new Map(); // id -> download, as Chrome lists them
   const disk = new Map();      // path -> content of the file
   const on = {
-    tabs: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved', 'onAttached', 'onDetached', 'onReplaced']),
+    tabs: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved', 'onAttached', 'onDetached', 'onReplaced', 'onActivated']),
     tabGroups: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved']),
     windows: createEvents(['onRemoved']),
     downloads: createEvents(['onChanged'])
@@ -46,12 +46,20 @@ export function createFakeBrowser() {
     .filter(tab => tab.windowId === windowId)
     .map((tab, index) => Object.assign(tab, { index }));
 
+  /** Chrome notes when a tab becomes the active one of its window, and nothing when it is left */
+  function activate(tab, lastAccessed = Date.now()) {
+    tabsIn(tab.windowId).forEach(other => { other.active = other === tab; });
+    tab.lastAccessed = lastAccessed;
+    on.tabs.onActivated.emit({ tabId: tab.id, windowId: tab.windowId });
+  }
+
   function addTab(windowId, { url = 'chrome://newtab/', pinned = false, active = false, lastAccessed } = {}) {
     if (unopenableUrls.has(url)) throw new Error(`Cannot open ${url}`);
     const tab = { id: nextId++, windowId, url, title: url, pinned, active, lastAccessed, groupId: -1, status: 'complete' };
     tabs.set(tab.id, tab);
     tabsIn(windowId);
     on.tabs.onCreated.emit(tab);
+    if (active) activate(tab, lastAccessed);
     return tab;
   }
 
@@ -170,6 +178,7 @@ export function createFakeBrowser() {
         await later();
         const tab = getOr(tabs, id, 'tab');
         updateTab(tab, changes);
+        if (changes.active) activate(tab, changes.lastAccessed);
         return clone(tab);
       },
       async remove(ids) {
@@ -380,6 +389,9 @@ export function createFakeBrowser() {
     },
 
     /** Opens a window holding the given URLs, optionally with the first `grouped` tabs in a group. */
+    /** For what happens to the active tab on its own, such as when it is moved to another window */
+    setActive(id, active) { tabs.get(id).active = active; },
+
     openWindow(urls, { state = 'normal', focused = false, group = null, grouped = 0, lastAccessed } = {}) {
       const win = { id: nextId++, state, type: 'normal', focused };
       windows.set(win.id, win);
