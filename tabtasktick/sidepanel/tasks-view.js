@@ -17,6 +17,7 @@ import { TabChipRenderer } from './components/tab-chip-renderer.js';
 import { t, tPlural } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { formatDueDate, isOverdue, toDateInputValue } from '../services/utils/dueDate.js';
+import { getChangedFields } from '../services/utils/changedFields.js';
 
 export class TasksView {
   constructor(controller) {
@@ -777,14 +778,17 @@ export class TasksView {
       content: formHtml
     });
 
+    // Before the user can change anything
+    const form = document.getElementById('edit-task-form');
+    const shown = { ...this.readTaskForm(form), tabReferences: task.tabReferences || [] };
+
     // Attach form handler and tab chip handlers after modal is created
     requestAnimationFrame(() => {
-      const form = document.getElementById('edit-task-form');
       const cancelBtn = form?.querySelector('[data-modal-cancel]');
 
       form?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        await this.saveTaskEdits(task.id, new FormData(form));
+        await this.saveTaskEdits(task.id, shown, this.readTaskForm(form));
       });
 
       cancelBtn?.addEventListener('click', () => {
@@ -801,48 +805,53 @@ export class TasksView {
   }
 
   /**
-   * Save task edits
+   * Read the fields of the edit form
    */
-  async saveTaskEdits(taskId, formData) {
+  readTaskForm(form) {
+    const formData = new FormData(form);
+    const fields = {
+      summary: formData.get('summary')?.trim(),
+      notes: formData.get('notes')?.trim() || '',
+      collectionId: formData.get('collectionId') || null,
+      priority: formData.get('priority'),
+      status: formData.get('status'),
+      tags: formData.get('tags')
+        ?.split(',')
+        .map(t => t.trim())
+        .filter(t => t.length > 0) || [],
+      dueDate: formData.get('dueDate') || null,
+      tabReferences: []
+    };
+
+    // Phase 11: Include updated tab references
+    const container = document.getElementById('tab-chip-container');
+    if (container?.dataset.tabReferences) {
+      try {
+        fields.tabReferences = JSON.parse(container.dataset.tabReferences);
+      } catch (error) {
+        console.warn('[Phase 11] Failed to parse tab references:', error);
+      }
+    }
+    return fields;
+  }
+
+  /**
+   * Save task edits
+   * @param {string} taskId
+   * @param {Object} shown - Fields when the form was shown
+   * @param {Object} edited - Fields now
+   */
+  async saveTaskEdits(taskId, shown, edited) {
     try {
-      const summary = formData.get('summary')?.trim();
-      if (!summary) {
+      if (!edited.summary) {
         notifications.show(t('sidepanel_task_summaryRequired'), 'error');
         return;
-      }
-
-      const collectionId = formData.get('collectionId') || null;
-
-      const updates = {
-        summary,
-        notes: formData.get('notes')?.trim() || '',
-        collectionId: collectionId === '' ? null : collectionId,
-        priority: formData.get('priority'),
-        status: formData.get('status'),
-        tags: formData.get('tags')
-          ?.split(',')
-          .map(t => t.trim())
-          .filter(t => t.length > 0) || [],
-        dueDate: formData.get('dueDate') || null
-      };
-
-      // Phase 11: Include updated tab references
-      const container = document.getElementById('tab-chip-container');
-      if (container?.dataset.tabReferences) {
-        try {
-          updates.tabReferences = JSON.parse(container.dataset.tabReferences);
-        } catch (error) {
-          console.warn('[Phase 11] Failed to parse tab references:', error);
-          updates.tabReferences = [];
-        }
-      } else {
-        updates.tabReferences = [];
       }
 
       const response = await chrome.runtime.sendMessage({
         action: 'updateTask',
         id: taskId,
-        updates
+        updates: getChangedFields(shown, edited)
       });
 
       if (response.error) {

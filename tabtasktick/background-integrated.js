@@ -1207,8 +1207,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'closeWindow':
-        // THIN - delegate to WindowService
-        const closeWindowResult = await WindowService.closeWindow(request.windowId);
+        // THIN - delegate to ProgressiveSyncService, which saves the collection of the window first
+        const closeWindowResult = await ProgressiveSyncService.closeWindow(request.windowId);
         sendResponse(closeWindowResult);
         break;
 
@@ -2425,6 +2425,9 @@ chrome.alarms.onAlarm.addListener(safeAsyncListener(async (alarm) => {
     await scheduler.handleAlarm(alarm);
   }
 }));
+
+// A backup counts once its file is saved. If Chrome asks the user where, that can take hours
+chrome.downloads.onChanged.addListener(safeAsyncListener(ScheduledExportService.handleDownloadChanged));
 
 // ============================================================================
 // Migration

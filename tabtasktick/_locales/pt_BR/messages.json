@@ -5871,6 +5871,8 @@
       }
     }
   },
+  "dashboard_backup_waiting": { "message": "O Chrome está perguntando onde salvar um backup. Ele só conta depois de salvo. Para não ver mais essa pergunta, desative “Perguntar onde salvar cada arquivo antes de fazer download” nas configurações do Chrome." },
+  "dashboard_backup_enabledWaiting": { "message": "Backups automáticos ativados. O primeiro backup ainda não foi salvo: o Chrome está perguntando onde salvá-lo." },
   "dashboard_backup_enabledFirstBackup": {
     "message": "Backups automáticos ativados - primeiro backup criado"
   },

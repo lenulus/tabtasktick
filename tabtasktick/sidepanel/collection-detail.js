@@ -18,6 +18,7 @@ import { t } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { getFaviconUrl } from '../services/utils/favicon.js';
 import { toDateInputValue } from '../services/utils/dueDate.js';
+import { getChangedFields } from '../services/utils/changedFields.js';
 
 export class CollectionDetailView {
   constructor(controller) {
@@ -204,6 +205,7 @@ export class CollectionDetailView {
     this.container.innerHTML = this.renderContent(collection, folders, tabs, tasks);
 
     viewContainer.appendChild(this.container);
+    this.shownSettings = collection.isActive ? this.readSettings() : null; // Only shown while it is open
 
     // Attach event listeners
     this.attachEventListeners();
@@ -736,7 +738,7 @@ export class CollectionDetailView {
             label: t('sidepanel_detail_create'),
             variant: 'primary',
             onClick: async () => {
-              await this.saveTask(null, form);
+              await this.saveTask(null, this.readTaskForm(form));
             }
           }
         ]
@@ -761,6 +763,7 @@ export class CollectionDetailView {
       }
 
       const form = await this.createTaskForm(task);
+      const shown = { ...this.readTaskForm(form), tabReferences: task.tabReferences || [] };
 
       modal.open({
         title: t('sidepanel_tasks_editTitle'),
@@ -776,7 +779,7 @@ export class CollectionDetailView {
             label: t('common_save'),
             variant: 'primary',
             onClick: async () => {
-              await this.saveTask(taskId, form);
+              await this.saveTask(taskId, getChangedFields(shown, this.readTaskForm(form)));
             }
           }
         ]
@@ -896,36 +899,42 @@ export class CollectionDetailView {
   }
 
   /**
-   * Save task
+   * Read the fields of the task form
    */
-  async saveTask(taskId, form) {
-    try {
-      const formData = new FormData(form);
-      const params = {
-        summary: formData.get('summary'),
-        notes: formData.get('notes') || null,
-        priority: formData.get('priority'),
-        status: formData.get('status'),
-        dueDate: formData.get('dueDate') || null,
-        tags: formData.get('tags')
-          ? formData.get('tags').split(',').map(t => t.trim()).filter(t => t)
-          : [],
-        collectionId: this.currentCollectionId
-      };
+  readTaskForm(form) {
+    const formData = new FormData(form);
+    const fields = {
+      summary: formData.get('summary'),
+      notes: formData.get('notes') || null,
+      priority: formData.get('priority'),
+      status: formData.get('status'),
+      dueDate: formData.get('dueDate') || null,
+      tags: formData.get('tags')
+        ? formData.get('tags').split(',').map(t => t.trim()).filter(t => t)
+        : [],
+      collectionId: this.currentCollectionId,
+      tabReferences: []
+    };
 
-      // Phase 11: Include tab references
-      const container = form.querySelector('#tab-chip-container');
-      if (container?.dataset.tabReferences) {
-        try {
-          params.tabReferences = JSON.parse(container.dataset.tabReferences);
-        } catch (error) {
-          console.warn('[Phase 11] Failed to parse tab references:', error);
-          params.tabReferences = [];
-        }
-      } else {
-        params.tabReferences = [];
+    // Phase 11: Include tab references
+    const container = form.querySelector('#tab-chip-container');
+    if (container?.dataset.tabReferences) {
+      try {
+        fields.tabReferences = JSON.parse(container.dataset.tabReferences);
+      } catch (error) {
+        console.warn('[Phase 11] Failed to parse tab references:', error);
       }
+    }
+    return fields;
+  }
 
+  /**
+   * Save task
+   * @param {string|null} taskId - Null for a new task
+   * @param {Object} params - All fields of a new task, or those of an existing task that were changed
+   */
+  async saveTask(taskId, params) {
+    try {
       const action = taskId ? 'updateTask' : 'createTask';
       const response = await this.controller.sendMessage(action, taskId ? { id: taskId, updates: params } : { params });
 
@@ -1008,16 +1017,20 @@ export class CollectionDetailView {
    * Handle save tab note
    */
   async handleSaveTabNote(textarea) {
+    // Only looked at. The note may have been changed elsewhere since
+    if (textarea.value === textarea.defaultValue) return;
+
     try {
       const tabId = textarea.dataset.tabId;
-      const note = textarea.value.trim();
+      const saved = textarea.value;
 
       const response = await this.controller.sendMessage('updateTab', {
         id: tabId,
-        updates: { note: note || null }
+        updates: { note: saved.trim() }
       });
 
       if (response?.success) {
+        textarea.defaultValue = saved;
         // Show subtle success indicator
         textarea.style.borderColor = 'var(--success-color)';
         setTimeout(() => {
@@ -1095,7 +1108,8 @@ export class CollectionDetailView {
         return;
       }
 
-      await chrome.windows.remove(collection.windowId);
+      const result = await this.controller.sendMessage('closeWindow', { windowId: collection.windowId });
+      if (!result.success) throw new Error(result.error);
       notifications.success(t('sidepanel_detail_windowClosedSaved'));
       this.hide();
       await this.controller.loadData();
@@ -1141,6 +1155,7 @@ export class CollectionDetailView {
       }
 
       const form = this.createCollectionEditForm(collection);
+      const shown = this.readCollectionEditForm(form);
 
       modal.open({
         title: t('sidepanel_detail_editCollectionTitle'),
@@ -1156,7 +1171,7 @@ export class CollectionDetailView {
             label: t('common_save'),
             variant: 'primary',
             onClick: async () => {
-              await this.saveCollectionEdits(form);
+              await this.saveCollectionEdits(getChangedFields(shown, this.readCollectionEditForm(form)));
             }
           }
         ]
@@ -1226,20 +1241,26 @@ export class CollectionDetailView {
   }
 
   /**
-   * Save collection edits
+   * Read the fields of the collection edit form
    */
-  async saveCollectionEdits(form) {
-    try {
-      const formData = new FormData(form);
-      const updates = {
-        name: formData.get('name'),
-        description: formData.get('description') || null,
-        icon: formData.get('edit-icon') || '📁',
-        tags: formData.get('tags')
-          ? formData.get('tags').split(',').map(t => t.trim()).filter(t => t)
-          : []
-      };
+  readCollectionEditForm(form) {
+    const formData = new FormData(form);
+    return {
+      name: formData.get('name'),
+      description: formData.get('description') || null,
+      icon: formData.get('edit-icon') || '📁',
+      tags: formData.get('tags')
+        ? formData.get('tags').split(',').map(t => t.trim()).filter(t => t)
+        : []
+    };
+  }
 
+  /**
+   * Save collection edits
+   * @param {Object} updates - The fields that were changed
+   */
+  async saveCollectionEdits(updates) {
+    try {
       const response = await this.controller.sendMessage('updateCollection', {
         id: this.currentCollectionId,
         updates
@@ -1259,18 +1280,21 @@ export class CollectionDetailView {
   }
 
   /**
+   * Read the fields of the settings
+   */
+  readSettings() {
+    return {
+      trackingEnabled: this.container.querySelector('[data-setting="trackingEnabled"]').checked,
+      syncDebounceMs: parseInt(this.container.querySelector('[data-setting="syncDebounceMs"]').value)
+    };
+  }
+
+  /**
    * Phase 8: Handle save settings
    */
   async handleSaveSettings() {
     try {
-      // Get current values from form
-      const trackingEnabled = this.container.querySelector('[data-setting="trackingEnabled"]').checked;
-      const syncDebounceMs = parseInt(this.container.querySelector('[data-setting="syncDebounceMs"]').value);
-
-      const settings = {
-        trackingEnabled,
-        syncDebounceMs
-      };
+      const settings = getChangedFields(this.shownSettings, this.readSettings());
 
       // Send update to background
       const response = await this.controller.sendMessage('updateCollectionSettings', {

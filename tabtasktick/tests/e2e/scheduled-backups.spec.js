@@ -5,8 +5,9 @@
  */
 
 import fs from 'fs';
+import http from 'http';
 import { test, expect } from './fixtures/extension.js';
-import { stopWorker } from './fixtures/pages.js';
+import { openDashboard, stopWorker } from './fixtures/pages.js';
 
 /** Starts the background service worker if needed and waits until it answers. */
 const wakeWorker = (page) => page.evaluate(() => chrome.runtime.sendMessage({ action: 'getScheduledExportConfig' }));
@@ -57,5 +58,47 @@ test.describe('Scheduled backups', () => {
 
     await testPage.evaluate(() => chrome.runtime.sendMessage({ action: 'disableScheduledExports' }));
     expect(await readAlarm()).toBeUndefined();
+  });
+
+  test('a backup counts once its file is saved, also if the worker has been stopped meanwhile', async ({ testPage, context, extensionId }) => {
+    // Playwright answers save dialogs itself. A server that takes its time looks the same to the extension
+    let finish;
+    const server = http.createServer((request, response) => {
+      response.setHeader('content-type', 'application/json');
+      response.write('{');
+      finish = () => response.end('}');
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+
+    await testPage.evaluate(async url => {
+      const downloadId = await chrome.downloads.download({ url, filename: 'late.json' });
+      const nextRun = Date.now() - 60000;
+      await chrome.storage.local.set({
+        backup_history: [],
+        scheduled_export_config: {
+          enabled: true, frequency: 'hourly', retention: 5, nextRun,
+          pendingBackup: { downloadId, timestamp: nextRun, filename: 'late.json', size: 2, tabCount: 3, windowCount: 1, automatic: true, due: nextRun }
+        }
+      });
+    }, `http://127.0.0.1:${server.address().port}/late.json`);
+    await expect.poll(() => typeof finish).toBe('function');
+    await stopWorker(testPage);
+
+    const dashboard = await openDashboard(context, extensionId, 'export-import');
+    await expect(dashboard.locator('#nextBackupTime')).toContainText('Chrome is asking you where to save a backup');
+    await expect(dashboard.locator('.backup-item')).toHaveCount(0);
+
+    finish();
+
+    await expect(dashboard.locator('.backup-item')).toHaveCount(1);
+    await expect(dashboard.locator('.backup-item')).toContainText('3 tabs');
+    await expect(dashboard.locator('#nextBackupTime')).toContainText('Next backup in 5');
+    const { scheduled_export_config: config, backup_history: history } = await testPage.evaluate(() => chrome.storage.local.get());
+    expect(config).toMatchObject({ pendingBackup: null, lastError: null });
+    expect(history).toHaveLength(1);
+
+    await testPage.evaluate(() => chrome.runtime.sendMessage({ action: 'disableScheduledExports' }));
+    await dashboard.close();
+    server.close();
   });
 });

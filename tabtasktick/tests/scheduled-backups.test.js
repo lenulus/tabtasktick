@@ -16,7 +16,8 @@ const originalChrome = global.chrome;
 let browser;
 let ScheduledExportService;
 let SnoozeService;
-let backupTimes; // When each file was saved
+let backupTimes; // When each file was saved, or the dialog for it opened
+let handling; // What the worker does about changed downloads
 
 const context = async () => ({
   state: { rules: [{ id: 'r1', name: 'Rule' }], settings: { theme: 'dark' }, statistics: { tabsClosed: 7 } }
@@ -25,9 +26,14 @@ const context = async () => ({
 /** Loads the services as a fresh service worker would: no state in memory, storage intact. */
 async function startWorker() {
   jest.resetModules();
+  browser.removeListeners();
   ScheduledExportService = await import('../services/execution/ScheduledExportService.js');
   SnoozeService = await import('../services/execution/SnoozeService.js');
+  browser.chrome.downloads.onChanged.addListener(delta => handling.push(ScheduledExportService.handleDownloadChanged(delta)));
 }
+
+/** Waits until the worker has dealt with what just happened. */
+const settle = () => Promise.all(handling);
 
 const config = () => browser.storage.scheduled_export_config;
 const history = () => browser.storage.backup_history || [];
@@ -65,6 +71,7 @@ beforeEach(async () => {
   browser = createFakeBrowser();
   global.chrome = browser.chrome;
   backupTimes = [];
+  handling = [];
   const { download } = browser.chrome.downloads;
   browser.chrome.downloads.download = (options) => { backupTimes.push(Date.now()); return download(options); };
   browser.openWindow(urls('a', 3));
@@ -395,5 +402,202 @@ describe('changing settings while a backup runs', () => {
 
     expect(config().time).toBe('05:00');
     expect(nextAlarm()).toBe(local(2026, 0, 8, 5));
+  });
+});
+
+// Chrome counts downloads from 1 again once its list has been cleared and it was restarted
+describe('files that are not ours', () => {
+  test('survive when Chrome gives them the number of an old backup', async () => {
+    await ScheduledExportService.enableScheduledExports({ frequency: 'daily', time: '02:00', retention: 3 });
+    await advance(3 * DAY);
+    browser.clearDownloadList();
+    ['my-thesis.pdf', 'taxes.pdf', 'photo.jpg'].forEach(browser.downloadFile);
+
+    await advance(4 * DAY);
+
+    expect(browser.filesOnDisk()).toEqual(expect.arrayContaining(['my-thesis.pdf', 'taxes.pdf', 'photo.jpg']));
+    expect(history()).toHaveLength(3);
+  });
+
+  test('a new backup survives when it gets the number of an old one', async () => {
+    await ScheduledExportService.enableScheduledExports({ frequency: 'daily', time: '02:00', retention: 3 });
+    await advance(3 * DAY);
+    const old = browser.filesOnDisk();
+    browser.clearDownloadList();
+
+    await advance(DAY);
+    expect(history().map(backup => backup.downloadId)).toEqual([2, 3, 1]);
+    await advance(3 * DAY);
+
+    // Chrome cannot delete files that are not in its list any more
+    expect(browser.filesOnDisk().filter(name => !old.includes(name))).toHaveLength(3);
+    expect(history().map(backup => backup.downloadId)).toEqual([2, 3, 4]);
+  });
+
+  test('are not mistaken for a backup in the list', async () => {
+    const { downloadId } = await ScheduledExportService.triggerManualBackup(context);
+    const [backup] = history();
+    expect(await ScheduledExportService.validateBackup(backup)).toMatchObject({ exists: true, inHistory: true });
+
+    browser.clearDownloadList();
+    browser.downloadFile('my-thesis.pdf');
+
+    expect(await ScheduledExportService.validateBackup(backup)).toEqual({ exists: false, inHistory: false });
+    await ScheduledExportService.deleteBackup(downloadId, true);
+    expect(browser.filesOnDisk()).toContain('my-thesis.pdf');
+    expect(history()).toEqual([]);
+  });
+
+  test('a backup of an earlier version is still deleted, also if Chrome added a number to its name', async () => {
+    await ScheduledExportService.triggerManualBackup(context);
+    await ScheduledExportService.triggerManualBackup(context); // In the same second
+    const [first, second] = browser.filesOnDisk();
+    expect(second).toBe(first.replace('.json', ' (1).json'));
+    browser.storage = {
+      ...browser.storage,
+      backup_history: history().map(backup => ({ ...backup, filename: first })) // Did not know about the number
+    };
+
+    await ScheduledExportService.enableScheduledExports({ frequency: 'daily', time: '02:00', retention: 1 });
+    await advance(DAY);
+
+    expect(browser.filesOnDisk()).toHaveLength(1);
+    expect(browser.filesOnDisk()).not.toContain(first);
+    expect(browser.filesOnDisk()).not.toContain(second);
+  });
+});
+
+describe('while Chrome asks where to save each file', () => {
+  beforeEach(async () => {
+    await ScheduledExportService.enableScheduledExports({ frequency: 'daily', time: '02:00', retention: 3 });
+    await advance(3 * DAY);
+    browser.askWhereToSave();
+  });
+
+  test('a backup that nobody saves does not count, and no other is deleted for it', async () => {
+    const before = browser.filesOnDisk();
+
+    await advance(3 * DAY);
+
+    expect(browser.filesOnDisk()).toEqual(before);
+    expect(history()).toHaveLength(3);
+    expect(config().lastRun).toBe(local(2026, 0, 10, 2));
+    expect(backupTimes).toHaveLength(4); // One dialog, not one every hour
+    expect((await ScheduledExportService.getScheduledExportConfig()).pendingBackup).toBeTruthy();
+  });
+
+  test('it counts as soon as the user has saved it, also after the worker has stopped', async () => {
+    await advance(DAY);
+    jest.setSystemTime(local(2026, 0, 11, 9));
+    await startWorker();
+    browser.answerSaveDialog();
+    await settle();
+
+    expect(browser.savedFiles()).toHaveLength(3);
+    expect(history().map(backup => backup.timestamp)).toEqual([9, 10, 11].map(day => local(2026, 0, day, 2)));
+    expect(config()).toMatchObject({ pendingBackup: null, lastError: null, nextRun: local(2026, 0, 12, 2) });
+    expect(nextAlarm()).toBe(local(2026, 0, 12, 2));
+  });
+
+  test('under a name of the user it is known and cleaned up like the others', async () => {
+    await advance(DAY);
+    browser.answerSaveDialog({ name: 'sunday.json' });
+    await settle();
+    expect(history().at(-1).filename).toBe('sunday.json');
+
+    for (const name of ['monday.json', 'tuesday.json', 'wednesday.json']) {
+      await advance(DAY);
+      browser.answerSaveDialog({ name });
+      await settle();
+    }
+
+    expect(browser.filesOnDisk()).toEqual(['monday.json', 'tuesday.json', 'wednesday.json']);
+  });
+
+  test('saved over the same file every time, that file stays', async () => {
+    for (let day = 0; day < 5; day++) {
+      await advance(DAY);
+      browser.answerSaveDialog({ name: 'tabs.json' });
+      await settle();
+    }
+
+    expect(browser.filesOnDisk()).toEqual(['tabs.json']);
+    expect(history()).toHaveLength(3);
+  });
+
+  test('cancelling is a failed backup and is tried again an hour later', async () => {
+    await advance(DAY);
+    const cancelled = Date.now();
+    browser.answerSaveDialog({ cancel: true });
+    await settle();
+
+    expect(config()).toMatchObject({ pendingBackup: null, lastError: 'USER_CANCELED' });
+    expect(nextAlarm()).toBe(cancelled + HOUR);
+    expect(browser.filesOnDisk()).toHaveLength(3);
+  });
+
+  test('a dialog that was open when Chrome was closed is asked again', async () => {
+    await advance(DAY);
+    browser.removeListeners(); // Chrome closes and cancels the download
+    browser.answerSaveDialog({ cancel: true });
+
+    await startWorker();
+    await ScheduledExportService.initialize();
+    expect(config()).toMatchObject({ pendingBackup: null, lastError: 'USER_CANCELED' });
+    await advance(HOUR);
+
+    expect(backupTimes).toHaveLength(5);
+  });
+
+  test('a manual backup says that it waits, and does not open a second dialog', async () => {
+    expect(await ScheduledExportService.triggerManualBackup(context)).toMatchObject({ success: false, waiting: true });
+    expect(await ScheduledExportService.triggerManualBackup(context)).toMatchObject({ success: false, waiting: true });
+    expect(backupTimes).toHaveLength(4);
+
+    browser.answerSaveDialog({ cancel: true });
+    await settle();
+
+    expect(config()).toMatchObject({ pendingBackup: null, lastError: null }); // The user knows
+    expect(nextAlarm()).toBe(local(2026, 0, 11, 2));
+  });
+
+  test('other downloads of the user change nothing', async () => {
+    await advance(DAY);
+    const { pendingBackup } = config();
+
+    browser.downloadFile('my-thesis.pdf');
+    await settle();
+
+    expect(config().pendingBackup).toEqual(pendingBackup);
+    expect(history()).toHaveLength(3);
+  });
+
+  test('a file of the user with the number of the waiting backup is not taken for it', async () => {
+    await advance(DAY);
+    const waiting = config().pendingBackup;
+    browser.removeListeners(); // Chrome closes, and the list is cleared
+    browser.clearDownloadList();
+    for (let id = 1; id <= waiting.downloadId; id++) browser.downloadFile(`file-${id}.pdf`);
+
+    await startWorker();
+    await ScheduledExportService.initialize();
+
+    expect(config().pendingBackup).toBeNull();
+    expect(history()).toHaveLength(3);
+    expect(nextAlarm()).toBe(Date.now() + HOUR);
+  });
+
+  test('switching backups off stops the checks and still records what the user saves', async () => {
+    await advance(DAY);
+    await ScheduledExportService.disableScheduledExports();
+    await ScheduledExportService.handleAlarm({ name: 'scheduled_backup', scheduledTime: Date.now() }, context);
+    expect(browser.alarms.size).toBe(0);
+
+    browser.answerSaveDialog();
+    await settle();
+
+    expect(config()).toMatchObject({ enabled: false, nextRun: null, pendingBackup: null });
+    expect(history().at(-1).timestamp).toBe(local(2026, 0, 11, 2));
+    expect(browser.alarms.size).toBe(0);
   });
 });

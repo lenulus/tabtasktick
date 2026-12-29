@@ -12,7 +12,7 @@ import {
   getPriorityLabel,
   getStatusLabel,
   showNewTaskModal,
-  showTaskDetailModal,
+  editTask,
   setupBulkActions,
   renderEmptyState,
   setupTasksKeyboardShortcuts
@@ -477,7 +477,7 @@ async function handleRowAction(action, taskId) {
 
   switch (action) {
   case 'edit':
-    showTaskDetailModal(task, state.get('collections') || []);
+    await editTask(taskId);
     break;
 
   case 'delete':

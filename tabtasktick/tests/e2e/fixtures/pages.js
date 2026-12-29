@@ -13,9 +13,10 @@ export async function send(page, message) {
 }
 
 /** Stops the background service worker, as Chrome does when it is idle. The next event starts it again */
-export async function stopWorker(page) {
+export async function stopWorker(page, { beforeStop = async () => {} } = {}) {
   // Stopping it while Chrome is still installing the extension would leave it dead for good
   await send(page, { action: 'getRules' });
+  await beforeStop();
   const session = await page.context().newCDPSession(page);
   await session.send('ServiceWorker.enable');
   await session.send('ServiceWorker.stopAllWorkers');

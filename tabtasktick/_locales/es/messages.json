@@ -5337,6 +5337,8 @@
       }
     }
   },
+  "dashboard_backup_waiting": { "message": "Chrome pregunta dónde guardar un respaldo. No cuenta hasta que lo guardes. Para que no pregunte más, desactiva «Preguntar dónde guardar cada archivo antes de descargarlo» en la configuración de Chrome." },
+  "dashboard_backup_enabledWaiting": { "message": "Respaldos automáticos activados. El primer respaldo aún no está guardado: Chrome pregunta dónde guardarlo." },
   "dashboard_backup_enabledFirstBackup": {
     "message": "Respaldos automáticos activados: se creó el primer respaldo"
   },

@@ -23,16 +23,20 @@ export function createFakeBrowser() {
   const tabs = new Map();    // id -> tab, in strip order
   const groups = new Map();  // id -> { id, windowId, title, color, collapsed }
   const alarms = new Map();  // name -> alarm
-  const downloads = new Map(); // id -> { id, filename, url, state, error }
+  const downloads = new Map(); // id -> download, as Chrome lists them
+  const disk = new Map();      // path -> content of the file
   const on = {
     tabs: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved', 'onAttached', 'onDetached', 'onReplaced']),
     tabGroups: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved']),
-    windows: createEvents(['onRemoved'])
+    windows: createEvents(['onRemoved']),
+    downloads: createEvents(['onChanged'])
   };
   let storage = {};
   let sessionStorage = {};
   const unopenableUrls = new Set(); // Chrome refuses these with an error
+  let nextDownloadId = 1;
   let downloadError = null; // When set, downloads start and are then interrupted with it
+  let asksWhereToSave = false; // Chrome's setting "Ask where to save each file before downloading"
 
   const getOr = (map, id, what) => {
     if (!map.has(id)) throw new Error(`No ${what} with id: ${id}.`);
@@ -57,6 +61,27 @@ export function createFakeBrowser() {
     on.tabs.onRemoved.emit(tabId, { windowId, isWindowClosing });
     leaveGroup(groupId);
     closeIfEmpty(windowId);
+  }
+
+  function startDownload(suggestedName, content, byExtensionId) {
+    const download = { id: nextDownloadId++, filename: '', state: 'in_progress', byExtensionId, suggestedName, content };
+    downloads.set(download.id, download);
+    return download;
+  }
+
+  /** Saves the file of a download, under another name if there is one with this name already */
+  function endDownload(id, { name, error } = {}) {
+    const download = downloads.get(id);
+    if (error) {
+      Object.assign(download, { state: 'interrupted', error });
+    } else {
+      const [, stem, extension] = (name || download.suggestedName).match(/^(.*?)(\.[^.]*)?$/);
+      let filename = `/downloads/${stem}${extension || ''}`;
+      for (let n = 1; !name && disk.has(filename); n++) filename = `/downloads/${stem} (${n})${extension || ''}`;
+      disk.set(filename, download.content);
+      Object.assign(download, { state: 'complete', filename });
+    }
+    on.downloads.onChanged.emit({ id, state: { previous: 'in_progress', current: download.state } });
   }
 
   function leaveGroup(groupId) {
@@ -279,22 +304,25 @@ export function createFakeBrowser() {
     },
 
     downloads: {
+      onChanged: on.downloads.onChanged,
+
       // Like Chrome, resolves when the download starts: whether it worked shows up later
       async download({ url, filename }) {
         await later();
-        const download = { id: nextId++, filename, url, state: 'in_progress' };
-        downloads.set(download.id, download);
+        const { id } = startDownload(filename, decodeURIComponent(url.slice(url.indexOf(',') + 1)), 'this-extension');
         const error = downloadError;
-        setTimeout(() => Object.assign(download, error ? { state: 'interrupted', error } : { state: 'complete' }), 5);
-        return download.id;
+        if (error || !asksWhereToSave) setTimeout(() => endDownload(id, error ? { error } : {}), 5);
+        return id;
       },
-      async search({ id }) {
+      async search({ id, filename }) {
         await later();
-        return clone(downloads.has(id) ? [downloads.get(id)] : []);
+        return clone([...downloads.values()]
+          .filter(download => (id === undefined || download.id === id) && (filename === undefined || download.filename === filename))
+          .map(({ content: _content, suggestedName: _name, ...download }) => ({ ...download, exists: !download.filename || disk.has(download.filename) })));
       },
       async removeFile(id) {
         await later();
-        getOr(downloads, id, 'download').removed = true;
+        if (!disk.delete(getOr(downloads, id, 'download').filename)) throw new Error('Download file already deleted');
       },
       async erase({ id }) {
         await later();
@@ -302,7 +330,7 @@ export function createFakeBrowser() {
       }
     },
 
-    runtime: { getManifest: () => ({ version: '1.0.0' }) }
+    runtime: { id: 'this-extension', getManifest: () => ({ version: '1.0.0' }) }
   };
 
   return {
@@ -322,9 +350,33 @@ export function createFakeBrowser() {
 
     /** Contents of the backup files on disk, oldest first. */
     savedFiles() {
-      return [...downloads.values()]
-        .filter(download => download.state === 'complete')
-        .map(download => JSON.parse(decodeURIComponent(download.url.slice(download.url.indexOf(',') + 1))));
+      return [...disk].filter(([path]) => path.endsWith('.json')).map(([, content]) => JSON.parse(content));
+    },
+
+    /** Names of all files in the Downloads folder, oldest first. */
+    filesOnDisk() {
+      return [...disk.keys()].map(path => path.replace('/downloads/', ''));
+    },
+
+    /** The user downloads a file from a website. */
+    downloadFile(name) {
+      endDownload(startDownload(name, 'own work').id);
+    },
+
+    /** From now on, Chrome shows a dialog for every download. */
+    askWhereToSave() { asksWhereToSave = true; },
+
+    /** The user answers the oldest open dialog: saves the file, or cancels. */
+    answerSaveDialog({ name, cancel = false } = {}) {
+      const waiting = [...downloads.values()].find(download => download.state === 'in_progress');
+      if (!waiting) throw new Error('No save dialog is open');
+      endDownload(waiting.id, { name, error: cancel ? 'USER_CANCELED' : undefined });
+    },
+
+    /** "Clear all" on the downloads page and a restart: the files stay, and Chrome counts from 1 again. */
+    clearDownloadList() {
+      downloads.clear();
+      nextDownloadId = 1;
     },
 
     /** Opens a window holding the given URLs, optionally with the first `grouped` tabs in a group. */

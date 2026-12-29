@@ -3,7 +3,7 @@
  */
 
 import { jest } from '@jest/globals';
-import { openRuleModal, saveRule } from '../dashboard/modules/views/rules.js';
+import { openRuleModal, saveRule, setupRulesEventListeners } from '../dashboard/modules/views/rules.js';
 import { getTrigger } from '../lib/scheduler.js';
 import { matchesConditions, simplifyConditions } from '../services/selection/ruleConditions.js';
 
@@ -30,6 +30,7 @@ let sent;
 
 beforeEach(() => {
   document.body.innerHTML = EDITOR;
+  setupRulesEventListeners();
   sent = [];
   chrome.runtime.sendMessage = jest.fn(async message => {
     if (message.action === 'getRules') return [];
@@ -49,6 +50,13 @@ async function edit(rule, change = () => {}) {
   return sent[0];
 }
 
+/** Changes a field of the editor like a user */
+function choose(selector, value) {
+  const field = document.querySelector(selector);
+  field.value = value;
+  field.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 const WHEN = { all: [{ subject: 'url', operator: 'contains', value: 'x' }] };
 const THEN = [{ type: 'close' }];
 const TRIGGER = { type: 'manual' };
@@ -62,9 +70,10 @@ test.each([
   ['a subject that the editor does not have', { subject: 'status', operator: 'eq', value: 'loading' }],
   ['an operator that the editor does not have', { subject: 'url', operator: 'in', value: ['a', 'b'] }],
   ['a duration in seconds', { subject: 'age', operator: 'gt', value: '90s' }]
-])('a condition with %s stays the same', async (_, condition) => {
-  const when = { any: [condition, { none: [condition] }] };
-  expect((await edit({ when, then: THEN, trigger: TRIGGER })).updates.when).toEqual(when);
+])('a condition with %s stays the same if another one is changed', async (_, condition) => {
+  const createWhen = value => ({ any: [{ subject: 'url', operator: 'contains', value }, condition, { none: [condition] }] });
+  const { updates } = await edit({ when: createWhen('old'), then: THEN, trigger: TRIGGER }, () => choose('.value-input', 'new'));
+  expect(updates.when).toEqual(createWhen('new'));
 });
 
 test.each([
@@ -72,8 +81,10 @@ test.each([
   ['decimals', { subject: 'age', operator: 'gt', value: '1.5h' }, { subject: 'age', operator: 'gt', value: '90m' }],
   ['other names', { subject: 'isPinned', operator: '==', value: 'true' }, { subject: 'pinned', operator: 'is', value: true }],
   ['a negation', { subject: 'group', operator: 'neq', value: true }, { subject: 'group', operator: 'is', value: false }]
-])('a condition with %s means the same afterwards', async (_, condition, expected) => {
-  expect((await edit({ when: condition, then: THEN, trigger: TRIGGER })).updates.when).toEqual({ all: [expected] });
+])('a condition with %s means the same if another one is changed', async (_, condition, expected) => {
+  const createWhen = (value, other) => ({ all: [{ subject: 'url', operator: 'contains', value }, other] });
+  const { updates } = await edit({ when: createWhen('old', condition), then: THEN, trigger: TRIGGER }, () => choose('.value-input', 'new'));
+  expect(updates.when).toEqual(createWhen('new', expected));
 });
 
 test('conditions that cannot be read are shown, and the rule is not saved with them', async () => {
@@ -85,14 +96,35 @@ test('conditions that cannot be read are shown, and the rule is not saved with t
   expect(sent).toEqual([]);
 });
 
-test('only what can be edited is sent, so a description and flags stay', async () => {
+test('only what was changed is sent', async () => {
   const message = await edit({ when: WHEN, then: THEN, trigger: TRIGGER, description: 'Mine', flags: { includePinned: true } },
     () => { document.getElementById('ruleName').value = 'New name'; });
   expect(message).toEqual({
     action: 'updateRule',
     ruleId: 'r1',
-    updates: { name: 'New name', enabled: true, when: WHEN, then: THEN, trigger: TRIGGER, updatedAt: expect.any(Number) }
+    updates: { name: 'New name', updatedAt: expect.any(Number) }
   });
+});
+
+test.each([
+  ['switched off', 'enabled', false, () => { document.getElementById('ruleEnabled').checked = false; }],
+  ['given another condition', 'when', { any: WHEN.all }, () => choose('.junction-selector', 'any')],
+  ['given another action', 'then', [{ type: 'pin' }, { type: 'mute' }], () => {
+    document.getElementById('addActionBtn').click();
+    document.getElementById('newActionType').value = 'mute';
+    document.querySelector('.add-action-confirm').click();
+  }],
+  ['run at another time', 'trigger', { type: 'manual' }, () => choose('#triggerType', 'manual')]
+])('a rule can be %s', async (_, field, value, change) => {
+  const { updates } = await edit({ when: WHEN, then: [{ type: 'pin' }], trigger: { type: 'repeat', repeat_every: '1h' } }, change);
+  expect(updates).toEqual({ [field]: value, updatedAt: expect.any(Number) });
+});
+
+test.each([
+  ['with names and conditions of older versions', { when: { subject: 'isPinned', operator: '==', value: 'true' }, then: [{ action: 'group', by: 'category' }, { action: 'pin' }], trigger: { immediate: true } }],
+  ['with a decimal duration', { when: { all: [{ subject: 'age', operator: 'gt', value: '1.5h' }] }, then: THEN, trigger: TRIGGER }]
+])('a rule %s is left alone if nothing was changed', async (_, rule) => {
+  expect((await edit(rule)).updates).toEqual({ updatedAt: expect.any(Number) });
 });
 
 test('a new rule is added without touching the others', async () => {
@@ -124,7 +156,7 @@ describe('when a rule runs', () => {
   ])('%s: %j stays the same', async (type, trigger) => {
     const { updates } = await edit({ when: WHEN, then: THEN, trigger },
       () => expect(document.getElementById('triggerType').value).toBe(type));
-    expect(updates.trigger).toEqual(trigger);
+    expect(updates).not.toHaveProperty('trigger');
     expect(getTrigger({ trigger }).type).toBe(type);
   });
 
@@ -148,10 +180,13 @@ describe('when a rule runs', () => {
   });
 });
 
-test('actions of older rules are shown and saved under their current names', async () => {
+test('actions of older rules are shown, and saved under their current names if one is changed', async () => {
   const { updates } = await edit({ when: WHEN, then: [{ action: 'group', by: 'category' }, { action: 'pin' }], trigger: TRIGGER },
-    () => expect(document.querySelector('[data-param="group_by"]').value).toBe('category'));
-  expect(updates.then).toEqual([{ type: 'pin' }, { type: 'group', group_by: 'category' }]);
+    () => {
+      expect(document.querySelector('[data-param="group_by"]').value).toBe('category');
+      choose('[data-param="group_by"]', 'domain');
+    });
+  expect(updates.then).toEqual([{ type: 'pin' }, { type: 'group', group_by: 'domain' }]);
 });
 
 test('simplifying conditions does not change which tabs match', () => {
@@ -172,8 +207,11 @@ test('simplifying conditions does not change which tabs match', () => {
   }
 });
 
-test('the duration of a snooze action stays the same', async () => {
+test('the unit of a snooze action stays the same if its number is changed', async () => {
   const { updates } = await edit({ when: WHEN, then: [{ type: 'snooze', until: '3d' }], trigger: TRIGGER },
-    () => expect(document.querySelector('.action-param-snooze-value').value).toBe('3'));
-  expect(updates.then).toEqual([{ type: 'snooze', until: '3d' }]);
+    () => {
+      expect(document.querySelector('.action-param-snooze-value').value).toBe('3');
+      choose('.action-param-snooze-value', '4');
+    });
+  expect(updates.then).toEqual([{ type: 'snooze', for: '4d' }]);
 });

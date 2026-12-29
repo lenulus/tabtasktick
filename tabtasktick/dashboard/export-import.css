@@ -343,6 +343,7 @@
 
 .setting-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -355,7 +356,9 @@
 }
 
 .next-backup.backup-failed {
+  flex-basis: 100%; /* These are long: on a line of their own */
   color: #dc3545;
+  text-align: left;
 }
 
 .setting-row {
@@ -390,6 +393,7 @@
 .switch {
   position: relative;
   display: inline-block;
+  flex-shrink: 0;
   width: 48px;
   height: 24px;
 }

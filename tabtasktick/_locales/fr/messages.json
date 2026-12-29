@@ -5871,6 +5871,8 @@
       }
     }
   },
+  "dashboard_backup_waiting": { "message": "Chrome demande où enregistrer une sauvegarde. Elle ne compte qu’une fois enregistrée. Pour ne plus voir cette question, désactivez « Toujours demander où enregistrer les fichiers » dans les paramètres de Chrome." },
+  "dashboard_backup_enabledWaiting": { "message": "Sauvegardes automatiques activées. La première n’est pas encore enregistrée : Chrome demande où l’enregistrer." },
   "dashboard_backup_enabledFirstBackup": {
     "message": "Sauvegardes automatiques activées - première sauvegarde créée"
   },

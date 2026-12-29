@@ -248,6 +248,7 @@ export async function updateCollection(id, updates) {
     return {
       ...existing,
       ...updates,
+      settings: updates.settings ? { ...existing.settings, ...updates.settings } : existing.settings,
       // Preserve immutable fields
       id: existing.id,
       isActive: existing.isActive, // Use bindToWindow/unbindFromWindow

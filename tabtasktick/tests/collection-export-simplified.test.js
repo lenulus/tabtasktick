@@ -115,7 +115,7 @@ describe('CollectionExportService (Refactored)', () => {
       expect(exportedCollection.name).toBe('Test Collection');
       expect(exportedCollection.description).toBe('Test description');
       expect(exportedCollection.icon).toBe('📁');
-      expect(exportedCollection.settings).toEqual({ trackingEnabled: true });
+      expect(exportedCollection.settings).toEqual({ trackingEnabled: true, syncDebounceMs: 2000 });
       expect(exportedCollection.folders).toHaveLength(1);
       expect(exportedCollection.folders[0].tabs).toHaveLength(1);
       expect(exportedCollection.tasks).toHaveLength(1);

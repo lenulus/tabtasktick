@@ -15,6 +15,7 @@ import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { formatDueDate, isOverdue, toDateInputValue } from '../../../services/utils/dueDate.js';
 import { sendMessage } from '../../../services/utils/messages.js';
+import { getChangedFields } from '../../../services/utils/changedFields.js';
 
 // Import view modules statically (no dynamic imports in Chrome extensions)
 import { loadKanbanView } from './tasks-kanban.js';
@@ -134,6 +135,21 @@ export function showNewTaskModal() {
   showTaskDetailModal({ id: crypto.randomUUID() }, state.get('collections') || []);
 }
 
+/** Shows the dialog with a task as it is stored: this page may not know what was changed elsewhere */
+export async function editTask(id) {
+  let task;
+  try {
+    ({ task } = await sendMessage({ action: 'getTask', id }));
+  } catch (error) {
+    console.error('Failed to load task:', error);
+  }
+
+  if (task) showTaskDetailModal(task, state.get('collections') || []);
+  else showNotification(t('dashboard_tasks_notFound'), 'error');
+}
+
+let shownFields = null; // What the fields said when the dialog was shown
+
 /**
  * Changes a task and loads the view again
  * @param {string} id
@@ -222,7 +238,7 @@ export function getPriorityLabel(priority) {
 // Task Detail Modal
 // ============================================================================
 
-export function showTaskDetailModal(task, collections) {
+function showTaskDetailModal(task, collections) {
   // Create modal using ModalService if it doesn't exist
   if (!modalService.exists('taskDetailModal')) {
     const bodyHtml = `
@@ -323,6 +339,8 @@ export function showTaskDetailModal(task, collections) {
     collectionSelect.appendChild(option);
   });
 
+  shownFields = readTaskFields();
+
   // Show modal
   modalService.show('taskDetailModal');
 }
@@ -331,34 +349,36 @@ export function hideTaskDetailModal() {
   modalService.hide('taskDetailModal');
 }
 
-async function handleSaveTaskDetail() {
-  const taskId = document.getElementById('taskDetailId').value;
-  const summary = document.getElementById('taskDetailSummary').value.trim();
-
-  if (!summary) {
-    showNotification(t('dashboard_tasks_summaryRequired'), 'error');
-    return;
-  }
-
-  const tags = document.getElementById('taskDetailTags').value
-    .split(',')
-    .map(tag => tag.trim())
-    .filter(tag => tag.length > 0);
-
-  const taskData = {
-    summary,
+/** The fields of the dialog, as they are now */
+function readTaskFields() {
+  return {
+    summary: document.getElementById('taskDetailSummary').value.trim(),
     notes: document.getElementById('taskDetailNotes').value.trim(),
     status: document.getElementById('taskDetailStatus').value,
     priority: document.getElementById('taskDetailPriority').value,
     dueDate: document.getElementById('taskDetailDueDate').value || null,
     collectionId: document.getElementById('taskDetailCollection').value || null,
-    tags
+    tags: document.getElementById('taskDetailTags').value
+      .split(',')
+      .map(tag => tag.trim())
+      .filter(tag => tag.length > 0)
   };
+}
+
+async function handleSaveTaskDetail() {
+  const taskId = document.getElementById('taskDetailId').value;
+  const taskData = readTaskFields();
+
+  if (!taskData.summary) {
+    showNotification(t('dashboard_tasks_summaryRequired'), 'error');
+    return;
+  }
 
   const isNewTask = !(state.get('tasks') || []).some(task => task.id === taskId);
 
   if (!isNewTask) {
-    if (await changeTask(taskId, taskData, t('dashboard_tasks_updated'), t('dashboard_tasks_updateFailed'))) {
+    const updates = getChangedFields(shownFields, taskData);
+    if (await changeTask(taskId, updates, t('dashboard_tasks_updated'), t('dashboard_tasks_updateFailed'))) {
       hideTaskDetailModal();
     }
     return;
@@ -633,7 +653,7 @@ export function setupTasksKeyboardShortcuts() {
   });
   register('c', t('dashboard_shortcut_newTask'), showNewTaskModal);
 
-  const showDetails = task => showTaskDetailModal(task, state.get('collections') || []);
+  const showDetails = task => editTask(task.id);
   registerForTask('e', t('dashboard_shortcut_editTask'), showDetails);
   registerForTask('enter', t('dashboard_shortcut_openTask'), showDetails);
   registerForTask('d', t('dashboard_shortcut_deleteTask'), task => deleteTask(task.id, task.summary));

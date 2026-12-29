@@ -2,6 +2,11 @@
 
 The page **Backup & Restore** of the dashboard saves everything to a file and restores it from there. For backups that are made automatically, see **Scheduled Backups** on the same page.
 
+About scheduled backups:
+
+- They are saved in the Downloads folder. The last five are kept, and older ones are deleted. Backups that you have removed from Chrome's download list stay in the folder: an extension can only delete files that are in the list.
+- If Chrome is set to **Ask where to save each file before downloading**, it also asks for these backups. A backup counts once you have saved it, and no older one is deleted before that.
+
 ## Backing Up
 
 1. Open the dashboard and choose **Backup & Restore**.
@@ -47,7 +52,7 @@ How the parts are combined with what you have:
 
 | Part | What happens |
 |------|--------------|
-| Rules | A rule with the same name is replaced, others are added. No rule runs because it was imported. From a backup of version 1.4.16 or older, rules that would now act on more tabs than before are imported switched off |
+| Rules | A rule that you have already is replaced, others are added, also if they have the name of another rule. No rule runs because it was imported. From a backup of version 1.4.16 or older, rules that would now act on more tabs than before are imported switched off |
 | Snoozed tabs | Are added. Tabs whose time has passed wake up |
 | Settings | Replace yours. This option is off unless you tick it |
 | Collections and tasks | Are added. Importing the same backup twice gives you two copies |
