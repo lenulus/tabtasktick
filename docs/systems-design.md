@@ -126,7 +126,7 @@ All surfaces are **thin presentation layers** — they own UI rendering and user
 
 **Role**: Primary workspace. Collections browser, task manager.
 
-**Architecture**: Component-based — `SidePanelController` coordinates `CollectionsView`, `CollectionDetailView`, `TasksView`, `SearchFilter`, `PresentationControls`, plus a local `state-manager.js`.
+**Architecture**: Component-based — `SidePanelController` coordinates `CollectionsView`, `CollectionDetailView`, `TasksView`, `SearchFilter` and `PresentationControls`.
 
 **Message volume**: ~8 `sendMessage` calls, mostly collection/task CRUD.
 

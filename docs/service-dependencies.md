@@ -1,6 +1,6 @@
 # Service Dependencies
 
-Visual map of how TabMaster Pro (13 services) and TabTaskTick (18 services) depend on each other and Chrome/IndexedDB APIs.
+Visual map of how TabMaster Pro (13 services) and TabTaskTick (17 services) depend on each other and Chrome/IndexedDB APIs.
 
 ## Architecture Layers
 
@@ -123,7 +123,6 @@ graph TB
     subgraph "Chrome APIs"
         CHROME_WINDOWS[chrome.windows]
         CHROME_TABS[chrome.tabs]
-        CHROME_SIDEPANEL[chrome.sidePanel]
         CHROME_DOWNLOADS[chrome.downloads]
     end
 
@@ -153,7 +152,6 @@ graph TB
         COLEXPORT[CollectionExportService]
         COLIMPORT[CollectionImportService]
         COLFILTER[CollectionFilterService]
-        SIDEPANELSVC[SidePanelService]
         TESTMODE[TestModeService]
     end
 
@@ -192,7 +190,6 @@ graph TB
     COLIMPORT --> FOLDERSVC
     COLIMPORT --> TABSVC
     COLIMPORT --> TASKSVC
-    SIDEPANELSVC --> CHROME_SIDEPANEL
     PROGSYNC --> QUERIES
     PROGSYNC --> CHROME_TABS
 
@@ -222,9 +219,9 @@ graph TB
     class DB,QUERIES storageLayer
     class WINDOWCREATION,DOMAINUTILS,TABSNAPSHOT,EXPORTBUILDER,EMOJI utilLayer
     class SELECTCOL,SELECTTASK selectLayer
-    class COLSVC,FOLDERSVC,TABSVC,TASKSVC,COLEXPORT,COLIMPORT,COLFILTER,SIDEPANELSVC,TESTMODE,PROGSYNC execLayer
+    class COLSVC,FOLDERSVC,TABSVC,TASKSVC,COLEXPORT,COLIMPORT,COLFILTER,TESTMODE,PROGSYNC execLayer
     class WINDOWSVC,CAPTURE,RESTORE,TASKEXEC orchLayer
-    class IDB,CHROME_WINDOWS,CHROME_TABS,CHROME_SIDEPANEL,CHROME_DOWNLOADS dbApi
+    class IDB,CHROME_WINDOWS,CHROME_TABS,CHROME_DOWNLOADS dbApi
 ```
 
 ---
@@ -277,7 +274,6 @@ graph TB
 | **CollectionExportService** | Execution | storage-queries.js, collectionExportBuilder, chrome.downloads | Background handlers, UI |
 | **CollectionImportService** | Execution | CollectionService, FolderService, TabService, TaskService | Background handlers, UI |
 | **CollectionFilterService** | Execution | None (business logic only) | UI surfaces (filter state management) |
-| **SidePanelService** | Execution | chrome.sidePanel, chrome.windows | Popup, dashboard |
 | **TestModeService** | Execution | chrome.storage | Popup, test panel, background |
 | **ProgressiveSyncService** | Orchestrator | WindowService, CollectionService (default settings), collectionWindow, storage-queries.js, chrome.tabs, chrome.tabGroups, chrome.windows | Background (initialized on startup) |
 | **WindowService (extended)** | Orchestrator | CollectionService, storage-queries.js, chrome.windows | Background event handlers, CaptureWindowService, RestoreCollectionService, ProgressiveSyncService |
@@ -612,7 +608,6 @@ These services have no service dependencies (only utilities):
 **Chrome APIs Used**:
 - **chrome.windows** - WindowService (collection binding/unbinding), CaptureWindowService
 - **chrome.tabs** - ProgressiveSyncService, tab-snapshot utility
-- **chrome.sidePanel** - SidePanelService
 - **chrome.downloads** - CollectionExportService
 - **chrome.storage** - TestModeService
 
@@ -625,7 +620,6 @@ These services have no service dependencies (only utilities):
 | ProgressiveSyncService | IndexedDB (via storage-queries), chrome.tabs | 2 |
 | CollectionExportService | IndexedDB (via storage-queries), chrome.downloads | 2 |
 | WindowService (extended) | IndexedDB (via storage-queries), chrome.windows | 2 |
-| SidePanelService | chrome.sidePanel, chrome.windows | 2 |
 | tab-snapshot | chrome.tabs | 1 |
 | TestModeService | chrome.storage | 1 |
 | db.js | IndexedDB | 1 |

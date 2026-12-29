@@ -159,9 +159,9 @@ export default [
       ]
     }
   },
-  // Webpage context files - allow dynamic imports (dashboard, options, test panels)
+  // Webpage context files - allow dynamic imports (Test Mode)
   {
-    files: ['lib/engineLoader.js', 'lib/test-mode/**/*.js'],
+    files: ['lib/test-mode/**/*.js'],
     rules: {
       'no-restricted-syntax': [
         'error',
