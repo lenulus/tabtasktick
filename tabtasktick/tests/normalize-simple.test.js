@@ -11,24 +11,19 @@ describe('normalizeUrl', () => {
       expect(normalizeUrl('https://example.com/#')).toBe('https://example.com/');
     });
 
-    it('should remove all query parameters by default (whitelist approach)', () => {
-      // Tracking params removed
+    it('should remove tracking parameters and keep all others', () => {
       expect(normalizeUrl('https://example.com?utm_source=google&utm_medium=cpc'))
         .toBe('https://example.com/');
       expect(normalizeUrl('https://example.com?ref=twitter&fbclid=123'))
-        .toBe('https://example.com/');
+        .toBe('https://example.com/?ref=twitter');
 
-      // ALL params removed by default (not on whitelist)
+      // They may decide what the page shows
       expect(normalizeUrl('https://example.com?page=1&sort=asc'))
-        .toBe('https://example.com/');
-
-      // Cache-busting params like refresh removed
-      expect(normalizeUrl('https://cnn.com?refresh=1'))
-        .toBe('https://cnn.com/');
+        .toBe('https://example.com/?page=1&sort=asc');
     });
 
     it('should sort preserved query parameters alphabetically', () => {
-      // YouTube has whitelisted params
+      // On a video page of YouTube only these matter
       expect(normalizeUrl('https://youtube.com/watch?v=abc&t=10&list=xyz&other=ignore'))
         .toBe('https://youtube.com/watch?list=xyz&t=10&v=abc');
     });
@@ -75,9 +70,8 @@ describe('normalizeUrl', () => {
     });
 
     it('should handle URLs with ports', () => {
-      // Localhost not on whitelist, so all params removed
       expect(normalizeUrl('http://localhost:3000/api?debug=true&utm_source=dev'))
-        .toBe('http://localhost:3000/api');
+        .toBe('http://localhost:3000/api?debug=true');
     });
 
     it('should handle internationalized domains', () => {
@@ -99,7 +93,7 @@ describe('normalizeUrl', () => {
       const so1 = 'https://stackoverflow.com/questions/123/title#answer-456';
       const so2 = 'https://stackoverflow.com/questions/123/title?noredirect=1&lq=1';
       expect(normalizeUrl(so1)).toBe('https://stackoverflow.com/questions/123/title');
-      expect(normalizeUrl(so2)).toBe('https://stackoverflow.com/questions/123/title?lq=1&noredirect=1');
+      expect(normalizeUrl(so2)).toBe('https://stackoverflow.com/questions/123/title');
     });
 
     it('should normalize social media URLs', () => {
@@ -215,7 +209,7 @@ describe('areDuplicates', () => {
   describe('with tab objects', () => {
     it('should work with tab objects', () => {
       const tab1 = { url: 'https://example.com/page?utm_source=test#top' };
-      const tab2 = { url: 'https://example.com/page?ref=nav' };
+      const tab2 = { url: 'https://example.com/page?gclid=nav' };
       expect(areDuplicates(tab1, tab2)).toBe(true);
     });
 

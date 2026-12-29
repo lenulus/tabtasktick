@@ -123,7 +123,7 @@ console.log(`Total tabs grouped: ${result.summary.totalTabs}`);
 
 **Goal**: Remove duplicate tabs globally, keeping oldest occurrence
 
-**Services**: `selectTabs` → `DeduplicationOrchestrator` → `TabActionsService`
+**Services**: `selectTabs` → `DeduplicationOrchestrator`
 
 ```javascript
 // 1. Find duplicate tabs
@@ -144,21 +144,19 @@ const result = await deduplicate({
   dryRun: false
 });
 
-const closedCount = result.filter(r => r.action === 'close' && r.success).length;
-const keptCount = result.filter(r => r.action === 'keep').length;
+const closedCount = result.filter(r => r.success).length;
 
-console.log(`Closed ${closedCount} duplicates, kept ${keptCount} originals`);
+console.log(`Closed ${closedCount} duplicates`);
 ```
 
 **What happens under the hood:**
 
 1. `selectTabs` uses `normalizeUrlForDuplicates()` for URL comparison
-2. URL normalization removes tracking params but preserves content IDs (YouTube videos, etc.)
+2. URL normalization removes what is known not to matter (tracking params, `#section`) and keeps the rest
 3. Identifies tabs with identical normalized URLs
-4. `DeduplicationOrchestrator` groups tabs by dupeKey
-5. Sorts each group by creation time (for 'oldest' strategy)
-6. Marks first tab as 'keep', others as 'close'
-7. Delegates actual closure to `TabActionsService.closeTabs()`
+4. `DeduplicationOrchestrator` adds the dupeKey and the creation time of each tab
+5. `selectCopiesToClose` groups tabs by dupeKey and returns all but the oldest (for 'oldest' strategy)
+6. `closeDuplicatesCore` closes them and returns one result for each
 
 ---
 
@@ -401,8 +399,6 @@ selectTabs({ duplicates: true }) (selection)
 DeduplicationOrchestrator.deduplicate (orchestrator)
   ↓
 closeDuplicatesCore (internal)
-  ↓
-TabActionsService.closeTabs (execution)
   ↓
 chrome.tabs.remove (Chrome API)
 ```

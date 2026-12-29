@@ -177,21 +177,18 @@ describe('normalizeUrlForDuplicates - Preserved Parameters', () => {
       expect(norm1).not.toContain('fbclid');
     });
 
-    it('should treat generic URLs with params as same page (whitelist approach)', () => {
+    it('should treat generic URLs with different params as different pages', () => {
       const page1 = 'https://example.com/products?category=electronics&sort=price';
       const page2 = 'https://example.com/products?category=books&sort=price';
 
       const norm1 = normalizeUrlForDuplicates(page1);
       const norm2 = normalizeUrlForDuplicates(page2);
 
-      // Whitelist approach: example.com not on whitelist, so ALL params removed
-      // These are treated as same page (duplicates)
-      expect(norm1).toBe(norm2);
-      expect(norm1).toBe('https://example.com/products');
+      expect(norm1).not.toBe(norm2);
+      expect(norm1).toBe('https://example.com/products?category=electronics&sort=price');
     });
 
-    it('should preserve whitelisted params and sort them consistently', () => {
-      // YouTube has whitelisted params (v, list, t)
+    it('should sort params consistently', () => {
       const url1 = 'https://youtube.com/watch?t=10&v=abc&list=xyz';
       const url2 = 'https://youtube.com/watch?v=abc&list=xyz&t=10';
 

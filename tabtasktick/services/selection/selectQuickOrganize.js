@@ -16,14 +16,16 @@ const INACTIVE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
  *
  * Active and pinned tabs and tabs that play audio are never inactive or unused.
  *
+ * @param {Object} [options]
+ * @param {boolean} [options.protectPinned=false] - Whether "Close Duplicates" leaves pinned tabs open
  * @returns {Promise<{duplicates: number, domainGroups: number, inactiveTabIds: number[], unusedTabs: number}>}
  *   Tabs that are copies, groups that grouping by domain would create or extend, tabs that have not
  *   been looked at for a week, and tabs that could be suspended
  */
-export async function getQuickOrganizePreview() {
+export async function getQuickOrganizePreview({ protectPinned = false } = {}) {
   const notInUse = { active: false, pinned: false, audible: false };
   const [{ duplicates }, allTabs, notRecentTabs, unusedTabs] = await Promise.all([
-    getTabStatistics(),
+    getTabStatistics({ protectPinned }),
     selectTabs(),
     selectTabs({ ...notInUse, minAge: INACTIVE_AFTER_MS }),
     selectTabs({ ...notInUse, discarded: false })

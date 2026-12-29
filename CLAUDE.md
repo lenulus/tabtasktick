@@ -70,6 +70,7 @@
 /services/               # ALL shared business logic
   ├── selection/         # Selection services (what to act on)
   │   ├── selectTabs.js            # Tab selection patterns
+  │   ├── selectDuplicates.js      # Which copies of a page to close
   │   ├── ruleConditions.js        # What rule conditions mean
   │   ├── detectSnoozeOperations.js # Window/tab snooze detection
   │   └── ...
@@ -117,10 +118,11 @@ Comprehensive catalog of all services in TabTaskTick. See `/docs/service-depende
 
 **Key Features**:
 - Flexible filter composition (domain, age, grouping, audio state, etc.)
-- URL normalization for duplicate detection (whitelist approach)
+- URL normalization for duplicate detection. Everything in an address counts, unless it is known not to matter (tracking parameters, `#section`). When in doubt, two tabs are different pages: closing a page that was needed is worse than leaving a copy open
 - Tab statistics calculation (single-pass optimization)
 - Rule engine integration (legacy and modern rule formats), with optional protection of pinned tabs (`skipPinned`)
 - Tabs that are still loading are never duplicates (`getDuplicateKey`)
+- `selectLastCopies` picks the tabs that a rule with "Is Duplicate" and "Close" leaves open, so that it does not close every copy of a page
 
 **When to Use**: Any time you need to select tabs based on criteria, whether for bulk operations, rule matching, or UI filtering
 
@@ -137,9 +139,20 @@ const tabs = await selectTabs({
 });
 ```
 
-**Dependencies**: chrome.tabs, chrome.tabGroups (statistics and group names in rules), ruleConditions
+**Dependencies**: chrome.tabs, chrome.tabGroups (statistics and group names in rules), chrome.windows, ruleConditions, selectDuplicates
 
-**Exports**: selectTabs, selectTabsMatchingRule, getCurrentWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
+**Exports**: selectTabs, selectTabsMatchingRule, selectLastCopies, getCurrentWindowId, getLastFocusedWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
+
+---
+
+#### selectDuplicates.js
+
+**Purpose**: Which copies of a page to close, and which one stays (`selectCopiesToClose`, `pickCopyToKeep`, `groupCopies`)
+
+**Rules**:
+- Pure functions on tabs that have a `dupeKey`. The number of duplicates in the popup, previews, buttons and rules all use them, so they always agree
+- `keep: 'preferred'` is for actions of the user: a pinned copy stays, or else the one the user is looking at, or else the oldest. Rules use what their author chose
+- With `protectPinned`, pinned copies are never closed, but they count as the copy that stays
 
 ---
 
@@ -408,9 +421,10 @@ console.log(`Created ${result.summary.groupsCreated} groups`);
 
 **Key Features**:
 - Three scope modes: global (all windows), per-window (each isolated), window (specific only)
-- Multiple keep strategies: oldest, newest, mru, lru, all, none
+- Multiple keep strategies: preferred, oldest, newest, mru, lru, all (closes nothing), none (closes every copy). See `selectDuplicates.js`
 - URL normalization via selectTabs (consistent duplicate detection)
-- Delegates closure to TabActionsService
+- Knows when suspended tabs were opened, although they have new IDs (TabTimeService)
+- The popup, the shortcut and the context menu go through `findAndCloseDuplicates` in `background-integrated.js`, which adds the setting for pinned tabs, the statistics and the activity log
 
 **When to Use**: Any duplicate removal operation - provides consistent behavior across all surfaces
 
@@ -425,11 +439,11 @@ const result = await deduplicate({
   dryRun: false
 });
 
-const closed = result.filter(r => r.action === 'close' && r.success).length;
+const closed = result.filter(r => r.success).length;
 console.log(`Closed ${closed} duplicates`);
 ```
 
-**Dependencies**: selectTabs (getDuplicateKey), closeDuplicatesCore
+**Dependencies**: selectTabs (getDuplicateKey), selectDuplicates, TabTimeService, closeDuplicatesCore
 
 **Exports**: deduplicate, deduplicateGlobal, deduplicatePerWindow, deduplicateWindow
 
@@ -745,6 +759,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Group tabs | `groupTabs` |
 | Sort tasks, or store their order | `sortTasks` (in `selectTasks`), `reorderTasks` (in `TaskService`) |
 | Remove duplicates | `DeduplicationOrchestrator` |
+| Decide which copies of a page to close | `selectCopiesToClose` (in `selectDuplicates`) |
 | Export/import session | `ExportImportService` |
 | Schedule auto-backups | `ScheduledExportService` |
 | Save a window as a collection | `CaptureWindowService` |
