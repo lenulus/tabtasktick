@@ -68,6 +68,7 @@ test.describe('Context Menus - Phase 5', () => {
           action: 'createTab',
           folderId,
           params: {
+            collectionId,
             url: 'https://example.com',
             title: 'Example Tab for Testing',
             position: 0
@@ -106,6 +107,7 @@ test.describe('Context Menus - Phase 5', () => {
             action: 'createTab',
             folderId,
             params: {
+              collectionId,
               url: 'https://test-add-tab.com',
               title: 'Test Add Tab via Context Menu',
               position: 0
@@ -164,6 +166,7 @@ test.describe('Context Menus - Phase 5', () => {
             action: 'createTab',
             folderId: folderResult.folder.id,
             params: {
+              collectionId: newCollectionId,
               url: 'https://new-collection-test.com',
               title: 'New Collection Test Tab',
               position: 0
@@ -217,8 +220,8 @@ test.describe('Context Menus - Phase 5', () => {
       expect(result.taskCreated).toBe(true);
       expect(result.task.summary).toBe('E2E Test Task from Context Menu');
       expect(result.task.priority).toBe('high');
-      expect(result.task.tabIds).toContain(result.task.tabIds[0]); // Contains the test tab ID
-      expect(result.task.collectionId).toBeTruthy();
+      expect(result.task.tabIds).toEqual([testData.tabId]);
+      expect(result.task.collectionId).toBe(testData.collectionId);
     });
 
     test('should create uncategorized task (no collection)', async ({ testPage }) => {
@@ -345,84 +348,32 @@ test.describe('Context Menus - Phase 5', () => {
   });
 
   test.describe('Context Menu Setup', () => {
-    test('should have correct context menu items registered', async ({ testPage }) => {
-      // First ensure context menus are set up
-      const setupResult = await testPage.evaluate(async () => {
-        return new Promise((resolve) => {
-          chrome.runtime.sendMessage({
-            action: 'setupContextMenus'
-          }, (response) => {
-            console.log('[DEBUG] setupContextMenus response:', JSON.stringify(response, null, 2));
-            resolve(response);
-          });
+    test('should have correct context menu items registered', async ({ testPage, serviceWorkerPage }) => {
+      // Chrome has no function that lists the menu items, so record what the extension creates
+      await serviceWorkerPage.evaluate(() => {
+        const { contextMenus } = chrome;
+        const create = contextMenus.create.bind(contextMenus);
+        self.recordedMenus = [];
+        contextMenus.create = item => create(item, () => {
+          self.recordedMenus.push({ ...item, error: chrome.runtime.lastError?.message });
         });
+        self.stopRecordingMenus = () => { contextMenus.create = create; };
       });
 
-      console.log('setupResult:', setupResult);
+      const response = await testPage.evaluate(() => chrome.runtime.sendMessage({ action: 'setupContextMenus' }));
+      expect(response.success).toBe(true);
 
-      // Wait a bit for context menus to be created
-      await new Promise(resolve => setTimeout(resolve, 500));
+      const getMenus = () => serviceWorkerPage.evaluate(() => self.recordedMenus);
+      await expect.poll(async () => (await getMenus()).map(m => m.id)).toEqual(expect.arrayContaining([
+        'add-to-collection', 'create-task-for-tab', 'add-note-to-tab', 'save-window-as-collection', 'open-side-panel'
+      ]));
+      await serviceWorkerPage.evaluate(() => self.stopRecordingMenus());
 
-      // Then get the context menus
-      const result = await testPage.evaluate(async () => {
-        return new Promise((resolve) => {
-          chrome.runtime.sendMessage({
-            action: 'getContextMenus'
-          }, (response) => {
-            console.log('[DEBUG] getContextMenus response:', JSON.stringify(response, null, 2));
-            console.log('[DEBUG] response.items length:', response?.items?.length);
-            console.log('[DEBUG] all menu IDs:', response?.items?.map(i => i.id));
-            if (response && response.success && response.items) {
-              const tabtasktickMenus = response.items.filter(item =>
-                item.id && (
-                  item.id.includes('collection') ||
-                  item.id.includes('task') ||
-                  item.id.includes('note') ||
-                  item.id.includes('panel')
-                )
-              );
-              console.log('[DEBUG] filtered menus:', JSON.stringify(tabtasktickMenus, null, 2));
-              resolve({
-                totalCount: response.items.length,
-                allIds: response.items.map(i => i.id),
-                menus: tabtasktickMenus.map(m => ({
-                  id: m.id,
-                  title: m.title,
-                  contexts: m.contexts
-                }))
-              });
-            } else {
-              console.log('[DEBUG] No success or no items in response');
-              resolve({
-                totalCount: 0,
-                allIds: [],
-                menus: []
-              });
-            }
-          });
-        });
-      });
-
-      const contextMenus = result.menus;
-
-      console.log('Total items:', result.totalCount);
-      console.log('All IDs:', result.allIds);
-      console.log('Filtered menus:', contextMenus);
-
-      // Verify expected menu items exist
-      const menuIds = contextMenus.map(m => m.id);
-      expect(menuIds).toContain('add-to-collection');
-      expect(menuIds).toContain('create-task-for-tab');
-      expect(menuIds).toContain('add-note-to-tab');
-      expect(menuIds).toContain('save-window-as-collection');
-      expect(menuIds).toContain('open-side-panel');
-
-      // Verify contexts are correct
-      const addToCollection = contextMenus.find(m => m.id === 'add-to-collection');
-      expect(addToCollection.contexts).toContain('page');
-
-      const openPanel = contextMenus.find(m => m.id === 'open-side-panel');
-      expect(openPanel.contexts).toContain('action');
+      const menus = await getMenus();
+      expect(menus.filter(m => m.error)).toEqual([]);
+      expect(menus.filter(m => m.type !== 'separator' && !m.title)).toEqual([]);
+      expect(menus.find(m => m.id === 'add-to-collection').contexts).toContain('page');
+      expect(menus.find(m => m.id === 'open-side-panel').contexts).toContain('action');
     });
   });
 });

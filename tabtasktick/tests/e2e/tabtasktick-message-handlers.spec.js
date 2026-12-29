@@ -307,6 +307,7 @@ test.describe('TabTaskTick Message Handlers', () => {
           chrome.runtime.sendMessage({
             action: 'createTab',
             params: {
+              collectionId: collectionResult.collection.id,
               folderId: folderResult.folder.id,
               url: 'https://example.com',
               title: 'Example',
@@ -364,6 +365,7 @@ test.describe('TabTaskTick Message Handlers', () => {
           chrome.runtime.sendMessage({
             action: 'createTab',
             params: {
+              collectionId: collectionResult.collection.id,
               folderId: folderResult.folder.id,
               url: 'https://example.com',
               title: 'Example Site',
@@ -407,6 +409,7 @@ test.describe('TabTaskTick Message Handlers', () => {
           chrome.runtime.sendMessage({
             action: 'createTab',
             params: {
+              collectionId: collectionResult.collection.id,
               folderId: folderResult.folder.id,
               url: 'https://example.com',
               title: 'Original Title',
@@ -456,6 +459,7 @@ test.describe('TabTaskTick Message Handlers', () => {
           chrome.runtime.sendMessage({
             action: 'createTab',
             params: {
+              collectionId: collectionResult.collection.id,
               folderId: folderResult.folder.id,
               url: 'https://example.com',
               title: 'Tab to Delete',
@@ -793,6 +797,7 @@ test.describe('TabTaskTick Message Handlers', () => {
           chrome.runtime.sendMessage({
             action: 'createTab',
             params: {
+              collectionId: collectionResult.collection.id,
               folderId: folderResult.folder.id,
               url: 'https://docs.example.com',
               title: 'Documentation',

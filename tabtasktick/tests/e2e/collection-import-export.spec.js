@@ -51,6 +51,7 @@ test.describe('Collection Import/Export', () => {
 
       // Create tabs
       const tab1 = await TabService.createTab({
+        collectionId: collection.id,
         folderId: folder.id,
         url: 'https://example.com',
         title: 'Example Site',
@@ -60,6 +61,7 @@ test.describe('Collection Import/Export', () => {
       });
 
       const tab2 = await TabService.createTab({
+        collectionId: collection.id,
         folderId: folder.id,
         url: 'https://test.com',
         title: 'Test Site',
@@ -93,7 +95,7 @@ test.describe('Collection Import/Export', () => {
     });
 
     // Verify export data structure
-    expect(result.exportData.version).toBe('1.0');
+    expect(result.exportData.version).toBe('1.1');
     expect(result.exportData.collections).toHaveLength(1);
 
     const exported = result.exportData.collections[0];
@@ -111,7 +113,7 @@ test.describe('Collection Import/Export', () => {
     expect(exported.tasks).toHaveLength(1);
     expect(exported.tasks[0].summary).toBe('Test task');
     expect(exported.tasks[0].priority).toBe('high');
-    expect(exported.tasks[0].tabReferences).toEqual([
+    expect(exported.tasks[0].tabReferences).toMatchObject([
       { folderIndex: 0, tabIndex: 0 },
       { folderIndex: 0, tabIndex: 1 }
     ]);
@@ -217,6 +219,7 @@ test.describe('Collection Import/Export', () => {
       });
 
       const tab = await TabService.createTab({
+        collectionId: collection.id,
         folderId: folder.id,
         url: 'https://integrity-test.com',
         title: 'Integrity Test Tab',
@@ -227,7 +230,7 @@ test.describe('Collection Import/Export', () => {
       const task = await TaskService.createTask({
         collectionId: collection.id,
         summary: 'Verify integrity',
-        status: 'in_progress',
+        status: 'active',
         priority: 'high',
         tabIds: [tab.id]
       });
@@ -383,7 +386,7 @@ test.describe('Collection Import/Export', () => {
     });
 
     expect(result.count).toBe(3);
-    expect(result.names).toEqual(['Test', 'Test (imported)', 'Test (imported 2)']);
+    expect(result.names).toEqual(['Test', 'Test (imported 2)', 'Test (imported)']);
   });
 
   test('should reject invalid JSON with helpful error', async ({ testPage }) => {

@@ -2,11 +2,17 @@
 
 ## Overview
 
-TabMaster Pro uses Playwright for end-to-end testing of the Chrome extension. Tests run in a real Chromium browser with the extension loaded and have access to all Chrome APIs.
+TabTaskTick uses Playwright for end-to-end testing of the Chrome extension. Tests run in a real Chromium browser with the extension loaded and have access to all Chrome APIs.
+
+Install the browser once, and again after an update of `@playwright/test`:
+
+```bash
+npx playwright install chromium
+```
 
 ## Test Isolation Model
 
-**IMPORTANT:** Tests use a **worker-scoped shared context** model:
+**IMPORTANT:** The tests of a file share one browser, and every file gets a new one:
 
 ### Within a Test File
 - ✅ All tests **share the same browser context**
@@ -16,8 +22,12 @@ TabMaster Pro uses Playwright for end-to-end testing of the Chrome extension. Te
 
 ### Between Test Files
 - ✅ Each test file gets a **fresh ephemeral Chrome profile**
-- ✅ Profile is automatically cleaned up after all tests complete
+- ✅ The profile is deleted when the file is done
 - ✅ No data leaks between different test files
+
+### After a Failed Test
+- Playwright starts a new worker, so the **remaining tests of the file begin with an empty profile**
+- A test that needs what an earlier test has stored then fails as well. Look at the first failure of a file first, and let new tests store what they need themselves
 
 ## Writing Tests
 
@@ -39,10 +49,16 @@ test('my test', async ({ page, extensionId }) => {
 ### Available Fixtures
 
 - `page` - A fresh page for each test (but shares the context)
-- `context` - The shared browser context (worker-scoped)
+- `context` - The browser context that the tests of the file share
 - `extensionId` - The loaded extension's ID (e.g., `aljeeenhhocdhfomllnmmpmbhgomokio`)
 - `serviceWorkerPage` - Access to the extension's service worker
-- `testPage` - Pre-loaded test-page.html for ES module imports
+- `testPage` - Pre-loaded test-page.html for ES module imports, and for calling Chrome APIs from a page of the extension
+
+Before the first test of a file, the fixture waits until the extension has finished its installation. It tidies up the database then, and would tidy up test data as well: a collection that is marked as open but has no window is closed.
+
+### Websites
+
+Tests must not depend on the internet. `fixtures/pages.js` has a small local website, and `security-privacy.spec.js` shows how to write one that behaves in a special way.
 
 ### Sequential State Pattern
 
@@ -82,14 +98,15 @@ test('my test', async ({ page }) => {
 });
 ```
 
-❌ **Don't try to manually clean up between tests** - it won't work with the shared context
+✅ **Do delete everything before each test if a test needs an empty state**
 ```javascript
-// BAD - trying to clear data between tests
-test.beforeEach(async ({ page }) => {
-  // This doesn't make sense with shared context
-  await clearAllData();
+// GOOD - the background also drops what its services keep in memory
+test.beforeEach(async ({ testPage }) => {
+  await testPage.evaluate(() => chrome.runtime.sendMessage({ action: 'clearAllData' }));
 });
 ```
+
+❌ **Don't delete only the database** - services keep copies of their data in memory and write them back
 
 ✅ **Do design tests as a flow or make each test independent**
 ```javascript
@@ -116,8 +133,11 @@ npm run test:e2e
 # Run specific test file
 npx playwright test tests/e2e/sidepanel-tasks-view.spec.js
 
-# Run with headed browser (see what's happening)
-npx playwright test tests/e2e/sidepanel-tasks-view.spec.js --headed
+# Slow every step down to watch what happens (the browser window is always visible)
+E2E_SLOW_MO=250 npx playwright test tests/e2e/sidepanel-tasks-view.spec.js
+
+# Without a screen, as on a server
+xvfb-run --auto-servernum npm run test:e2e
 
 # Run specific test by name
 npx playwright test --grep "empty state"
@@ -240,11 +260,10 @@ expect(count).toBeGreaterThanOrEqual(1);
 - Verify the selector is correct
 
 ### Tests fail in CI but pass locally
-- Check for timing issues - increase timeouts
+- Check for timing issues. Wait for what the test needs with `expect(locator)` or `expect.poll()`, not for a fixed time: other machines are slower
 - Ensure tests don't depend on specific screen size
 - Make sure tests are truly independent (don't rely on local state)
 
 ### Data not persisting between tests
-- Verify you're using the shared context correctly
-- Check that you're running with `--workers=1` (tests must run sequentially in same worker)
-- Make sure the fixture is using `{ scope: 'worker' }`
+- Check that the tests are in the same file
+- Check whether an earlier test of the file has failed: the tests after it start with an empty profile

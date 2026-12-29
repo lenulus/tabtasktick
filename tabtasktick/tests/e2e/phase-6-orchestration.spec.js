@@ -12,6 +12,11 @@
  */
 
 import { test, expect } from './fixtures/extension.js';
+import { startWebsite } from './fixtures/pages.js';
+
+let website;
+test.beforeAll(async () => { website = await startWebsite(); });
+test.afterAll(() => website.stop());
 
 test.describe('Phase 6 - Orchestration Services', () => {
   test.beforeEach(async ({ testPage }) => {
@@ -25,7 +30,7 @@ test.describe('Phase 6 - Orchestration Services', () => {
   test('full workflow: capture → save → restore → task execution', async ({ testPage, context }) => {
     // Step 1: Create a test window with tabs to capture
     const testWindow = await context.newPage();
-    await testWindow.goto('https://example.com');
+    await testWindow.goto(`${website.base}/example`);
     await testWindow.waitForLoadState('load');
 
     // Get all windows from extension context (testPage has Chrome APIs)
@@ -153,7 +158,7 @@ test.describe('Phase 6 - Orchestration Services', () => {
   test('message handlers: captureWindow', async ({ testPage, context }) => {
     // Create test window
     const testWindow = await context.newPage();
-    await testWindow.goto('https://playwright.dev');
+    await testWindow.goto(`${website.base}/docs`);
     await testWindow.waitForLoadState('load');
 
     const windowId = await testPage.evaluate(async () => {
@@ -187,7 +192,7 @@ test.describe('Phase 6 - Orchestration Services', () => {
   test('message handlers: restoreCollection', async ({ testPage, context }) => {
     // First capture a window
     const testWindow = await context.newPage();
-    await testWindow.goto('https://example.com');
+    await testWindow.goto(`${website.base}/example`);
     await testWindow.waitForLoadState('load');
 
     const windowId = await testPage.evaluate(async () => {
@@ -229,7 +234,7 @@ test.describe('Phase 6 - Orchestration Services', () => {
   test('message handlers: openTaskTabs', async ({ testPage, context }) => {
     // Capture window
     const testWindow = await context.newPage();
-    await testWindow.goto('https://example.com');
+    await testWindow.goto(`${website.base}/example`);
     await testWindow.waitForLoadState('load');
 
     const windowId = await testPage.evaluate(async () => {

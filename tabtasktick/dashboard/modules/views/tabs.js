@@ -49,32 +49,20 @@ const collapsedSections = new Set();
 let listenersAttached = false;
 
 export async function loadTabsView(filter = undefined) {
-  // Store current filter values before they are potentially cleared
   const searchInput = document.getElementById('searchTabs');
   const filterInput = document.getElementById('filterTabs');
   const windowInput = document.getElementById('windowFilter');
-  const sortInput = document.getElementById('sortTabs');
 
-  // Determine filter type:
-  // - If filter is explicitly null (nav click), reset to 'all'
-  // - If filter is a string like 'duplicates' (deep link), use that
-  // - If filter is undefined (page refresh), preserve current dropdown value
-  let filterType = 'all';
+  // Set before loading, and never again: what the user types while the tabs load has to stay
   if (filter === null) {
-    filterType = 'all'; // Nav click - reset filters
+    // Nav click - reset filters
+    searchInput.value = '';
+    filterInput.value = 'all';
+    windowInput.value = 'all';
   } else if (filter) {
-    filterType = filter; // Deep link with specific filter
-  } else if (filterInput) {
-    filterType = filterInput.value; // Preserve current state
+    filterInput.value = filter; // Deep link with a specific filter
   }
 
-  const preservedFilterState = {
-    searchTerm: filter === null ? '' : (searchInput ? searchInput.value : ''),
-    filterType: filterType,
-    windowId: filter === null ? 'all' : (windowInput ? windowInput.value : 'all'),
-    sortType: sortInput ? sortInput.value : 'default'
-  };
-  
   try {
     // Get tabs with time data from background script
     const { tabs, windows } = await sendMessage({ action: 'getTabs' });
@@ -203,19 +191,10 @@ export async function loadTabsView(filter = undefined) {
     state.set('selectedTabs', new Set([...state.get('selectedTabs')].filter(id => openTabIds.has(id))));
 
     // Populate window filter dropdown - AFTER tabsData is populated so counts work
+    const shownWindow = windowInput.value;
     updateWindowFilterDropdown(sortedWindows, windowNameMap, currentWindowId);
-    
-    // Restore filter values after UI elements (like windowFilter) are repopulated
-    if (searchInput) searchInput.value = preservedFilterState.searchTerm;
-    if (filterInput) filterInput.value = preservedFilterState.filterType;
-    if (windowInput) {
-      // Check if the preserved window ID still exists
-      const windowExists = preservedFilterState.windowId === 'all' || 
-                          windows.some(w => w.id === parseInt(preservedFilterState.windowId));
-      windowInput.value = windowExists ? preservedFilterState.windowId : 'all';
-    }
-    if (sortInput) sortInput.value = preservedFilterState.sortType;
-    
+    windowInput.value = windows.some(w => String(w.id) === shownWindow) ? shownWindow : 'all';
+
     // Save updated window mappings via service
     const updatedSignatures = Object.fromEntries(
       Array.from(windowSignatureMap.entries()).map(([id, sig]) => {

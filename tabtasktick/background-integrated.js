@@ -1992,15 +1992,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({ success: true });
         break;
 
-      case 'getContextMenus':
-        const menuItems = await new Promise((resolve) => {
-          chrome.contextMenus.getAll((items) => {
-            resolve(items);
-          });
-        });
-        sendResponse({ success: true, items: menuItems });
-        break;
-
       default:
         sendResponse({ success: false, error: 'Unknown action' });
       }

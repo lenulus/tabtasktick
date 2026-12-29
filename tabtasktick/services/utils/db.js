@@ -239,29 +239,14 @@ export async function withTransaction(storeNames, mode, fn) {
       }
     };
 
-    // Transaction error handler
-    transaction.onerror = () => {
-      const error = transaction.error || new Error('Transaction failed');
-
-      // Check for quota exceeded
-      if (error.name === 'QuotaExceededError') {
-        reject(new QuotaExceededError('IndexedDB quota exceeded. Try deleting old collections or archiving data.'));
-      } else {
-        reject(new Error(`Transaction error: ${error.message}`));
-      }
+    // A request failed. transaction.error is not set yet at this point
+    transaction.onerror = (event) => {
+      reject(toStorageError(event.target.error, 'Transaction error'));
     };
 
-    // Transaction abort handler
+    // Transaction abort handler. This is also how Chrome reports a full disk
     transaction.onabort = () => {
-      // If we aborted due to a function error, reject with that error
-      if (fnError) {
-        reject(fnError);
-        return;
-      }
-
-      // Otherwise, transaction was aborted externally or by browser
-      const error = transaction.error || new Error('Transaction aborted');
-      reject(new Error(`Transaction aborted: ${error.message}`));
+      reject(fnError ?? toStorageError(transaction.error, 'Transaction aborted'));
     };
 
     // Execute user function AFTER handlers are set up
@@ -277,6 +262,14 @@ export async function withTransaction(storeNames, mode, fn) {
       }
     }
   });
+}
+
+/** The error for a failed transaction: one that says what to do if there is no space left */
+function toStorageError(cause, context) {
+  if (cause?.name === 'QuotaExceededError') {
+    return new QuotaExceededError('IndexedDB quota exceeded. Try deleting old collections or archiving data.');
+  }
+  return new Error(`${context}: ${cause?.message || cause?.name || 'unknown reason'}`);
 }
 
 /**

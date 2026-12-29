@@ -180,19 +180,25 @@ test('showing lists asks no website for anything', async ({ testPage, context, e
 });
 
 test('snoozed tabs keep the icon of their page', async ({ testPage, context, extensionId }) => {
-  await snooze(testPage, await openTabs(testPage, ['/with-icon']));
+  // Chrome answers for every page: compare with the globe that stands for an unknown one
+  const isGlobe = (page, src) => page.evaluate(async address => {
+    const read = async url => (await (await fetch(url)).blob()).text();
+    const unknown = new URL(address);
+    unknown.searchParams.set('pageUrl', 'https://never-visited.example/');
+    return await read(address) === await read(unknown.href);
+  }, src);
+
+  const ids = await openTabs(testPage, ['/with-icon']);
+  // Chrome stores the icon some time after the page has loaded
+  const stored = `chrome-extension://${extensionId}/_favicon/?${new URLSearchParams({ pageUrl: `${base}/with-icon`, size: 32 })}`;
+  await expect.poll(() => isGlobe(testPage, stored)).toBe(false);
+  await snooze(testPage, ids);
+
   const dashboard = await openExtensionPage(context, extensionId, 'dashboard/dashboard.html');
   await dashboard.click('.nav-item[data-view="snoozed"]');
-
-  // Chrome answers for every page: compare with the globe that stands for an unknown one
-  const looks = await dashboard.locator('#snoozed .tab-favicon').evaluate(async icon => {
-    const read = async url => (await (await fetch(url)).blob()).text();
-    const unknown = new URL(icon.src);
-    unknown.searchParams.set('pageUrl', 'https://never-visited.example/');
-    return { width: icon.naturalWidth, isGlobe: await read(icon.src) === await read(unknown.href) };
-  });
-
-  expect(looks).toEqual({ width: 32, isGlobe: false });
+  const icon = await dashboard.locator('#snoozed .tab-favicon').evaluate(({ src, naturalWidth }) => ({ src, naturalWidth }));
+  expect(icon.naturalWidth).toBe(32);
+  expect(await isGlobe(dashboard, icon.src)).toBe(false);
   await dashboard.close();
 });
 

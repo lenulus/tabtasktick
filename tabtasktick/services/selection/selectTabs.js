@@ -371,11 +371,7 @@ export function normalizeUrlForDuplicates(url) {
 
   try {
     // Handle special protocols that URL constructor doesn't support well
-    if (url.startsWith('chrome://') ||
-        url.startsWith('chrome-extension://') ||
-        url.startsWith('data:') ||
-        url.startsWith('javascript:') ||
-        url.startsWith('about:')) {
+    if (/^(chrome:\/\/|chrome-extension:\/\/|data:|javascript:|about:)/.test(url)) {
       // For chrome:// and similar, just remove the hash
       // DON'T lowercase - preserves data: URL content and chrome:// paths
       const hashIndex = url.indexOf('#');

@@ -1,5 +1,8 @@
 // Dashboard JavaScript for TabMaster Pro
 
+/* global SnoozeModal, initializeExportImport */
+// Globals that snooze-modal.js and export-import.js set. dashboard.html loads them before this file
+
 // Note: Most utility functions and constants are now used directly in view modules
 // Main dashboard.js only imports what it needs for coordination
 

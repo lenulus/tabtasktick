@@ -39,6 +39,7 @@
  * import * as TabService from './services/execution/TabService.js';
  *
  * const tab = await TabService.createTab({
+ *   collectionId: 'collection_123',
  *   folderId: 'folder_123',
  *   url: 'https://oauth.net/2/',
  *   title: 'OAuth 2.0',
@@ -127,6 +128,7 @@ export const MAX_NOTE_LENGTH = 255;
  * @example
  * // Create tab
  * const tab = await createTab({
+ *   collectionId: 'collection_123',
  *   folderId: 'folder_123',
  *   url: 'https://example.com',
  *   title: 'Example',
@@ -136,6 +138,7 @@ export const MAX_NOTE_LENGTH = 255;
  * @example
  * // Create tab with metadata
  * const richTab = await createTab({
+ *   collectionId: 'collection_123',
  *   folderId: 'folder_123',
  *   url: 'https://oauth.net/2/',
  *   title: 'OAuth 2.0',

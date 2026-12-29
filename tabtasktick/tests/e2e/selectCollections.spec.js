@@ -233,7 +233,6 @@ test.describe('selectCollections - IndexedDB Index Queries', () => {
       const { selectCollections } = await import('./services/selection/selectCollections.js');
 
       const now = Date.now();
-      const oneDayAgo = now - (24 * 60 * 60 * 1000);
       const threeDaysAgo = now - (3 * 24 * 60 * 60 * 1000);
       const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
 
@@ -263,7 +262,7 @@ test.describe('selectCollections - IndexedDB Index Queries', () => {
 
       // Last 2 days
       const recentCollections = await selectCollections({
-        lastAccessedAfter: oneDayAgo * 2
+        lastAccessedAfter: now - (2 * 24 * 60 * 60 * 1000)
       });
 
       // Between 2 and 5 days ago
