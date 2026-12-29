@@ -1197,7 +1197,7 @@
     "message": "Posponer rápido"
   },
   "options_shortcut_snooze_desc": {
-    "message": "Pospone la pestaña actual con un diálogo"
+    "message": "Pospone la pestaña actual durante 2 horas"
   },
   "options_shortcut_group_title": {
     "message": "Agrupar por dominio"
@@ -1210,6 +1210,9 @@
   },
   "options_shortcut_dupes_desc": {
     "message": "Elimina todas las pestañas duplicadas"
+  },
+  "options_shortcut_notSet": {
+    "message": "Sin asignar"
   },
   "options_section_data": {
     "message": "Gestión de datos"
@@ -4691,17 +4694,6 @@
       }
     }
   },
-  "dashboard_moveDialog_currentWindow": {
-    "message": "Ventana actual"
-  },
-  "dashboard_moveDialog_windowName": {
-    "message": "Ventana $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_moveDialog_currentLocation": {
     "message": "(ubicación actual)"
   },
@@ -4753,9 +4745,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rename_placeholder": {
-    "message": "Introduce un nombre..."
   },
   "dashboard_rename_save": {
     "message": "Guardar nombres"

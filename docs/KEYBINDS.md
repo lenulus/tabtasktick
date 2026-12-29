@@ -2,16 +2,16 @@
 
 ## Default Keybindings
 
-### Primary Actions (Ctrl/Cmd + Shift + Letter)
-These use Ctrl+Shift on Windows/Linux, Cmd+Shift on Mac to avoid conflicts.
+### Primary Actions
+Chrome gives a suggested key to an extension only if nothing else uses it. Chrome itself uses Ctrl/Cmd+Shift+G (find previous) and Ctrl/Cmd+Shift+D (bookmark all tabs), so those two would stay without a key.
 
-Chrome limits extensions to 4 keyboard shortcuts. Configure shortcuts at chrome://extensions/shortcuts.
+Chrome limits extensions to 4 suggested keyboard shortcuts. Configure shortcuts at chrome://extensions/shortcuts. The page "Keyboard Shortcuts" in the settings of the extension shows the keys as they are now.
 
 | Action | Default Shortcut | Description |
 |--------|-----------------|-------------|
-| **Quick Snooze** | `Ctrl+Shift+S` | Snooze current tab with dialog |
-| **Group by Domain** | `Ctrl+Shift+G` | Group all tabs by domain |
-| **Close Duplicates** | `Ctrl+Shift+D` | Close all duplicate tabs |
+| **Quick Snooze** | `Ctrl+Shift+S` (Mac: `Cmd+Shift+S`) | Snooze the current tab for 2 hours |
+| **Group by Domain** | `Alt+Shift+G` | Group the tabs of the current window by domain |
+| **Close Duplicates** | `Alt+Shift+D` | Close all duplicate tabs |
 
 ### Quick Actions (No Modifiers - Only in Extension Popup)
 When the extension popup is open:
@@ -36,11 +36,9 @@ When the extension popup is open:
    - Click on any shortcut to modify
    - Press your desired key combination
 
-2. **Extension Settings:**
+2. **Extension Settings** show the current keys:
    - Click TabMaster Pro icon → Settings
    - Navigate to "Keyboard Shortcuts"
-   - Click on any shortcut to edit
-   - Option to reset to defaults
 
 ### Recommended Custom Configurations
 
@@ -48,8 +46,8 @@ When the extension popup is open:
 ```json
 {
   "quick_snooze": "Ctrl+Shift+Z",
-  "group_by_domain": "Ctrl+Shift+G",
-  "close_duplicates": "Ctrl+Shift+D"
+  "group_by_domain": "Ctrl+Shift+Y",
+  "close_duplicates": "Ctrl+Shift+X"
 }
 ```
 
@@ -66,10 +64,10 @@ When the extension popup is open:
 - Single letters - Web page shortcuts
 
 ### Safe Modifier Combinations:
-1. `Ctrl+Shift+Letter` (best for primary actions)
-2. `Ctrl+Alt+Letter` (good for navigation)
-3. `Ctrl+Shift+Alt+Letter` (for advanced features)
-4. `Ctrl+Shift+Number` (for quick actions)
+1. `Alt+Shift+Letter`, except A, B, C, N, P, R, T, W, X and Z
+2. `Ctrl+Shift+Letter`: E, F, H, K, Q, S, U, V, X, Y and Z
+
+Chrome 159 on Linux uses all other letters itself. This can differ on other systems.
 
 ## Accessibility
 

@@ -255,7 +255,7 @@ Background (context menu click)
 | `tabs.onRemoved` | Track closure in history |
 | `windows.onRemoved` | Unbind collections from closed windows |
 | `windows.onFocusChanged` | Update collection `lastAccessed` timestamps |
-| `commands.onCommand` | Keyboard shortcuts (Ctrl+Shift+S/G/D) |
+| `commands.onCommand` | Keyboard shortcuts (Ctrl+Shift+S, Alt+Shift+G, Alt+Shift+D) |
 | `contextMenus.onClicked` | Context menu actions (snooze, group, rule, export) |
 | `alarms.onAlarm` | Snooze wake-ups, scheduled backups, rule repeat triggers |
 | `storage.onChanged` | Test mode enter/exit (snapshot + restore production rules) |

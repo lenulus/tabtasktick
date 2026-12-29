@@ -277,7 +277,8 @@ async function trackTabHistory(action) {
   await chrome.storage.local.set({ tabHistory: recentHistory });
 }
 
-function logActivity(action, details, source = 'manual') {
+/** Never fails: what it notes has been done, whether it can be noted or not */
+async function logActivity(action, details, source = 'manual') {
   const activity = {
     id: Date.now(),
     action,
@@ -288,16 +289,13 @@ function logActivity(action, details, source = 'manual') {
     color: getActivityColor(action)
   };
   
-  // Add to front of array (most recent first)
-  state.activityLog.unshift(activity);
-  
-  // Keep only last 50 activities
-  if (state.activityLog.length > 50) {
-    state.activityLog = state.activityLog.slice(0, 50);
+  try {
+    await ensureStateLoaded(); // Otherwise this would replace the stored activities
+    state.activityLog = [activity, ...state.activityLog].slice(0, 50); // The latest first
+    await chrome.storage.local.set({ activityLog: state.activityLog });
+  } catch (error) {
+    console.error('Failed to store an activity:', error);
   }
-  
-  // Save to storage
-  chrome.storage.local.set({ activityLog: state.activityLog });
 }
 
 function getActivityIcon(action) {
@@ -358,7 +356,6 @@ chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   await loadSettings();
   await loadStatistics();
   await reloadRules();
-  await loadActivityLog();
   // Rule schedules are rebuilt on every worker start (see Startup)
 }));
 
@@ -372,7 +369,6 @@ chrome.runtime.onStartup.addListener(safeAsyncListener(async () => {
   await ProgressiveSyncService.connectRestoredWindows(); // Before the next step closes collections without a window
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
-  await loadActivityLog();
   // Rule schedules are rebuilt on every worker start (see Startup)
   await startMonitoring();
 }));
@@ -423,13 +419,13 @@ async function loadSettings() {
 let stateLoad = null;
 
 /**
- * Loads rules, settings and statistics once per service worker lifetime.
+ * Loads rules, settings, statistics and the activity log once per service worker lifetime.
  * An event can wake the worker and run its handler before the startup load has finished:
  * await this before exporting `state` or merging into it.
  */
 function ensureStateLoaded() {
   if (!stateLoad) {
-    stateLoad = Promise.all([loadRules(), loadSettings(), loadStatistics()]).catch(error => {
+    stateLoad = Promise.all([loadRules(), loadSettings(), loadStatistics(), loadActivityLog()]).catch(error => {
       stateLoad = null; // Let the next caller retry
       throw error;
     });
@@ -1057,10 +1053,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         // Activity log
       case 'getActivityLog':
-        sendResponse(state.activityLog || []);
+        await ensureStateLoaded(); // This message may have just started the service worker
+        sendResponse(state.activityLog);
         break;
           
       case 'clearActivityLog':
+        await ensureStateLoaded();
         state.activityLog = [];
         await chrome.storage.local.set({ activityLog: [] });
         sendResponse({ success: true });
@@ -2359,7 +2357,6 @@ TabTimeService.initialize().catch(error => {
 (async function initializeOnLoad() {
   try {
     await ensureStateLoaded();
-    await loadActivityLog();
     await loadDomainCategories();
     // CRITICAL: On every service worker load, not only in onStartup/onInstalled. Chrome clears
     // alarms when the extension updates, and "once" rules may have missed their time.

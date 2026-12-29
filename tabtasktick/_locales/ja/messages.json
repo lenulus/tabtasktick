@@ -1150,7 +1150,7 @@
     "message": "クイックスヌーズ"
   },
   "options_shortcut_snooze_desc": {
-    "message": "ダイアログで現在のタブをスヌーズ"
+    "message": "現在のタブを2時間スヌーズ"
   },
   "options_shortcut_group_title": {
     "message": "ドメインでグループ化"
@@ -1163,6 +1163,9 @@
   },
   "options_shortcut_dupes_desc": {
     "message": "すべての重複タブを削除"
+  },
+  "options_shortcut_notSet": {
+    "message": "未設定"
   },
   "options_section_data": {
     "message": "データ管理"
@@ -4601,17 +4604,6 @@
       }
     }
   },
-  "dashboard_moveDialog_currentWindow": {
-    "message": "現在のウィンドウ"
-  },
-  "dashboard_moveDialog_windowName": {
-    "message": "ウィンドウ $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_moveDialog_currentLocation": {
     "message": "（現在の場所）"
   },
@@ -4663,9 +4655,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rename_placeholder": {
-    "message": "名前を入力..."
   },
   "dashboard_rename_save": {
     "message": "名前を保存"

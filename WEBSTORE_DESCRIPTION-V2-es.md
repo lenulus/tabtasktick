@@ -42,7 +42,7 @@ Las **Colecciones** guardan una ventana entera — URLs, notas y tareas — como
 
 ### ✓ Has estado usando las pestañas como lista de tareas. Son terribles para eso.
 Las **Tareas y Notas** te permiten adjuntar to-dos reales y contexto a una pestaña o a toda una Colección — para que tres semanas después aún sepas *por qué* la guardaste.
-*   **Tablero Kanban** en el panel lateral para ver todo lo que está en marcha.
+*   **Tablero Kanban** en el panel de control para ver todo lo que está en marcha.
 *   Tus to-dos viven donde vive el trabajo, con la URL todavía adjunta.
 
 ### 🤖 Tu navegador no debería necesitar una niñera.
@@ -54,7 +54,7 @@ El **motor de reglas** mantiene el orden automáticamente.
 
 ### 📊 ¿200 pestañas en 5 ventanas? Velo todo a la vez.
 El **panel** te da una vista de pájaro.
-*   Estadísticas generales, dominios principales y un historial buscable de pestañas cerradas.
+*   Estadísticas generales, dominios principales y un registro de lo último que hicisteis tú y tus reglas.
 *   Acciones masivas — selecciona, mueve, cierra o agrupa pestañas en todas las ventanas a la vez.
 
 ### 💾 Nunca vuelvas a perder una sesión.
@@ -85,8 +85,8 @@ Todos los datos — Colecciones, Tareas, Reglas, historial — se almacenan loca
 
 Aquí viven los power users:
 *   **Ctrl/Cmd + Mayús + S** — posponer rápido la pestaña actual
-*   **Ctrl/Cmd + Mayús + G** — agrupar todas las pestañas por dominio
-*   **Ctrl/Cmd + Mayús + D** — cerrar pestañas duplicadas
+*   **Alt + Mayús + G** — agrupar todas las pestañas por dominio
+*   **Alt + Mayús + D** — cerrar pestañas duplicadas
 
 Reasígnalos en `chrome://extensions/shortcuts`.
 

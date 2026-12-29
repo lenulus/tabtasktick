@@ -1359,7 +1359,7 @@
     "message": "Report rapide"
   },
   "options_shortcut_snooze_desc": {
-    "message": "Reporter l'onglet actuel avec une boîte de dialogue"
+    "message": "Reporter l'onglet actuel de 2 heures"
   },
   "options_shortcut_group_title": {
     "message": "Regrouper par domaine"
@@ -1372,6 +1372,9 @@
   },
   "options_shortcut_dupes_desc": {
     "message": "Supprimer tous les onglets en double"
+  },
+  "options_shortcut_notSet": {
+    "message": "Non défini"
   },
   "options_section_data": {
     "message": "Gestion des données"
@@ -5057,17 +5060,6 @@
       }
     }
   },
-  "dashboard_moveDialog_currentWindow": {
-    "message": "Fenêtre actuelle"
-  },
-  "dashboard_moveDialog_windowName": {
-    "message": "Fenêtre $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_moveDialog_currentLocation": {
     "message": "(emplacement actuel)"
   },
@@ -5135,9 +5127,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rename_placeholder": {
-    "message": "Saisir un nom..."
   },
   "dashboard_rename_save": {
     "message": "Enregistrer les noms"

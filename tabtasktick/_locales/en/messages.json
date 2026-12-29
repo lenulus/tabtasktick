@@ -501,11 +501,12 @@
   "options_shortcut_popup_title": { "message": "Open Popup" },
   "options_shortcut_popup_desc": { "message": "Open the TabTaskTick popup" },
   "options_shortcut_snooze_title": { "message": "Quick Snooze" },
-  "options_shortcut_snooze_desc": { "message": "Snooze the current tab with dialog" },
+  "options_shortcut_snooze_desc": { "message": "Snooze the current tab for 2 hours" },
   "options_shortcut_group_title": { "message": "Group by Domain" },
   "options_shortcut_group_desc": { "message": "Organize all tabs into domain groups" },
   "options_shortcut_dupes_title": { "message": "Close Duplicates" },
   "options_shortcut_dupes_desc": { "message": "Remove all duplicate tabs" },
+  "options_shortcut_notSet": { "message": "Not set" },
   "options_section_data": { "message": "Data Management" },
   "options_data_desc": { "message": "Manage your extension data and reset settings" },
   "options_clearHistory_label": { "message": "Clear Activity History" },
@@ -1748,11 +1749,6 @@
     "message": "Move $count$ to...",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "dashboard_moveDialog_currentWindow": { "message": "Current Window" },
-  "dashboard_moveDialog_windowName": {
-    "message": "Window $id$",
-    "placeholders": { "id": { "content": "$1" } }
-  },
   "dashboard_moveDialog_currentLocation": { "message": "(current location)" },
   "dashboard_moveDialog_createNew": { "message": "Create New Window" },
   "dashboard_moveDialog_newWindow": { "message": "new window" },
@@ -1779,7 +1775,6 @@
     "message": "Window $index$",
     "placeholders": { "index": { "content": "$1" } }
   },
-  "dashboard_rename_placeholder": { "message": "Enter name..." },
   "dashboard_rename_save": { "message": "Save Names" },
 
   "dashboard_state_selectedCount": {

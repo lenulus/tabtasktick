@@ -74,8 +74,8 @@ import * as CollectionImportService from './execution/CollectionImportService.js
 import { buildMultipleCollectionExports, buildUncategorizedTasksExport } from './utils/collectionExportBuilder.js';
 import { RULES_VERSION, updateOldRules } from '../lib/migrate-rules.js';
 import {
-  getWindowNamesAndSignatures,
-  setWindowNamesAndSignatures,
+  getWindowNames,
+  updateWindowNames,
   getWindowSignature
 } from './utils/WindowNameService.js';
 
@@ -162,16 +162,15 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
   const exportDateReadable = now.toLocaleString();
 
   const windowsArray = Array.isArray(windows) ? windows : [windows];
-  const { windowNames, windowSignatures } = await getWindowNamesAndSignatures();
+  const windowNames = await getWindowNames(windowsArray, tabs);
   const sessionWindows = windowsArray.map(window => {
     const windowTabs = tabs.filter(t => t.windowId === window.id);
     const signature = getWindowSignature(windowTabs);
-    const customName = windowNames[window.id] || (signature ? windowSignatures[signature] : null) || null;
     return {
       id: `w${window.id}`,
       windowId: window.id,
       title: `Window ${window.id} - ${windowTabs.length} tabs`,
-      name: customName,
+      name: windowNames[window.id] ?? null,
       signature,
       focused: window.focused,
       state: window.state,
@@ -339,7 +338,7 @@ async function buildCSVExport(tabs, groups) {
 
 async function buildMarkdownExport(tabs, windows, groups, options, state) {
   const windowsArray = Array.isArray(windows) ? windows : [windows];
-  const { windowNames, windowSignatures } = await getWindowNamesAndSignatures();
+  const windowNames = await getWindowNames(windowsArray, tabs);
   let markdown = '# TabMaster Export - ' + new Date().toLocaleDateString() + '\n\n';
 
   markdown += '## Summary\n';
@@ -360,9 +359,7 @@ async function buildMarkdownExport(tabs, windows, groups, options, state) {
     const windowTabs = tabs.filter(t => t.windowId === window.id);
     const windowGroups = groups.filter(g => g.windowId === window.id);
 
-    const signature = getWindowSignature(windowTabs);
-    const customName = windowNames[window.id] || (signature ? windowSignatures[signature] : null);
-    const heading = customName || `Window ${window.id}`;
+    const heading = windowNames[window.id] ?? `Window ${window.id}`;
     markdown += `### ${heading} (${windowTabs.length} tabs)\n`;
 
     if (windowGroups.length > 0) {
@@ -640,7 +637,8 @@ async function restoreWindowNames(windows, windowIdMap, tabs) {
     const namedWindows = windows.filter(w => w && w.name);
     if (namedWindows.length === 0) return;
 
-    const { windowNames, windowSignatures } = await getWindowNamesAndSignatures();
+    const windowNames = {};
+    const windowSignatures = {};
 
     for (const windowData of namedWindows) {
       const newId = windowIdMap.get(getExportWindowId(windowData));
@@ -659,7 +657,7 @@ async function restoreWindowNames(windows, windowIdMap, tabs) {
       if (signature) windowSignatures[signature] = windowData.name;
     }
 
-    await setWindowNamesAndSignatures(windowNames, windowSignatures);
+    await updateWindowNames(windowNames, windowSignatures);
   } catch (error) {
     console.error('Failed to restore window names:', error);
   }

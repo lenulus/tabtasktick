@@ -30,7 +30,7 @@ import { formatDuration } from '../services/utils/duration.js';
 import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 
 // Window name service for consistent window name handling
-import { getWindowNames } from '../services/utils/WindowNameService.js';
+import { getWindowNames, getDefaultWindowName } from '../services/utils/WindowNameService.js';
 
 // Phase 10: Keyboard shortcuts system
 import keyboardShortcuts from './modules/keyboard-shortcuts.js';
@@ -523,12 +523,11 @@ async function groupTabs(tabIds) {
 }
 
 async function showMoveToWindowDialog(tabIds) {
-  // Get all windows
-  const windows = await chrome.windows.getAll({ populate: true });
-  const currentWindowId = (await chrome.windows.getCurrent()).id;
-  
-  // Get window names from service
-  const windowNames = await getWindowNames();
+  // Named as in the list of windows
+  const windows = (await chrome.windows.getAll({ populate: true })).sort((a, b) => a.id - b.id);
+  const givenNames = await getWindowNames(windows, windows.flatMap(win => win.tabs));
+  const windowNames = new Map(windows.map((win, index) =>
+    [win.id, givenNames[win.id] ?? getDefaultWindowName(win.tabs, index + 1)]));
   const { windowInfo } = window;
   
   // Get current tab info to determine source window
@@ -547,9 +546,6 @@ async function showMoveToWindowDialog(tabIds) {
         <div class="modal-body" style="padding: 20px;">
           <div class="window-list" style="display: flex; flex-direction: column; gap: 8px;">
             ${windows.map(win => {
-    const name = windowInfo?.windowNameMap?.get(win.id) ||
-                          windowNames[win.id] ||
-                          (win.id === currentWindowId ? t('dashboard_moveDialog_currentWindow') : t('dashboard_moveDialog_windowName', [String(win.id)]));
     const tabCount = win.tabs ? win.tabs.length : 0;
     const isSource = win.id === sourceWindowId;
     const windowColor = windowInfo?.windowColorMap?.get(win.id) || '#999';
@@ -564,7 +560,7 @@ async function showMoveToWindowDialog(tabIds) {
                         ${isSource ? 'disabled' : ''}>
                   <div style="width: 12px; height: 12px; border-radius: 50%; background: ${safeColor(windowColor, '#999')}; flex-shrink: 0;"></div>
                   <div style="flex: 1;">
-                    <div style="font-weight: 500;">${escapeHtml(name)}</div>
+                    <div style="font-weight: 500;">${escapeHtml(windowNames.get(win.id))}</div>
                     <div style="font-size: 12px; color: #666; margin-top: 4px;">
                       ${tPlural('dashboard_count_tabs', tabCount)}
                       ${isSource ? ` ${t('dashboard_moveDialog_currentLocation')}` : ''}
@@ -621,10 +617,7 @@ async function showMoveToWindowDialog(tabIds) {
       close();
 
       await changeSelectedTabs({ action: 'moveToWindow', tabIds, targetWindowId }, ({ count }) => {
-        const windowName = targetWindowId === 'new' ? t('dashboard_moveDialog_newWindow') :
-          (windowInfo?.windowNameMap?.get(targetWindowId) ||
-                           windowNames[targetWindowId] ||
-                           t('dashboard_moveDialog_windowName', [String(targetWindowId)]));
+        const windowName = targetWindowId === 'new' ? t('dashboard_moveDialog_newWindow') : windowNames.get(targetWindowId);
         return t('dashboard_notify_movedTabs', [tPlural('dashboard_count_tabs', count), windowName]);
       }, 'dashboard_notify_moveSelectedFailed');
     });

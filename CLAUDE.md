@@ -101,6 +101,7 @@
       ├── serialQueue.js  # Runs async tasks one at a time
       ├── closingTabs.js  # Closes tabs, and knows which ones wait for "Leave site?"
       ├── conditionFormatter.js # Rule conditions in words
+      ├── WindowNameService.js # Names of windows
       ├── console-capture.js # Log level and debug recorder
       └── listeners.js    # Safe async listener wrapper
 
@@ -750,6 +751,16 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 
 ---
 
+#### WindowNameService.js
+
+**Purpose**: Names of windows: those that the user has given (`getWindowNames`, `updateWindowNames`), and what the others are called (`getDefaultWindowName`)
+
+**Rules**:
+- Store only names that the user has given. The others are made up from what is open each time they are shown; stored ones would be outdated, and come back after the user has removed them
+- Chrome gives windows new IDs after a restart. `refreshWindowNames` finds them again by their websites, and stores those for the next time. The websites of private windows must not be stored
+
+---
+
 #### snoozeFormatters.js
 
 **Purpose**: UI text formatting for snooze operations
@@ -847,6 +858,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Close a window that may have a collection | `closeWindow` (in `ProgressiveSyncService`) |
 | Map a window to folders and tabs | `collectionWindow` |
 | Format snooze UI text | `snoozeFormatters` |
+| Show or change the name of a window | `WindowNameService` |
 | Describe a rule condition | `describeConditions` (in `conditionFormatter`) |
 | Close tabs in a service | `removeTabs` (in `closingTabs`) |
 | Insert a value into HTML | `escapeHtml` / `safeColor` (in `html.js`) |

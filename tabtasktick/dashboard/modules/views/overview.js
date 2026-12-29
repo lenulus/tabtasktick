@@ -94,7 +94,9 @@ export async function updateRecentActivity(filter = 'all') {
   
   // Filter activities if needed
   let filteredActivities = Array.isArray(activities) ? activities : [];
-  if (filter !== 'all') {
+  if (filter === 'rule') { // Whether they ran by themselves or by hand
+    filteredActivities = filteredActivities.filter(a => a.action === 'rule');
+  } else if (filter !== 'all') {
     filteredActivities = filteredActivities.filter(a => a.source === filter);
   }
   

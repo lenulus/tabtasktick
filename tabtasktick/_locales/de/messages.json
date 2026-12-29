@@ -1168,7 +1168,7 @@
     "message": "Schnell zurückstellen"
   },
   "options_shortcut_snooze_desc": {
-    "message": "Aktuellen Tab mit Dialog zurückstellen"
+    "message": "Den aktuellen Tab für 2 Stunden zurückstellen"
   },
   "options_shortcut_group_title": {
     "message": "Nach Domain gruppieren"
@@ -1181,6 +1181,9 @@
   },
   "options_shortcut_dupes_desc": {
     "message": "Alle doppelten Tabs entfernen"
+  },
+  "options_shortcut_notSet": {
+    "message": "Nicht festgelegt"
   },
   "options_section_data": {
     "message": "Datenverwaltung"
@@ -4619,17 +4622,6 @@
       }
     }
   },
-  "dashboard_moveDialog_currentWindow": {
-    "message": "Aktuelles Fenster"
-  },
-  "dashboard_moveDialog_windowName": {
-    "message": "Fenster $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_moveDialog_currentLocation": {
     "message": "(aktueller Ort)"
   },
@@ -4681,9 +4673,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rename_placeholder": {
-    "message": "Name eingeben..."
   },
   "dashboard_rename_save": {
     "message": "Namen speichern"

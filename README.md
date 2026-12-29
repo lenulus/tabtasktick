@@ -30,7 +30,7 @@ Three things make it different:
 Save a whole window (URLs, notes, and tasks) as a named Collection, then restore it exactly as you left it with one click. Close windows freely, knowing the work inside is safely stored locally. Export a Collection to share a research pack with a colleague.
 
 ### Tasks & Notes — contextual to-dos
-Attach tasks and notes directly to individual tabs or to entire collections, so three weeks later you still know *why* you kept that tab. Visualize everything in a **Kanban board** in the side panel.
+Attach tasks and notes directly to individual tabs or to entire collections, so three weeks later you still know *why* you kept that tab. Visualize everything in a **Kanban board** in the dashboard, and work through your tasks in the side panel next to your tabs.
 
 ### Rules Engine — automated housekeeping
 Define rules that keep the browser tidy on their own:
@@ -40,7 +40,7 @@ Define rules that keep the browser tidy on their own:
 - **Memory suspension** of inactive tabs to keep Chrome fast
 
 ### Dashboard & Analytics
-A bird's-eye view of your browsing: overview stats, top domains, a searchable history of closed tabs, and bulk actions (select / move / close / group) across every window.
+A bird's-eye view of your browsing: overview stats, top domains, a log of the last 50 things that you and your rules did, and bulk actions (select / move / close / group) across every window.
 
 ### Backup & Recovery
 Export your full session — or a single window — to JSON, CSV, or Markdown. Schedule automatic backups with a retention policy, and restore from any backup file.
@@ -72,10 +72,10 @@ git clone https://github.com/lenulus/tabtasktick.git
 | Shortcut | Action |
 |----------|--------|
 | `Ctrl/Cmd + Shift + S` | Quick-snooze the current tab |
-| `Ctrl/Cmd + Shift + G` | Group all tabs by domain |
-| `Ctrl/Cmd + Shift + D` | Close duplicate tabs |
+| `Alt + Shift + G` | Group all tabs by domain |
+| `Alt + Shift + D` | Close duplicate tabs |
 
-Shortcuts can be customized at `chrome://extensions/shortcuts`.
+Shortcuts can be customized at `chrome://extensions/shortcuts`. If another extension uses one of these keys already, Chrome leaves the shortcut without a key; the settings page shows the current ones.
 
 ---
 
@@ -121,8 +121,8 @@ tabtasktick/
 ├── manifest.json              # Manifest V3 definition
 ├── background-integrated.js   # Service worker / coordinator (thin)
 ├── popup/                     # Toolbar popup UI
-├── sidepanel/                 # Kanban tasks + collections side panel
-├── dashboard/                 # Full-page dashboard & analytics
+├── sidepanel/                 # Tasks + collections side panel
+├── dashboard/                 # Full-page dashboard, Kanban board & analytics
 ├── options/                   # Settings page
 ├── services/                  # ALL shared business logic
 │   ├── selection/             #   what to act on (read-only filtering)
