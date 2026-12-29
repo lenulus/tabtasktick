@@ -115,6 +115,129 @@ export async function saveCollection(collection) {
 }
 
 /**
+ * Change a collection's own record (not its folders or tabs)
+ *
+ * Reads and writes in one transaction, so a change made elsewhere at the same time is
+ * never overwritten with an older copy.
+ *
+ * @param {string} id - Collection ID
+ * @param {function(Object): Object} change - Gets the stored record, returns the new one
+ * @returns {Promise<Object>} The new record
+ * @throws {Error} If the collection does not exist
+ */
+export async function changeCollection(id, change) {
+  try {
+    return await withTransaction(['collections'], 'readwrite', async (tx) => {
+      const store = tx.objectStore('collections');
+      const existing = await getFromStore(store, id);
+      if (!existing) {
+        throw new Error(`Collection not found: ${id}`);
+      }
+
+      const updated = change(existing);
+      await putInStore(store, updated);
+      return updated;
+    });
+  } catch (error) {
+    console.error('changeCollection failed:', error);
+    throw error;
+  }
+}
+
+/**
+ * Save a new collection with all of its folders and tabs in a single transaction
+ * Either everything is stored or nothing is
+ *
+ * @param {Object} data
+ * @param {Object} data.collection - Collection record
+ * @param {Array<Object>} data.folders - Folder records
+ * @param {Array<Object>} data.tabs - Tab records
+ * @returns {Promise<void>}
+ */
+export async function saveCompleteCollection({ collection, folders, tabs }) {
+  try {
+    await withTransaction(['collections', 'folders', 'tabs'], 'readwrite', async (tx) => {
+      await putInStore(tx.objectStore('collections'), collection);
+      for (const folder of folders) await putInStore(tx.objectStore('folders'), folder);
+      for (const tab of tabs) await putInStore(tx.objectStore('tabs'), tab);
+    });
+  } catch (error) {
+    console.error('saveCompleteCollection failed:', error);
+    throw error;
+  }
+}
+
+/**
+ * Change a collection together with its folders and tabs in a single transaction
+ *
+ * `plan` decides on what is stored at that moment, so it cannot undo a note that was just
+ * added or bring back something that was just deleted. It must be synchronous.
+ *
+ * @param {string} collectionId - Collection ID
+ * @param {function({collection: Object, folders: Array, tabs: Array}): (Object|null)} plan -
+ *   Returns `{ collection, savedFolders, savedTabs, deletedFolderIds, deletedTabIds }` (all
+ *   optional), or null to change nothing
+ * @returns {Promise<Object|null>} What `plan` returned; null if the collection does not exist
+ */
+export async function changeCompleteCollection(collectionId, plan) {
+  try {
+    return await withTransaction(['collections', 'folders', 'tabs'], 'readwrite', async (tx) => {
+      const collectionStore = tx.objectStore('collections');
+      const folderStore = tx.objectStore('folders');
+      const tabStore = tx.objectStore('tabs');
+
+      const collection = await getFromStore(collectionStore, collectionId);
+      if (!collection) return null;
+
+      const changes = plan({ collection, ...await readFoldersAndTabs(tx, collectionId) });
+      if (!changes) return null;
+
+      if (changes.collection) await putInStore(collectionStore, changes.collection);
+      for (const folder of changes.savedFolders ?? []) await putInStore(folderStore, folder);
+      for (const tab of changes.savedTabs ?? []) await putInStore(tabStore, tab);
+      for (const id of changes.deletedTabIds ?? []) await deleteFromStore(tabStore, id);
+      for (const id of changes.deletedFolderIds ?? []) await deleteFromStore(folderStore, id);
+
+      return changes;
+    });
+  } catch (error) {
+    console.error('changeCompleteCollection failed:', error);
+    throw error;
+  }
+}
+
+/**
+ * Read the folders and tabs of a collection
+ *
+ * A tab belongs to the collection of its folder. `collectionId` decides for the others
+ * (ungrouped tabs, or a folder that no longer exists).
+ *
+ * @param {IDBTransaction} tx - Transaction that includes the folders and tabs stores
+ * @param {string} collectionId - Collection ID
+ * @returns {Promise<{folders: Array<Object>, tabs: Array<Object>}>}
+ */
+async function readFoldersAndTabs(tx, collectionId) {
+  const folderStore = tx.objectStore('folders');
+  const tabStore = tx.objectStore('tabs');
+
+  const folders = await getAllFromIndex(folderStore.index('collectionId'), collectionId);
+  const folderIds = new Set(folders.map(folder => folder.id));
+  const tabs = [];
+
+  for (const folder of folders) {
+    tabs.push(...await getAllFromIndex(tabStore.index('folderId'), folder.id));
+  }
+
+  for (const tab of await getAllFromIndex(tabStore.index('collectionId'), collectionId)) {
+    if (folderIds.has(tab.folderId)) continue; // Read above
+    const otherFolder = tab.folderId ? await getFromStore(folderStore, tab.folderId) : null;
+    if (!otherFolder) tabs.push(tab);
+  }
+
+  return { folders, tabs };
+}
+
+/**
  * Delete collection with cascade delete
  * Deletes all folders, tabs, and tasks belonging to collection
  *
@@ -124,26 +247,12 @@ export async function saveCollection(collection) {
 export async function deleteCollection(id) {
   try {
     await withTransaction(['collections', 'folders', 'tabs', 'tasks'], 'readwrite', async (tx) => {
-      // 1. Get all folders in collection
-      const folderStore = tx.objectStore('folders');
-      const folderIndex = folderStore.index('collectionId');
-      const folders = await getAllFromIndex(folderIndex, id);
+      // 1. Delete all folders and tabs, also those that are in no folder
+      const { folders, tabs } = await readFoldersAndTabs(tx, id);
+      for (const tab of tabs) await deleteFromStore(tx.objectStore('tabs'), tab.id);
+      for (const folder of folders) await deleteFromStore(tx.objectStore('folders'), folder.id);
 
-      // 2. Delete all tabs in all folders
-      const tabStore = tx.objectStore('tabs');
-      for (const folder of folders) {
-        const tabIndex = tabStore.index('folderId');
-        const tabs = await getAllFromIndex(tabIndex, folder.id);
-
-        for (const tab of tabs) {
-          await deleteFromStore(tabStore, tab.id);
-        }
-
-        // Delete folder
-        await deleteFromStore(folderStore, folder.id);
-      }
-
-      // 3. Delete all tasks in collection
+      // 2. Delete all tasks in collection
       const taskStore = tx.objectStore('tasks');
       const taskIndex = taskStore.index('collectionId');
       const tasks = await getAllFromIndex(taskIndex, id);
@@ -152,12 +261,48 @@ export async function deleteCollection(id) {
         await deleteFromStore(taskStore, task.id);
       }
 
-      // 4. Delete collection
+      // 3. Delete collection
       const collectionStore = tx.objectStore('collections');
       await deleteFromStore(collectionStore, id);
     });
   } catch (error) {
     console.error('deleteCollection failed:', error);
+    throw error;
+  }
+}
+
+/**
+ * Delete folders and tabs whose collection no longer exists
+ *
+ * Deleting a collection used to leave its ungrouped tabs behind, and tabs opened later in the
+ * same window were still saved under it. Nothing shows them. Tabs that a task links to are kept.
+ *
+ * @returns {Promise<{folders: number, tabs: number}>} How many were deleted
+ */
+export async function deleteOrphanedCollectionData() {
+  try {
+    return await withTransaction(['collections', 'folders', 'tabs', 'tasks'], 'readwrite', async (tx) => {
+      const folderStore = tx.objectStore('folders');
+      const tabStore = tx.objectStore('tabs');
+
+      const collectionIds = new Set((await getAllFromStore(tx.objectStore('collections'))).map(c => c.id));
+      const tasks = await getAllFromStore(tx.objectStore('tasks'));
+      const linkedTabIds = new Set(tasks.flatMap(task => task.tabIds ?? []));
+
+      const allFolders = await getAllFromStore(folderStore);
+      const orphanedFolders = allFolders.filter(folder => !collectionIds.has(folder.collectionId));
+      const keptFolderIds = new Set(allFolders.filter(folder => collectionIds.has(folder.collectionId)).map(f => f.id));
+      const orphanedTabs = (await getAllFromStore(tabStore)).filter(tab =>
+        !keptFolderIds.has(tab.folderId) && !collectionIds.has(tab.collectionId) && !linkedTabIds.has(tab.id)
+      );
+
+      for (const tab of orphanedTabs) await deleteFromStore(tabStore, tab.id);
+      for (const folder of orphanedFolders) await deleteFromStore(folderStore, folder.id);
+
+      return { folders: orphanedFolders.length, tabs: orphanedTabs.length };
+    });
+  } catch (error) {
+    console.error('deleteOrphanedCollectionData failed:', error);
     throw error;
   }
 }
@@ -554,34 +699,16 @@ export async function getCompleteCollection(collectionId) {
         return null;
       }
 
-      // Get folders
-      const folderStore = tx.objectStore('folders');
-      const folderIndex = folderStore.index('collectionId');
-      const folders = await getAllFromIndex(folderIndex, collectionId);
-
-      // Get tabs for each folder and collect all tabs
-      const tabStore = tx.objectStore('tabs');
-      const allCollectionTabs = [];
+      // Get folders and tabs
+      const { folders, tabs } = await readFoldersAndTabs(tx, collectionId);
+      tabs.sort((a, b) => a.position - b.position);
 
       for (const folder of folders) {
-        const tabIndex = tabStore.index('folderId');
-        folder.tabs = await getAllFromIndex(tabIndex, folder.id);
-        // Sort tabs by position
-        folder.tabs.sort((a, b) => a.position - b.position);
-        // Collect for flat array
-        allCollectionTabs.push(...folder.tabs);
+        folder.tabs = tabs.filter(tab => tab.folderId === folder.id);
       }
 
-      // Get ungrouped tabs (folderId === null) for this collection
-      // Note: Can't use index query for null, so we filter all tabs
-      const allTabs = await getAllFromStore(tabStore);
-      const ungroupedTabs = allTabs.filter(tab =>
-        tab.folderId === null && tab.collectionId === collectionId
-      );
-      // Sort ungrouped tabs by position (window-level ordering)
-      ungroupedTabs.sort((a, b) => a.position - b.position);
-      // Add to flat array
-      allCollectionTabs.push(...ungroupedTabs);
+      // Tabs in no folder keep their window-level ordering
+      const ungroupedTabs = tabs.filter(tab => !folders.some(folder => folder.id === tab.folderId));
 
       // Get tasks for this collection
       const taskStore = tx.objectStore('tasks');
@@ -595,7 +722,8 @@ export async function getCompleteCollection(collectionId) {
         ...collection,
         folders,
         ungroupedTabs,
-        tabs: allCollectionTabs, // Flat array of ALL tabs for dashboard compatibility
+        // Flat array of ALL tabs for dashboard compatibility
+        tabs: [...folders.flatMap(folder => folder.tabs), ...ungroupedTabs],
         tasks // Tasks array for dashboard compatibility
       };
     });
@@ -606,23 +734,26 @@ export async function getCompleteCollection(collectionId) {
 }
 
 /**
- * Find tab by Chrome tab ID (runtime ID)
- * Reverse lookup for tab moved/updated events
+ * Find the saved tab that stands for an open Chrome tab
  *
- * Uses the tabId index for O(1) lookup instead of full table scan.
+ * Two collections can hold the same tab, for example after it was moved out of the window of a
+ * collection with tracking turned off. The one that is open in the tab's window comes first.
  *
  * @param {number} chromeTabId - Chrome tab ID
+ * @param {number} [windowId] - Window that the Chrome tab is in now
  * @returns {Promise<Object|null>} Tab with matching tabId, or null
  */
-export async function findTabByRuntimeId(chromeTabId) {
+export async function findTabByRuntimeId(chromeTabId, windowId) {
   try {
-    return await withTransaction(['tabs'], 'readonly', async (tx) => {
-      const store = tx.objectStore('tabs');
-      const index = store.index('tabId');
-      const results = await getAllFromIndex(index, chromeTabId);
+    return await withTransaction(['collections', 'tabs'], 'readonly', async (tx) => {
+      const matches = await getAllFromIndex(tx.objectStore('tabs').index('tabId'), chromeTabId);
 
-      // Return first match (should only be one tab per runtime ID)
-      return results.length > 0 ? results[0] : null;
+      for (const tab of matches) {
+        const collection = tab.collectionId && await getFromStore(tx.objectStore('collections'), tab.collectionId);
+        if (collection && collection.isActive && collection.windowId === windowId) return tab;
+      }
+
+      return matches[0] ?? null;
     });
   } catch (error) {
     console.error('findTabByRuntimeId failed:', error);

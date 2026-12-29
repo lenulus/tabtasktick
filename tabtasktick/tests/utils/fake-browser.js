@@ -1,6 +1,18 @@
 // A small in-memory browser for tests that need windows, tabs, groups, alarms and storage to
 // behave together. Unlike chrome-mock.js it keeps state and enforces the Chrome rules that
 // restore and snooze code has to respect, so a test can assert on what the user would see.
+// Changes are reported through the same events as in Chrome.
+
+const createEvent = () => {
+  const listeners = new Set();
+  return {
+    addListener: listener => listeners.add(listener),
+    removeListener: listener => listeners.delete(listener),
+    emit: (...args) => listeners.forEach(listener => listener(...clone(args))),
+    clear: () => listeners.clear()
+  };
+};
+const createEvents = names => Object.fromEntries(names.map(name => [name, createEvent()]));
 
 const later = () => new Promise(resolve => setTimeout(resolve, 0));
 const clone = value => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
@@ -12,6 +24,11 @@ export function createFakeBrowser() {
   const groups = new Map();  // id -> { id, windowId, title, color, collapsed }
   const alarms = new Map();  // name -> alarm
   const downloads = new Map(); // id -> { id, filename, url, state, error }
+  const on = {
+    tabs: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved', 'onAttached', 'onDetached', 'onReplaced']),
+    tabGroups: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved']),
+    windows: createEvents(['onRemoved'])
+  };
   let storage = {};
   const unopenableUrls = new Set(); // Chrome refuses these with an error
   let downloadError = null; // When set, downloads start and are then interrupted with it
@@ -26,16 +43,37 @@ export function createFakeBrowser() {
 
   function addTab(windowId, { url = 'chrome://newtab/', pinned = false, active = false } = {}) {
     if (unopenableUrls.has(url)) throw new Error(`Cannot open ${url}`);
-    const tab = { id: nextId++, windowId, url, title: url, pinned, active, groupId: -1 };
+    const tab = { id: nextId++, windowId, url, title: url, pinned, active, groupId: -1, status: 'complete' };
     tabs.set(tab.id, tab);
+    tabsIn(windowId);
+    on.tabs.onCreated.emit(tab);
     return tab;
   }
 
-  function removeTab(tabId) {
+  function removeTab(tabId, isWindowClosing = false) {
     const { windowId, groupId } = getOr(tabs, tabId, 'tab');
     tabs.delete(tabId);
-    if (![...tabs.values()].some(tab => tab.groupId === groupId)) groups.delete(groupId);
-    if (tabsIn(windowId).length === 0) windows.delete(windowId); // Last tab closes the window
+    on.tabs.onRemoved.emit(tabId, { windowId, isWindowClosing });
+    leaveGroup(groupId);
+    closeIfEmpty(windowId);
+  }
+
+  function leaveGroup(groupId) {
+    if (!groups.has(groupId) || [...tabs.values()].some(tab => tab.groupId === groupId)) return;
+    const group = groups.get(groupId);
+    groups.delete(groupId);
+    on.tabGroups.onRemoved.emit(group);
+  }
+
+  function closeIfEmpty(windowId) {
+    if (tabsIn(windowId).length > 0) return;
+    windows.delete(windowId); // Last tab closes the window
+    on.windows.onRemoved.emit(windowId);
+  }
+
+  function updateTab(tab, changes) {
+    Object.assign(tab, changes);
+    on.tabs.onUpdated.emit(tab.id, changes, tab);
   }
 
   const chrome = {
@@ -76,8 +114,13 @@ export function createFakeBrowser() {
       async remove(id) {
         await later();
         getOr(windows, id, 'window');
-        tabsIn(id).forEach(tab => removeTab(tab.id));
-      }
+        // One after another, as in Chrome
+        for (const tab of tabsIn(id)) {
+          removeTab(tab.id, true);
+          await later();
+        }
+      },
+      ...on.windows
     },
 
     tabs: {
@@ -96,11 +139,36 @@ export function createFakeBrowser() {
       },
       async update(id, changes) {
         await later();
-        return clone(Object.assign(getOr(tabs, id, 'tab'), changes));
+        const tab = getOr(tabs, id, 'tab');
+        updateTab(tab, changes);
+        return clone(tab);
       },
       async remove(ids) {
         await later();
-        [ids].flat().forEach(removeTab);
+        [ids].flat().forEach(id => removeTab(id));
+      },
+      async move(id, { windowId, index }) {
+        await later();
+        const tab = getOr(tabs, id, 'tab');
+        const from = { windowId: tab.windowId, groupId: tab.groupId };
+        const target = getOr(windows, windowId ?? from.windowId, 'window').id;
+        const others = [...tabs.values()].filter(other => other !== tab);
+        const strip = others.filter(other => other.windowId === target);
+        strip.splice(index === -1 ? strip.length : index, 0, tab);
+        tabs.clear();
+        [...others.filter(other => other.windowId !== target), ...strip].forEach(t => tabs.set(t.id, t));
+        tab.windowId = target;
+        tabsIn(target);
+        if (target === from.windowId) {
+          on.tabs.onMoved.emit(id, { windowId: target, toIndex: tab.index });
+        } else {
+          tab.groupId = -1;
+          on.tabs.onDetached.emit(id, { oldWindowId: from.windowId });
+          on.tabs.onAttached.emit(id, { newWindowId: target, newPosition: tab.index });
+          leaveGroup(from.groupId);
+          closeIfEmpty(from.windowId);
+        }
+        return clone(tab);
       },
       async group({ tabIds, groupId, createProperties }) {
         await later();
@@ -109,11 +177,36 @@ export function createFakeBrowser() {
         if (id === undefined) {
           id = nextId++;
           groups.set(id, { id, windowId: createProperties.windowId, title: '', color: 'grey', collapsed: false });
+          on.tabGroups.onCreated.emit(groups.get(id));
         }
         const group = getOr(groups, id, 'group');
-        members.forEach(tab => { tab.groupId = id; tab.windowId = group.windowId; });
+        members.forEach(tab => {
+          tab.windowId = group.windowId;
+          updateTab(tab, { groupId: id });
+        });
         return id;
-      }
+      },
+      async ungroup(ids) {
+        await later();
+        for (const tab of [ids].flat().map(id => getOr(tabs, id, 'tab'))) {
+          const { groupId } = tab;
+          updateTab(tab, { groupId: -1 });
+          leaveGroup(groupId);
+        }
+      },
+      // Like Chrome, gives the tab a new id
+      async discard(id) {
+        await later();
+        const tab = getOr(tabs, id, 'tab');
+        const strip = [...tabs.values()];
+        tab.id = nextId++;
+        tab.discarded = true;
+        tabs.clear();
+        strip.forEach(t => tabs.set(t.id, t));
+        on.tabs.onReplaced.emit(tab.id, id);
+        return clone(tab);
+      },
+      ...on.tabs
     },
 
     tabGroups: {
@@ -121,14 +214,17 @@ export function createFakeBrowser() {
         await later();
         return clone(getOr(groups, id, 'group'));
       },
-      async query() {
+      async query({ windowId } = {}) {
         await later();
-        return clone([...groups.values()]);
+        return clone([...groups.values()].filter(group => windowId === undefined || group.windowId === windowId));
       },
       async update(id, changes) {
         await later();
-        return clone(Object.assign(getOr(groups, id, 'group'), changes));
-      }
+        const group = Object.assign(getOr(groups, id, 'group'), changes);
+        on.tabGroups.onUpdated.emit(group);
+        return clone(group);
+      },
+      ...on.tabGroups
     },
 
     storage: {
@@ -195,6 +291,11 @@ export function createFakeBrowser() {
     set storage(value) { storage = clone(value); },
 
     set downloadError(value) { downloadError = value; },
+
+    /** Forgets all event listeners, as when the service worker stops. */
+    removeListeners() {
+      Object.values(on).flatMap(events => Object.values(events)).forEach(event => event.clear());
+    },
 
     /** Contents of the backup files on disk, oldest first. */
     savedFiles() {

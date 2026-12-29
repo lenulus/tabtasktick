@@ -13,13 +13,14 @@
  * Restoration Strategy:
  * 1. Fetch collection with folders and tabs from IndexedDB
  * 2. Create new window (or use current window based on options)
- * 3. Create tab groups from folders
- * 4. Create tabs in proper groups with correct positions
- * 5. Map Chrome-assigned tab IDs back to storage tabs
- * 6. Bind collection to window (isActive=true)
- * 7. Clean up default "New Tab" tabs
+ * 3. Create tabs in the saved order, then a tab group for each folder
+ * 4. Clean up default "New Tab" tabs
+ * 5. Bind collection to window (isActive=true) and record which tab and group each saved tab
+ *    and folder stands for, in one step
  *
  * Edge Cases Handled:
+ * - Opened twice in a row - the second request gets the result of the first
+ * - Already open - focuses its window instead of opening the tabs again
  * - System tabs (chrome://) - skipped with warning
  * - Empty collections - creates empty window with default "New Tab"
  * - Tab group recreation with proper order
@@ -32,7 +33,7 @@
  *
  * @architecture
  * - Layer: Orchestration Service
- * - Dependencies: CollectionService, FolderService, TabService, WindowService, storage-queries
+ * - Dependencies: WindowService, windowCreation, storage-queries
  * - Used By: Background message handlers, TaskExecutionService, UI surfaces
  * - Storage: IndexedDB (via selection/execution services)
  *
@@ -56,15 +57,18 @@
  * });
  */
 
-import * as CollectionService from './CollectionService.js';
 import * as WindowService from './WindowService.js';
 import { getCollection, getCompleteCollection } from '../utils/storage-queries.js';
-import * as TabService from './TabService.js';
 import { createBrowserWindow, createWindowWithTabsAndGroups } from '../utils/windowCreation.js';
 
 // Note: System tab filtering, batching, and delays are now handled by
 // the shared windowCreation utility. This service focuses on data transformation
 // and storage updates.
+
+/**
+ * Collections that are being opened right now: collectionId → result
+ */
+const restoresInProgress = new Map();
 
 /**
  * Restores a saved collection as a browser window.
@@ -73,6 +77,9 @@ import { createBrowserWindow, createWindowWithTabsAndGroups } from '../utils/win
  * data. Creates tabs in batches to avoid Chrome API rate limiting, recreates
  * tab groups with proper colors/titles, maps Chrome tab IDs back to storage,
  * and binds the collection to the window.
+ *
+ * A collection is open in one window at most. If it is already open, its window is focused
+ * and nothing else happens (`alreadyOpen: true` in the result).
  *
  * Options:
  * - createNewWindow: true = create new window, false = use specified windowId
@@ -100,6 +107,7 @@ import { createBrowserWindow, createWindowWithTabsAndGroups } from '../utils/win
  * @returns {Promise<Object>} Restoration result
  * @returns {string} return.collectionId - Collection ID
  * @returns {number} return.windowId - Chrome window ID
+ * @returns {boolean} return.alreadyOpen - True if the collection was open already
  * @returns {Object[]} return.tabs - Array of restored tab objects
  * @returns {Object} return.stats - Restoration statistics
  * @returns {number} return.stats.tabsRestored - Tabs created count
@@ -136,10 +144,22 @@ import { createBrowserWindow, createWindowWithTabsAndGroups } from '../utils/win
  */
 export async function restoreCollection(options) {
   // Validation
-  if (!options.collectionId) {
+  const { collectionId } = options;
+  if (!collectionId) {
     throw new Error('Collection ID is required');
   }
 
+  if (!restoresInProgress.has(collectionId)) {
+    const result = openCollection(options).finally(() => restoresInProgress.delete(collectionId));
+    restoresInProgress.set(collectionId, result);
+  }
+  return restoresInProgress.get(collectionId);
+}
+
+/**
+ * Opens a collection, or focuses its window if it is open. See restoreCollection.
+ */
+async function openCollection(options) {
   const {
     collectionId,
     createNewWindow = true,
@@ -155,9 +175,11 @@ export async function restoreCollection(options) {
     throw new Error(`Collection not found: ${collectionId}`);
   }
 
-  // Extract collection, folders, and ungroupedTabs
-  // getCompleteCollection returns { ...collection, folders: [...], ungroupedTabs: [...] }
-  const { folders, ungroupedTabs, ...collection } = collectionData;
+  if (collectionData.isActive && await WindowService.windowExists(collectionData.windowId)) {
+    return focusOpenCollection(collectionData, focused);
+  }
+
+  const { folders, ungroupedTabs } = collectionData;
 
   // Step 2: Transform collection data into windowCreation format
   // Build tab array with group metadata embedded
@@ -179,7 +201,7 @@ export async function restoreCollection(options) {
           position: folder.position
         },
         metadata: {
-          id: tab.id, // Storage tab ID for callback
+          id: tab.id, // Storage tab ID, returned with the open tab
           position: tab.position
         }
       });
@@ -195,7 +217,7 @@ export async function restoreCollection(options) {
         groupKey: null, // No group
         groupInfo: null,
         metadata: {
-          id: tab.id, // Storage tab ID for callback
+          id: tab.id, // Storage tab ID, returned with the open tab
           position: tab.position
         }
       });
@@ -214,11 +236,11 @@ export async function restoreCollection(options) {
       result = {
         windowId: newWindow.id,
         tabs: [],
-        groups: [],
+        groups: new Map(),
         stats: {
-          tabsRestored: 0,
+          tabsCreated: 0,
           tabsSkipped: 0,
-          groupsRestored: 0,
+          groupsCreated: 0,
           warnings: ['Collection has no tabs - created empty window']
         }
       };
@@ -227,11 +249,11 @@ export async function restoreCollection(options) {
       result = {
         windowId,
         tabs: [],
-        groups: [],
+        groups: new Map(),
         stats: {
-          tabsRestored: 0,
+          tabsCreated: 0,
           tabsSkipped: 0,
-          groupsRestored: 0,
+          groupsCreated: 0,
           warnings: ['Collection has no tabs - using current window']
         }
       };
@@ -243,39 +265,18 @@ export async function restoreCollection(options) {
       createNewWindow,
       windowId,
       focused,
-      windowState,
-      // Callback: Update storage tab with Chrome tabId after each tab created
-      onTabCreated: async (chromeTab, tabData) => {
-        await TabService.updateTab(tabData.metadata.id, {
-          tabId: chromeTab.id
-        });
-      }
+      windowState
     });
   }
 
-  // Step 4: Bind collection to window and mark active
-  // Note: WindowService.bindCollectionToWindow internally calls CollectionService.bindToWindow
-  // and also manages the cache, so we only need to call it once
-  await WindowService.bindCollectionToWindow(collectionId, result.windowId);
-
-  // Step 5: Update metadata counts (tabs may have been updated, not created, so counts need refresh)
-  const completeCollectionData = await getCompleteCollection(collectionId);
-  const groupedTabCount = completeCollectionData.folders.reduce((sum, folder) => sum + (folder.tabs?.length || 0), 0);
-  const ungroupedTabCount = completeCollectionData.ungroupedTabs?.length || 0;
-  const totalTabs = groupedTabCount + ungroupedTabCount;
-
-  await CollectionService.updateCollection(collectionId, {
-    metadata: {
-      ...completeCollectionData.metadata,
-      tabCount: totalTabs,
-      folderCount: completeCollectionData.folders.length
-    }
+  // Step 4: Bind collection to window, mark it active and record what stands for what.
+  // Real-time tracking starts with this, so it never sees a collection that is half open
+  const updatedCollection = await WindowService.bindCollectionToWindow(collectionId, result.windowId, {
+    tabIds: new Map(result.tabs.map(tab => [tab.metadata.id, tab.chromeTabId])),
+    groupIds: result.groups // The group key is the folder ID
   });
 
-  // Step 6: Fetch updated collection (now has windowId, isActive, and correct counts)
-  const updatedCollection = await getCollection(collectionId);
-
-  // Step 6: Transform result to match expected format
+  // Step 5: Transform result to match expected format
   const restoredTabs = result.tabs.map(tab => ({
     storageId: tab.metadata.id,
     chromeTabId: tab.chromeTabId,
@@ -286,6 +287,7 @@ export async function restoreCollection(options) {
     collection: updatedCollection, // Include collection for Progressive Sync tracking
     collectionId,
     windowId: result.windowId,
+    alreadyOpen: false,
     tabs: restoredTabs,
     stats: {
       tabsRestored: result.stats.tabsCreated,
@@ -296,3 +298,25 @@ export async function restoreCollection(options) {
   };
 }
 
+/**
+ * Shows the window of a collection that is already open.
+ */
+async function focusOpenCollection({ id, windowId, tabs }, focused) {
+  if (focused) {
+    await WindowService.focusWindow(windowId);
+  }
+
+  return {
+    collection: await getCollection(id),
+    collectionId: id,
+    windowId,
+    alreadyOpen: true,
+    tabs: tabs.filter(tab => tab.tabId).map(tab => ({ storageId: tab.id, chromeTabId: tab.tabId, url: tab.url })),
+    stats: {
+      tabsRestored: 0,
+      tabsSkipped: 0,
+      groupsRestored: 0,
+      warnings: []
+    }
+  };
+}

@@ -3714,9 +3714,6 @@
       }
     }
   },
-  "dashboard_collections_opened": {
-    "message": "컬렉션이 열렸습니다"
-  },
   "dashboard_collections_syncJustNow": {
     "message": "방금"
   },

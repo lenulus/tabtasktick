@@ -83,9 +83,13 @@
   │   ├── executeSnoozeOperations.js # Snooze orchestration
   │   ├── ScheduledExportService.js # Auto-backup system
   │   ├── ExportImportService.js    # Data export/import
+  │   ├── ProgressiveSyncService.js # Keeps open collections up to date with their windows
+  │   ├── CaptureWindowService.js   # Saves a window as a collection
+  │   ├── RestoreCollectionService.js # Opens a saved collection
   │   └── ...
   └── utils/             # Utility services
       ├── snoozeFormatters.js # UI text formatting
+      ├── collectionWindow.js # What a window looks like as a collection
       ├── serialQueue.js  # Runs async tasks one at a time
       └── listeners.js    # Safe async listener wrapper
 
@@ -519,6 +523,39 @@ console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs
 
 ---
 
+#### ProgressiveSyncService.js, CaptureWindowService.js, RestoreCollectionService.js
+
+**Purpose**: Saved collections - save a window, keep the collection up to date while it is open, open it again
+
+**Key Features**:
+- Tracking compares the saved collection with the window as it is now (`compareWithWindow` in `collectionWindow.js`) and saves the differences in one transaction. Chrome events only start the timer: they decide when to look, never what to write
+- The timer is not restarted by further changes, so a page that keeps changing its title cannot hold up saving
+- Whether tracking is on is read from the database at every sync, not from memory
+- Closing a window saves nothing: the collection keeps the tabs that it had
+- A window has one collection at most, and a collection has one window at most. Opening an open collection focuses its window (`alreadyOpen: true`)
+- `tab.tabId` and `folder.groupId` are only stored while the collection is open. `bindToWindow` sets them and `unbindFromWindow` clears them
+
+**When to Use**: `captureWindow` and `restoreCollection` for saving and opening, followed by `trackCollection`. Call `refreshSettings` after changing a collection's settings, and `untrackCollection` before deleting it
+
+**Rules for changing this code**:
+- Change a collection together with its tabs or folders only through `changeCompleteCollection` (in `storage-queries.js`), and its own record through `changeCollection`. Reading, waiting and then saving loses what was changed in between
+- Bind and unbind through `WindowService`, not `CollectionService`
+
+**Example**:
+```javascript
+import * as CaptureWindowService from './services/execution/CaptureWindowService.js';
+import * as ProgressiveSyncService from './services/execution/ProgressiveSyncService.js';
+
+const { collection } = await CaptureWindowService.captureWindow({ windowId, metadata: { name: 'Research' } });
+await ProgressiveSyncService.trackCollection(collection.id);
+```
+
+**Dependencies**: WindowService, CollectionService, collectionWindow, windowCreation, storage-queries, chrome.tabs, chrome.tabGroups, chrome.windows
+
+**Exports**: captureWindow, suggestCollectionName; restoreCollection; initialize, trackCollection, untrackCollection, refreshSettings, syncCollectionFromWindow, flush, getSyncStatus and diagnostics
+
+---
+
 ### Utility Services (Pure Functions)
 
 #### snoozeFormatters.js
@@ -604,6 +641,10 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Remove duplicates | `DeduplicationOrchestrator` |
 | Export/import session | `ExportImportService` |
 | Schedule auto-backups | `ScheduledExportService` |
+| Save a window as a collection | `CaptureWindowService` |
+| Open a saved collection | `RestoreCollectionService` |
+| Keep an open collection up to date | `ProgressiveSyncService` |
+| Map a window to folders and tabs | `collectionWindow` |
 | Format snooze UI text | `snoozeFormatters` |
 | Change rules in the background | `changeRules` (in `background-integrated.js`) |
 | Run async tasks one at a time | `serialQueue` |

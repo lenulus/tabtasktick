@@ -373,6 +373,7 @@ class CollectionSelectorController {
       action: 'createTab',
       folderId,
       params: {
+        collectionId,
         url: this.tabData.url,
         title: this.tabData.title || this.tabData.url,
         position: 0

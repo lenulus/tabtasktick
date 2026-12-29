@@ -78,6 +78,10 @@ export const chromeMock = {
     onDetached: {
       addListener: jest.fn(),
       removeListener: jest.fn()
+    },
+    onReplaced: {
+      addListener: jest.fn(),
+      removeListener: jest.fn()
     }
   },
 

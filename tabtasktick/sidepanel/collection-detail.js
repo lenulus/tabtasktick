@@ -136,25 +136,25 @@ export class CollectionDetailView {
     try {
       const response = await this.controller.sendMessage('getSyncStatus', { collectionId });
 
-      if (!response || !this.container) return;
+      if (!response?.status || !this.container) return;
 
+      const { lastSyncTime, pendingChanges } = response.status;
       const lastSyncElement = this.container.querySelector('[data-status="last-sync"]');
       const pendingChangesElement = this.container.querySelector('[data-status="pending-changes"]');
 
       if (lastSyncElement) {
-        if (response.lastSyncTime) {
-          const timeAgo = this.formatTimeAgo(response.lastSyncTime);
+        if (lastSyncTime) {
+          const timeAgo = this.formatTimeAgo(lastSyncTime);
           lastSyncElement.textContent = timeAgo;
-          lastSyncElement.title = new Date(response.lastSyncTime).toLocaleString();
+          lastSyncElement.title = new Date(lastSyncTime).toLocaleString();
         } else {
           lastSyncElement.textContent = t('sidepanel_detail_syncNever');
         }
       }
 
       if (pendingChangesElement) {
-        const count = response.pendingChanges || 0;
-        pendingChangesElement.textContent = count.toString();
-        if (count > 0) {
+        pendingChangesElement.textContent = pendingChanges.toString();
+        if (pendingChanges > 0) {
           pendingChangesElement.classList.add('has-pending');
         } else {
           pendingChangesElement.classList.remove('has-pending');
@@ -1127,7 +1127,7 @@ export class CollectionDetailView {
       });
 
       if (result?.success) {
-        notifications.success(t('sidepanel_detail_openedNewWindow'));
+        notifications.success(t(result.alreadyOpen ? 'sidepanel_detail_windowFocused' : 'sidepanel_detail_openedNewWindow'));
         // Reload collection to show updated active state
         await this.show(this.currentCollectionId);
       } else {

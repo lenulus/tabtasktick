@@ -54,7 +54,8 @@ import {
   getTabsByFolder,
   getAllTabs,
   getTask,
-  findTabByRuntimeId
+  findTabByRuntimeId,
+  deleteOrphanedCollectionData
 } from './services/utils/storage-queries.js';
 
 // TabTaskTick Phase 8: Import ProgressiveSyncService for real-time collection sync
@@ -418,6 +419,7 @@ chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   await initializeExtension();
   // SnoozeService and ScheduledExportService load on every worker start (see Startup)
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
+  await deleteOrphanedCollectionData(); // Left behind by collections deleted in earlier versions
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
   await setupContextMenus();
@@ -899,13 +901,8 @@ chrome.windows.onFocusChanged.addListener(safeAsyncListener(async (windowId) => 
     const boundCollection = allCollections.find(c => c.windowId === windowId && c.isActive === true);
 
     if (boundCollection) {
-      // Update lastAccessed timestamp via CollectionService
-      await CollectionService.updateCollection(boundCollection.id, {
-        metadata: {
-          ...boundCollection.metadata,
-          lastAccessed: Date.now()
-        }
-      });
+      // Every update sets the lastAccessed timestamp
+      await CollectionService.updateCollection(boundCollection.id, {});
     }
   } catch (error) {
     // Focus changes are frequent, only log errors in debug mode
@@ -1654,10 +1651,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       case 'updateCollection':
         const updatedCollection = await CollectionService.updateCollection(request.id, request.updates);
+        if (request.updates.settings) {
+          await ProgressiveSyncService.refreshSettings(request.id);
+        }
         sendResponse({ success: true, collection: updatedCollection });
         break;
 
       case 'deleteCollection':
+        await ProgressiveSyncService.untrackCollection(request.id);
         await CollectionService.deleteCollection(request.id);
         sendResponse({ success: true });
         break;
@@ -1689,6 +1690,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'getSyncStatus':
+        await ProgressiveSyncService.initialize(); // The message may have just started the service worker
         const syncStatus = ProgressiveSyncService.getSyncStatus(request.collectionId || request.id);
         sendResponse({ success: true, status: syncStatus });
         break;
@@ -1809,7 +1811,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         // If it's a number, it's a Chrome runtime tab ID
         if (typeof tabIdOrRuntimeId === 'number' || !isNaN(Number(tabIdOrRuntimeId))) {
-          tab = await findTabByRuntimeId(Number(tabIdOrRuntimeId));
+          const chromeTabId = Number(tabIdOrRuntimeId);
+          const chromeTab = await chrome.tabs.get(chromeTabId).catch(() => null);
+          tab = await findTabByRuntimeId(chromeTabId, chromeTab?.windowId);
         } else {
           // Otherwise it's a storage ID (UUID)
           tab = await getTab(tabIdOrRuntimeId);
