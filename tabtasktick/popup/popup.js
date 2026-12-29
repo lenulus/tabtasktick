@@ -1113,9 +1113,10 @@ async function handleSuspendInactive() {
 
 async function toggleRule(ruleId) {
   try {
-    await sendMessage({ action: 'toggleRule', ruleId });
+    const { timePassed } = await sendMessage({ action: 'toggleRule', ruleId });
     await loadRules();
-    // Silently update - no notification needed for toggle
+    // No notification needed, unless the rule stays off
+    if (timePassed) showNotification(t('common_ruleTimePassed'), 'warning');
   } catch (error) {
     console.error('Failed to toggle rule:', error);
     showNotification(t('popup_notify_toggleRuleFailed'), 'error');

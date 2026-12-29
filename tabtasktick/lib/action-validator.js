@@ -203,33 +203,14 @@ export function sortActionsByPriority(actions) {
 }
 
 /**
- * Validate action parameters
+ * How long a snooze action snoozes, as a duration such as '3d'.
+ *
+ * Older versions of the rule editor saved this as `until`. If an action has both, `until` is what
+ * the user chose last: templates come with `for`, and editing one added `until`.
+ *
+ * @param {object} action - Snooze action
+ * @returns {string|number} Duration for parseDuration
  */
-export function validateActionParams(action) {
-  const errors = [];
-  
-  switch (action.type) {
-  case 'group':
-    if (!action.group_by || !['domain', 'window', 'category'].includes(action.group_by)) {
-      errors.push('Group action requires valid group_by parameter');
-    }
-    break;
-      
-  case 'snooze':
-    if (!action.until || !action.until.match(/^\d+[mhd]$/)) {
-      errors.push('Snooze action requires valid duration');
-    }
-    break;
-      
-  case 'move_to_window':
-    if (!action.window_id || !['new', 'current'].includes(action.window_id)) {
-      errors.push('Move to window action requires valid window_id');
-    }
-    break;
-  }
-  
-  return {
-    valid: errors.length === 0,
-    errors: errors.length > 0 ? errors : undefined
-  };
+export function getSnoozeDuration(action) {
+  return action.until || action.for || '1h';
 }

@@ -237,6 +237,7 @@ graph TB
 |---------|-------|------------|---------|
 | **snoozeFormatters** | Utility | None (pure functions) | UI surfaces (popup, dashboard) |
 | **listeners** (safeAsyncListener) | Utility | None | Background event handlers (alarms, tabs, windows, storage) |
+| **serialQueue** | Utility | None | Background (running and changing rules) |
 | **SidePanelNavigationService** | Utility | chrome.storage | popup (setPendingAction), sidepanel (consumePendingAction) |
 | **selectTabs** | Selection | chrome.tabs, ruleConditions | All orchestrators, rules engine |
 | **ruleConditions** | Selection | None (pure) | selectTabs, rule editor (`lib/conditions-builder.js`) |

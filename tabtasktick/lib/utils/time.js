@@ -10,6 +10,7 @@
  * - '1h' -> 3600000 (1 hour)
  * - '30m' -> 1800000 (30 minutes)
  * - '2d' -> 172800000 (2 days)
+ * - '5s' -> 5000 (5 seconds)
  * - 1000 -> 1000 (pass-through for numbers)
  */
 export function parseDuration(duration) {
@@ -21,13 +22,14 @@ export function parseDuration(duration) {
 
   // Define time unit multipliers
   const units = {
+    s: 1000,                // seconds
     m: 60 * 1000,           // minutes
     h: 60 * 60 * 1000,      // hours
     d: 24 * 60 * 60 * 1000  // days
   };
 
-  // Match pattern: number followed by unit (m, h, or d)
-  const match = duration.match(/^(\d+)([mhd])$/);
+  // Match pattern: number followed by unit (s, m, h, or d)
+  const match = duration.match(/^(\d+)([smhd])$/);
   if (!match) return 0;
 
   const [, num, unit] = match;

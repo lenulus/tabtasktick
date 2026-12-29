@@ -13,6 +13,7 @@
   "common_edit": { "message": "Edit" },
   "common_loading": { "message": "Loading..." },
   "common_errorLoading": { "message": "Error loading" },
+  "common_ruleTimePassed": { "message": "Rules with a time that has passed stay off. Set a new time to use them again." },
   "common_settings": { "message": "Settings" },
 
   "popup_collectionsDetail": {

@@ -35,6 +35,9 @@
   "common_errorLoading": {
     "message": "Fehler beim Laden"
   },
+  "common_ruleTimePassed": {
+    "message": "Regeln, deren Zeitpunkt vorbei ist, bleiben ausgeschaltet. Legen Sie einen neuen Zeitpunkt fest, um sie wieder zu verwenden."
+  },
   "common_settings": {
     "message": "Einstellungen"
   },

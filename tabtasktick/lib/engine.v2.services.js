@@ -9,7 +9,7 @@
 import { selectTabsMatchingRule } from '../services/selection/selectTabs.js';
 import * as SnoozeService from '../services/execution/SnoozeService.js';
 import * as SuspensionService from '../services/execution/SuspensionService.js';
-import { validateActionList, sortActionsByPriority } from './action-validator.js';
+import { validateActionList, sortActionsByPriority, getSnoozeDuration } from './action-validator.js';
 import { groupTabs } from '../services/execution/groupTabs.js';
 import { closeTabs, pinTabs, unpinTabs, muteTabs, unmuteTabs, moveTabsToWindow } from '../services/execution/TabActionsService.js';
 import { parseDuration } from './utils/time.js';
@@ -224,7 +224,10 @@ async function executeAction(action, tab, context, dryRun) {
     return { success: true, details: { suspended: tab.id } };
 
   case 'snooze':
-    const duration = parseDuration(action.for || '1h');
+    const duration = parseDuration(getSnoozeDuration(action));
+    if (duration <= 0) {
+      return { success: false, error: `Invalid snooze duration: ${getSnoozeDuration(action)}` };
+    }
     const snoozeUntil = Date.now() + duration;
     await SnoozeService.snoozeTabs([tab.id], snoozeUntil, `rule: ${context.ruleName || 'v2_rule'}`);
     return { success: true, details: { snoozed: tab.id, until: new Date(snoozeUntil).toISOString() } };

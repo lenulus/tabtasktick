@@ -340,3 +340,24 @@ export function createDefaultRules() {
     }
   ];
 }
+
+/** Templates that act on tabs you have not used for a while. A rule loses this ID when it is edited. */
+const INACTIVITY_TEMPLATES = ['sample_4', 'sample_5', 'sample_6', 'sample_8'];
+
+/**
+ * Bring a rule made from one of these templates up to date. They used to look at the age of a
+ * tab, so they could close the one being read. Now they look at when a tab was last used.
+ * @param {object} rule - Rule
+ * @returns {object} The updated rule, or the same object if there is nothing to update
+ */
+export function updateInactivityTemplate(rule) {
+  if (!INACTIVITY_TEMPLATES.includes(rule.originalSampleId)) return rule;
+  if (!rule.when?.all?.some(condition => condition.subject === 'age')) return rule;
+
+  const conditions = rule.when.all
+    .filter(condition => condition.subject !== 'active')
+    .map(condition => (condition.subject === 'age'
+      ? { ...condition, subject: 'last_access', value: `${condition.value / 60000}m` } // Was in ms
+      : condition));
+  return { ...rule, when: { all: [...conditions, { subject: 'active', operator: 'is', value: false }] } };
+}

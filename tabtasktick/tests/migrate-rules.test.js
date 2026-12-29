@@ -1,7 +1,8 @@
 // Tests for rule migration utilities
 
 import { describe, test, expect } from '@jest/globals';
-import { migrateRule, migrateAllRules, createDefaultRules } from '../lib/migrate-rules.js';
+import { migrateRule, migrateAllRules, createDefaultRules, updateInactivityTemplate } from '../lib/migrate-rules.js';
+import { selectTabsMatchingRule } from '../services/selection/selectTabs.js';
 
 describe('Rule Migration', () => {
   test('should migrate simple domain rule', () => {
@@ -311,5 +312,44 @@ describe('Default Rules', () => {
     expect(newsRule.when.all).toBeDefined();
     expect(newsRule.when.all).toHaveLength(2);
     expect(newsRule.then[0].action).toBe('snooze');
+  });
+});
+
+describe('updateInactivityTemplate', () => {
+  const HOUR = 60 * 60 * 1000;
+  const isX = { subject: 'domain', operator: 'eq', value: 'x.com' };
+  // As the template was before
+  const installed = {
+    id: 'r', name: 'Close inactive social media tabs', enabled: true, originalSampleId: 'sample_6',
+    when: { all: [isX, { subject: 'age', operator: 'gt', value: HOUR }] }
+  };
+
+  test('the rule leaves the tab you are reading and tabs you used recently alone', async () => {
+    const tab = (id, extra) => ({ id, url: `https://x.com/${id}`, windowId: 1, createdAt: Date.now() - 5 * HOUR, ...extra });
+    const tabs = () => [
+      tab(1, { active: true, lastAccessed: Date.now() - 3 * HOUR }), // Being read for three hours
+      tab(2, { lastAccessed: Date.now() - HOUR / 6 }),
+      tab(3, { lastAccessed: Date.now() - 2 * HOUR })
+    ];
+    const matches = async rule => (await selectTabsMatchingRule(rule, tabs(), [])).map(({ id }) => id);
+
+    expect(await matches(installed)).toEqual([1, 2, 3]);
+    expect(await matches(updateInactivityTemplate(installed))).toEqual([3]);
+  });
+
+  test('the limit is kept, and there is only one condition about active tabs', () => {
+    const video = { ...installed, originalSampleId: 'sample_8', when: { all: [
+      isX, { subject: 'active', operator: 'is', value: false }, { subject: 'age', operator: 'gt', value: HOUR / 2 }
+    ] } };
+    expect(updateInactivityTemplate(video)).toEqual({ ...video, when: { all: [
+      isX, { subject: 'last_access', operator: 'gt', value: '30m' }, { subject: 'active', operator: 'is', value: false }
+    ] } });
+  });
+
+  test('rules of your own, other templates and updated rules stay the same', () => {
+    const own = { ...installed, originalSampleId: undefined };
+    const other = { ...installed, originalSampleId: 'sample_1' };
+    const updated = updateInactivityTemplate(installed);
+    for (const rule of [own, other, updated]) expect(updateInactivityTemplate(rule)).toBe(rule);
   });
 });
