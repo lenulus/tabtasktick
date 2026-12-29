@@ -350,6 +350,7 @@ chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
   await deleteOrphanedCollectionData(); // Left behind by collections deleted in earlier versions
   await TaskService.normalizeDueDates(); // Stored in several ways by earlier versions
+  await ProgressiveSyncService.connectRestoredWindows(); // Before the next step closes collections without a window
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
   await setupContextMenus();
@@ -368,6 +369,7 @@ chrome.runtime.onStartup.addListener(safeAsyncListener(async () => {
   await reloadRules();
   // SnoozeService and ScheduledExportService load on every worker start (see Startup)
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
+  await ProgressiveSyncService.connectRestoredWindows(); // Before the next step closes collections without a window
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
   await loadActivityLog();

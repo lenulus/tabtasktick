@@ -50,6 +50,7 @@ import { buildTask, VALID_PRIORITIES, VALID_STATUSES } from './TaskService.js';
 import { untrackCollection } from './ProgressiveSyncService.js';
 import { FOLDER_COLORS } from '../utils/collectionWindow.js';
 import { isSystemTab } from '../utils/windowCreation.js';
+import { NO_OPEN_TAB } from '../utils/tab-snapshot.js';
 import { getAllCollections, getAllTasks, saveCompleteCollection, saveTasks } from '../utils/storage-queries.js';
 
 /**
@@ -62,12 +63,6 @@ import { getAllCollections, getAllTasks, saveCompleteCollection, saveTasks } fro
  * @constant
  */
 const SUPPORTED_VERSIONS = ['1.0', '1.1'];
-
-/**
- * Chrome tab ID that no tab has (chrome.tabs.TAB_ID_NONE)
- * @constant
- */
-const NO_OPEN_TAB = -1;
 
 /**
  * Import collections from JSON data.

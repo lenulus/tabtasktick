@@ -999,6 +999,14 @@
   "modal_task_referencedTabs": {
     "message": "関連タブ"
   },
+  "modal_task_thisTab": {
+    "message": "このタブ: $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "タブを表示するにはコレクションを選択してください"
   },

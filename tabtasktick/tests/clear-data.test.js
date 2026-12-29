@@ -113,6 +113,29 @@ test('a collection that is just being saved is forgotten as well', async () => {
   expect(await Windows.getCollectionForWindow(workWindowId)).toBeNull();
 });
 
+test('the note of a tab that has left its collection does not come back', async () => {
+  const { workWindowId } = await useExtension();
+  const collection = await Windows.getCollectionForWindow(workWindowId);
+  const { getCompleteCollection } = await import('../services/utils/storage-queries.js');
+  const { updateTab } = await import('../services/execution/TabService.js');
+  const saved = (await getCompleteCollection(collection.id)).tabs[0];
+  await updateTab(saved.id, { note: 'secret' });
+  const other = browser.openWindow(['https://c.test/']);
+  await chrome.tabs.move(saved.tabId, { windowId: other.id, index: -1 });
+  await wait(DELAY * 6); // The note is kept for the tab
+
+  await Clear.clearAllData();
+
+  const { collection: next } = await Capture.captureWindow({ windowId: other.id, metadata: { name: 'Next' } });
+  await Collections.updateCollectionSettings(next.id, { syncDebounceMs: DELAY });
+  await Sync.trackCollection(next.id);
+  await chrome.tabs.move(saved.tabId, { windowId: workWindowId, index: -1 });
+  await wait(DELAY * 6);
+  await chrome.tabs.move(saved.tabId, { windowId: other.id, index: -1 });
+  await wait(DELAY * 6);
+  expect((await getCompleteCollection(next.id)).tabs.filter(tab => tab.note)).toEqual([]);
+});
+
 test('when tabs were opened is not written back', async () => {
   const { looseTabId } = await useExtension();
   await TabTimes.initialize({ saveDelayMs: DELAY });

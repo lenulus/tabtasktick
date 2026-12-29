@@ -1208,6 +1208,14 @@
   "modal_task_referencedTabs": {
     "message": "Abas referenciadas"
   },
+  "modal_task_thisTab": {
+    "message": "Esta aba: $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "Selecione uma coleção para ver as abas"
   },

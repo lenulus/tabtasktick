@@ -1017,6 +1017,14 @@
   "modal_task_referencedTabs": {
     "message": "Referenzierte Tabs"
   },
+  "modal_task_thisTab": {
+    "message": "Dieser Tab: $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "Wählen Sie eine Sammlung, um Tabs anzuzeigen"
   },

@@ -124,8 +124,8 @@ export class TasksView {
       .sort((a, b) => {
         const collectionA = this.getCollection(a[0]);
         const collectionB = this.getCollection(b[0]);
-        const timeA = collectionA?.metadata?.lastAccessed || collectionA?.createdAt || 0;
-        const timeB = collectionB?.metadata?.lastAccessed || collectionB?.createdAt || 0;
+        const timeA = collectionA?.metadata?.lastAccessed || collectionA?.metadata?.createdAt || 0;
+        const timeB = collectionB?.metadata?.lastAccessed || collectionB?.metadata?.createdAt || 0;
         return timeB - timeA;
       });
 

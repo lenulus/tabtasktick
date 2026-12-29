@@ -33,6 +33,7 @@ import { t, localizeDocument } from '../services/utils/i18n.js';
 import { initConsoleCapture } from '../services/utils/console-capture.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { sendMessage } from '../services/utils/messages.js';
+import { ignoreWhileRunning } from '../services/utils/serialQueue.js';
 initConsoleCapture();
 
 class SidePanelController {
@@ -243,7 +244,8 @@ class SidePanelController {
   }
 
   /**
-   * Switch between views
+   * Switch between views. The details of a collection that are shown are loaded again: its tasks
+   * may have been changed in the other view.
    */
   async switchView(viewName) {
     if (this.currentView === viewName) {
@@ -313,17 +315,22 @@ class SidePanelController {
 
     // Persist preference
     await this.saveViewPreference(viewName);
+
+    if (viewName === 'collections') await this.collectionDetailView?.refresh();
   }
 
   /**
    * Load data from background
+   * @param {Object} [options]
+   * @param {boolean} [options.quiet=false] - Show what was loaded before until then
    */
-  async loadData() {
+  async loadData({ quiet = false } = {}) {
     try {
       console.log('[Panel] Loading data...');
-      // Show loading states
-      this.showLoading('collections');
-      this.showLoading('tasks');
+      if (!quiet) {
+        this.showLoading('collections');
+        this.showLoading('tasks');
+      }
 
       // Load collections and tasks in parallel
       const [collectionsResult, tasksResult] = await Promise.all([
@@ -541,9 +548,10 @@ class SidePanelController {
       // Auto-select the name for easy editing
       nameInput?.select();
 
-      form?.addEventListener('submit', async (e) => {
+      const saveOnce = ignoreWhileRunning(() => this.saveWindow(new FormData(form)));
+      form?.addEventListener('submit', (e) => {
         e.preventDefault();
-        await this.saveWindow(new FormData(form));
+        saveOnce();
       });
 
       cancelBtn?.addEventListener('click', () => {
@@ -766,9 +774,10 @@ class SidePanelController {
       const form = document.getElementById('create-task-form');
       const cancelBtn = form?.querySelector('[data-modal-cancel]');
 
-      form?.addEventListener('submit', async (e) => {
+      const saveOnce = ignoreWhileRunning(() => this.saveNewTask(new FormData(form)));
+      form?.addEventListener('submit', (e) => {
         e.preventDefault();
-        await this.saveNewTask(new FormData(form));
+        saveOnce();
       });
 
       cancelBtn?.addEventListener('click', () => {

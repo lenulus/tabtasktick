@@ -446,6 +446,10 @@
   "modal_task_tagPlaceholder": { "message": "Enter tag..." },
   "modal_task_addTag": { "message": "Add Tag" },
   "modal_task_referencedTabs": { "message": "Referenced Tabs" },
+  "modal_task_thisTab": {
+    "message": "This tab: $title$",
+    "placeholders": { "title": { "content": "$1" } }
+  },
   "modal_task_selectCollection": { "message": "Select a collection to see tabs" },
   "modal_task_create": { "message": "Create Task" },
   "modal_task_creating": { "message": "Creating..." },

@@ -28,7 +28,7 @@ export function createFakeBrowser() {
   const on = {
     tabs: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved', 'onAttached', 'onDetached', 'onReplaced', 'onActivated']),
     tabGroups: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved']),
-    windows: createEvents(['onRemoved']),
+    windows: createEvents(['onCreated', 'onRemoved']),
     downloads: createEvents(['onChanged'])
   };
   let storage = {};
@@ -133,6 +133,7 @@ export function createFakeBrowser() {
         const win = { id: nextId++, state, type: 'normal' };
         windows.set(win.id, win);
         if (focused) windows.forEach(other => { other.focused = other === win; });
+        on.windows.onCreated.emit(win);
         if (tabId === undefined) urls.forEach((u, i) => addTab(win.id, { url: u, active: i === 0, byExtension: true }));
         else await chrome.tabs.move(tabId, { windowId: win.id, index: -1 });
         return { ...win, tabs: clone(tabsIn(win.id)) };
@@ -285,6 +286,10 @@ export function createFakeBrowser() {
           await later();
           Object.assign(storage, saved);
         },
+        async remove(keys) {
+          await later();
+          for (const key of [keys].flat()) delete storage[key];
+        },
         async clear() {
           await later();
           storage = {};
@@ -405,6 +410,7 @@ export function createFakeBrowser() {
       const win = { id: nextId++, state, type: 'normal', focused };
       windows.set(win.id, win);
       if (focused) windows.forEach(other => { other.focused = other === win; });
+      on.windows.onCreated.emit(win);
       const opened = urls.map(url => addTab(win.id, { url, lastAccessed }));
       if (group) {
         const id = nextId++;

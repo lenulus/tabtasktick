@@ -194,6 +194,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 **Rules**:
 - Sort with `sortTasks(tasks, sortBy, sortOrder, { collectionNames })`. It knows that "critical" is above "high", and puts tasks without a value last
+- The tabs of a task are snapshots in `tabReferences` (`tab-snapshot.js`), so they can be opened again after they were closed. Do not write the old `tabIds`: they are ignored if there are snapshots
 - `reorderTasks(taskIds)` stores the order into which the user has dragged the tasks that are shown. Tasks that a filter hides keep their places. Sorting by `'position'` shows this order
 - `completedAt` is set when a task is completed and removed when it is opened again
 
@@ -587,6 +588,7 @@ console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs
 - Closing a window saves nothing: the collection keeps the tabs that it had. Closing its tabs one by one removes them from the collection, so use `ProgressiveSyncService.closeWindow` to put a window away (it saves the last changes first), or `releaseWindow` first if the window has to stay
 - A window has one collection at most, and a collection has one window at most. Opening an open collection focuses its window (`alreadyOpen: true`)
 - A tab that is snoozed stays in its collection. A tab that is moved to another window is removed, and brings its note along if it comes back or if that window has a collection (`movedTabs`)
+- After a restart of Chrome all windows have new IDs. `connectRestoredWindows` finds the window of each collection that was open by its pages (`findRestoredWindow`), before `WindowService.rebuildCollectionCache` closes the collections that have none
 - `tab.tabId` and `folder.groupId` are only stored while the collection is open. `bindToWindow` sets them and `unbindFromWindow` clears them
 
 **When to Use**: `captureWindow` and `restoreCollection` for saving and opening, followed by `trackCollection`. Call `refreshSettings` after changing a collection's settings, and `untrackCollection` before deleting it
@@ -607,7 +609,7 @@ await ProgressiveSyncService.trackCollection(collection.id);
 
 **Dependencies**: WindowService, SnoozeService, CollectionService, collectionWindow, windowCreation, storage-queries, chrome.tabs, chrome.tabGroups, chrome.windows, chrome.storage.session
 
-**Exports**: captureWindow, suggestCollectionName; restoreCollection; initialize, trackCollection, untrackCollection, closeWindow, releaseWindow, refreshSettings, syncCollectionFromWindow, flush, getSyncStatus and diagnostics
+**Exports**: captureWindow, suggestCollectionName; restoreCollection; initialize, connectRestoredWindows, trackCollection, untrackCollection, closeWindow, releaseWindow, refreshSettings, syncCollectionFromWindow, flush, getSyncStatus and diagnostics
 
 ---
 
@@ -765,6 +767,7 @@ const description = formatSnoozeDescription({ operations, summary });
 
 **Key Features**:
 - A task that fails does not affect the next one; its error goes to its caller
+- `ignoreWhileRunning(fn)` is for buttons that create something: the second click of a double click is ignored
 - `maxWaitMs` limits how long a task waits for the one before it, for tasks that can hang (closing a tab waits for the user while the page asks "Leave site?")
 
 **When to Use**: When overlapping runs would work on outdated data. The background runs rules one at a time, each on the tabs that the one before left, so that two rules cannot close both copies of a page. It changes the stored rules the same way
@@ -780,7 +783,7 @@ await inTurn(() => runSecondRule()); // Starts when the first has ended
 
 **Dependencies**: None
 
-**Exports**: createSerialQueue
+**Exports**: createSerialQueue, ignoreWhileRunning
 
 ---
 

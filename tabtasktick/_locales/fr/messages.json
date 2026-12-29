@@ -1208,6 +1208,14 @@
   "modal_task_referencedTabs": {
     "message": "Onglets référencés"
   },
+  "modal_task_thisTab": {
+    "message": "Cet onglet : $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "Sélectionnez une collection pour voir les onglets"
   },

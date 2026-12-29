@@ -999,6 +999,14 @@
   "modal_task_referencedTabs": {
     "message": "참조된 탭"
   },
+  "modal_task_thisTab": {
+    "message": "이 탭: $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "탭을 보려면 컬렉션을 선택하세요"
   },

@@ -1046,6 +1046,14 @@
   "modal_task_referencedTabs": {
     "message": "Pestañas referenciadas"
   },
+  "modal_task_thisTab": {
+    "message": "Esta pestaña: $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "Selecciona una colección para ver las pestañas"
   },

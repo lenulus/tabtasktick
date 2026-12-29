@@ -33,6 +33,7 @@ import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 import { getChangedFields } from '../../../services/utils/changedFields.js';
+import { ignoreWhileRunning } from '../../../services/utils/serialQueue.js';
 import { suggestCollectionName } from '../../../services/execution/CaptureWindowService.js';
 
 // ============================================================================
@@ -1107,7 +1108,7 @@ async function handleDeleteCollection(collectionId) {
 /**
  * Save the window of the dashboard as a collection
  */
-export async function saveCurrentWindow() {
+export const saveCurrentWindow = ignoreWhileRunning(async () => {
   try {
     const tabs = await chrome.tabs.query({ currentWindow: true });
 
@@ -1129,7 +1130,7 @@ export async function saveCurrentWindow() {
     console.error('Error creating collection:', error);
     showNotification(t('dashboard_collections_createFailed'), 'error');
   }
-}
+});
 
 async function handleExportCollection(collectionId) {
   try {

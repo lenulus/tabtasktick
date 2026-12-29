@@ -14,6 +14,7 @@ class CollectionSelectorController {
     this.filteredCollections = [];
     this.tabData = null;
     this.isCreatingNew = false;
+    this.isSaving = false; // Until the window closes: a second click would add the tab twice
   }
 
   async init() {
@@ -142,12 +143,14 @@ class CollectionSelectorController {
           <p style="margin-top: 8px; font-size: 12px;">${t('modal_collection_emptyHint')}</p>
         </div>
       `;
+      container.appendChild(this.createNewCollectionItem());
     } else if (this.filteredCollections.length === 0) {
       container.innerHTML = `
         <div class="empty-state">
           <p>${t('modal_collection_noMatch')}</p>
         </div>
       `;
+      container.appendChild(this.createNewCollectionItem());
     } else {
       container.innerHTML = '';
 
@@ -261,6 +264,9 @@ class CollectionSelectorController {
       return;
     }
 
+    if (this.isSaving) return;
+    this.isSaving = true;
+
     const createBtn = document.getElementById('create-new-btn');
     createBtn.disabled = true;
     createBtn.textContent = t('modal_collection_creating');
@@ -293,6 +299,7 @@ class CollectionSelectorController {
         window.close();
       }, 500);
     } catch (error) {
+      this.isSaving = false;
       console.error('Error creating collection:', error);
       alert(t('modal_collection_errorMessage', error.message));
       createBtn.disabled = false;
@@ -301,6 +308,9 @@ class CollectionSelectorController {
   }
 
   async handleSelectCollection(collectionId) {
+    if (this.isSaving) return;
+    this.isSaving = true;
+
     try {
       await this.addTabToCollection(collectionId);
 
@@ -320,6 +330,7 @@ class CollectionSelectorController {
         window.close();
       }, 500);
     } catch (error) {
+      this.isSaving = false;
       console.error('Error adding tab to collection:', error);
       alert(t('modal_collection_errorMessage', error.message));
     }

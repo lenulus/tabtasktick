@@ -163,6 +163,31 @@ export function compareWithWindow({
 }
 
 /**
+ * Finds the window in which Chrome has opened the tabs of a collection again after a restart. All
+ * windows and tabs have new ids then, so they are recognized by their pages: most of those that
+ * are saved have to be there, and hardly any others.
+ *
+ * @param {Object[]} tabs - Saved tabs
+ * @param {chrome.tabs.Tab[]} chromeTabs - Open tabs that may be the ones, of any number of windows
+ * @returns {{windowId: number, tabIds: Map<string, number>}|null} The window, and saved tab id →
+ *   Chrome tab id
+ */
+export function findRestoredWindow(tabs, chromeTabs) {
+  const savedTabs = tabs.map(tab => ({ ...tab, tabId: null }));
+  const [best] = [...new Set(chromeTabs.map(chromeTab => chromeTab.windowId))]
+    .map(windowId => {
+      const openTabs = chromeTabs.filter(chromeTab => chromeTab.windowId === windowId && getSavableUrl(chromeTab));
+      return { windowId, matches: matchTabs(savedTabs, openTabs), size: openTabs.length };
+    })
+    .filter(({ matches, size }) => matches.size > savedTabs.length / 2 && matches.size > size / 2)
+    .sort((a, b) => b.matches.size - a.matches.size);
+
+  return best
+    ? { windowId: best.windowId, tabIds: new Map([...best.matches].map(([chromeTabId, saved]) => [saved.id, chromeTabId])) }
+    : null;
+}
+
+/**
  * Address, title and favicon to save for a tab.
  */
 function describePage(chromeTab, saved) {

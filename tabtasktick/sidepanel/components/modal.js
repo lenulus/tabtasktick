@@ -10,6 +10,7 @@
 
 import { t } from '../../services/utils/i18n.js';
 import { escapeHtml } from '../../services/utils/html.js';
+import { ignoreWhileRunning } from '../../services/utils/serialQueue.js';
 
 class ModalManager {
   constructor() {
@@ -155,7 +156,7 @@ class ModalManager {
     actions.forEach((action, index) => {
       const btn = modal.querySelectorAll('.modal-actions button')[index];
       if (btn && action.onClick) {
-        btn.addEventListener('click', async () => {
+        btn.addEventListener('click', ignoreWhileRunning(async () => {
           try {
             await action.onClick();
             if (action.autoClose !== false) {
@@ -164,7 +165,7 @@ class ModalManager {
           } catch (error) {
             console.error('Modal action error:', error);
           }
-        });
+        }));
       } else if (btn) {
         btn.addEventListener('click', () => {
           if (action.autoClose !== false) {

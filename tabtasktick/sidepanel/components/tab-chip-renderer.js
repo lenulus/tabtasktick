@@ -110,8 +110,9 @@ export class TabChipRenderer {
           try {
             const tabSnapshot = JSON.parse(chip.dataset.tabSnapshot);
             // Remove this reference from array
-            currentReferences = currentReferences.filter(
-              ref => ref.chromeTabId !== tabSnapshot.chromeTabId
+            // Tabs that are not open have the same id
+            currentReferences = currentReferences.filter(ref =>
+              ref.chromeTabId !== tabSnapshot.chromeTabId || ref.url !== tabSnapshot.url
             );
             containerEl.dataset.tabReferences = JSON.stringify(currentReferences);
 

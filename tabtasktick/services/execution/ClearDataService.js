@@ -30,6 +30,7 @@ export async function clearAllData() {
   await SnoozeService.deleteAllSnoozedTabs();
 
   await clearDatabase();
+  await chrome.storage.session.clear(); // Is read again by the next step
   await ProgressiveSyncService.refreshAllSettings();
   WindowService.clearCollectionCache();
 
