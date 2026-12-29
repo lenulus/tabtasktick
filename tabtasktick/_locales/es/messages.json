@@ -1463,6 +1463,15 @@
   "snooze_desc_join": {
     "message": " y "
   },
+  "snooze_leftOpen_title": {
+    "message": "No se pospuso todo"
+  },
+  "snooze_leftOpen_private": {
+    "message": "Las pestañas de incógnito quedan abiertas: posponerlas guardaría sus direcciones."
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "Los archivos locales quedan abiertos, porque Chrome no permitiría volver a abrirlos. Para posponerlos, activa «Permitir acceso a URL de archivo» para esta extensión en chrome://extensions."
+  },
   "snooze_desc_prefix": {
     "message": "Esto pospondrá $parts$",
     "placeholders": {
@@ -4481,6 +4490,9 @@
   },
   "dashboard_notify_noTabsToSnooze": {
     "message": "No hay pestañas para posponer"
+  },
+  "dashboard_notify_tabsGone": {
+    "message": "Las pestañas seleccionadas ya no están abiertas"
   },
   "dashboard_notify_snoozeUnavailable": {
     "message": "La función de posposición no está disponible"

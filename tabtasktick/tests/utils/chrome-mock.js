@@ -148,6 +148,10 @@ export const chromeMock = {
     }
   },
   
+  extension: {
+    isAllowedFileSchemeAccess: async () => true
+  },
+
   runtime: {
     lastError: null,
     id: 'test-extension-id',

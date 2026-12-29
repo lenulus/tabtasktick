@@ -256,3 +256,21 @@ export function formatRestorationMode(mode) {
   };
   return keys[mode] ? t(keys[mode]) : mode;
 }
+
+/**
+ * Says why tabs stay open instead of being snoozed.
+ *
+ * @param {{reason: 'private'|'localFile'}[]} leftOpen - From SnoozeService.snoozeTabs
+ * @returns {string} One sentence or two per reason, or '' if no tab was left open
+ *
+ * @example
+ * formatLeftOpen([{ tabId: 1, reason: 'private' }]);
+ * // → "Incognito tabs stay open: snoozing them would save their addresses."
+ */
+export function formatLeftOpen(leftOpen) {
+  const reasons = new Set(leftOpen.map(({ reason }) => reason));
+  return [
+    reasons.has('private') && t('snooze_leftOpen_private'),
+    reasons.has('localFile') && t('snooze_leftOpen_localFile')
+  ].filter(Boolean).join(' ');
+}

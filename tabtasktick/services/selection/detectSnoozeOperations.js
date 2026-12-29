@@ -205,7 +205,7 @@ export async function detectSnoozeOperations(selectedTabIds) {
 
   // Build summary
   const summary = {
-    totalTabs: selectedTabIds.length,
+    totalTabs: selectedTabsMap.size, // Without those that have been closed since
     windowCount: totalWindowCount,
     individualTabCount: totalIndividualTabCount,
     isSingleWindow: tabsByWindow.size === 1,

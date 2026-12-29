@@ -1416,6 +1416,15 @@
   "snooze_desc_join": {
     "message": "と"
   },
+  "snooze_leftOpen_title": {
+    "message": "スヌーズされなかったタブがあります"
+  },
+  "snooze_leftOpen_private": {
+    "message": "シークレット タブは開いたままです。スヌーズするとアドレスが保存されてしまうためです。"
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "ローカルファイルは開いたままです。Chrome が再度開くことを許可しないためです。スヌーズするには、chrome://extensions でこの拡張機能の「ファイルの URL へのアクセスを許可する」をオンにしてください。"
+  },
   "snooze_desc_prefix": {
     "message": "$parts$をスヌーズします",
     "placeholders": {
@@ -4418,6 +4427,9 @@
   },
   "dashboard_notify_noTabsToSnooze": {
     "message": "スヌーズするタブがありません"
+  },
+  "dashboard_notify_tabsGone": {
+    "message": "選択したタブはもう開かれていません"
   },
   "dashboard_notify_snoozeUnavailable": {
     "message": "スヌーズ機能は利用できません"

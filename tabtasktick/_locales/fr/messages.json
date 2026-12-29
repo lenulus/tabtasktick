@@ -1673,6 +1673,15 @@
   "snooze_desc_join": {
     "message": " et "
   },
+  "snooze_leftOpen_title": {
+    "message": "Tout n'a pas été reporté"
+  },
+  "snooze_leftOpen_private": {
+    "message": "Les onglets de navigation privée restent ouverts : les reporter enregistrerait leurs adresses."
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "Les fichiers locaux restent ouverts, car Chrome ne permettrait pas de les rouvrir. Pour les reporter, activez « Autoriser l'accès aux URL de fichier » pour cette extension dans chrome://extensions."
+  },
   "snooze_desc_prefix": {
     "message": "Cela reportera $parts$",
     "placeholders": {
@@ -4847,6 +4856,9 @@
   },
   "dashboard_notify_noTabsToSnooze": {
     "message": "Aucun onglet à reporter"
+  },
+  "dashboard_notify_tabsGone": {
+    "message": "Les onglets sélectionnés ne sont plus ouverts"
   },
   "dashboard_notify_snoozeUnavailable": {
     "message": "La fonction de report n'est pas disponible"

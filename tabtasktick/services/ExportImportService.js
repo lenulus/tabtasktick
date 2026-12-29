@@ -493,15 +493,19 @@ export async function exportData(options = {}, state) {
     currentWindowId = null
   } = options;
 
-  const query = scope === 'current-window' && currentWindowId
-    ? { windowId: currentWindowId }
-    : {};
+  const isOneWindow = scope === 'current-window' && currentWindowId;
+  const query = isOneWindow ? { windowId: currentWindowId } : {};
 
-  const tabs = await chrome.tabs.query(query);
-  const windows = scope === 'current-window' && currentWindowId
+  // Private windows are only saved if the user asks for that very window
+  const isWanted = item => isOneWindow || !item.incognito;
+  const tabs = (await chrome.tabs.query(query)).filter(isWanted).map(tab => (
+    tab.url ? tab : { ...tab, url: tab.pendingUrl } // Until its page answers, a new tab has no address of its own
+  ));
+  const windows = isOneWindow
     ? await chrome.windows.get(currentWindowId)
-    : await chrome.windows.getAll();
-  const groups = await chrome.tabGroups.query(query);
+    : (await chrome.windows.getAll()).filter(isWanted);
+  const tabGroupIds = new Set(tabs.map(tab => tab.groupId));
+  const groups = (await chrome.tabGroups.query(query)).filter(group => tabGroupIds.has(group.id));
 
   switch (format) {
   case 'json':
@@ -736,9 +740,16 @@ async function importRules({ rules: importedRules, rulesVersion }, changeRules) 
   return result;
 }
 
+/** Adds the snoozed tabs of a backup, except those that are still snoozed */
 async function importSnoozedTabs(snoozedTabs) {
   const result = { imported: 0, errors: [] };
   const entries = [];
+  const present = await SnoozeService.getSnoozedTabs();
+  // Imported tabs used to get new IDs, so the ID alone does not tell. Each tab stands for one in the backup
+  const takePresent = isSame => {
+    const index = present.findIndex(isSame);
+    return index !== -1 && present.splice(index, 1).length > 0;
+  };
 
   for (const tabData of snoozedTabs) {
     if (!tabData?.url) {
@@ -749,9 +760,13 @@ async function importSnoozedTabs(snoozedTabs) {
       result.errors.push(`Skipped restricted snoozed URL: ${tabData.url}`);
       continue;
     }
+    if (takePresent(tab => tab.id === tabData.id) || takePresent(tab =>
+      tab.url === tabData.url && tab.snoozeUntil === tabData.snoozeUntil && tab.windowSnoozeId === tabData.windowSnoozeId)) {
+      continue;
+    }
     entries.push({
       ...tabData,
-      id: `snoozed_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: tabData.id || `snoozed_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
       createdAt: tabData.createdAt || Date.now()
     });
   }
@@ -892,7 +907,7 @@ export async function importData(data, options = {}, state, changeRules) {
 
     // Remember tabs, not windows: anything opened while importing must survive
     const existingTabIds = scope === 'replace-all'
-      ? (await chrome.tabs.query({})).map(tab => tab.id)
+      ? (await chrome.tabs.query({})).filter(tab => !tab.incognito).map(tab => tab.id) // Backups have no private tabs
       : [];
 
     if (data.session && data.session.tabs && data.session.tabs.length > 0) {

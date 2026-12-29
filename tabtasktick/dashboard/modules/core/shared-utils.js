@@ -48,6 +48,16 @@ export function selectAllTabs() {
   setTabsSelected(getShownTabIds(), true);
 }
 
+/**
+ * Selected tabs that are shown. Those that a search or filter hides stay selected, but the user
+ * does not see them, so nothing may be done with them.
+ * @returns {number[]}
+ */
+export function getSelectedTabIds() {
+  const selectedTabs = state.get('selectedTabs');
+  return getShownTabIds().filter(id => selectedTabs.has(id));
+}
+
 export function clearSelection() {
   state.set('selectedTabs', new Set());
   rangeStartId = null;
@@ -73,8 +83,9 @@ export function showSelection() {
     checkbox.indeterminate = selectedCount > 0 && selectedCount < count;
   });
 
-  document.getElementById('bulkToolbar').hidden = selectedTabs.size === 0;
-  document.getElementById('selectedCount').textContent = selectedTabs.size;
+  const { length } = getSelectedTabIds();
+  document.getElementById('bulkToolbar').hidden = length === 0;
+  document.getElementById('selectedCount').textContent = length;
 }
 
 function getShownTabIds() {
@@ -93,11 +104,11 @@ export function showNotification(message, type = 'success') {
   // Trigger animation
   setTimeout(() => notification.classList.add('show'), 10);
   
-  // Remove after 3 seconds
+  // Remove after 3 seconds, or when a long text could be read
   setTimeout(() => {
     notification.classList.remove('show');
     setTimeout(() => notification.remove(), 300);
-  }, 3000);
+  }, Math.max(3000, message.length * 60));
 }
 
 // Show rename windows dialog

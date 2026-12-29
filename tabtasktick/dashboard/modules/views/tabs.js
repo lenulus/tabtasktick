@@ -15,6 +15,7 @@ import {
   handleTabSelection,
   setTabsSelected,
   selectAllTabs,
+  getSelectedTabIds,
   showSelection,
   showNotification,
   showRenameWindowsDialog,
@@ -707,8 +708,8 @@ function createTreeTab(tab) {
   // Add drag and drop handlers
   tabEl.addEventListener('dragstart', (e) => {
     // If multiple tabs selected, drag them all
-    const selectedTabs = state.get('selectedTabs');
-    const tabsToMove = selectedTabs.has(tab.id) ? [...selectedTabs] : [tab.id];
+    const selectedTabIds = getSelectedTabIds();
+    const tabsToMove = selectedTabIds.includes(tab.id) ? selectedTabIds : [tab.id];
     
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('application/json', JSON.stringify({

@@ -1416,6 +1416,15 @@
   "snooze_desc_join": {
     "message": " 및 "
   },
+  "snooze_leftOpen_title": {
+    "message": "일부 탭은 미루지 못했습니다"
+  },
+  "snooze_leftOpen_private": {
+    "message": "시크릿 탭은 열린 상태로 유지됩니다. 미루면 주소가 저장되기 때문입니다."
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "로컬 파일은 열린 상태로 유지됩니다. Chrome에서 다시 여는 것을 허용하지 않기 때문입니다. 미루려면 chrome://extensions에서 이 확장 프로그램의 ‘파일 URL에 대한 액세스 허용’을 켜세요."
+  },
   "snooze_desc_prefix": {
     "message": "$parts$을(를) 미룹니다",
     "placeholders": {
@@ -4418,6 +4427,9 @@
   },
   "dashboard_notify_noTabsToSnooze": {
     "message": "미룰 탭이 없습니다"
+  },
+  "dashboard_notify_tabsGone": {
+    "message": "선택한 탭이 더 이상 열려 있지 않습니다"
   },
   "dashboard_notify_snoozeUnavailable": {
     "message": "미루기 기능을 사용할 수 없습니다"

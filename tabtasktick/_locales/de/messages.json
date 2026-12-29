@@ -1434,6 +1434,15 @@
   "snooze_desc_join": {
     "message": " und "
   },
+  "snooze_leftOpen_title": {
+    "message": "Nicht alles schlummert"
+  },
+  "snooze_leftOpen_private": {
+    "message": "Inkognito-Tabs bleiben offen: Beim Schlummern würden ihre Adressen gespeichert."
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "Lokale Dateien bleiben offen, weil Chrome sie nicht wieder öffnen ließe. Damit sie schlummern können, aktiviere „Zugriff auf Datei-URLs zulassen“ für diese Erweiterung unter chrome://extensions."
+  },
   "snooze_desc_prefix": {
     "message": "Dadurch werden $parts$ geschlummert",
     "placeholders": {
@@ -4436,6 +4445,9 @@
   },
   "dashboard_notify_noTabsToSnooze": {
     "message": "Keine Tabs zum Schlummern"
+  },
+  "dashboard_notify_tabsGone": {
+    "message": "Die ausgewählten Tabs sind nicht mehr geöffnet"
   },
   "dashboard_notify_snoozeUnavailable": {
     "message": "Schlummerfunktion ist nicht verfügbar"

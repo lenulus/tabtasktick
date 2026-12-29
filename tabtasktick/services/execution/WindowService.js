@@ -252,6 +252,7 @@ export async function cleanupOrphanedWindowMetadata() {
  * @returns {Object} return.windowMetadata - Captured window properties
  * @returns {number} return.tabCount - Number of tabs snoozed
  * @returns {Object[]} return.snoozedTabs - Array of snoozed tab objects
+ * @returns {Object[]} return.leftOpen - Tabs that stay open, see SnoozeService.snoozeTabs
  *
  * @example
  * // Snooze window for 3 hours
@@ -292,25 +293,27 @@ export async function snoozeWindow(windowId, duration, options = {}) {
 
   // 5. Delegate tab snoozing to SnoozeService, which saves the tabs and then closes them.
   // Pass snoozeId so tabs know they belong to a snoozed window.
-  let snoozedTabs;
+  let snoozedTabs, leftOpen;
   try {
-    snoozedTabs = await snoozeTabs(tabIds, snoozeUntil, {
+    ({ snoozed: snoozedTabs, leftOpen } = await snoozeTabs(tabIds, snoozeUntil, {
       ...options,
       windowSnoozeId: snoozeId
-    });
+    }));
   } catch (error) {
     // cleanupOrphanedWindowMetadata also covers this if some tabs were saved after all
     const saved = (await getSnoozedTabs()).some(tab => tab.windowSnoozeId === snoozeId);
     if (!saved) await deleteWindowMetadata(snoozeId);
     throw error;
   }
+  if (snoozedTabs.length === 0) await deleteWindowMetadata(snoozeId);
 
   return {
     snoozeId,
     snoozeUntil,
     windowMetadata: windowMeta,
     tabCount: snoozedTabs.length,
-    snoozedTabs
+    snoozedTabs,
+    leftOpen
   };
 }
 

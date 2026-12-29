@@ -20,6 +20,8 @@
  * - An entry is removed only after its tab has opened. A tab that cannot be opened stays
  *   snoozed, carries a `wakeError`, and is retried by the periodic check.
  * - Entries being woken are claimed first, so two triggers never open the same tab twice.
+ * - Tabs that could not come back the way they were stay open: private tabs, whose addresses
+ *   must not be stored, and local files that Chrome does not let the extension open.
  *
  * All snooze operations (manual, rule-based, keyboard shortcuts, context menus) route
  * through this service to ensure consistent behavior across all surfaces.
@@ -115,10 +117,13 @@ export async function initialize() {
  * @param {Object} [options={}] - Snooze configuration options
  * @param {string} [options.reason='manual'] - Reason for snoozing (e.g., 'manual', 'rule', 'window_snooze')
  * @param {string} [options.windowSnoozeId] - If part of a window snooze, the shared window snooze ID
- * @param {number} [options.sourceWindowId] - Original window ID for restoration tracking
+ * @param {number} [options.sourceWindowId] - Window to restore it to. Default: the one it is in
  * @param {string} [options.restorationMode='original'] - Restoration mode: 'original' (source window), 'current' (focused window), or 'new' (new window)
  *
- * @returns {Promise<object[]>} Array of snoozed tab objects with metadata
+ * @returns {Promise<Object>} Result
+ * @returns {object[]} return.snoozed - Entries of the tabs that were snoozed
+ * @returns {{tabId: number, reason: 'private'|'localFile'}[]} return.leftOpen - Tabs that stay open,
+ *   because they could not come back. `formatLeftOpen` has the text for the user
  *
  * @throws {Error} If none of the tabs exist, or the snoozed list cannot be saved
  *   (a tab that is missing while others exist is logged and skipped)
@@ -150,27 +155,37 @@ export async function snoozeTabs(tabIds, snoozeUntil, options = {}) {
 
   // Support legacy signature: snoozeTabs(tabIds, snoozeUntil, 'reason')
   const isLegacyCall = typeof options === 'string';
-  const reason = isLegacyCall ? options : (options.reason || 'manual');
+  const snoozeReason = isLegacyCall ? options : (options.reason || 'manual');
   const windowSnoozeId = isLegacyCall ? null : options.windowSnoozeId;
   const sourceWindowId = isLegacyCall ? null : options.sourceWindowId;
   const restorationMode = isLegacyCall ? 'original' : (options.restorationMode || 'original');
 
   const newSnoozedTabs = [];
+  const leftOpen = [];
+  const canOpenFiles = await chrome.extension.isAllowedFileSchemeAccess();
   const groupInfoById = new Map();
   const now = Date.now();
 
   for (const tabId of tabIds) {
     try {
       const tab = await chrome.tabs.get(tabId);
+      const url = tab.url || tab.pendingUrl; // url is empty while a new tab is still loading
+      const reason = tab.incognito ? 'private' : (url?.startsWith('file:') && !canOpenFiles && 'localFile');
+      if (reason) {
+        leftOpen.push({ tabId, reason });
+        continue;
+      }
+
       const snoozedTab = {
         id: `snoozed_${now}_${tab.id}`,
-        url: tab.url || tab.pendingUrl, // url is empty while a new tab is still loading
+        url,
         title: tab.title,
         favIconUrl: tab.favIconUrl,
         pinned: tab.pinned || false,
         snoozeUntil,
-        snoozeReason: reason,
+        snoozeReason,
         originalTabId: tab.id,
+        sourceWindowId: sourceWindowId ?? tab.windowId,
         groupId: tab.groupId > 0 ? tab.groupId : null,
         createdAt: now,
         restorationMode,
@@ -186,11 +201,6 @@ export async function snoozeTabs(tabIds, snoozeUntil, options = {}) {
         snoozedTab.windowSnoozeId = windowSnoozeId;
       }
 
-      // Add sourceWindowId to track where tab came from
-      if (sourceWindowId) {
-        snoozedTab.sourceWindowId = sourceWindowId;
-      }
-
       newSnoozedTabs.push(snoozedTab);
     } catch (error) {
       console.error(`Could not find tab with ID ${tabId} to snooze.`, error);
@@ -198,6 +208,7 @@ export async function snoozeTabs(tabIds, snoozeUntil, options = {}) {
   }
 
   if (newSnoozedTabs.length === 0) {
+    if (leftOpen.length > 0) return { snoozed: [], leftOpen };
     throw new Error('None of the tabs to snooze could be found');
   }
 
@@ -206,7 +217,7 @@ export async function snoozeTabs(tabIds, snoozeUntil, options = {}) {
   await chrome.tabs.remove(newSnoozedTabs.map(tab => tab.originalTabId));
 
   console.log(`Snoozed ${newSnoozedTabs.length} tabs until ${new Date(snoozeUntil).toLocaleString()}`);
-  return newSnoozedTabs;
+  return { snoozed: newSnoozedTabs, leftOpen };
 }
 
 /**

@@ -125,7 +125,7 @@ Comprehensive catalog of all services in TabTaskTick. See `/docs/service-depende
 - `minAge` and `maxAge` mean the time since the last use (`getLastUse`)
 - Tab statistics calculation (single-pass optimization)
 - Rule engine integration (legacy and modern rule formats), with optional protection of pinned tabs (`skipPinned`)
-- Tabs that are still loading are never duplicates (`getDuplicateKey`)
+- Tabs that are still loading are never duplicates, and private tabs are no duplicates of normal ones (`getDuplicateKey`)
 - `selectLastCopies` picks the tabs that a rule with "Is Duplicate" and "Close" leaves open, so that it does not close every copy of a page
 
 **When to Use**: Any time you need to select tabs based on criteria, whether for bulk operations, rule matching, or UI filtering
@@ -271,6 +271,7 @@ console.log(`Closed ${result.closed.length}, errors: ${result.errors.length}`);
 - Stored list is the source of truth; one alarm (`snooze_next_wake`) is derived from it, so alarms lost in an extension update are rebuilt on worker start
 - An entry is removed only after its tab has opened; a tab that cannot be opened stays snoozed with a `wakeError` and is retried by the periodic check
 - Snoozed windows always wake as windows (via WindowService.restoreWindow)
+- Tabs that could not come back the way they were stay open, and `snoozeTabs` returns them as `leftOpen`: private tabs (their addresses must not be stored), and local files unless the user allows access to them. Every surface tells the user, with `formatLeftOpen`
 - Flexible restoration modes for individual tabs (original/current/new window)
 - Lazy initialization (handles service worker restarts)
 
@@ -283,13 +284,13 @@ import * as SnoozeService from './services/execution/SnoozeService.js';
 await SnoozeService.initialize(); // On worker start: loads the list and rebuilds alarms
 
 const snoozeUntil = Date.now() + (60 * 60 * 1000); // 1 hour
-await SnoozeService.snoozeTabs([123, 456], snoozeUntil, {
+const { snoozed, leftOpen } = await SnoozeService.snoozeTabs([123, 456], snoozeUntil, {
   reason: 'manual',
   restorationMode: 'original'
 });
 ```
 
-**Dependencies**: chrome.tabs, chrome.alarms, chrome.storage, windowCreation, WindowService (waking windows and metadata cleanup)
+**Dependencies**: chrome.tabs, chrome.alarms, chrome.storage, chrome.extension, windowCreation, WindowService (waking windows and metadata cleanup)
 
 **Exports**: initialize, snoozeTabs, addSnoozedTabs, wakeTabs, wakeAllSnoozed, claimForWaking, finishWaking, releaseFromWaking, getSnoozedTabs, deleteSnoozedTab, rescheduleSnoozedTab, handleAlarm
 
@@ -546,6 +547,8 @@ console.log(backup.success ? `Backup: ${backup.filename}` : `Failed: ${backup.er
 - `success` is false if any tab could not be opened; `failed.tabs` has the count
 - replace-all restores first, then closes the tabs that were open before, and only if every tab opened. It closes whole windows, so that collections that are open in them keep all their tabs
 - An imported rule replaces the same rule, not one that only has the same name (`isSameRule`)
+- Snoozed tabs of a backup that are still snoozed are not added again
+- Private windows are not saved, unless the user asks for that very window
 - Backups have a `rulesVersion`. The rules of older backups are updated like those of an older version (see Rule Scheduling)
 
 **When to Use**: For manual exports, imports, or session restoration
@@ -583,6 +586,7 @@ console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs
 - Whether tracking is on is read from the database at every sync, not from memory
 - Closing a window saves nothing: the collection keeps the tabs that it had. Closing its tabs one by one removes them from the collection, so use `ProgressiveSyncService.closeWindow` to put a window away (it saves the last changes first), or `releaseWindow` first if the window has to stay
 - A window has one collection at most, and a collection has one window at most. Opening an open collection focuses its window (`alreadyOpen: true`)
+- A tab that is snoozed stays in its collection. A tab that is moved to another window is removed, and brings its note along if it comes back or if that window has a collection (`movedTabs`)
 - `tab.tabId` and `folder.groupId` are only stored while the collection is open. `bindToWindow` sets them and `unbindFromWindow` clears them
 
 **When to Use**: `captureWindow` and `restoreCollection` for saving and opening, followed by `trackCollection`. Call `refreshSettings` after changing a collection's settings, and `untrackCollection` before deleting it
@@ -601,7 +605,7 @@ const { collection } = await CaptureWindowService.captureWindow({ windowId, meta
 await ProgressiveSyncService.trackCollection(collection.id);
 ```
 
-**Dependencies**: WindowService, CollectionService, collectionWindow, windowCreation, storage-queries, chrome.tabs, chrome.tabGroups, chrome.windows
+**Dependencies**: WindowService, SnoozeService, CollectionService, collectionWindow, windowCreation, storage-queries, chrome.tabs, chrome.tabGroups, chrome.windows, chrome.storage.session
 
 **Exports**: captureWindow, suggestCollectionName; restoreCollection; initialize, trackCollection, untrackCollection, closeWindow, releaseWindow, refreshSettings, syncCollectionFromWindow, flush, getSyncStatus and diagnostics
 
@@ -707,7 +711,7 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 - Send messages to the background with `sendMessage` (`services/utils/messages.js`). It throws if the background reports an error; `chrome.runtime.sendMessage` returns `{ error }` like a success. Show the success message after it, and report a caught error to the user
 - Show durations with `formatDuration(ms)` (`services/utils/duration.js`), in the language of the user
 - Show dialogs of the dashboard with `openDialog(element, onDismiss)` and hide them with `closeDialog(element)` (`core/dialog.js`). They handle Escape, the focus, the Tab key and the ARIA roles, also for a dialog on top of another. Page shortcuts do not run while `isDialogOpen()`
-- Change which tabs are selected through `handleTabSelection`, `setTabsSelected`, `selectAllTabs` and `clearSelection` (`core/shared-utils.js`), never through the checkboxes
+- Change which tabs are selected through `handleTabSelection`, `setTabsSelected`, `selectAllTabs` and `clearSelection` (`core/shared-utils.js`), never through the checkboxes. Act on `getSelectedTabIds()`: it leaves out selected tabs that a search or filter hides
 - Register shortcuts in `keyboard-shortcuts.js` with a translated description. The help dialog lists what is registered
 
 ---
@@ -751,7 +755,7 @@ const description = formatSnoozeDescription({ operations, summary });
 
 **Dependencies**: None (pure functions)
 
-**Exports**: formatSnoozeTitle, formatSnoozeDescription, formatOperationCount, formatRestorationMode
+**Exports**: formatSnoozeTitle, formatSnoozeDescription, formatOperationCount, formatRestorationMode, formatLeftOpen
 
 ---
 

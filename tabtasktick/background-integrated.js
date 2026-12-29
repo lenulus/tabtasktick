@@ -16,6 +16,7 @@ import { RULES_VERSION, updateOldRules } from './lib/migrate-rules.js';
 // Phase 8.3: Import snooze operation services for proper message routing
 import { detectSnoozeOperations } from './services/selection/detectSnoozeOperations.js';
 import { executeSnoozeOperations } from './services/execution/executeSnoozeOperations.js';
+import { formatLeftOpen } from './services/utils/snoozeFormatters.js';
 
 // Phase 8.4: Import ScheduledExportService for automatic backups
 import * as ScheduledExportService from './services/execution/ScheduledExportService.js';
@@ -1144,15 +1145,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         // Convert minutes to milliseconds for backward compatibility
         const duration = request.minutes ? request.minutes * 60 * 1000 : request.duration;
         const snoozeUntil = Date.now() + duration;
-        // Get restoration mode from settings (explicit parameter passing)
-        const restorationMode = request.restorationMode || state.settings.tabRestorationMode || 'original';
-        await SnoozeService.snoozeTabs(request.tabIds, snoozeUntil, {
+        const { snoozed, leftOpen } = await SnoozeService.snoozeTabs(request.tabIds, snoozeUntil, {
           reason: request.reason,
-          restorationMode,
+          restorationMode: request.restorationMode || await getRestorationMode(),
           sourceWindowId: request.sourceWindowId,
           windowSnoozeId: request.windowSnoozeId
         });
-        sendResponse({ success: true });
+        sendResponse({ success: true, count: snoozed.length, leftOpen });
         break;
 
       case 'detectSnoozeOperations':
@@ -1169,7 +1168,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           ...request.options,
           // Apply settings for UI operations (convenience defaults)
           // Rules should pass explicit parameters and won't hit this path
-          restorationMode: request.options?.restorationMode || state.settings.tabRestorationMode || 'original'
+          restorationMode: request.options?.restorationMode || await getRestorationMode()
         };
         const snoozeExecResult = await executeSnoozeOperations({
           operations: request.operations,
@@ -1942,18 +1941,37 @@ async function findAndCloseDuplicates(windowId = null) {
   return closedCount;
 }
 
+/** Where a snoozed tab comes back, as set on the options page */
+async function getRestorationMode() {
+  await ensureStateLoaded(); // Without it, the setting would be the default if the worker has only just started
+  return state.settings.tabRestorationMode || 'original';
+}
+
+/** For actions without a page that could say which tabs were not snoozed */
+function notifyAboutLeftOpen(leftOpen) {
+  if (leftOpen?.length > 0) showNotification(t('snooze_leftOpen_title'), formatLeftOpen(leftOpen));
+}
+
+/** End of a snooze that was chosen from the right-click menu */
+function getMenuSnoozeEnd(choice) {
+  if (choice === '1h') return Date.now() + 60 * 60 * 1000;
+  if (choice === '3h') return Date.now() + 3 * 60 * 60 * 1000;
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return tomorrow.setHours(9, 0, 0, 0);
+}
+
 // Quick snooze current tab
 async function quickSnoozeCurrent(minutes = 120) {
   const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (activeTab) {
     const snoozeUntil = Date.now() + (minutes * 60 * 1000);
-    await SnoozeService.snoozeTabs([activeTab.id], snoozeUntil, {
+    const { snoozed, leftOpen } = await SnoozeService.snoozeTabs([activeTab.id], snoozeUntil, {
       reason: 'quick_action',
-      restorationMode: state.settings.tabRestorationMode || 'original',
-      sourceWindowId: activeTab.windowId
+      restorationMode: await getRestorationMode()
     });
-    logActivity('snooze', `Snoozed current tab for ${minutes} minutes`, 'manual');
-    return { success: true, tabId: activeTab.id };
+    if (snoozed.length > 0) logActivity('snooze', `Snoozed current tab for ${minutes} minutes`, 'manual');
+    return { success: true, tabId: activeTab.id, count: snoozed.length, leftOpen };
   }
   return { success: false, error: 'No active tab' };
 }
@@ -1987,7 +2005,7 @@ chrome.commands.onCommand.addListener(safeAsyncListener(async (command) => {
 
   switch (command) {
   case 'quick_snooze':
-    await quickSnoozeCurrent();
+    notifyAboutLeftOpen((await quickSnoozeCurrent()).leftOpen);
     break;
 
   case 'group_by_domain':
@@ -2190,30 +2208,16 @@ async function saveWindowFromContextMenu(windowId) {
 chrome.contextMenus.onClicked.addListener(safeAsyncListener(async (info, tab) => {
   switch (info.menuItemId) {
   case 'snooze-1h':
-    // Use new options signature with settings applied (convenience defaults)
-    await SnoozeService.snoozeTabs([tab.id], Date.now() + 60 * 60 * 1000, {
-      reason: 'context_menu_1h',
-      restorationMode: state.settings.tabRestorationMode || 'original',
-      sourceWindowId: tab.windowId
-    });
-    break;
   case 'snooze-3h':
-    await SnoozeService.snoozeTabs([tab.id], Date.now() + 3 * 60 * 60 * 1000, {
-      reason: 'context_menu_3h',
-      restorationMode: state.settings.tabRestorationMode || 'original',
-      sourceWindowId: tab.windowId
+  case 'snooze-tomorrow': {
+    const choice = info.menuItemId.replace('snooze-', '');
+    const { leftOpen } = await SnoozeService.snoozeTabs([tab.id], getMenuSnoozeEnd(choice), {
+      reason: `context_menu_${choice}`,
+      restorationMode: await getRestorationMode()
     });
+    notifyAboutLeftOpen(leftOpen);
     break;
-  case 'snooze-tomorrow':
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(9, 0, 0, 0);
-    await SnoozeService.snoozeTabs([tab.id], tomorrow.getTime(), {
-      reason: 'context_menu_tomorrow',
-      restorationMode: state.settings.tabRestorationMode || 'original',
-      sourceWindowId: tab.windowId
-    });
-    break;
+  }
   case 'create-rule-for-domain':
     await createRuleForTab(tab, 'domain');
     break;
@@ -2227,44 +2231,16 @@ chrome.contextMenus.onClicked.addListener(safeAsyncListener(async (info, tab) =>
     await exportFromContextMenu('all-windows');
     break;
   case 'snooze-window-1h':
-    // THIN - delegate to WindowService with options (settings applied)
-    await WindowService.snoozeWindow(
-      tab.windowId,
-      1000 * 60 * 60, // 1 hour
-      {
-        reason: 'context_menu_window_1h',
-        restorationMode: state.settings.tabRestorationMode || 'original'
-      }
-    );
-    console.log('Window snoozed for 1 hour');
-    break;
   case 'snooze-window-3h':
-    // THIN - delegate to WindowService with options (settings applied)
-    await WindowService.snoozeWindow(
-      tab.windowId,
-      1000 * 60 * 60 * 3, // 3 hours
-      {
-        reason: 'context_menu_window_3h',
-        restorationMode: state.settings.tabRestorationMode || 'original'
-      }
-    );
-    console.log('Window snoozed for 3 hours');
+  case 'snooze-window-tomorrow': {
+    const choice = info.menuItemId.replace('snooze-window-', '');
+    const { leftOpen } = await WindowService.snoozeWindow(tab.windowId, getMenuSnoozeEnd(choice) - Date.now(), {
+      reason: `context_menu_window_${choice}`,
+      restorationMode: await getRestorationMode()
+    });
+    notifyAboutLeftOpen(leftOpen);
     break;
-  case 'snooze-window-tomorrow':
-    // THIN - delegate to WindowService with options (settings applied)
-    const tomorrowWindow = new Date();
-    tomorrowWindow.setDate(tomorrowWindow.getDate() + 1);
-    tomorrowWindow.setHours(9, 0, 0, 0);
-    await WindowService.snoozeWindow(
-      tab.windowId,
-      tomorrowWindow.getTime() - Date.now(),
-      {
-        reason: 'context_menu_window_tomorrow',
-        restorationMode: state.settings.tabRestorationMode || 'original'
-      }
-    );
-    console.log('Window snoozed until tomorrow');
-    break;
+  }
   case 'dedupe-window':
     await findAndCloseDuplicates(tab.windowId);
     break;

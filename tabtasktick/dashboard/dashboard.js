@@ -19,6 +19,7 @@ import { escapeHtml, safeColor } from '../services/utils/html.js';
 // Import shared utilities
 import {
   clearSelection,
+  getSelectedTabIds,
   selectAllTabs,
   showNotification
 } from './modules/core/shared-utils.js';
@@ -26,6 +27,7 @@ import { openDialog, closeDialog } from './modules/core/dialog.js';
 import { sendMessage } from '../services/utils/messages.js';
 import { formatActionCounts } from '../services/utils/activityFormatter.js';
 import { formatDuration } from '../services/utils/duration.js';
+import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 
 // Window name service for consistent window name handling
 import { getWindowNames } from '../services/utils/WindowNameService.js';
@@ -422,8 +424,7 @@ async function executeQuickOrganize() {
     if (isChecked('orgSnoozeInactive')) {
       const { inactiveTabIds } = await sendMessage({ action: 'getQuickOrganizePreview' }); // Without closed duplicates
       if (inactiveTabIds.length > 0) {
-        await sendMessage({ action: 'snoozeTabs', tabIds: inactiveTabIds, minutes: 7 * 24 * 60, reason: 'quick_organize' });
-        counts.snooze = inactiveTabIds.length;
+        counts.snooze = (await sendMessage({ action: 'snoozeTabs', tabIds: inactiveTabIds, minutes: 7 * 24 * 60, reason: 'quick_organize' })).count;
       }
     }
     if (isChecked('orgGroupDomains')) {
@@ -448,8 +449,13 @@ async function executeQuickOrganize() {
 }
 
 async function executeBulkAction(action) {
-  const tabIds = [...state.get('selectedTabs')];
-  if (tabIds.length === 0) return;
+  const openTabIds = new Set((await chrome.tabs.query({})).map(tab => tab.id));
+  const tabIds = getSelectedTabIds().filter(id => openTabIds.has(id)); // The list may be outdated
+  if (tabIds.length === 0) {
+    showNotification(t('dashboard_notify_tabsGone'), 'warning');
+    await loadTabsView();
+    return;
+  }
 
   switch (action) {
   case 'close':
@@ -681,18 +687,22 @@ async function showSnoozeDialog(tabIds) {
           }
         });
 
-        if (result.success) {
+        const { windowsSnoozed, tabsSnoozed } = result.summary;
+        if (result.success && tabsSnoozed > 0) {
           const duration = formatDuration(timestamp - Date.now());
-          const { windowCount, individualTabCount, totalTabs } = summary;
+          const isOnlyWindows = windowsSnoozed > 0 && summary.individualTabCount === 0;
 
           let message;
-          if (windowCount > 0 && individualTabCount === 0) {
-            message = t('dashboard_notify_snoozedWindows', [tPlural('dashboard_count_windows', windowCount), duration]);
+          if (isOnlyWindows) {
+            message = t('dashboard_notify_snoozedWindows', [tPlural('dashboard_count_windows', windowsSnoozed), duration]);
           } else {
-            message = t('dashboard_notify_snoozedTabs', [tPlural('dashboard_count_tabs', totalTabs), duration]);
+            message = t('dashboard_notify_snoozedTabs', [tPlural('dashboard_count_tabs', tabsSnoozed), duration]);
           }
 
-          showNotification(message, 'success');
+          const leftOpen = formatLeftOpen(result.leftOpen);
+          showNotification([message, leftOpen].filter(Boolean).join(' '), leftOpen ? 'warning' : 'success');
+        } else if (result.success) {
+          showNotification(formatLeftOpen(result.leftOpen), 'warning');
         } else {
           showNotification(t('dashboard_notify_snoozeErrors', [String(result.errors.length)]), 'warning');
         }

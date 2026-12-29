@@ -58,6 +58,11 @@ describe('detecting windows', () => {
     expect(await validateTabIds(part.tabIds)).toEqual({ valid: part.tabIds.slice(1), invalid: [part.tabIds[0]] });
     expect(await validateTabIds([])).toEqual({ valid: [], invalid: [] });
   });
+
+  test('tabs that are closed by now are not counted', async () => {
+    await chrome.tabs.remove(part.tabIds[0]);
+    expect((await detectSnoozeOperations(part.tabIds.slice(0, 2))).summary).toMatchObject({ totalTabs: 1, individualTabCount: 1 });
+  });
 });
 
 describe('snoozing', () => {

@@ -1673,6 +1673,15 @@
   "snooze_desc_join": {
     "message": " e "
   },
+  "snooze_leftOpen_title": {
+    "message": "Nem tudo foi adiado"
+  },
+  "snooze_leftOpen_private": {
+    "message": "As abas anônimas continuam abertas: adiá-las salvaria os endereços delas."
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "Os arquivos locais continuam abertos, porque o Chrome não permitiria reabri-los. Para adiá-los, ative “Permitir acesso aos URLs do arquivo” para esta extensão em chrome://extensions."
+  },
   "snooze_desc_prefix": {
     "message": "Isso adiará $parts$",
     "placeholders": {
@@ -4847,6 +4856,9 @@
   },
   "dashboard_notify_noTabsToSnooze": {
     "message": "Nenhuma aba para adiar"
+  },
+  "dashboard_notify_tabsGone": {
+    "message": "As abas selecionadas não estão mais abertas"
   },
   "dashboard_notify_snoozeUnavailable": {
     "message": "O recurso de adiamento não está disponível"

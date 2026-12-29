@@ -14,6 +14,7 @@ import { groupTabs } from '../services/execution/groupTabs.js';
 import { closeTabs, pinTabs, unpinTabs, muteTabs, unmuteTabs, moveTabsToWindow } from '../services/execution/TabActionsService.js';
 import { parseDuration } from './utils/time.js';
 import { deduplicate } from '../services/execution/DeduplicationOrchestrator.js';
+import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 
 /**
  * Run all enabled rules against the current context
@@ -265,7 +266,10 @@ async function executeAction(action, tab, context, dryRun) {
       return { success: false, error: `Invalid snooze duration: ${getSnoozeDuration(action)}` };
     }
     const snoozeUntil = Date.now() + duration;
-    await SnoozeService.snoozeTabs([tab.id], snoozeUntil, `rule: ${context.ruleName || 'v2_rule'}`);
+    const { leftOpen } = await SnoozeService.snoozeTabs([tab.id], snoozeUntil, `rule: ${context.ruleName || 'v2_rule'}`);
+    if (leftOpen.length > 0) {
+      return { success: false, error: formatLeftOpen(leftOpen) };
+    }
     return { success: true, details: { snoozed: tab.id, until: new Date(snoozeUntil).toISOString() } };
 
   default:

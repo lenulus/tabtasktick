@@ -96,6 +96,7 @@ import { snoozeTabs } from './SnoozeService.js';
  * @property {number} summary.windowsSnoozed - Number of windows successfully snoozed
  * @property {number} summary.tabsSnoozed - Total tabs snoozed (includes tabs in snoozed windows)
  * @property {number} summary.totalOperations - Total operations attempted
+ * @property {Object[]} leftOpen - Tabs that stay open, see SnoozeService.snoozeTabs
  * @property {Error[]} errors - Array of errors encountered during execution
  *
  * @typedef {Object} WindowResult
@@ -175,6 +176,7 @@ export async function executeSnoozeOperations({ operations, snoozeUntil, options
       tabsSnoozed: 0,
       totalOperations: operations.length
     },
+    leftOpen: [],
     errors: []
   };
 
@@ -199,6 +201,7 @@ export async function executeSnoozeOperations({ operations, snoozeUntil, options
         }
       );
 
+      results.leftOpen.push(...windowResult.leftOpen);
       results.windows.push({
         windowId: operation.windowId,
         snoozeId: windowResult.snoozeId,
@@ -206,7 +209,7 @@ export async function executeSnoozeOperations({ operations, snoozeUntil, options
         success: true
       });
 
-      results.summary.windowsSnoozed++;
+      if (windowResult.tabCount > 0) results.summary.windowsSnoozed++;
       results.summary.tabsSnoozed += windowResult.tabCount;
     } catch (error) {
       console.error(`Failed to snooze window ${operation.windowId}:`, error);
@@ -223,7 +226,7 @@ export async function executeSnoozeOperations({ operations, snoozeUntil, options
   // Execute tab operations
   for (const operation of operations.filter(op => op.type === 'tabs')) {
     try {
-      const snoozedTabs = await snoozeTabs(
+      const { snoozed: snoozedTabs, leftOpen } = await snoozeTabs(
         operation.tabIds,
         snoozeUntil,
         {
@@ -233,6 +236,7 @@ export async function executeSnoozeOperations({ operations, snoozeUntil, options
         }
       );
 
+      results.leftOpen.push(...leftOpen);
       results.tabs.push({
         tabIds: operation.tabIds,
         tabCount: snoozedTabs.length,

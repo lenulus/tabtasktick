@@ -611,6 +611,9 @@
     "placeholders": { "tabs": { "content": "$1" } }
   },
   "snooze_desc_join": { "message": " and " },
+  "snooze_leftOpen_title": { "message": "Not everything was snoozed" },
+  "snooze_leftOpen_private": { "message": "Incognito tabs stay open: snoozing them would save their addresses." },
+  "snooze_leftOpen_localFile": { "message": "Local files stay open, because Chrome would not let them come back. To snooze them, turn on “Allow access to file URLs” for this extension at chrome://extensions." },
   "snooze_desc_prefix": {
     "message": "This will snooze $parts$",
     "placeholders": { "parts": { "content": "$1" } }
@@ -1669,6 +1672,7 @@
     "placeholders": { "name": { "content": "$1" }, "count": { "content": "$2" } }
   },
   "dashboard_notify_noTabsToSnooze": { "message": "No tabs to snooze" },
+  "dashboard_notify_tabsGone": { "message": "The selected tabs are no longer open" },
   "dashboard_notify_snoozeUnavailable": { "message": "Snooze feature is not available" },
   "dashboard_notify_snoozedWindows": {
     "message": "Snoozed $windows$ for $duration$",

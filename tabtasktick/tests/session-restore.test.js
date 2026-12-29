@@ -260,3 +260,91 @@ describe('imported rules', () => {
     expect(await importRules([sameName[0], sameName[0], withoutId, withoutId], [])).toHaveLength(4);
   });
 });
+
+describe('restoring a backup in the browser that it is from', () => {
+  const snooze = async (ids, options) => {
+    const SnoozeService = await import('../services/execution/SnoozeService.js');
+    return SnoozeService.snoozeTabs(ids, Date.now() + 3600000, options);
+  };
+  const backUpAll = () => ExportImportService.exportData({ ...EXPORT_OPTIONS, includeSnoozed: true }, { rules: [], settings: {} });
+  const snoozedUrls = () => browser.storage.snoozedTabs.map(tab => tab.url);
+
+  test('tabs that are still snoozed are not snoozed twice, however often it is restored', async () => {
+    const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/1', 'https://a.test/2', 'https://a.test/open']);
+    await snooze(tabIds.slice(0, 3));
+    const data = await backUpAll();
+
+    for (let i = 0; i < 2; i++) expect((await restore(data)).imported.snoozed).toBe(0);
+    expect(snoozedUrls()).toHaveLength(3);
+  });
+
+  test('what is missing is added, also of the same page', async () => {
+    const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/1', 'https://a.test/open']);
+    await snooze(tabIds.slice(0, 2));
+    const data = await backUpAll();
+    const SnoozeService = await import('../services/execution/SnoozeService.js');
+    await SnoozeService.deleteSnoozedTab(browser.storage.snoozedTabs[0].id);
+
+    expect((await restore(data)).imported.snoozed).toBe(1);
+    expect((await restore(data)).imported.snoozed).toBe(0);
+    expect(snoozedUrls()).toEqual(['https://a.test/1', 'https://a.test/1']);
+  });
+
+  test('a tab whose time was changed since is the same one', async () => {
+    const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/open']);
+    await snooze(tabIds.slice(0, 1));
+    const data = await backUpAll();
+    const SnoozeService = await import('../services/execution/SnoozeService.js');
+    await SnoozeService.rescheduleSnoozedTab(browser.storage.snoozedTabs[0].id, Date.now() + 7200000);
+
+    expect((await restore(data)).imported.snoozed).toBe(0);
+    expect(snoozedUrls()).toHaveLength(1);
+  });
+
+  test('tabs snoozed by an earlier version of the import are recognized', async () => {
+    const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/open']);
+    await snooze(tabIds.slice(0, 1));
+    const data = await backUpAll();
+    data.extensionData.snoozedTabs[0].id = 'the_id_that_it_had_before';
+
+    expect((await restore(data)).imported.snoozed).toBe(0);
+  });
+});
+
+test('a tab that is still loading is saved with its address', async () => {
+  const { tabIds } = browser.openWindow(urls('a', 2));
+  await browser.chrome.tabs.update(tabIds[1], { url: '', pendingUrl: 'https://slow.test/' });
+
+  const data = await backUp();
+  browser.closeAllWindows();
+  await restore(data);
+
+  expect(browser.allUrls()).toEqual(['https://a.test/1', 'https://slow.test/']);
+});
+
+describe('private windows', () => {
+  let secret;
+  beforeEach(async () => {
+    browser.openWindow(urls('a', 2));
+    secret = browser.openWindow(['https://secret.test/'], { group: { title: 'Hidden' }, grouped: 1 });
+    await browser.chrome.windows.update(secret.id, { incognito: true });
+    await browser.chrome.tabs.update(secret.tabIds[0], { incognito: true });
+  });
+
+  test.each(['json', 'csv', 'markdown'])('are not in a backup of everything (%s)', async format => {
+    const data = JSON.stringify(await ExportImportService.exportData({ ...EXPORT_OPTIONS, format }, { rules: [], settings: {} }));
+    expect(data).toContain('a.test');
+    expect(data).not.toMatch(/secret|Hidden/);
+  });
+
+  test('are saved if the user asks for that window', async () => {
+    const data = await ExportImportService.exportData({ ...EXPORT_OPTIONS, scope: 'current-window', currentWindowId: secret.id }, {});
+    expect(data.session.tabs.map(tab => tab.url)).toEqual(['https://secret.test/']);
+  });
+
+  test('stay open when a backup replaces all windows', async () => {
+    const data = await backUp();
+    expect((await restore(data, { scope: 'replace-all' })).replacedExisting).toBe(true);
+    expect(browser.allUrls().sort()).toEqual([...urls('a', 2), 'https://secret.test/']);
+  });
+});

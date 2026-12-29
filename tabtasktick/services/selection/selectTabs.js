@@ -441,13 +441,16 @@ function isPlaceOnPage(hash) {
  * A tab that is still on its way to a page has no key: its URL is empty, or it is the page the
  * tab is leaving. Such tabs look alike without being duplicates of anything.
  *
+ * A private tab is no copy of a normal one: other people may be signed in there.
+ *
  * @param {Object} tab - Chrome tab object
  * @returns {string} Normalized URL, or '' if the tab cannot be compared yet
  */
 export function getDuplicateKey(tab) {
   const key = normalizeUrlForDuplicates(tab.url);
   const isLeaving = tab.pendingUrl && normalizeUrlForDuplicates(tab.pendingUrl) !== key;
-  return isLeaving ? '' : key;
+  if (isLeaving || !key) return '';
+  return tab.incognito ? `incognito:${key}` : key;
 }
 
 /** Whether the time since the last use of a tab is within the limits. If it is not known, it is */
