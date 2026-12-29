@@ -83,7 +83,8 @@ graph TB
 
     %% Service-to-Service Dependencies
     DEDUP --> SELECT
-    DEDUP --> TABACTIONS
+    DEDUP --> TABTIMES
+    DEDUP --> TABS
     EXECSNOOZE --> WINDOW
     EXECSNOOZE --> SNOOZE
     WINDOW --> SNOOZE
@@ -242,16 +243,17 @@ graph TB
 | **html** | Utility | None | All pages (inserting values into HTML) |
 | **favicon** | Utility | chrome.runtime | All pages (icons of web pages) |
 | **SidePanelNavigationService** | Utility | chrome.storage | popup (setPendingAction), sidepanel (consumePendingAction) |
-| **selectTabs** | Selection | chrome.tabs, ruleConditions | All orchestrators, rules engine |
+| **selectTabs** | Selection | chrome.tabs, ruleConditions, selectDuplicates | All orchestrators, rules engine |
+| **selectDuplicates** | Selection | None (pure) | selectTabs (statistics, rules), DeduplicationOrchestrator |
 | **ruleConditions** | Selection | None (pure) | selectTabs, rule editor (`lib/conditions-builder.js`) |
 | **detectSnoozeOperations** | Selection | chrome.tabs | executeSnoozeOperations, UI |
-| **TabActionsService** | Execution | chrome.tabs, chrome.tabGroups, chrome.windows | DeduplicationOrchestrator, rules engine |
+| **TabActionsService** | Execution | chrome.tabs, chrome.tabGroups, chrome.windows | ExportImportService, rules engine |
 | **SuspensionService** | Execution | chrome.tabs | Rules engine, bulk actions |
 | **SnoozeService** | Execution | WindowService, windowCreation, chrome.tabs, chrome.alarms, chrome.storage | WindowService, ExportImportService, executeSnoozeOperations |
 | **groupTabs** | Execution | chrome.tabs, chrome.tabGroups, chrome.windows | Rules engine, bulk actions |
-| **TabTimeService** | Execution | chrome.tabs, chrome.storage | Background (rules), ExportImportService, ClearDataService |
+| **TabTimeService** | Execution | chrome.tabs, chrome.storage | Background (rules), ExportImportService, DeduplicationOrchestrator, ClearDataService |
 | **ExportImportService** | Execution | windowCreation, SnoozeService, TabActionsService, TabTimeService, chrome.tabs, chrome.windows, chrome.downloads | ScheduledExportService |
-| **DeduplicationOrchestrator** | Execution | selectTabs, TabActionsService | WindowService, rules engine |
+| **DeduplicationOrchestrator** | Execution | selectTabs, selectDuplicates, TabTimeService, chrome.tabs | WindowService, rules engine, background (popup, shortcut) |
 | **executeSnoozeOperations** | Orchestrator | WindowService, SnoozeService | Background handlers, UI |
 | **WindowService** | Orchestrator | SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick) | executeSnoozeOperations, context menus |
 | **ScheduledExportService** | Orchestrator | ExportImportService, chrome.alarms, chrome.storage, chrome.downloads | Background alarm handlers |
@@ -333,16 +335,14 @@ chrome.tabs / chrome.downloads (Chrome API)
 ```
 UI Surface
   ↓
-selectTabs (Selection with duplicates filter)
-  ↓
 DeduplicationOrchestrator (Execution)
   ↓
-TabActionsService (Execution)
+selectTabs, selectDuplicates (Selection: same pages, copies to close)
   ↓
 chrome.tabs (Chrome API)
 ```
 
-**Depth**: 5 layers
+**Depth**: 4 layers
 
 **Why**: Requires duplicate detection (selection) then closure (execution).
 
@@ -438,7 +438,7 @@ IndexedDB (Database)
 
 **Why**: Deduplication uses `selectTabs.getDuplicateKey()` for consistent URL comparison across all deduplication operations. Tabs that are still loading have no key and are never duplicates.
 
-**Pattern**: Centralized normalization logic ensures YouTube video IDs, Google searches, etc. are handled consistently.
+**Pattern**: Centralized normalization logic: everything in an address counts, unless it is known not to matter. On well-known pages (a YouTube video, a Google search) only the listed parameters count.
 
 ### TabTaskTick Relationships
 
@@ -520,7 +520,7 @@ These services have no dependencies on other services (only Chrome APIs):
 These services orchestrate multiple other services:
 
 1. **SnoozeService** → WindowService (restoring windows, cleanup), windowCreation
-2. **DeduplicationOrchestrator** → selectTabs, TabActionsService
+2. **DeduplicationOrchestrator** → selectTabs, TabTimeService
 3. **executeSnoozeOperations** → WindowService, SnoozeService
 4. **WindowService** → SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick)
 5. **ScheduledExportService** → ExportImportService
@@ -596,7 +596,7 @@ These services have no service dependencies (only utilities):
 | selectTabs | tabs | 1 |
 | detectSnoozeOperations | tabs | 1 |
 | SidePanelNavigationService | storage | 1 |
-| DeduplicationOrchestrator | (via other services) | 0 |
+| DeduplicationOrchestrator | tabs, windows | 2 |
 | executeSnoozeOperations | (via other services) | 0 |
 | snoozeFormatters | None | 0 |
 | listeners | None | 0 |

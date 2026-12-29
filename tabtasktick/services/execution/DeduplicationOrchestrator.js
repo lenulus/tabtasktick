@@ -12,9 +12,7 @@
  * and closure logic to closeDuplicatesCore (internal implementation). This separation ensures
  * consistent duplicate detection behavior regardless of which surface initiated the operation.
  *
- * Multiple keep strategies are supported: 'oldest' (keep first occurrence), 'newest' (keep
- * last occurrence), 'mru' (most recently used), 'lru' (least recently used), 'all' (close
- * all duplicates), and 'none' (keep all, preview only).
+ * Which copy stays is up to the strategy, described at selectCopiesToClose in selectDuplicates.js.
  *
  * Created during Phase 8.2 Architectural Remediation to eliminate duplicate deduplication
  * logic and establish a single source of truth.
@@ -25,6 +23,7 @@
  * - Layer: Execution Service (Orchestrator)
  * - Dependencies:
  *   - SelectionService.getDuplicateKey (URL normalization for duplicate detection)
+ *   - TabTimeService (which copy is the oldest: a suspended tab gets a new, higher ID)
  *   - closeDuplicatesCore (internal - actual duplicate detection and closure)
  * - Used By: Rules engine, WindowService, background context menus, dashboard buttons
  * - Pattern: Orchestrator - handles coordination, delegates execution to core
@@ -48,8 +47,9 @@
  * });
  */
 
-import { getDuplicateKey } from '../selection/selectTabs.js';
+import { getDuplicateKey, getLastFocusedWindowId } from '../selection/selectTabs.js';
 import { closeDuplicatesCore } from './closeDuplicatesCore.js';
+import { getCreationTimes } from './TabTimeService.js';
 
 /**
  * Orchestrates deduplication with configurable scope and strategy.
@@ -68,14 +68,16 @@ import { closeDuplicatesCore } from './closeDuplicatesCore.js';
  * - 'newest': Keep last occurrence (by createdAt), close others
  * - 'mru': Keep most recently accessed (by lastAccessed), close others
  * - 'lru': Keep least recently accessed (by lastAccessed), close others
- * - 'all': Close all duplicates (keep none)
- * - 'none': Keep all duplicates (preview only)
+ * - 'preferred': Keep a pinned one, or else the one that the user is looking at, or else the oldest
+ * - 'all': Keep all copies (closes nothing)
+ * - 'none': Keep none (closes every copy)
  *
  * @param {Object} options - Deduplication configuration
  * @param {Array} [options.tabs=null] - Pre-fetched tabs to deduplicate (if null, queries based on scope)
  * @param {number} [options.windowId=null] - Specific window ID (required when scope='window')
  * @param {string} [options.scope='global'] - Scope mode: 'global' | 'per-window' | 'window'
- * @param {string} [options.strategy='oldest'] - Keep strategy: 'oldest' | 'newest' | 'mru' | 'lru' | 'all' | 'none'
+ * @param {string} [options.strategy='oldest'] - Keep strategy: 'oldest' | 'newest' | 'mru' | 'lru' | 'preferred' | 'all' | 'none'
+ * @param {boolean} [options.protectPinned=false] - Never close pinned tabs. They still count as copies
  * @param {boolean} [options.dryRun=false] - Preview mode (no actual tab closure)
  * @param {object} [options.chromeApi=chrome] - Chrome API object (dependency injection for tests)
  *
@@ -87,7 +89,7 @@ import { closeDuplicatesCore } from './closeDuplicatesCore.js';
  *   scope: 'global',
  *   strategy: 'oldest'
  * });
- * console.log(`Closed ${result.filter(r => r.action === 'close').length} duplicates`);
+ * console.log(`Closed ${result.filter(r => r.success).length} duplicates`);
  *
  * @example
  * // Per-window deduplication, keep newest tabs
@@ -105,7 +107,7 @@ import { closeDuplicatesCore } from './closeDuplicatesCore.js';
  *   strategy: 'oldest',
  *   dryRun: true
  * });
- * console.log(`Would close ${preview.filter(r => r.action === 'close').length} tabs`);
+ * console.log(`Would close ${preview.filter(r => r.success).length} tabs`);
  *
  * @example
  * // Use with pre-fetched tabs
@@ -122,6 +124,7 @@ export async function deduplicate(options) {
     windowId = null,
     scope = 'global',
     strategy = 'oldest',
+    protectPinned = false,
     dryRun = false,
     chromeApi = chrome
   } = options;
@@ -139,11 +142,17 @@ export async function deduplicate(options) {
     targetTabs = await chromeApi.tabs.query({});
   }
 
-  // 2. Add dupeKeys if missing (single place for this logic)
+  // 2. Add dupeKeys and creation times if missing (single place for this logic)
+  const creationTimes = targetTabs.every(tab => tab.createdAt) ? new Map() : await getCreationTimes();
   const tabsWithKeys = targetTabs.map(tab => ({
     ...tab,
-    dupeKey: tab.dupeKey || getDuplicateKey(tab)
+    dupeKey: tab.dupeKey || getDuplicateKey(tab),
+    createdAt: tab.createdAt || creationTimes.get(tab.id)
   }));
+  const keepOptions = {
+    protectPinned,
+    focusedWindowId: strategy === 'preferred' ? await getLastFocusedWindowId(chromeApi) : null
+  };
 
   // 3. Apply scope-based grouping
   if (scope === 'per-window') {
@@ -164,7 +173,8 @@ export async function deduplicate(options) {
         windowTabs,
         strategy,
         dryRun,
-        chromeApi
+        chromeApi,
+        keepOptions
       );
       results.push(...windowResults);
     }
@@ -176,7 +186,8 @@ export async function deduplicate(options) {
       tabsWithKeys,
       strategy,
       dryRun,
-      chromeApi
+      chromeApi,
+      keepOptions
     );
   }
 }
@@ -201,7 +212,7 @@ export async function deduplicate(options) {
  * // Close duplicates across all windows, keeping oldest
  * const tabs = await chrome.tabs.query({});
  * const result = await deduplicateGlobal(tabs, 'oldest');
- * console.log(`Closed ${result.filter(r => r.action === 'close').length} duplicates globally`);
+ * console.log(`Closed ${result.filter(r => r.success).length} duplicates globally`);
  */
 export async function deduplicateGlobal(tabs, strategy = 'oldest', dryRun = false) {
   return deduplicate({ tabs, scope: 'global', strategy, dryRun });
@@ -228,7 +239,7 @@ export async function deduplicateGlobal(tabs, strategy = 'oldest', dryRun = fals
  * // Deduplicate each window separately, keeping newest in each
  * const tabs = await chrome.tabs.query({});
  * const result = await deduplicatePerWindow(tabs, 'newest');
- * console.log(`Closed ${result.filter(r => r.action === 'close').length} duplicates per-window`);
+ * console.log(`Closed ${result.filter(r => r.success).length} duplicates per-window`);
  */
 export async function deduplicatePerWindow(tabs, strategy = 'oldest', dryRun = false) {
   return deduplicate({ tabs, scope: 'per-window', strategy, dryRun });
@@ -244,21 +255,22 @@ export async function deduplicatePerWindow(tabs, strategy = 'oldest', dryRun = f
  * or when working with a specific window ID.
  *
  * @param {number} windowId - Chrome window ID to deduplicate
- * @param {string} [strategy='oldest'] - Keep strategy ('oldest', 'newest', 'mru', 'lru', 'all', 'none')
+ * @param {string} [strategy='oldest'] - Keep strategy ('oldest', 'newest', 'mru', 'lru', 'preferred', 'all', 'none')
  * @param {boolean} [dryRun=false] - Preview mode (no actual closure)
+ * @param {boolean} [protectPinned=false] - Never close pinned tabs. They still count as copies
  *
  * @returns {Promise<Array>} Results array from closeDuplicatesCore
  *
  * @example
  * // Remove duplicates in window 123, keeping oldest
  * const result = await deduplicateWindow(123, 'oldest');
- * console.log(`Closed ${result.filter(r => r.action === 'close').length} duplicates in window`);
+ * console.log(`Closed ${result.filter(r => r.success).length} duplicates in window`);
  *
  * @example
  * // Preview what would be closed
  * const preview = await deduplicateWindow(123, 'newest', true);
- * console.log(`Window has ${preview.filter(r => r.action === 'close').length} duplicates`);
+ * console.log(`Window has ${preview.filter(r => r.success).length} duplicates`);
  */
-export async function deduplicateWindow(windowId, strategy = 'oldest', dryRun = false) {
-  return deduplicate({ windowId, scope: 'window', strategy, dryRun });
+export async function deduplicateWindow(windowId, strategy = 'oldest', dryRun = false, protectPinned = false) {
+  return deduplicate({ windowId, scope: 'window', strategy, dryRun, protectPinned });
 }

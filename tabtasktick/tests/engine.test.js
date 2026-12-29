@@ -335,7 +335,7 @@ describe('Engine - runRules', () => {
   test('should run multiple rules', async () => {
     const tabs = [
       createTab({ url: 'https://example.com', id: 1 }),
-      createTab({ url: 'https://example.com?ref=test', id: 2 }),
+      createTab({ url: 'https://example.com?utm_source=test', id: 2 }),
       createTab({ url: 'https://github.com', category: 'dev', id: 3 })
     ];
 
@@ -373,8 +373,8 @@ describe('Engine - runRules', () => {
     });
 
     expect(results.rules).toHaveLength(2);
-    expect(results.totalMatches).toBeGreaterThanOrEqual(2); // At least 1 dupe + 1 dev
-    expect(results.totalActions).toBeGreaterThanOrEqual(2);
+    expect(results.totalMatches).toBeGreaterThanOrEqual(3); // At least 2 dupes + 1 dev
+    expect(results.rules[0].actions).toMatchObject([{ action: 'close', tabId: 2, success: true }]); // One copy stays
     expect(results.duration).toBeGreaterThanOrEqual(0);
   });
   

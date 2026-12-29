@@ -434,28 +434,28 @@ export async function deleteSnoozedWindow(snoozeId) {
  * Deduplicates tabs within a specific window.
  *
  * THIN wrapper that delegates to DeduplicationOrchestrator for all business logic.
- * Finds and closes duplicate tabs within window scope, keeping either oldest or
- * newest occurrence based on strategy.
+ * Finds and closes duplicate tabs within window scope. The strategy says which copy stays.
  *
  * @param {number} windowId - Chrome window ID to deduplicate
- * @param {string} [strategy='oldest'] - Which duplicate to keep ('oldest' or 'newest')
+ * @param {string} [strategy='oldest'] - Which duplicate to keep (see DeduplicationOrchestrator)
  * @param {boolean} [dryRun=false] - Preview mode (don't actually close tabs)
+ * @param {boolean} [protectPinned=false] - Never close pinned tabs. They still count as copies
  *
- * @returns {Promise<Object>} Deduplication results (from DeduplicationOrchestrator)
+ * @returns {Promise<Array>} One result for each tab to close (from DeduplicationOrchestrator)
  *
  * @example
  * // Remove duplicates, keeping oldest tabs
  * const result = await deduplicateWindow(123, 'oldest');
- * console.log(`Closed ${result.closed.length} duplicate tabs`);
+ * console.log(`Closed ${result.filter(r => r.success).length} duplicate tabs`);
  *
  * @example
  * // Preview what would be closed
  * const preview = await deduplicateWindow(123, 'newest', true);
- * console.log(`Would close ${preview.toClose.length} tabs`);
+ * console.log(`Would close ${preview.length} tabs`);
  */
-export async function deduplicateWindow(windowId, strategy = 'oldest', dryRun = false) {
+export async function deduplicateWindow(windowId, strategy = 'oldest', dryRun = false, protectPinned = false) {
   // THIN - delegate to orchestrator
-  return await deduplicateWindowOrchestrator(windowId, strategy, dryRun);
+  return await deduplicateWindowOrchestrator(windowId, strategy, dryRun, protectPinned);
 }
 
 /**

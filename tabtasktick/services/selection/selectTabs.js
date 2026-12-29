@@ -11,8 +11,8 @@
  * detection. Filters can be combined arbitrarily to create complex selection queries like
  * "ungrouped tabs from github.com older than 7 days in the current window".
  *
- * Key features include intelligent URL normalization for duplicate detection (whitelist-based
- * approach that preserves content-identifying parameters like YouTube video IDs), domain
+ * Key features include URL normalization for duplicate detection (everything in an address counts,
+ * unless it is known not to matter, like tracking parameters), domain
  * extraction with special protocol handling, and rule engine integration with support for
  * both legacy and modern rule formats.
  *
@@ -28,6 +28,7 @@
  *   - chrome.tabs API (read-only queries)
  *   - domain-categories.js (domain categorization for rules)
  *   - ruleConditions.js (what rule conditions mean)
+ *   - selectDuplicates.js (which copies of a page to close)
  * - Used By: Rules engine, executeSnoozeOperations, dashboard bulk actions, popup filters
  * - Pattern: Filter Service - provides flexible querying with composition
  *
@@ -58,6 +59,7 @@
  */
 
 import { getCategoriesForDomain } from '../../lib/domain-categories.js';
+import { groupCopies, pickCopyToKeep, selectCopiesToClose } from './selectDuplicates.js';
 import { extractDomain } from '../utils/domainUtils.js';
 import { matchesConditions, usesSubject } from './ruleConditions.js';
 
@@ -278,157 +280,115 @@ export async function getCurrentWindowId() {
 }
 
 /**
- * Normalize URL for duplicate detection.
- *
- * Strategy: WHITELIST approach
- * - By default, remove ALL query parameters (they rarely identify unique content)
- * - Only preserve params that are known to identify unique content for specific domains
- *
- * This scales better than blacklisting tracking params (which is infinite).
- *
- * @param {string} url - URL to normalize
- * @returns {string} Normalized URL for duplicate comparison
+ * Parameters that say where a visitor came from, and never what a page shows.
  */
-
-// WHITELIST: Parameters that identify unique content for specific domains
-// CRITICAL: Only add params here if they identify DIFFERENT content
-// (e.g., YouTube video ID, Google search query, article ID)
-const CONTENT_IDENTIFYING_PARAMS = {
-  'youtube.com': ['v', 'list', 't'],
-  'youtu.be': ['v', 't'],
-  'github.com': ['q', 'type', 'language', 'tab'],
-  'google.com': ['q', 'tbm', 'tbs'], // Search only
-  'docs.google.com': [], // Path-based (doc ID in path), ignore all query params
-  'amazon.com': ['k', 'i', 'dp'],
-  'stackoverflow.com': ['q', 'tab', 'noredirect', 'lq'],
-  'reddit.com': ['context'],
-  'twitter.com': [], // Path-based (status IDs in path)
-  'x.com': [], // Path-based
-  'facebook.com': ['fbid', 'set', 'story_fbid', 'id'],
-  'linkedin.com': [], // Path-based
-  'instagram.com': [], // Path-based
-  'wikipedia.org': ['title', 'oldid'],
-  'medium.com': [], // Path-based
-  'substack.com': [], // Path-based
-};
+const TRACKING_PARAMS = new RegExp(`^(${[
+  'utm_.*', '_ga', '_gid', '_gl', 'gclid', 'gclsrc', 'gbraid', 'wbraid', 'dclid', 'srsltid', // Google
+  'fbclid', 'mibextid', '__cft__.*', '__tn__', '__xts__.*', '__eep__', 'igshid', 'igsh', // Facebook, Instagram
+  'msclkid', 'yclid', 'ysclid', 'twclid', 'ttclid', 'li_fat_id', '_openstat', 'ref_src', 'ref_url', // Other networks
+  'mc_cid', 'mc_eid', 'mkt_tok', '_hsenc', '_hsmi', '__hs.*', 'hsCtaTracking', 'vero_(id|conv)', 'oly_(anon|enc)_id', 'wickedid', // Newsletters
+  'wprov' // Wikipedia
+].join('|')})$`);
 
 /**
- * Normalizes URLs for accurate duplicate detection.
+ * Well-known pages, as [host and path, parameters that matter]. These sites add many more
+ * parameters for their own use. Only add a kind of page here if nothing else can change what it shows.
+ */
+const KNOWN_PAGES = [
+  [/(^|\.)youtube\.com\/watch$/, ['v', 'list', 't']],
+  [/(^|\.)youtube\.com\/(shorts|live)\//, ['t']],
+  [/^youtu\.be\//, ['list', 't']],
+  [/^(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?\/search$/, ['q', 'tbm', 'tbs', 'udm', 'start', 'vsrid', 'kgmid']],
+  [/^docs\.google\.com\/(document|spreadsheets|presentation)\//, ['tab', 'gid']],
+  [/^drive\.google\.com\/(file\/d|drive\/(.*\/)?folders)\//, []],
+  [/^(www\.)?amazon\.[a-z]{2,3}(\.[a-z]{2})?\/s$/, ['k', 'i', 'rh', 'bbn', 's', 'page', 'low-price', 'high-price']],
+  [/^(www\.)?amazon\.[a-z]{2,3}(\.[a-z]{2})?\/(.*\/)?(dp|gp\/product)\//, []],
+  [/^github\.com\/[^/]+\/[^/]+\/(issues|pull|discussions)\/\d+$/, []],
+  [/(^|\.)(stackoverflow|stackexchange|superuser|serverfault|askubuntu)\.com\/(questions|q|a)\/\d+/, ['page', 'tab', 'answertab']],
+  [/(^|\.)reddit\.com\/(.*\/)?comments\//, ['context', 'sort']],
+  [/(^|\.)(twitter|x)\.com\/[^/]+\/status\/\d+/, []],
+  [/(^|\.)facebook\.com\/(photo|photo\.php|permalink\.php|story\.php|watch)$/, ['fbid', 'set', 'story_fbid', 'id', 'v']],
+  [/(^|\.)linkedin\.com\/((posts|pulse|feed\/update|jobs\/view)\/|(in|company)\/[^/]+$)/, []],
+  [/(^|\.)instagram\.com\/(.*\/)?(p|reel|tv)\//, []],
+  [/(^|\.)medium\.com\/.*-[0-9a-f]{8,12}$/, []],
+  [/(^|\.)substack\.com\/p\//, []],
+  [/^open\.spotify\.com\/(.*\/)?(track|album|playlist|artist|show|episode)\//, []]
+];
+
+/** Web apps whose whole address is after the "#" */
+const HASH_APPS = ['mail.google.com', 'web.telegram.org'];
+
+/**
+ * Normalize a URL for duplicate detection: two tabs show the same page if the results are equal.
  *
- * Uses a **WHITELIST approach**: removes ALL query parameters except those that identify
- * unique content (e.g., YouTube video IDs, Google search queries, GitHub search filters).
- * This prevents false positives where tracking parameters make identical pages appear different.
- *
- * The whitelist strategy scales better than blacklisting tracking parameters (which is
- * infinite and constantly evolving). Only domain-specific content-identifying parameters
- * are preserved based on the CONTENT_IDENTIFYING_PARAMS whitelist (lines 183-200).
- *
- * Additional normalization steps:
- * - Removes URL fragments/anchors (#section)
- * - Sorts remaining query parameters alphabetically
- * - Removes default ports (443 for https, 80 for http)
- * - Removes trailing slashes from paths
- * - Lowercases hostname only (preserves case-sensitive paths)
- * - Handles special protocols (chrome://, data:, chrome-extension://)
+ * Closing a page that was needed is worse than leaving a copy open. So everything in an address
+ * counts, unless it is known not to matter:
+ * - Tracking parameters (`utm_source`, `fbclid`), and on well-known pages all but those that matter
+ * - The place on a page (`#section`), but not what a web app shows (`#/orders`)
+ * - The order of parameters, default ports and a slash at the end
  *
  * @param {string} url - The URL to normalize
- *
- * @returns {string} Normalized URL suitable for duplicate comparison
- *
- * @example
- * // Tracking parameters removed (same content)
- * import { normalizeUrlForDuplicates } from './services/selection/selectTabs.js';
- *
- * normalizeUrlForDuplicates('https://example.com?utm_source=twitter');
- * // → 'https://example.com'
- *
- * normalizeUrlForDuplicates('https://example.com?ref=123&utm_campaign=promo');
- * // → 'https://example.com'
+ * @returns {string} Normalized URL. What is not a URL stays as it is, and nothing becomes ''
  *
  * @example
- * // YouTube video IDs preserved (different content)
- * normalizeUrlForDuplicates('https://youtube.com/watch?v=abc123&feature=share');
- * // → 'https://youtube.com/watch?v=abc123'
+ * normalizeUrlForDuplicates('https://example.com/post?utm_source=mail#intro');
+ * // → 'https://example.com/post'
  *
- * normalizeUrlForDuplicates('https://youtube.com/watch?v=xyz789&t=30');
- * // → 'https://youtube.com/watch?t=30&v=xyz789' (different video, params sorted)
+ * normalizeUrlForDuplicates('https://news.ycombinator.com/item?id=1');
+ * // → 'https://news.ycombinator.com/item?id=1' (another ID is another page)
  *
- * @example
- * // Google search queries preserved (different content)
- * normalizeUrlForDuplicates('https://google.com/search?q=javascript&source=hp');
- * // → 'https://google.com/search?q=javascript'
+ * normalizeUrlForDuplicates('https://www.youtube.com/watch?v=abc123&feature=share');
+ * // → 'https://www.youtube.com/watch?v=abc123'
  *
- * @example
- * // Special protocols handled
- * normalizeUrlForDuplicates('chrome://extensions#details?id=abc');
- * // → 'chrome://extensions'
+ * normalizeUrlForDuplicates('https://mail.google.com/mail/u/0/#inbox/abc');
+ * // → 'https://mail.google.com/mail/u/0/#inbox/abc'
  */
 export function normalizeUrlForDuplicates(url) {
   if (!url) return '';
-
-  // Return non-URLs as-is
   if (typeof url !== 'string') return url;
 
+  // The URL constructor changes these too much
+  if (/^(chrome:\/\/|chrome-extension:\/\/|data:|javascript:|about:)/.test(url)) {
+    const hashIndex = url.indexOf('#');
+    return hashIndex !== -1 && isPlaceOnPage(url.slice(hashIndex)) ? url.slice(0, hashIndex) : url;
+  }
+
+  let address;
   try {
-    // Handle special protocols that URL constructor doesn't support well
-    if (/^(chrome:\/\/|chrome-extension:\/\/|data:|javascript:|about:)/.test(url)) {
-      // For chrome:// and similar, just remove the hash
-      // DON'T lowercase - preserves data: URL content and chrome:// paths
-      const hashIndex = url.indexOf('#');
-      return hashIndex !== -1 ? url.substring(0, hashIndex) : url;
-    }
-
-    const u = new URL(url);
-
-    // Remove fragment/anchor - treat example.com#a and example.com#b as duplicates
-    u.hash = '';
-
-    // Process query parameters with WHITELIST approach
-    const params = new URLSearchParams(u.search);
-    const domain = u.hostname;
-
-    // Get content-identifying params for this domain (WHITELIST)
-    const contentParams = Object.entries(CONTENT_IDENTIFYING_PARAMS)
-      .find(([d]) => domain.includes(d))?.[1] || [];
-
-    // WHITELIST: Only keep params that identify unique content
-    const filteredParams = new URLSearchParams();
-    for (const [key, value] of params) {
-      // ONLY keep if it's on the content-identifying list for this domain
-      if (contentParams.includes(key)) {
-        filteredParams.append(key, value);
-      }
-    }
-
-    // Sort parameters for consistent ordering
-    const sortedParams = new URLSearchParams(
-      [...filteredParams.entries()].sort(([a], [b]) => a.localeCompare(b))
-    );
-
-    // Only set search if there are params, otherwise clear it
-    u.search = sortedParams.toString();
-
-    // Remove default ports for http/https
-    if ((u.protocol === 'https:' && u.port === '443') ||
-        (u.protocol === 'http:' && u.port === '80')) {
-      u.port = '';
-    }
-
-    // Remove trailing slash from pathname (but keep root /)
-    if (u.pathname.endsWith('/') && u.pathname !== '/') {
-      u.pathname = u.pathname.slice(0, -1);
-    }
-
-    // ONLY lowercase the hostname (for duplicate detection)
-    // DON'T lowercase path/query/fragment - preserves case-sensitive content
-    // and proper percent-encoding (%3A not %3a)
-    u.hostname = u.hostname.toLowerCase();
-
-    return u.toString();
+    address = new URL(url); // Lowercases the host and drops default ports
   } catch {
-    // Invalid URLs - return as-is (preserve case)
     return url;
   }
+
+  if (address.pathname.endsWith('/') && address.pathname !== '/') {
+    address.pathname = address.pathname.slice(0, -1);
+  }
+
+  const { hostname, pathname } = address;
+  const knownParams = KNOWN_PAGES.find(([page]) => page.test(hostname + pathname))?.[1];
+
+  const params = new URLSearchParams(address.search);
+  for (const name of new Set(params.keys())) {
+    const matters = knownParams ? knownParams.includes(name) : !TRACKING_PARAMS.test(name);
+    if (!matters) params.delete(name);
+  }
+  params.sort();
+  address.search = params.toString();
+
+  const isApp = HASH_APPS.includes(hostname);
+  if (knownParams || pathname.endsWith('.pdf') || (!isApp && isPlaceOnPage(address.hash))) {
+    address.hash = '';
+  }
+  return address.toString();
+}
+
+/**
+ * Whether the end of an address, from the "#" on, only names a place on the page. Web apps also
+ * put there what they show ("#/orders", "#!/page", "#id=7") or even the user's work.
+ */
+function isPlaceOnPage(hash) {
+  const [place] = hash.split(':~:'); // The rest is text that Chrome highlights
+  return place.length < 100 && !/[/=]|^#!/.test(place);
 }
 
 /**
@@ -585,17 +545,70 @@ export async function selectTabsMatchingRule(rule, tabs = null, windows = null, 
   }
 
   const conditions = getRuleConditions(rule);
-  const context = buildRuleContext(tabs, windows);
-  if (usesSubject(conditions, 'group_name')) {
-    const groups = await chrome.tabGroups.query({});
-    context.groupTitles = new Map(groups.map(group => [group.id, group.title || '']));
-  }
+  const context = await getConditionContext(conditions, tabs, windows);
 
   const protectPinned = (rule.flags?.skipPinned ?? skipPinned) && !isAboutPinnedTabs(rule);
   return tabs.filter(tab => {
     if (protectPinned && tab.pinned) return false;
     return matchesConditions(tab, conditions, context);
   });
+}
+
+/**
+ * Selects the tabs that a rule should leave open although it matches them. A rule that closes tabs
+ * because they are duplicates would close every copy of a page. The last one is no duplicate any
+ * more, so it stays, unless the rule matches it for another reason.
+ *
+ * @param {Object} rule - Rule object with conditions
+ * @param {Object[]} matches - The tabs that it matches (from selectTabsMatchingRule)
+ * @param {Object[]} [tabs] - All open tabs (will query if not provided)
+ * @param {Object[]} [windows] - All windows (will query if not provided)
+ * @returns {Promise<Object[]>} One tab for each page of which no other copy stays open: a pinned
+ *   one, or else the one that the user is looking at, or else the oldest
+ */
+export async function selectLastCopies(rule, matches, tabs = null, windows = null) {
+  const conditions = getRuleConditions(rule);
+  if (!usesSubject(conditions, 'duplicate')) return [];
+
+  tabs ??= await chrome.tabs.query({});
+  windows ??= await chrome.windows.getAll();
+  const context = await getConditionContext(conditions, tabs, windows);
+  const focusedWindowId = await getLastFocusedWindowId();
+
+  const matchedIds = new Set(matches.map(tab => tab.id));
+  const otherPages = new Set(tabs.filter(tab => !matchedIds.has(tab.id)).map(tab => tab.dupeKey));
+  return groupCopies(matches)
+    .filter(([{ dupeKey }]) => !otherPages.has(dupeKey))
+    .map(copies => copies.filter(tab => !matchesConditions(tab, conditions, { ...context, duplicates: new Set() })))
+    .filter(copies => copies.length > 0)
+    .map(copies => pickCopyToKeep(copies, { keep: 'preferred', focusedWindowId }));
+}
+
+/**
+ * Get the window that the user is looking at. While the popup is open, no window is `focused`.
+ *
+ * @param {Object} [chromeApi=chrome] - Chrome API object (dependency injection for tests)
+ * @returns {Promise<number|null>} Window ID, or null if there is no window
+ */
+export async function getLastFocusedWindowId(chromeApi = chrome) {
+  try {
+    return (await chromeApi.windows.getLastFocused()).id;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Get what matchesConditions needs to know about all tabs
+ * @private
+ */
+async function getConditionContext(conditions, tabs, windows) {
+  const context = buildRuleContext(tabs, windows);
+  if (usesSubject(conditions, 'group_name')) {
+    const groups = await chrome.tabGroups.query({});
+    context.groupTitles = new Map(groups.map(group => [group.id, group.title || '']));
+  }
+  return context;
 }
 
 /**
@@ -727,7 +740,7 @@ export const CommonFilters = {
  * Statistics calculated:
  * - Total tabs, windows, and groups across all windows
  * - Pinned tabs count
- * - Duplicate tabs count (using URL normalization, excludes original)
+ * - Duplicate tabs count: how many "Close Duplicates" would close
  * - Top 5 domains by tab count (sorted descending)
  *
  * Includes performance instrumentation that measures query time vs processing time to help
@@ -735,6 +748,8 @@ export const CommonFilters = {
  *
  * Used by popup and dashboard header to display tab overview.
  *
+ * @param {Object} [options]
+ * @param {boolean} [options.protectPinned=false] - Whether "Close Duplicates" leaves pinned tabs open
  * @returns {Promise<TabStatistics>} Statistics object with performance metrics
  *
  * @typedef {Object} TabStatistics
@@ -771,7 +786,7 @@ export const CommonFilters = {
  * console.log(`Processed ${stats.performanceMetrics.tabCount} tabs in ${stats.performanceMetrics.totalTime}ms`);
  * console.log(`Avg: ${(stats.performanceMetrics.processingTime / stats.totalTabs).toFixed(2)}ms/tab`);
  */
-export async function getTabStatistics() {
+export async function getTabStatistics({ protectPinned = false } = {}) {
   const startTotal = performance.now();
 
   // Measure Chrome API query time
@@ -794,7 +809,6 @@ export async function getTabStatistics() {
   };
 
   // Single-pass accumulation
-  const dupeMap = new Map(); // dupeKey -> count
   const domainCounts = new Map(); // domain -> count
 
   for (const tab of tabs) {
@@ -804,12 +818,6 @@ export async function getTabStatistics() {
       stats.pinnedTabs++;
     }
 
-    // Track duplicates using normalized URL
-    const dupeKey = getDuplicateKey(tab);
-    if (dupeKey) {
-      dupeMap.set(dupeKey, (dupeMap.get(dupeKey) || 0) + 1);
-    }
-
     // Track domain counts
     const domain = extractDomain(tab.url);
     if (domain) {
@@ -817,12 +825,8 @@ export async function getTabStatistics() {
     }
   }
 
-  // Count tabs that are duplicates (exclude the first/original, only count extras)
-  for (const count of dupeMap.values()) {
-    if (count > 1) {
-      stats.duplicates += (count - 1); // Don't count the original
-    }
-  }
+  const tabsWithKeys = tabs.map(tab => ({ ...tab, dupeKey: getDuplicateKey(tab) }));
+  stats.duplicates = selectCopiesToClose(tabsWithKeys, { protectPinned }).length;
 
   // Get top 5 domains by count
   stats.topDomains = Array.from(domainCounts.entries())

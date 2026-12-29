@@ -6,7 +6,7 @@
 // Rules Engine - Thin orchestrator for rule evaluation and action execution
 // Delegates selection to SelectionService, only handles orchestration
 
-import { selectTabsMatchingRule } from '../services/selection/selectTabs.js';
+import { selectLastCopies, selectTabsMatchingRule } from '../services/selection/selectTabs.js';
 import * as SnoozeService from '../services/execution/SnoozeService.js';
 import * as SuspensionService from '../services/execution/SuspensionService.js';
 import { validateActionList, sortActionsByPriority, getSnoozeDuration, normalizeAction } from './action-validator.js';
@@ -58,6 +58,11 @@ export async function runRules(rules, context, options = {}) {
         // Add rule name to context for logging
         context.ruleName = rule.name;
 
+        // A rule that closes duplicates leaves one copy of each page open
+        const isClosing = [ruleActions].flat().some(action => normalizeAction(action).type === 'close');
+        const lastCopies = isClosing ? await selectLastCopies(rule, matches, context.tabs, context.windows) : [];
+        context.keepOpen = new Set(lastCopies.map(tab => tab.id));
+
         // 2. Execute actions on matched tabs
         const actions = await executeActions(
           ruleActions,
@@ -96,7 +101,8 @@ export async function runRules(rules, context, options = {}) {
  * Execute actions on matched tabs
  * @param {Array} actions - Array of action definitions
  * @param {Array} tabs - Array of tabs to act on
- * @param {object} context - Execution context with chrome API
+ * @param {object} context - Execution context with chrome API, and optionally `keepOpen` (Set of IDs
+ *   of tabs that must not be closed) and `ruleName`
  * @param {boolean} dryRun - Whether to simulate without executing
  * @returns {Array} Array of execution results
  */
@@ -182,6 +188,7 @@ export async function executeActions(actions, tabs, context, dryRun = false) {
     } else {
       // Handle individual tab actions
       for (const tab of tabs) {
+        if (action.type === 'close' && context.keepOpen?.has(tab.id)) continue;
         try {
           const result = await executeAction(action, tab, context, dryRun);
           results.push({

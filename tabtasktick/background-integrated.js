@@ -35,6 +35,7 @@ import { createSerialQueue } from './services/utils/serialQueue.js';
 import * as CollectionService from './services/execution/CollectionService.js';
 import * as FolderService from './services/execution/FolderService.js';
 import * as TabService from './services/execution/TabService.js';
+import { deduplicate } from './services/execution/DeduplicationOrchestrator.js';
 import * as TabActionsService from './services/execution/TabActionsService.js';
 import * as TabTimeService from './services/execution/TabTimeService.js';
 import * as TaskService from './services/execution/TaskService.js';
@@ -716,7 +717,8 @@ async function previewRule(ruleId) {
 // Get statistics for popup and dashboard
 async function getStatistics() {
   // Use service for statistics calculation (services-first architecture)
-  const stats = await getTabStatistics();
+  await ensureStateLoaded();
+  const stats = await getTabStatistics({ protectPinned: state.settings.skipPinnedByDefault });
 
   // Add snoozed tabs count from the SnoozeService
   const snoozedTabs = await SnoozeService.getSnoozedTabs();
@@ -1263,7 +1265,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'getQuickOrganizePreview':
-        sendResponse(await getQuickOrganizePreview());
+        await ensureStateLoaded();
+        sendResponse(await getQuickOrganizePreview({ protectPinned: state.settings.skipPinnedByDefault }));
         break;
 
       case 'suspendInactiveTabs':
@@ -1981,33 +1984,21 @@ async function captureWindow(options) {
   return result;
 }
 
-// Find and close duplicate tabs - uses engine for consistency
-async function findAndCloseDuplicates() {
-  // Use engine via runRules to ensure proper tab enhancement and consistent behavior
-  const engine = getEngine();
-
-  // Create a temporary rule for manual duplicate closing
-  const tempRule = {
-    id: 'manual-close-duplicates',
-    name: 'Manual Close Duplicates',
-    enabled: true,
-    when: { all: [] }, // Empty conditions matches all tabs (v2-services format)
-    then: [{
-      action: 'close-duplicates',
-      keep: 'oldest' // Keep first instance, close duplicates
-    }]
-  };
-
-  // Execute via engine.runRules to get proper tab enhancement
+/**
+ * Close the copies of pages that are open more than once, for the popup, the shortcut and the
+ * context menu. Of each page stays a pinned tab, or else the one the user is looking at, or else
+ * the oldest.
+ *
+ * @param {number|null} [windowId] - Only look at the tabs of this window. Default: all windows
+ * @returns {Promise<number>} How many tabs were closed
+ */
+async function findAndCloseDuplicates(windowId = null) {
   await ensureStateLoaded();
-  const result = await ruleRuns(() => engine.runRules(
-    [tempRule],
-    { chrome },
-    { dryRun: false, skipPinned: state.settings.skipPinnedByDefault }
-  ));
-
-  // Count actions executed (each closed tab is an action)
-  const closedCount = result.totalActions || 0;
+  const protectPinned = state.settings.skipPinnedByDefault;
+  const results = await ruleRuns(() => (windowId === null
+    ? deduplicate({ scope: 'global', strategy: 'preferred', protectPinned })
+    : WindowService.deduplicateWindow(windowId, 'preferred', false, protectPinned)));
+  const closedCount = results.filter(result => result.success).length;
 
   // Update statistics (side effects stay in caller)
   if (closedCount > 0) {
@@ -2388,13 +2379,7 @@ chrome.contextMenus.onClicked.addListener(safeAsyncListener(async (info, tab) =>
     console.log('Window snoozed until tomorrow');
     break;
   case 'dedupe-window':
-    // THIN - delegate to WindowService
-    const result = await WindowService.deduplicateWindow(
-      tab.windowId,
-      'oldest',
-      false
-    );
-    console.log('Window deduplicated:', result);
+    await findAndCloseDuplicates(tab.windowId);
     break;
 
     // TabTaskTick: Context menu handlers (Phase 5)

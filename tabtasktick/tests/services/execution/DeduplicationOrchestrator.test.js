@@ -270,6 +270,7 @@ describe('DeduplicationOrchestrator', () => {
         { id: 2, url: 'https://google.com', windowId: 1 },
         { id: 3, url: 'https://github.com', windowId: 1 }
       ];
+      chrome.tabs.query.mockResolvedValue(tabs);
 
       const results = await deduplicate({
         tabs,
