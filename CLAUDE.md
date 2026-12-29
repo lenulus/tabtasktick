@@ -99,6 +99,7 @@
       ├── dueDate.js      # Due dates of tasks: days, not moments
       ├── changedFields.js # What the user has changed in a form
       ├── serialQueue.js  # Runs async tasks one at a time
+      ├── console-capture.js # Log level and debug recorder
       └── listeners.js    # Safe async listener wrapper
 
 /popup/                  # THIN presentation layer
@@ -708,6 +709,17 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 - Show dialogs of the dashboard with `openDialog(element, onDismiss)` and hide them with `closeDialog(element)` (`core/dialog.js`). They handle Escape, the focus, the Tab key and the ARIA roles, also for a dialog on top of another. Page shortcuts do not run while `isDialogOpen()`
 - Change which tabs are selected through `handleTabSelection`, `setTabsSelected`, `selectAllTabs` and `clearSelection` (`core/shared-utils.js`), never through the checkboxes
 - Register shortcuts in `keyboard-shortcuts.js` with a translated description. The help dialog lists what is registered
+
+---
+
+#### console-capture.js
+
+**Purpose**: Hides console messages below the log level, and records the last 500 of the background and the test panel (`startRecording`, `getRecordedLogs`)
+
+**Rules**:
+- The recorder is how logs are extracted when a problem is hard to diagnose: "Copy All Logs" in the test panel and "Copy Debug Info" in the popup (developer mode). Keep it working; it is not dead code
+- It has every message, also those that the log level hides, and where it came from. It survives the end of the service worker, and is gone when Chrome is closed
+- Nothing else may replace `console.log` and the like: the last one to do so silences the others
 
 ---
 

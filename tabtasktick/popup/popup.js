@@ -1365,13 +1365,11 @@ async function copyDebugInfo() {
       debugInfo.errors.push({ context: 'chrome.alarms', error: e.message });
     }
 
-    // Get recent console errors from background
+    // What the background has written to the console, also before it was last stopped
     try {
-      const logsResult = await sendMessage({ action: 'getRecentLogs' });
-      debugInfo.diagnostics.recentBackgroundLogs = logsResult?.logs || [];
+      debugInfo.diagnostics.recentBackgroundLogs = (await sendMessage({ action: 'getConsoleLogs' })).logs;
     } catch (e) {
-      // Background might not have this handler, which is OK
-      debugInfo.diagnostics.recentBackgroundLogs = 'Not available';
+      debugInfo.errors.push({ context: 'getConsoleLogs', error: e.message });
     }
 
 

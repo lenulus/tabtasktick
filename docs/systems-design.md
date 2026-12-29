@@ -44,7 +44,7 @@ TabTaskTick is a Chrome extension for advanced tab management (200+ tabs), built
 │  ┌────────────────────────────┴────────────────────────────────┐   │
 │  │  In-Memory State:                                           │   │
 │  │  • state.rules[], state.settings, state.statistics          │   │
-│  │  • state.activityLog[], consoleLogs[]                       │   │
+│  │  • state.activityLog[]                                      │   │
 │  │  • Scheduler instance (alarm coordination)                  │   │
 │  └─────────────────────────────────────────────────────────────┘   │
 └───────────────────────────────┬─────────────────────────────────────┘

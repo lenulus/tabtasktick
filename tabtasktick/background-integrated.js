@@ -69,7 +69,8 @@ import * as ProgressiveSyncService from './services/execution/ProgressiveSyncSer
 import * as ReviewPromptService from './services/execution/ReviewPromptService.js';
 
 // Console log level filtering (reference swap approach - preserves caller info)
-import { initConsoleCapture } from './services/utils/console-capture.js';
+import { initConsoleCapture, startRecording, getRecordedLogs, clearRecordedLogs } from './services/utils/console-capture.js';
+startRecording({ keep: true }); // For problems that are hard to diagnose
 initConsoleCapture();
 
 console.log('Background service worker loaded with Rules Engine V2');
@@ -234,7 +235,7 @@ async function clearAllData() {
   await changeRules(() => []); // Also ends all schedules
   await ClearDataService.clearAllData();
   Object.assign(state, createInitialState());
-  consoleLogs.length = 0;
+  clearRecordedLogs();
 }
 
 /** Set everything on the options page back to how it was when the extension was installed */
@@ -250,82 +251,6 @@ async function resetSettings() {
 function reloadRules() {
   return ruleChanges(loadRules);
 }
-
-// ============================================================================
-// Console Logs
-// ============================================================================
-
-// Store console logs for debugging
-const consoleLogs = [];
-const MAX_CONSOLE_LOGS = 500;
-
-// Capture console logs
-const originalLog = console.log;
-const originalError = console.error;
-const originalWarn = console.warn;
-
-console.log = function(...args) {
-  consoleLogs.push({
-    type: 'log',
-    timestamp: new Date().toLocaleTimeString(),
-    message: args.map(arg => {
-      if (typeof arg === 'object') {
-        try {
-          return JSON.stringify(arg);
-        } catch (e) {
-          return String(arg);
-        }
-      }
-      return String(arg);
-    }).join(' ')
-  });
-  if (consoleLogs.length > MAX_CONSOLE_LOGS) {
-    consoleLogs.shift();
-  }
-  originalLog.apply(console, args);
-};
-
-console.error = function(...args) {
-  consoleLogs.push({
-    type: 'error',
-    timestamp: new Date().toLocaleTimeString(),
-    message: args.map(arg => {
-      if (typeof arg === 'object') {
-        try {
-          return JSON.stringify(arg);
-        } catch (e) {
-          return String(arg);
-        }
-      }
-      return String(arg);
-    }).join(' ')
-  });
-  if (consoleLogs.length > MAX_CONSOLE_LOGS) {
-    consoleLogs.shift();
-  }
-  originalError.apply(console, args);
-};
-
-console.warn = function(...args) {
-  consoleLogs.push({
-    type: 'warn',
-    timestamp: new Date().toLocaleTimeString(),
-    message: args.map(arg => {
-      if (typeof arg === 'object') {
-        try {
-          return JSON.stringify(arg);
-        } catch (e) {
-          return String(arg);
-        }
-      }
-      return String(arg);
-    }).join(' ')
-  });
-  if (consoleLogs.length > MAX_CONSOLE_LOGS) {
-    consoleLogs.shift();
-  }
-  originalWarn.apply(console, args);
-};
 
 // ============================================================================
 // Activity Tracking
@@ -1173,12 +1098,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse(tabInfo);
         break;
 
-      case 'getRecentLogs':
-        // Log buffer removed - using reference swap for log filtering preserves caller info
-        // but doesn't capture logs to a buffer
-        sendResponse({ logs: [], note: 'Log capture disabled to preserve caller info' });
-        break;
-
         // Tab operations - all routed through engine for consistency
       case 'closeTabs':
         sendResponse(await runActionOnTabs('close', request.tabIds));
@@ -1445,8 +1364,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'getConsoleLogs':
-        // Return captured console logs
-        sendResponse({ logs: consoleLogs });
+        sendResponse({ logs: await getRecordedLogs() });
         break;
           
       case 'getTestRuleExecutions':

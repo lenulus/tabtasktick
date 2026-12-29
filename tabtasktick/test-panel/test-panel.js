@@ -2,6 +2,9 @@
 
 import { TestMode } from '../lib/test-mode/test-mode.js';
 import { escapeHtml } from '../services/utils/html.js';
+import { startRecording, getRecordedLogs } from '../services/utils/console-capture.js';
+
+startRecording();
 
 // Global state
 let testMode = null;
@@ -535,77 +538,8 @@ function downloadLogs() {
   URL.revokeObjectURL(url);
 }
 
-// Store console logs
-const consoleLogs = [];
-
-// Capture console logs
-const originalLog = console.log;
-const originalError = console.error;
-const originalWarn = console.warn;
-
-console.log = function(...args) {
-  consoleLogs.push({
-    type: 'log',
-    timestamp: new Date().toLocaleTimeString(),
-    message: args.map(arg => {
-      if (typeof arg === 'object') {
-        try {
-          return JSON.stringify(arg, null, 2);
-        } catch (e) {
-          return String(arg);
-        }
-      }
-      return String(arg);
-    }).join(' ')
-  });
-  // Keep only last 500 console logs
-  if (consoleLogs.length > 500) {
-    consoleLogs.shift();
-  }
-  originalLog.apply(console, args);
-};
-
-console.error = function(...args) {
-  consoleLogs.push({
-    type: 'error',
-    timestamp: new Date().toLocaleTimeString(),
-    message: args.map(arg => {
-      if (typeof arg === 'object') {
-        try {
-          return JSON.stringify(arg, null, 2);
-        } catch (e) {
-          return String(arg);
-        }
-      }
-      return String(arg);
-    }).join(' ')
-  });
-  if (consoleLogs.length > 500) {
-    consoleLogs.shift();
-  }
-  originalError.apply(console, args);
-};
-
-console.warn = function(...args) {
-  consoleLogs.push({
-    type: 'warn',
-    timestamp: new Date().toLocaleTimeString(),
-    message: args.map(arg => {
-      if (typeof arg === 'object') {
-        try {
-          return JSON.stringify(arg, null, 2);
-        } catch (e) {
-          return String(arg);
-        }
-      }
-      return String(arg);
-    }).join(' ')
-  });
-  if (consoleLogs.length > 500) {
-    consoleLogs.shift();
-  }
-  originalWarn.apply(console, args);
-};
+const formatRecorded = ({ timestamp, type, message, source }) =>
+  `[${timestamp}] [${type.toUpperCase()}] ${message}${source && ` (${source})`}`;
 
 // Copy all logs to clipboard
 async function copyAllLogs() {
@@ -634,8 +568,8 @@ async function copyAllLogs() {
     // Console Logs from this panel
     allLogs.push('CONSOLE LOGS (Test Panel):');
     allLogs.push('-'.repeat(40));
-    consoleLogs.forEach(entry => {
-      allLogs.push(`[${entry.timestamp}] [${entry.type.toUpperCase()}] ${entry.message}`);
+    (await getRecordedLogs()).forEach(entry => {
+      allLogs.push(formatRecorded(entry));
     });
     allLogs.push('');
 
@@ -644,7 +578,7 @@ async function copyAllLogs() {
       allLogs.push('CONSOLE LOGS (Background):');
       allLogs.push('-'.repeat(40));
       backgroundLogs.forEach(entry => {
-        allLogs.push(`[${entry.timestamp}] [${entry.type.toUpperCase()}] ${entry.message}`);
+        allLogs.push(formatRecorded(entry));
       });
       allLogs.push('');
     }
