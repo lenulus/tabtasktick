@@ -325,6 +325,7 @@ async function createRuleCard(rule) {
         </button>
       </div>
     </div>
+    ${rule.switchedOffByUpdate && !rule.enabled ? `<p class="rule-note">${t('dashboard_rules_switchedOffByUpdate')}</p>` : ''}
     <div class="rule-details">
       <div class="rule-condition">
         <strong>${t('dashboard_rules_cardWhen')}</strong> ${escapeHtml(getConditionDescription(rule.when || rule.conditions))}

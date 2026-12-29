@@ -1,5 +1,10 @@
 // Migration utilities for converting old rule format to Rules Engine 2.0 format
 
+import {
+  CONDITION_SUBJECTS, findConditionProblem, isGroup, simplifyConditions, toDomain
+} from '../services/selection/ruleConditions.js';
+import { UMBRELLA_CATEGORIES } from './domain-categories.js';
+
 /**
  * Migrate a single rule from old format to new format
  * @param {object} oldRule - Rule in old format
@@ -341,23 +346,112 @@ export function createDefaultRules() {
   ];
 }
 
-/** Templates that act on tabs you have not used for a while. A rule loses this ID when it is edited. */
+/**
+ * Stored next to the rules, and in backups. Without it, or with a lower number, the rules come from
+ * version 1.4.16 or older, whose engine read some conditions differently. Raise it when the meaning
+ * of stored rules changes again, and extend updateOldRules.
+ */
+export const RULES_VERSION = 2;
+
+/** Templates that act on tabs you have not used for a while */
 const INACTIVITY_TEMPLATES = ['sample_4', 'sample_5', 'sample_6', 'sample_8'];
 
 /**
- * Bring a rule made from one of these templates up to date. They used to look at the age of a
- * tab, so they could close the one being read. Now they look at when a tab was last used.
- * @param {object} rule - Rule
- * @returns {object} The updated rule, or the same object if there is nothing to update
+ * Brings rules from an older version up to date. Call this once, before any of them can run.
+ *
+ * Rules that would act on tabs they used to leave alone are switched off and get the mark
+ * `switchedOffByUpdate`. Most of them never did anything, so nobody noticed what is wrong with
+ * them, and they would start closing tabs right after the update.
+ *
+ * @param {Array<object>} rules - Rules
+ * @param {number} [version] - The version stored with them
+ * @returns {Array<object>} The updated rules, or the same array if they are up to date
  */
-export function updateInactivityTemplate(rule) {
+export function updateOldRules(rules, version = 1) {
+  if (version >= RULES_VERSION) return rules;
+  return rules.map(rule => {
+    const updated = updateInactivityTemplate(rule);
+    return rule.enabled && canMatchMoreThanBefore(rule)
+      ? { ...updated, enabled: false, switchedOffByUpdate: true }
+      : updated;
+  });
+}
+
+/**
+ * Brings a rule made from one of the inactivity templates up to date. They used "Tab Age", which
+ * was the time since a tab was last used. Now it is the time since it was opened, so the rule
+ * would close tabs that are in use.
+ */
+function updateInactivityTemplate(rule) {
   if (!INACTIVITY_TEMPLATES.includes(rule.originalSampleId)) return rule;
-  if (!rule.when?.all?.some(condition => condition.subject === 'age')) return rule;
+  if (!rule.when?.all?.some?.(condition => condition?.subject === 'age')) return rule;
 
   const conditions = rule.when.all
-    .filter(condition => condition.subject !== 'active')
-    .map(condition => (condition.subject === 'age'
-      ? { ...condition, subject: 'last_access', value: `${condition.value / 60000}m` } // Was in ms
+    .filter(condition => condition?.subject !== 'active')
+    .map(condition => (condition?.subject === 'age'
+      ? { ...condition, subject: 'last_access', value: toDurationText(condition.value) }
       : condition));
   return { ...rule, when: { all: [...conditions, { subject: 'active', operator: 'is', value: false }] } };
+}
+
+/** The templates had a number of milliseconds, the rule editor stores "7d" */
+function toDurationText(value) {
+  return /^\d+$/.test(value) ? `${value / 60000}m` : value;
+}
+
+// ---- What the engine of version 1.4.16 did with conditions ----
+
+/** Conditions about these never had a value to compare with */
+const UNREADABLE_SUBJECTS = ['muted', 'group', 'group_name', 'window_id'];
+
+/** So these were always true for them, and all others always false */
+const NEGATIVE_OPERATORS = ['neq', 'nin'];
+
+function canMatchMoreThanBefore({ when, conditions }) {
+  if (when && conditions) return Object.keys(conditions).length > 0; // `when` was ignored then
+  if (when) return matchesMore(when);
+
+  // The older form. Groups within groups were not read
+  const items = [conditions?.all ?? conditions?.any ?? conditions].flat();
+  return conditions?.not === true || items.some(item => isGroup(item) || matchesMore(item));
+}
+
+function matchesMore(node) {
+  if (!node || typeof node !== 'object') return false;
+  if (Array.isArray(node)) return node.length > 0; // Was never true
+  if (node.not === true) return true; // Was ignored
+  if (!isGroup(node)) return conditionMatchesMore(node);
+
+  // Only one group per level was read. NONE was never true
+  const items = node.all ?? node.any;
+  return items ? [items].flat().some(matchesMore) : node.none?.length > 0;
+}
+
+function conditionMatchesMore(condition) {
+  if (findConditionProblem(condition)) return false; // Matches nothing now
+  if (condition.operator === 'nin') return true; // Was not known. "not_in" was
+
+  const { value } = condition;
+  const { subject, operator } = simplifyConditions({ ...condition, value: undefined }); // Only the main names
+  const type = CONDITION_SUBJECTS[subject]?.type;
+
+  if (UNREADABLE_SUBJECTS.includes(condition.subject)) {
+    if (operator === 'is') return value !== false;
+    if (operator === 'isNot') return value === false;
+    if (operator === 'notContains') return 'undefined'.includes(String(value).toLowerCase()); // Compared as text
+    return !NEGATIVE_OPERATORS.includes(operator);
+  }
+  switch (type) {
+  case 'boolean': // The text "false" counted as yes, and was equal to nothing
+    return operator === 'eq' ? typeof value === 'string' : operator !== 'neq' && value === 'false';
+  case 'duration':
+    return Number.isNaN(Number(value)) && !/^\d+[mhd]$/.test(value);
+  case 'category':
+    return operator === 'in' && [value].flat().some(category => UMBRELLA_CATEGORIES.includes(category));
+  }
+  if (subject === 'domain' && ['eq', 'contains', 'startsWith', 'endsWith'].includes(operator)) {
+    // "www." and capitals were compared as they are, although the domain of a tab has neither
+    return toDomain(value) !== (operator === 'eq' ? String(value) : String(value).toLowerCase());
+  }
+  return false;
 }

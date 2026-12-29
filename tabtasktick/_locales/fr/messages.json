@@ -97,6 +97,28 @@
       }
     }
   },
+  "rules_switchedOffTitle": {
+    "message": "Vérifiez vos règles"
+  },
+  "rules_switchedOffMessage_one": {
+    "message": "La mise à jour a désactivé une règle qui pourrait désormais agir sur plus d'onglets qu'avant. Cliquez pour la vérifier."
+  },
+  "rules_switchedOffMessage_many": {
+    "message": "La mise à jour a désactivé $count$ règles qui pourraient désormais agir sur plus d'onglets qu'avant. Cliquez pour les vérifier.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "rules_switchedOffMessage_other": {
+    "message": "La mise à jour a désactivé $count$ règles qui pourraient désormais agir sur plus d'onglets qu'avant. Cliquez pour les vérifier.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "menu_windowNotSaved": {
     "message": "Fenêtre non enregistrée"
   },
@@ -5340,6 +5362,30 @@
       }
     }
   },
+  "dashboard_backup_summarySwitchedOff_one": {
+    "message": "$count$ règle désactivée par sécurité (voir Règles)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summarySwitchedOff_many": {
+    "message": "$count$ règles désactivées par sécurité (voir Règles)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summarySwitchedOff_other": {
+    "message": "$count$ règles désactivées par sécurité (voir Règles)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_summarySnoozed_one": {
     "message": "$count$ onglet reporté",
     "placeholders": {
@@ -7025,6 +7071,9 @@
   },
   "dashboard_rules_actionType": {
     "message": "Type d'action :"
+  },
+  "dashboard_rules_switchedOffByUpdate": {
+    "message": "Désactivée par sécurité : les anciennes versions ignoraient certains des onglets décrits par cette règle, elle peut donc désormais agir sur plus d'onglets qu'avant. Regardez lesquels dans l'aperçu, puis réactivez-la."
   },
   "dashboard_rules_onlyCompatible": {
     "message": "Affichage des actions compatibles avec les actions existantes uniquement."

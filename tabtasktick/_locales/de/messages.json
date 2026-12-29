@@ -86,6 +86,20 @@
       }
     }
   },
+  "rules_switchedOffTitle": {
+    "message": "Prüfen Sie Ihre Regeln"
+  },
+  "rules_switchedOffMessage_one": {
+    "message": "Das Update hat eine Regel deaktiviert, die jetzt auf mehr Tabs wirken könnte als bisher. Klicken Sie hier, um sie zu prüfen."
+  },
+  "rules_switchedOffMessage_other": {
+    "message": "Das Update hat $count$ Regeln deaktiviert, die jetzt auf mehr Tabs wirken könnten als bisher. Klicken Sie hier, um sie zu prüfen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "menu_windowNotSaved": {
     "message": "Fenster nicht gespeichert"
   },
@@ -4878,6 +4892,22 @@
       }
     }
   },
+  "dashboard_backup_summarySwitchedOff_one": {
+    "message": "$count$ Regel zur Sicherheit deaktiviert (siehe Regeln)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summarySwitchedOff_other": {
+    "message": "$count$ Regeln zur Sicherheit deaktiviert (siehe Regeln)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_summarySnoozed_one": {
     "message": "$count$ schlummernder Tab",
     "placeholders": {
@@ -6312,6 +6342,9 @@
   },
   "dashboard_rules_actionType": {
     "message": "Aktionstyp:"
+  },
+  "dashboard_rules_switchedOffByUpdate": {
+    "message": "Zur Sicherheit deaktiviert: Ältere Versionen haben einige der Tabs übersehen, die diese Regel beschreibt. Sie wirkt jetzt möglicherweise auf mehr Tabs als bisher. Sehen Sie in der Vorschau nach, auf welche, und aktivieren Sie die Regel dann wieder."
   },
   "dashboard_rules_onlyCompatible": {
     "message": "Es werden nur Aktionen angezeigt, die mit vorhandenen Aktionen kompatibel sind."

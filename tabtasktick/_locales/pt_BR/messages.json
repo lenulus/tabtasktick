@@ -97,6 +97,28 @@
       }
     }
   },
+  "rules_switchedOffTitle": {
+    "message": "Verifique suas regras"
+  },
+  "rules_switchedOffMessage_one": {
+    "message": "A atualização desativou uma regra que agora pode agir em mais abas do que antes. Clique para verificá-la."
+  },
+  "rules_switchedOffMessage_many": {
+    "message": "A atualização desativou $count$ regras que agora podem agir em mais abas do que antes. Clique para verificá-las.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "rules_switchedOffMessage_other": {
+    "message": "A atualização desativou $count$ regras que agora podem agir em mais abas do que antes. Clique para verificá-las.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "menu_windowNotSaved": {
     "message": "Janela não salva"
   },
@@ -5340,6 +5362,30 @@
       }
     }
   },
+  "dashboard_backup_summarySwitchedOff_one": {
+    "message": "$count$ regra desativada por segurança (veja Regras)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summarySwitchedOff_many": {
+    "message": "$count$ regras desativadas por segurança (veja Regras)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summarySwitchedOff_other": {
+    "message": "$count$ regras desativadas por segurança (veja Regras)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_summarySnoozed_one": {
     "message": "$count$ aba adiada",
     "placeholders": {
@@ -7025,6 +7071,9 @@
   },
   "dashboard_rules_actionType": {
     "message": "Tipo de ação:"
+  },
+  "dashboard_rules_switchedOffByUpdate": {
+    "message": "Desativada por segurança: versões anteriores ignoravam algumas das abas que esta regra descreve, então agora ela pode agir em mais abas do que antes. Veja quais são na prévia e ative-a novamente."
   },
   "dashboard_rules_onlyCompatible": {
     "message": "Mostrando apenas ações compatíveis com as ações existentes."

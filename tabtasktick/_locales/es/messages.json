@@ -97,6 +97,28 @@
       }
     }
   },
+  "rules_switchedOffTitle": {
+    "message": "Revisa tus reglas"
+  },
+  "rules_switchedOffMessage_one": {
+    "message": "La actualización desactivó una regla que ahora podría actuar sobre más pestañas que antes. Haz clic para revisarla."
+  },
+  "rules_switchedOffMessage_many": {
+    "message": "La actualización desactivó $count$ reglas que ahora podrían actuar sobre más pestañas que antes. Haz clic para revisarlas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "rules_switchedOffMessage_other": {
+    "message": "La actualización desactivó $count$ reglas que ahora podrían actuar sobre más pestañas que antes. Haz clic para revisarlas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "menu_windowNotSaved": {
     "message": "Ventana no guardada"
   },
@@ -4942,6 +4964,30 @@
       }
     }
   },
+  "dashboard_backup_summarySwitchedOff_one": {
+    "message": "$count$ regla desactivada por seguridad (ver Reglas)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summarySwitchedOff_many": {
+    "message": "$count$ reglas desactivadas por seguridad (ver Reglas)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summarySwitchedOff_other": {
+    "message": "$count$ reglas desactivadas por seguridad (ver Reglas)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_summarySnoozed_one": {
     "message": "$count$ pestaña pospuesta",
     "placeholders": {
@@ -6379,6 +6425,9 @@
   },
   "dashboard_rules_actionType": {
     "message": "Tipo de acción:"
+  },
+  "dashboard_rules_switchedOffByUpdate": {
+    "message": "Desactivada por seguridad: las versiones anteriores pasaban por alto algunas de las pestañas que describe esta regla, así que ahora puede actuar sobre más pestañas que antes. Consulta en la vista previa cuáles son y vuelve a activarla."
   },
   "dashboard_rules_onlyCompatible": {
     "message": "Solo se muestran acciones compatibles con las acciones existentes."

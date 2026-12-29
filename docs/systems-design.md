@@ -592,6 +592,8 @@ Service worker script loads
   ├─ IIFE: initializeOnLoad()
   │   ├─ ensureStateLoaded() → loadRules(), loadSettings(), loadStatistics()
   │   ├─ loadActivityLog(), loadDomainCategories()
+  │   ├─ loadRules() → updateOldRules(), once after an update from an older version
+  │   │   └─ Switches off rules that would act on tabs they left alone before, and tells the user
   │   └─ syncRuleSchedules() → scheduler.syncRules(rules)
   │       ├─ Rebuilds missing alarms, removes those of rules that are off or gone
   │       ├─ Runs "once" rules that missed their time while Chrome was closed

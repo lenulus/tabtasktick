@@ -42,9 +42,9 @@ export function createFakeBrowser() {
     .filter(tab => tab.windowId === windowId)
     .map((tab, index) => Object.assign(tab, { index }));
 
-  function addTab(windowId, { url = 'chrome://newtab/', pinned = false, active = false } = {}) {
+  function addTab(windowId, { url = 'chrome://newtab/', pinned = false, active = false, lastAccessed } = {}) {
     if (unopenableUrls.has(url)) throw new Error(`Cannot open ${url}`);
-    const tab = { id: nextId++, windowId, url, title: url, pinned, active, groupId: -1, status: 'complete' };
+    const tab = { id: nextId++, windowId, url, title: url, pinned, active, lastAccessed, groupId: -1, status: 'complete' };
     tabs.set(tab.id, tab);
     tabsIn(windowId);
     on.tabs.onCreated.emit(tab);
@@ -328,11 +328,11 @@ export function createFakeBrowser() {
     },
 
     /** Opens a window holding the given URLs, optionally with the first `grouped` tabs in a group. */
-    openWindow(urls, { state = 'normal', focused = false, group = null, grouped = 0 } = {}) {
+    openWindow(urls, { state = 'normal', focused = false, group = null, grouped = 0, lastAccessed } = {}) {
       const win = { id: nextId++, state, type: 'normal', focused };
       windows.set(win.id, win);
       if (focused) windows.forEach(other => { other.focused = other === win; });
-      const opened = urls.map(url => addTab(win.id, { url }));
+      const opened = urls.map(url => addTab(win.id, { url, lastAccessed }));
       if (group) {
         const id = nextId++;
         groups.set(id, { id, windowId: win.id, title: '', color: 'grey', collapsed: false, ...group });

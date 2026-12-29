@@ -5,8 +5,10 @@
  * stores it, because the service worker stops whenever it has nothing to do.
  *
  * Tabs have new IDs after a restart of Chrome. Restored tabs are then recognized by their windows:
- * a window is back if more than half of its pages, and at least two, are open in one window again.
- * A single page is not enough. It may be one that was opened anew, such as the start page.
+ * a window is back if more than half of its pages, and at least two, are open in one window again,
+ * and one of them was last used before the restart. Chrome restores the time of the last use, and
+ * a new tab cannot have such a time. Without this, the pages that Chrome is set to open at every
+ * start would look like the ones of the last session.
  *
  * If it is not known when a tab was opened, it counts as opened when it was last used. A tab can
  * look younger than it is then, but never older: a rule may close old tabs.
@@ -21,6 +23,9 @@ import { safeAsyncListener } from '../utils/listeners.js';
 
 /** Stored as [{ id, windowId, url, created }], in the order of the tabs */
 const STORAGE_KEY = 'tabTimes';
+
+/** When that was stored. The session of Chrome that it is about was still running then */
+const SAVED_AT_KEY = 'tabTimesSavedAt';
 
 /** Longer addresses are mostly pages inside a data: URL. They are not worth storing. */
 const MAX_URL_LENGTH = 2000;
@@ -112,8 +117,8 @@ function load() {
 }
 
 async function readTimes() {
-  const [{ [STORAGE_KEY]: saved = [] }, tabs] = await Promise.all([
-    chrome.storage.local.get(STORAGE_KEY),
+  const [{ [STORAGE_KEY]: saved = [], [SAVED_AT_KEY]: savedAt = 0 }, tabs] = await Promise.all([
+    chrome.storage.local.get([STORAGE_KEY, SAVED_AT_KEY]),
     chrome.tabs.query({})
   ]);
 
@@ -121,7 +126,7 @@ async function readTimes() {
   const isSameSession = saved.some(({ id }) => openIds.has(id));
   const times = isSameSession
     ? new Map(saved.map(({ id, created }) => [id, created]))
-    : findRestoredTabs(saved, tabs);
+    : findRestoredTabs(saved, tabs, savedAt);
 
   const unknownTabs = tabs.filter(tab => !times.has(tab.id));
   unknownTabs.forEach(tab => times.set(tab.id, getEarliestKnownTime(tab)));
@@ -140,14 +145,17 @@ const getUrl = tab => tab.url || tab.pendingUrl; // A tab has no address of its 
  *
  * @param {Object[]} savedTabs - What was stored in that session
  * @param {Object[]} openTabs - The tabs that are open now
+ * @param {number} savedAt - When `savedTabs` was stored
  * @returns {Map<number, number>} ID of the open tab -> when it was opened in the earlier session
  */
-function findRestoredTabs(savedTabs, openTabs) {
+function findRestoredTabs(savedTabs, openTabs, savedAt) {
   const savedWindows = groupByWindow(savedTabs);
+  const usedBefore = new Set(openTabs.filter(tab => tab.lastAccessed <= savedAt).map(tab => tab.id));
   const restored = groupByWindow(openTabs).flatMap(openWindow => {
     const candidates = savedWindows
       .map(savedWindow => ({ savedWindow, matches: matchTabs(savedWindow, openWindow) }))
       .filter(({ savedWindow, matches }) => matches.length >= 2 && matches.length > savedWindow.length / 2)
+      .filter(({ matches }) => matches.some(([tabId]) => usedBefore.has(tabId)))
       .sort((a, b) => b.matches.length - a.matches.length);
     return candidates[0]?.matches ?? [];
   });
@@ -188,6 +196,7 @@ async function save() {
 
   const times = await load();
   await chrome.storage.local.set({
+    [SAVED_AT_KEY]: Date.now(),
     [STORAGE_KEY]: tabs.map(tab => ({
       id: tab.id,
       windowId: tab.windowId,

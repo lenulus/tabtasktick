@@ -18,7 +18,7 @@
  * - Layer: Execution Service
  * - Dependencies: WindowService, CollectionService (default settings), collectionWindow,
  *   storage-queries.js, Chrome APIs
- * - Used By: background-integrated.js
+ * - Used By: background-integrated.js, ExportImportService
  * - Storage: IndexedDB (via storage-queries.js)
  *
  * @module services/execution/ProgressiveSyncService
@@ -301,21 +301,9 @@ async function handleTabReplaced(addedTabId, removedTabId) {
   })));
 }
 
-/**
- * Handles window removed event.
- *
- * "Close window" means "save the collection as it is", so pending changes are dropped: they
- * include the tabs that were closed along with the window.
- *
- * @param {number} windowId - Removed window ID
- */
+/** Handles window removed event */
 async function handleWindowRemoved(windowId) {
-  const activeCollections = await getCollectionsByIndex('isActive', true);
-  for (const { id } of activeCollections.filter(c => c.windowId === windowId)) {
-    logAndBuffer('info', `Window ${windowId} closed, collection ${id} is saved`);
-    await WindowService.unbindCollectionFromWindow(id);
-  }
-  cachedCollectionsOf(windowId).forEach(forget);
+  await releaseWindow(windowId);
   state.closingWindows.delete(windowId);
 }
 
@@ -385,6 +373,7 @@ function clearPending(collectionId) {
 export async function flush(collectionId) {
   const collectionIds = [...state.syncTimers.keys()].filter(id => !collectionId || id === collectionId);
   await Promise.all(collectionIds.map(syncIfTracked));
+  await inTurn(() => {}); // A sync may have been running already
 }
 
 /**
@@ -573,6 +562,25 @@ export async function trackCollection(collectionId) {
 export async function untrackCollection(collectionId) {
   forget(collectionId);
   logAndBuffer('info', `Stopped tracking collection ${collectionId}`);
+}
+
+/**
+ * Ends the connection between a window and its collection, which stays saved as it is.
+ *
+ * Changes that are waiting to be saved are dropped: when a window closes, they include the tabs
+ * that were closed along with it. Call this before closing the tabs of a window that stays open
+ * for something else.
+ *
+ * @param {number} windowId - Chrome window ID
+ * @returns {Promise<void>}
+ */
+export async function releaseWindow(windowId) {
+  const activeCollections = await getCollectionsByIndex('isActive', true);
+  for (const { id } of activeCollections.filter(c => c.windowId === windowId)) {
+    logAndBuffer('info', `Window ${windowId} is no longer used by collection ${id}, which is saved`);
+    await WindowService.unbindCollectionFromWindow(id);
+  }
+  cachedCollectionsOf(windowId).forEach(forget);
 }
 
 // ============================================================================

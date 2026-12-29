@@ -390,6 +390,61 @@ describe('Opening a collection', () => {
   });
 });
 
+describe('Restoring a backup with "Replace All Windows"', () => {
+  const NAMES = Array.from({ length: 12 }, (_, i) => `t${i}`);
+  const backup = { session: { windows: [], groups: [], tabs: [{ windowId: 'w1', url: url('restored') }] } };
+
+  /** Closing tabs takes a while in Chrome, so that a sync falls in between */
+  function closeSlowly() {
+    const { remove } = chrome.tabs;
+    chrome.tabs.remove = async ids => {
+      await wait(DELAY / 2);
+      return remove(ids);
+    };
+  }
+
+  async function replaceAll() {
+    const { importData } = await import('../services/ExportImportService.js');
+    const result = await importData(backup, { scope: 'replace-all' }, { rules: [], settings: {} });
+    await saved();
+    return result;
+  }
+
+  test('an open collection keeps all its tabs, also those opened a moment ago', async () => {
+    const { id: windowId } = browser.openWindow(NAMES.map(url));
+    const id = await save(windowId, 'Work');
+    closeSlowly();
+    await chrome.tabs.create({ windowId, url: url('new') });
+
+    expect(await replaceAll()).toMatchObject({ success: true, replacedExisting: true });
+
+    expect(browser.allUrls()).toEqual([url('restored')]);
+    expect(await contents(id)).toEqual({ active: false, tabs: [...NAMES, 'new'], folders: [], notes: [] });
+  });
+
+  test('a tab opened during the import stays open, and its window no longer belongs to the collection', async () => {
+    const { id: windowId } = browser.openWindow(NAMES.map(url));
+    const id = await save(windowId, 'Work');
+    closeSlowly();
+
+    const { create } = chrome.windows;
+    chrome.windows.create = async options => {
+      await chrome.tabs.create({ windowId, url: url('meanwhile') });
+      return create(options);
+    };
+    await replaceAll();
+    await chrome.tabs.create({ windowId, url: url('later') });
+    await saved();
+
+    expect(browser.allUrls()).toEqual(expect.arrayContaining([url('meanwhile'), url('later'), url('restored')]));
+    expect(browser.allUrls()).toHaveLength(3);
+    const { active, tabs } = await contents(id);
+    expect(active).toBe(false);
+    expect(tabs).toEqual(expect.arrayContaining(NAMES));
+    expect(tabs).not.toContain('later');
+  });
+});
+
 describe('Deleting a collection', () => {
   test('deletes all of its tabs, and later tabs are not filed under it', async () => {
     const { id: windowId } = browser.openWindow([url('a'), url('b'), url('c')], { group: { title: 'Docs' }, grouped: 1 });

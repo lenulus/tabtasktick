@@ -197,7 +197,7 @@ test.describe('Collections', () => {
     const notification = await serviceWorkerPage.evaluate(async id => {
       const [tab] = await chrome.tabs.query({ windowId: id });
       const shown = new Promise(resolve => {
-        chrome.notifications.create = resolve;
+        chrome.notifications.create = (id, options) => resolve(options);
       });
       chrome.contextMenus.onClicked.dispatch({ menuItemId: 'save-window-as-collection' }, tab);
       return shown;

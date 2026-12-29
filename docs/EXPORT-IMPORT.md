@@ -40,14 +40,14 @@ Addresses and titles are stored as plain text. Think about what they say before 
 3. Choose where the tabs should open:
    - **New Window(s)**: one new window for each window in the backup. Your open windows stay as they are
    - **Current Window**: all tabs are added to this window
-   - **Replace All Windows**: restores the backup first and then closes the tabs that were open before. If any tab could not be opened, nothing is closed
+   - **Replace All Windows**: restores the backup first and then closes the tabs that were open before. If any tab could not be opened, nothing is closed. Saved collections that were open are closed with all their tabs
 4. Choose the options and click **Restore Backup**.
 
 How the parts are combined with what you have:
 
 | Part | What happens |
 |------|--------------|
-| Rules | A rule with the same name is replaced, others are added. No rule runs because it was imported |
+| Rules | A rule with the same name is replaced, others are added. No rule runs because it was imported. From a backup of version 1.4.16 or older, rules that would now act on more tabs than before are imported switched off |
 | Snoozed tabs | Are added. Tabs whose time has passed wake up |
 | Settings | Replace yours. This option is off unless you tick it |
 | Collections and tasks | Are added. Importing the same backup twice gives you two copies |

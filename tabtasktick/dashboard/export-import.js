@@ -343,6 +343,7 @@ async function handleImport() {
     if (imported.tabs) summary.push(tPlural('dashboard_backup_summaryTabs', imported.tabs));
     if (imported.groups) summary.push(tPlural('dashboard_backup_summaryGroups', imported.groups));
     if (imported.rules) summary.push(tPlural('dashboard_backup_summaryRules', imported.rules));
+    if (result.rulesSwitchedOff) summary.push(tPlural('dashboard_backup_summarySwitchedOff', result.rulesSwitchedOff));
     if (imported.snoozed) summary.push(tPlural('dashboard_backup_summarySnoozed', imported.snoozed));
     if (imported.collections) summary.push(tPlural('dashboard_backup_summaryCollections', imported.collections));
     if (imported.tasks) summary.push(tPlural('dashboard_backup_summaryTasks', imported.tasks));

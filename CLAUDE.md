@@ -362,7 +362,7 @@ console.log(`Suspended: ${result.suspended.length}, Skipped: ${result.skipped.le
 **Key Features**:
 - Stored under `tabTimes`, because the service worker stops whenever it has nothing to do
 - A suspended tab gets a new ID and keeps its time
-- After a restart of Chrome all tabs have new IDs. A restored window is recognized if more than half of its pages, and at least two, are open in one window again
+- After a restart of Chrome all tabs have new IDs. A restored window is recognized if more than half of its pages, and at least two, are open in one window again, and one of them was last used before the restart (compared with `tabTimesSavedAt`). Pages that Chrome is set to open at every start are new each time
 - If it is not known when a tab was opened, it counts as opened when it was last used. A tab can look younger than it is, but never older: a rule may close old tabs
 
 **When to Use**: For the age of a tab (rule condition `age`) and the creation dates in exports. For the last use of a tab, read `tab.lastAccessed`
@@ -534,7 +534,8 @@ console.log(backup.success ? `Backup: ${backup.filename}` : `Failed: ${backup.er
 - Three import scopes: new-windows, current-window, replace-all
 - Session restoration (window states, groups, pinned tabs), one source window at a time via windowCreation
 - `success` is false if any tab could not be opened; `failed.tabs` has the count
-- replace-all restores first, then closes the tabs that were open before, and only if every tab opened
+- replace-all restores first, then closes the tabs that were open before, and only if every tab opened. It closes whole windows, so that collections that are open in them keep all their tabs
+- Backups have a `rulesVersion`. The rules of older backups are updated like those of an older version (see Rule Scheduling)
 
 **When to Use**: For manual exports, imports, or session restoration
 
@@ -555,7 +556,7 @@ const result = await importData(jsonData, { scope: 'new-windows' }, state, chang
 console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs} tabs, ${result.failed.tabs} failed`);
 ```
 
-**Dependencies**: windowCreation, SnoozeService, TabActionsService, TabTimeService, chrome.tabs, chrome.windows, chrome.downloads
+**Dependencies**: windowCreation, SnoozeService, TabActionsService, TabTimeService, WindowService, ProgressiveSyncService, migrate-rules, chrome.tabs, chrome.windows, chrome.downloads
 
 **Exports**: exportData, importData
 
@@ -569,7 +570,7 @@ console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs
 - Tracking compares the saved collection with the window as it is now (`compareWithWindow` in `collectionWindow.js`) and saves the differences in one transaction. Chrome events only start the timer: they decide when to look, never what to write
 - The timer is not restarted by further changes, so a page that keeps changing its title cannot hold up saving
 - Whether tracking is on is read from the database at every sync, not from memory
-- Closing a window saves nothing: the collection keeps the tabs that it had
+- Closing a window saves nothing: the collection keeps the tabs that it had. Closing its tabs one by one removes them from the collection, so use `WindowService.closeWindow` to put a window away, or `releaseWindow` first if the window has to stay
 - A window has one collection at most, and a collection has one window at most. Opening an open collection focuses its window (`alreadyOpen: true`)
 - `tab.tabId` and `folder.groupId` are only stored while the collection is open. `bindToWindow` sets them and `unbindFromWindow` clears them
 
@@ -591,7 +592,7 @@ await ProgressiveSyncService.trackCollection(collection.id);
 
 **Dependencies**: WindowService, CollectionService, collectionWindow, windowCreation, storage-queries, chrome.tabs, chrome.tabGroups, chrome.windows
 
-**Exports**: captureWindow, suggestCollectionName; restoreCollection; initialize, trackCollection, untrackCollection, refreshSettings, syncCollectionFromWindow, flush, getSyncStatus and diagnostics
+**Exports**: captureWindow, suggestCollectionName; restoreCollection; initialize, trackCollection, untrackCollection, releaseWindow, refreshSettings, syncCollectionFromWindow, flush, getSyncStatus and diagnostics
 
 ---
 
@@ -739,6 +740,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 - `getTrigger(rule)` says when a rule runs, also for older rules whose trigger has no `type`. `normalizeAction(action)` (`lib/action-validator.js`) does the same for older names of actions
 - **Never write `rules` to storage directly in the background.** Use `changeRules(rules => newRules)` in `background-integrated.js`: it stores them, brings the alarms in line and switches off "once" rules whose time has been used. Return new objects; the scheduler compares old and new rules
 - Saving rules never runs a rule, unless it was just switched on (repeat) or given a time that has passed (once). Pass `{ runStarted: false }` if not even those may run, as for imports
+- **When you change what stored rules mean**, raise `RULES_VERSION` in `lib/migrate-rules.js` and extend `updateOldRules`. It runs once, when the rules are loaded and before any of them can run. Rules that would act on tabs they left alone before are switched off with the mark `switchedOffByUpdate`, and the user is told: a rule that never did anything must not start to close tabs because of an update
 - Every time of a "once" rule is used at most once. A time missed while Chrome was closed is made up for at the next start
 
 ---

@@ -86,6 +86,20 @@
       }
     }
   },
+  "rules_switchedOffTitle": {
+    "message": "ルールを確認してください"
+  },
+  "rules_switchedOffMessage_one": {
+    "message": "以前より多くのタブに作用する可能性があるルールを、更新時に無効にしました。クリックして確認してください。"
+  },
+  "rules_switchedOffMessage_other": {
+    "message": "以前より多くのタブに作用する可能性があるルール$count$個を、更新時に無効にしました。クリックして確認してください。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "menu_windowNotSaved": {
     "message": "ウィンドウを保存できませんでした"
   },
@@ -4860,6 +4874,22 @@
       }
     }
   },
+  "dashboard_backup_summarySwitchedOff_one": {
+    "message": "安全のため$count$個のルールを無効化（「ルール」を参照）",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summarySwitchedOff_other": {
+    "message": "安全のため$count$個のルールを無効化（「ルール」を参照）",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_summarySnoozed_one": {
     "message": "スヌーズ中の $count$個のタブ",
     "placeholders": {
@@ -6294,6 +6324,9 @@
   },
   "dashboard_rules_actionType": {
     "message": "アクションの種類:"
+  },
+  "dashboard_rules_switchedOffByUpdate": {
+    "message": "安全のため無効にしました。以前のバージョンでは、このルールの条件に合うタブの一部が見落とされていたため、以前より多くのタブに作用する可能性があります。プレビューで対象のタブを確認してから、もう一度有効にしてください。"
   },
   "dashboard_rules_onlyCompatible": {
     "message": "既存のアクションと互換性のあるアクションのみ表示しています。"

@@ -26,7 +26,7 @@
  * Import scopes:
  * - 'new-windows': Create new windows for each window in import (preserves structure)
  * - 'current-window': Import all tabs into current window (flattens structure)
- * - 'replace-all': Close all tabs in current window, then import
+ * - 'replace-all': Import into new windows, then close the windows that were open before
  *
  * @module services/ExportImportService
  *
@@ -35,6 +35,7 @@
  * - Dependencies:
  *   - SnoozeService (snoozed tab restoration)
  *   - TabTimeService (when tabs were opened)
+ *   - WindowService, ProgressiveSyncService (closing windows without changing their collections)
  *   - chrome.tabs (tab creation/query)
  *   - chrome.windows (window creation/management)
  *   - chrome.tabGroups (group creation/management)
@@ -64,10 +65,13 @@
 import * as SnoozeService from './execution/SnoozeService.js';
 import { closeTabs } from './execution/TabActionsService.js';
 import { getCreationTimes } from './execution/TabTimeService.js';
+import { closeWindow } from './execution/WindowService.js';
+import * as ProgressiveSyncService from './execution/ProgressiveSyncService.js';
 import { createWindowWithTabsAndGroups, isSystemTab } from './utils/windowCreation.js';
 import { getAllCollections } from './utils/storage-queries.js';
 import * as CollectionImportService from './execution/CollectionImportService.js';
 import { buildMultipleCollectionExports, buildUncategorizedTasksExport } from './utils/collectionExportBuilder.js';
+import { RULES_VERSION, updateOldRules } from '../lib/migrate-rules.js';
 import {
   getWindowNamesAndSignatures,
   setWindowNamesAndSignatures,
@@ -255,6 +259,7 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
   };
 
   if (options.includeRules !== false) {
+    exportData.extensionData.rulesVersion = RULES_VERSION;
     exportData.extensionData.rules = state.rules.map(rule => ({
       ...rule,
       conditionsReadable: getConditionsReadable(rule.conditions),
@@ -657,13 +662,38 @@ async function restoreWindowNames(windows, windowIdMap, tabs) {
   }
 }
 
-async function importRules(importedRules, changeRules) {
-  const result = { imported: 0, errors: [] };
+/**
+ * Closes the tabs that were open before an import. Collections that are open in their windows keep
+ * all their tabs: closing a window means "keep what is saved", closing a tab means "remove it".
+ */
+async function closeExistingTabs(existingTabIds) {
+  await ProgressiveSyncService.flush() // What was changed in the last seconds is not saved yet
+    .catch(error => console.error('Failed to save collections before closing their windows:', error));
+
+  const openTabs = await chrome.tabs.query({});
+  for (const windowId of new Set(openTabs.map(tab => tab.windowId))) {
+    const tabIds = openTabs.filter(tab => tab.windowId === windowId).map(tab => tab.id);
+    const oldTabIds = tabIds.filter(id => existingTabIds.includes(id));
+
+    if (oldTabIds.length === tabIds.length) {
+      await closeWindow(windowId);
+    } else if (oldTabIds.length > 0) {
+      // Something else was opened in this window meanwhile. It stays, so the window does
+      await ProgressiveSyncService.releaseWindow(windowId);
+      await closeTabs(oldTabIds);
+    }
+  }
+}
+
+async function importRules({ rules: importedRules, rulesVersion }, changeRules) {
+  const result = { imported: 0, switchedOff: 0, errors: [] };
   try {
     await changeRules(currentRules => {
       const rules = [...currentRules];
-      for (const ruleData of importedRules) {
+      for (const importedRule of importedRules) {
         try {
+          const [ruleData] = updateOldRules([importedRule], rulesVersion);
+          if (ruleData.switchedOffByUpdate && importedRule.enabled) result.switchedOff++;
           const index = rules.findIndex(r => r.name === ruleData.name);
           if (index >= 0) {
             rules[index] = { ...rules[index], ...ruleData, id: rules[index].id, updatedAt: Date.now() };
@@ -672,7 +702,7 @@ async function importRules(importedRules, changeRules) {
           }
           result.imported++;
         } catch (e) {
-          result.errors.push(`Failed to import rule "${ruleData?.name}": ${e.message}`);
+          result.errors.push(`Failed to import rule "${importedRule?.name}": ${e.message}`);
         }
       }
       return rules;
@@ -742,6 +772,7 @@ async function importSnoozedTabs(snoozedTabs) {
  * @param {Array} data.session.groups - Group objects to recreate
  * @param {Object} [data.extensionData] - Extension data (rules, snoozed tabs, settings)
  * @param {Array} [data.extensionData.rules] - Automation rules
+ * @param {number} [data.extensionData.rulesVersion] - Missing in backups of older versions. Their rules are updated
  * @param {Array} [data.extensionData.snoozedTabs] - Snoozed tabs
  * @param {Object} [data.extensionData.settings] - Extension settings
  * @param {Object} [options={}] - Import configuration
@@ -768,6 +799,7 @@ async function importSnoozedTabs(snoozedTabs) {
  * @returns {Object} return.failed - Counts of items that could not be imported
  * @returns {number} return.failed.tabs - Tabs that should have opened but did not. Browser pages
  *   such as chrome:// are not counted; they are listed in warnings.
+ * @returns {number} return.rulesSwitchedOff - Imported rules that the update of old rules has switched off
  * @returns {boolean} return.replacedExisting - Whether the previously open tabs were closed
  * @returns {Array<string>} return.errors - Error messages (empty if no errors)
  * @returns {Array<string>} return.warnings - Warning messages (non-fatal issues)
@@ -826,6 +858,7 @@ export async function importData(data, options = {}, state, changeRules) {
     success: false,
     imported: { windows: 0, tabs: 0, groups: 0, rules: 0, snoozed: 0 },
     failed: { tabs: 0 },
+    rulesSwitchedOff: 0,
     replacedExisting: false,
     errors: [],
     warnings: []
@@ -851,8 +884,9 @@ export async function importData(data, options = {}, state, changeRules) {
     }
 
     if (shouldImportRules && data.extensionData && data.extensionData.rules) {
-      const rulesResult = await importRules(data.extensionData.rules, changeRules);
+      const rulesResult = await importRules(data.extensionData, changeRules);
       result.imported.rules = rulesResult.imported;
+      result.rulesSwitchedOff = rulesResult.switchedOff;
       if (rulesResult.errors.length > 0) result.errors.push(...rulesResult.errors);
     }
 
@@ -914,7 +948,7 @@ export async function importData(data, options = {}, state, changeRules) {
 
     if (scope === 'replace-all') {
       if (result.success && result.imported.tabs > 0) {
-        await closeTabs(existingTabIds);
+        await closeExistingTabs(existingTabIds);
         result.replacedExisting = true;
       } else {
         result.warnings.push('Existing windows were kept because the backup was not fully restored');

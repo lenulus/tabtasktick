@@ -6,19 +6,10 @@
 
 import fs from 'fs';
 import { test, expect } from './fixtures/extension.js';
+import { stopWorker } from './fixtures/pages.js';
 
 /** Starts the background service worker if needed and waits until it answers. */
 const wakeWorker = (page) => page.evaluate(() => chrome.runtime.sendMessage({ action: 'getScheduledExportConfig' }));
-
-/** Stops the background service worker, as Chrome does when it is idle. */
-async function stopWorker(page) {
-  // Stopping it while Chrome is still installing the extension would leave it dead for good
-  await wakeWorker(page);
-  const session = await page.context().newCDPSession(page);
-  await session.send('ServiceWorker.enable');
-  await session.send('ServiceWorker.stopAllWorkers');
-  await session.detach();
-}
 
 test.describe('Scheduled backups', () => {
   test('a backup by a freshly started worker has all rules, settings and statistics', async ({ testPage }) => {
