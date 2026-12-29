@@ -5,6 +5,7 @@ import { showNotification } from '../core/shared-utils.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
+import { sendMessage } from '../../../services/utils/messages.js';
 
 // Store UI collapsed state for groups
 const collapsedGroups = new Set();
@@ -24,7 +25,7 @@ export async function ungroupAllTabs() {
 
     // Route through background → engine (via ungroup action)
     const tabIds = groupedTabs.map(tab => tab.id);
-    await chrome.runtime.sendMessage({
+    await sendMessage({
       action: 'ungroupTabs',
       tabIds: tabIds
     });
@@ -93,18 +94,20 @@ export function renderGroups(groups) {
     const isUICollapsed = collapsedGroups.has(group.id);
 
     card.innerHTML = `
-      <div class="group-header" data-group-id="${escapeHtml(group.id)}">
+      <div class="group-header">
         <div class="group-title">
           <h3>${escapeHtml(group.title || t('dashboard_groups_untitled'))}</h3>
           <span class="group-count">${tPlural('dashboard_groups_tabCount', group.tabs.length)}</span>
         </div>
         <div class="group-actions">
-          <button class="group-action-btn" data-action="collapse" data-group-id="${escapeHtml(group.id)}">
+          <button class="group-action-btn" data-action="collapse" data-group-id="${escapeHtml(group.id)}"
+            title="${t('dashboard_groups_showTabs')}" aria-label="${t('dashboard_groups_showTabs')}" aria-expanded="${!isUICollapsed}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="transform: ${isUICollapsed ? 'rotate(-90deg)' : ''}">
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </button>
-          <button class="group-action-btn" data-action="close" data-group-id="${escapeHtml(group.id)}">
+          <button class="group-action-btn" data-action="close" data-group-id="${escapeHtml(group.id)}"
+            title="${t('dashboard_tabs_closeGroupTitle')}" aria-label="${t('dashboard_tabs_closeGroupTitle')}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -122,28 +125,6 @@ export function renderGroups(groups) {
       </div>
     `;
     
-    // Toggle collapse on header click
-    const header = card.querySelector('.group-header');
-    header.addEventListener('click', (e) => {
-      if (!e.target.closest('.group-actions')) {
-        const tabs = card.querySelector('.group-tabs');
-        tabs.classList.toggle('collapsed');
-
-        // Track collapsed state
-        if (tabs.classList.contains('collapsed')) {
-          collapsedGroups.add(group.id);
-        } else {
-          collapsedGroups.delete(group.id);
-        }
-
-        // Update chevron rotation
-        const chevron = card.querySelector('[data-action="collapse"] svg');
-        if (chevron) {
-          chevron.style.transform = tabs.classList.contains('collapsed') ? 'rotate(-90deg)' : '';
-        }
-      }
-    });
-    
     container.appendChild(card);
   });
   
@@ -159,34 +140,26 @@ function setupGroupActions(container) {
 
   container.addEventListener('click', (e) => {
     const button = e.target.closest('.group-action-btn');
-    if (!button) return;
-
-    const action = button.dataset.action;
-    const groupId = parseInt(button.dataset.groupId);
-
-    if (action === 'collapse') {
-      // Just toggle the UI, don't actually collapse in Chrome
-      e.stopPropagation();
-      const groupCard = button.closest('.group-card');
-      const tabs = groupCard.querySelector('.group-tabs');
-      tabs.classList.toggle('collapsed');
-
-      // Track collapsed state
-      if (tabs.classList.contains('collapsed')) {
-        collapsedGroups.add(groupId);
-      } else {
-        collapsedGroups.delete(groupId);
-      }
-
-      // Rotate the chevron
-      const svg = button.querySelector('svg');
-      svg.style.transform = tabs.classList.contains('collapsed') ? 'rotate(-90deg)' : '';
-    } else if (action === 'close') {
-      closeGroup(groupId);
+    if (button?.dataset.action === 'close') {
+      closeGroup(parseInt(button.dataset.groupId));
+      return;
     }
+
+    const header = e.target.closest('.group-header');
+    if (header) toggleGroup(header.closest('.group-card'));
   });
 }
 
+/** Shows or hides the tabs of a group here. The group itself stays as it is in Chrome */
+function toggleGroup(card) {
+  const button = card.querySelector('[data-action="collapse"]');
+  const groupId = parseInt(button.dataset.groupId);
+  const isCollapsed = card.querySelector('.group-tabs').classList.toggle('collapsed');
+  collapsedGroups[isCollapsed ? 'add' : 'delete'](groupId);
+
+  button.setAttribute('aria-expanded', String(!isCollapsed));
+  button.querySelector('svg').style.transform = isCollapsed ? 'rotate(-90deg)' : '';
+}
 
 async function closeGroup(groupId) {
   try {
@@ -194,7 +167,7 @@ async function closeGroup(groupId) {
     const tabIds = tabs.map(tab => tab.id);
 
     // Route through background → engine
-    await chrome.runtime.sendMessage({
+    await sendMessage({
       action: 'closeTabs',
       tabIds: tabIds
     });
@@ -202,6 +175,7 @@ async function closeGroup(groupId) {
     await loadGroupsView(); // Reload the view
   } catch (error) {
     console.error('Failed to close group:', error);
+    showNotification(t('dashboard_groups_closeFailed'), 'error');
   }
 }
 
@@ -211,7 +185,7 @@ export async function groupTabsByDomain() {
     const currentWindow = await chrome.windows.getCurrent();
 
     // Send message to background to perform grouping via unified service
-    const result = await chrome.runtime.sendMessage({
+    const { summary } = await sendMessage({
       action: 'groupByDomain',
       scope: 'targeted',
       windowId: currentWindow.id
@@ -219,19 +193,14 @@ export async function groupTabsByDomain() {
 
     await loadGroupsView();
 
-    // Show notification based on result
-    if (result.success) {
-      const groupsCreated = result.summary?.groupsCreated || 0;
-      const groupsReused = result.summary?.groupsReused || 0;
+    const groupsCreated = summary?.groupsCreated || 0;
+    const groupsReused = summary?.groupsReused || 0;
 
-      if (groupsCreated > 0 || groupsReused > 0) {
-        const message = t('dashboard_groups_groupedResult', [String(groupsCreated), String(groupsReused)]);
-        showNotification(message, 'success');
-      } else {
-        showNotification(t('dashboard_groups_noTabsToGroup'), 'info');
-      }
+    if (groupsCreated > 0 || groupsReused > 0) {
+      const message = t('dashboard_groups_groupedResult', [String(groupsCreated), String(groupsReused)]);
+      showNotification(message, 'success');
     } else {
-      showNotification(result.error || t('dashboard_groups_groupByDomainFailed'), 'error');
+      showNotification(t('dashboard_groups_noTabsToGroup'), 'info');
     }
   } catch (error) {
     console.error('Failed to group tabs by domain:', error);

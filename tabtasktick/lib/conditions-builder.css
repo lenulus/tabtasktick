@@ -77,6 +77,15 @@
   opacity: 1;
 }
 
+/* A condition that has no fields here is shown as text */
+.condition-fixed {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
 /* Condition Rows */
 .condition-row {
   display: flex;

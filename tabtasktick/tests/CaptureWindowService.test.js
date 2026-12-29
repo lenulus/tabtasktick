@@ -427,7 +427,7 @@ describe('CaptureWindowService', () => {
   });
 
   describe('suggestCollectionName', () => {
-    test('suggests dominant domain when >= 30% threshold', () => {
+    test('suggests the website that most of the tabs show', () => {
       const tabs = [
         { url: 'https://github.com/user/repo1' },
         { url: 'https://github.com/user/repo2' },
@@ -437,21 +437,19 @@ describe('CaptureWindowService', () => {
 
       const name = CaptureWindowService.suggestCollectionName(tabs);
 
-      // github.com appears 3/4 times (75% > 30%)
-      expect(name).toBe('github.com');
+      expect(name).toBe('Github');
     });
 
-    test('returns "New Collection" when no dominant domain', () => {
+    test('suggests the first website if none has more tabs than the others', () => {
       const tabs = [
-        { url: 'https://a.com' },
-        { url: 'https://b.com' },
-        { url: 'https://c.com' }
+        { url: 'https://www.first.com' },
+        { url: 'https://second.com' },
+        { url: 'https://third.com' }
       ];
 
       const name = CaptureWindowService.suggestCollectionName(tabs);
 
-      // No domain reaches 30% threshold (each is 33%)
-      expect(name).toBe('New Collection');
+      expect(name).toBe('First');
     });
 
     test('returns "New Collection" for empty tabs array', () => {
@@ -472,8 +470,7 @@ describe('CaptureWindowService', () => {
 
       const name = CaptureWindowService.suggestCollectionName(tabs);
 
-      // Should suggest github.com (2/2 non-system tabs = 100%)
-      expect(name).toBe('github.com');
+      expect(name).toBe('Github');
     });
 
     test('handles invalid URLs gracefully', () => {
@@ -485,19 +482,16 @@ describe('CaptureWindowService', () => {
 
       const name = CaptureWindowService.suggestCollectionName(tabs);
 
-      // Should work with valid URLs only
-      expect(name).toBe('github.com');
+      expect(name).toBe('Github');
     });
 
-    test('requires minimum 2 tabs even if 30% threshold met', () => {
+    test('suggests a name for a single tab, but not for browser pages alone', () => {
       const tabs = [
         { url: 'https://github.com/repo' }
       ];
 
-      const name = CaptureWindowService.suggestCollectionName(tabs);
-
-      // 1 tab doesn't meet minimum threshold
-      expect(name).toBe('New Collection');
+      expect(CaptureWindowService.suggestCollectionName(tabs)).toBe('Github');
+      expect(CaptureWindowService.suggestCollectionName([{ url: 'chrome://settings' }])).toBe('New Collection');
     });
   });
 });

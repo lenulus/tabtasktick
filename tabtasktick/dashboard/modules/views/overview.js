@@ -1,10 +1,12 @@
 // Overview View Module
 // Handles the main dashboard overview with statistics and charts
 
-import { getTimeAgo, getActivityIcon } from '../core/utils.js';
+import { getTimeAgo } from '../core/utils.js';
 import state from '../core/state.js';
-import { t } from '../../../services/utils/i18n.js';
+import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
+import { formatDuration } from '../../../services/utils/duration.js';
+import { sendMessage } from '../../../services/utils/messages.js';
 
 // Store chart instances globally to ensure proper cleanup
 const chartInstances = {
@@ -35,13 +37,8 @@ export async function loadOverviewData(filter = null) {
 
     // Update stat cards
     document.getElementById('statTotalTabs').textContent = stats.totalTabs;
-    document.getElementById('statTabsChange').textContent = t('dashboard_overview_statTabsChange'); // Would need tracking
-
-    document.getElementById('statGroups').textContent = stats.groupedTabs;
-    document.getElementById('statGroupsInfo').textContent = t('dashboard_overview_statGroupsInfo'); // Would need tracking
-    
     document.getElementById('statSnoozed').textContent = stats.snoozedTabs;
-    updateNextWakeTime(stats.snoozedTabs);
+    await updateStatDetails();
 
     // Update duplicates count (already in stats from getStatistics)
     document.getElementById('statDuplicates').textContent = stats.duplicates || 0;
@@ -65,12 +62,26 @@ export async function loadOverviewData(filter = null) {
   }
 }
 
-function updateNextWakeTime(snoozedCount) {
-  if (snoozedCount > 0) {
-    document.getElementById('statNextWake').textContent = t('dashboard_overview_nextInHours', '2'); // Would need actual calculation
-  } else {
-    document.getElementById('statNextWake').textContent = t('dashboard_overview_noneScheduled');
-  }
+/** Shows what the cards say about tabs opened today, collapsed groups and the next snoozed tab */
+async function updateStatDetails() {
+  const [groups, snoozedTabs, { tabHistory = [] }] = await Promise.all([
+    chrome.tabGroups.query({}),
+    sendMessage({ action: 'getSnoozedTabs' }),
+    chrome.storage.local.get('tabHistory')
+  ]);
+
+  const today = new Date().setHours(0, 0, 0, 0);
+  const openedToday = tabHistory.filter(entry => entry.action === 'opened' && entry.timestamp >= today).length;
+  document.getElementById('statTabsChange').textContent = tPlural('dashboard_overview_openedToday', openedToday);
+
+  document.getElementById('statGroups').textContent = groups.length;
+  document.getElementById('statGroupsInfo').textContent =
+    tPlural('dashboard_overview_groupsCollapsed', groups.filter(group => group.collapsed).length);
+
+  const nextWake = Math.min(...snoozedTabs.map(tab => tab.snoozeUntil));
+  document.getElementById('statNextWake').textContent = snoozedTabs.length > 0
+    ? t('dashboard_overview_nextIn', formatDuration(nextWake - Date.now()))
+    : t('dashboard_overview_noneScheduled');
 }
 
 
@@ -148,7 +159,7 @@ export async function updateRecentActivity(filter = 'all') {
     item.className = 'activity-item';
     item.innerHTML = `
       <div class="activity-icon" style="background: ${safeColor(activity.color, '#6c757d')}20; color: ${safeColor(activity.color, '#6c757d')};">
-        ${escapeHtml(getActivityIcon(activity.icon))}
+        ${escapeHtml(activity.icon || '📌')}
       </div>
       <div class="activity-content">
         <div>${escapeHtml(activity.text)}</div>
@@ -235,7 +246,7 @@ function getActivityDataForLast7Days(history) {
     const nextDate = new Date(date);
     nextDate.setDate(nextDate.getDate() + 1);
 
-    const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+    const dayName = date.toLocaleDateString(undefined, { weekday: 'short' });
     days.push(dayName);
 
     // Count activities for this day
@@ -331,9 +342,4 @@ function renderDomainsChart(domainData) {
       }
     }
   });
-}
-
-// Helper function for sendMessage
-async function sendMessage(message) {
-  return chrome.runtime.sendMessage(message);
 }

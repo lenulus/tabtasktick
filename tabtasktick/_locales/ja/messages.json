@@ -14,6 +14,84 @@
   "cmd_closeDuplicates": {
     "message": "重複タブを閉じる"
   },
+  "menu_snoozeTab": {
+    "message": "タブをスヌーズ"
+  },
+  "menu_for1Hour": {
+    "message": "1時間"
+  },
+  "menu_for3Hours": {
+    "message": "3時間"
+  },
+  "menu_untilTomorrow": {
+    "message": "明日まで"
+  },
+  "menu_createRuleForDomain": {
+    "message": "このドメインのルールを作成"
+  },
+  "menu_createRuleForUrl": {
+    "message": "このURLのルールを作成"
+  },
+  "menu_ruleName": {
+    "message": "$address$ のルール",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "menu_backupTabs": {
+    "message": "タブをバックアップ"
+  },
+  "menu_backupWindow": {
+    "message": "現在のウィンドウをバックアップ"
+  },
+  "menu_backupAllWindows": {
+    "message": "すべてのウィンドウをバックアップ"
+  },
+  "menu_removeDuplicates": {
+    "message": "ウィンドウ内の重複を削除"
+  },
+  "menu_createTaskForTab": {
+    "message": "タブのタスクを作成"
+  },
+  "menu_saveWindow": {
+    "message": "ウィンドウをコレクションとして保存"
+  },
+  "menu_openSidePanel": {
+    "message": "サイドパネルを開く"
+  },
+  "menu_windowSaved": {
+    "message": "ウィンドウを保存しました"
+  },
+  "menu_windowSavedAs_one": {
+    "message": "$count$個のタブをコレクション「$name$」として保存しました",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowSavedAs_other": {
+    "message": "$count$個のタブをコレクション「$name$」として保存しました",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowNotSaved": {
+    "message": "ウィンドウを保存できませんでした"
+  },
+  "menu_windowWithoutPages": {
+    "message": "このウィンドウには保存できるウェブページがありません。"
+  },
   "common_cancel": {
     "message": "キャンセル"
   },
@@ -359,6 +437,22 @@
       }
     }
   },
+  "popup_notify_extendedGroups_one": {
+    "message": "$count$個のグループにタブを追加しました",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_extendedGroups_other": {
+    "message": "$count$個のグループにタブを追加しました",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noTabsToGroup": {
     "message": "グループ化するタブがありません"
   },
@@ -539,9 +633,6 @@
       }
     }
   },
-  "popup_notify_wakeTabFailed": {
-    "message": "タブの復帰に失敗しました"
-  },
   "popup_notify_snoozedTabDeleted": {
     "message": "スヌーズ中のタブを削除しました"
   },
@@ -552,9 +643,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteTabFailed": {
-    "message": "タブの削除に失敗しました"
   },
   "popup_notify_windowRestored": {
     "message": "ウィンドウを復元しました"
@@ -567,9 +655,6 @@
       }
     }
   },
-  "popup_notify_restoreWindowFailed": {
-    "message": "ウィンドウの復元に失敗しました"
-  },
   "popup_notify_snoozedWindowDeleted": {
     "message": "スヌーズ中のウィンドウを削除しました"
   },
@@ -580,9 +665,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteWindowFailed": {
-    "message": "ウィンドウの削除に失敗しました"
   },
   "popup_notify_debugCopied": {
     "message": "デバッグ情報をクリップボードにコピーしました"
@@ -2742,26 +2824,17 @@
   "dashboard_overview_statTotalTabsTitle": {
     "message": "すべてのタブを表示"
   },
-  "dashboard_overview_statTabsChange": {
-    "message": "今日 +0"
-  },
   "dashboard_overview_statTabGroups": {
     "message": "タブグループ"
   },
   "dashboard_overview_statTabGroupsTitle": {
     "message": "タブグループを表示"
   },
-  "dashboard_overview_statGroupsInfo": {
-    "message": "折りたたみ 0 件"
-  },
   "dashboard_overview_statSnoozed": {
     "message": "スヌーズ中"
   },
   "dashboard_overview_statSnoozedTitle": {
     "message": "スヌーズ中のタブを表示"
-  },
-  "dashboard_overview_statNextWake": {
-    "message": "次は --"
   },
   "dashboard_overview_statDuplicates": {
     "message": "重複"
@@ -2938,8 +3011,19 @@
   "dashboard_tabs_selectAllInGroup": {
     "message": "グループ内のすべてのタブを選択"
   },
+  "dashboard_tabs_selectTab": {
+    "message": "タブを選択"
+  },
   "dashboard_tabs_renameGroupTitle": {
     "message": "グループ名を変更"
+  },
+  "dashboard_tabs_renameGroupFailed": {
+    "message": "グループ名を変更できませんでした: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_tabs_closeGroupTitle": {
     "message": "グループを閉じる"
@@ -3875,6 +3959,9 @@
   "dashboard_tasks_updateFailed": {
     "message": "タスクの更新に失敗しました"
   },
+  "dashboard_tasks_reorderFailed": {
+    "message": "タスクの並び順を保存できませんでした"
+  },
   "dashboard_tasks_deleteConfirm": {
     "message": "タスク「$summary$」を削除しますか？",
     "placeholders": {
@@ -4080,9 +4167,6 @@
   "dashboard_tasks_toastCreate": {
     "message": "新しいタスクを作成（n）"
   },
-  "dashboard_tasks_deleteConfirmGeneric": {
-    "message": "このタスクを削除してもよろしいですか？"
-  },
   "dashboard_tasks_updatePriorityFailed": {
     "message": "優先度の更新に失敗しました"
   },
@@ -4102,12 +4186,6 @@
       }
     }
   },
-  "dashboard_tasks_openedTabsForTask": {
-    "message": "タスクのタブを開きました"
-  },
-  "dashboard_tasks_openTabsActionFailed": {
-    "message": "タブを開けませんでした"
-  },
   "dashboard_tasks_noTabsForTask": {
     "message": "このタスクに関連付けられたタブがありません"
   },
@@ -4118,9 +4196,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_modal_confirmTitle": {
-    "message": "操作の確認"
   },
   "dashboard_modal_proceed": {
     "message": "続行"
@@ -4145,35 +4220,62 @@
       }
     }
   },
+  "dashboard_organize_groupCount_one": {
+    "message": "（$count$グループ）",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_groupCount_other": {
+    "message": "（$count$グループ）",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_tabCount_one": {
+    "message": "（$count$個のタブ）",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_tabCount_other": {
+    "message": "（$count$個のタブ）",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_organize_groupDomains": {
     "message": "タブをドメインでグループ化"
   },
-  "dashboard_organize_groupCount": {
-    "message": "（$count$ グループ）",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_organize_snoozeInactive": {
-    "message": "非アクティブなタブをスヌーズ"
+    "message": "7日間使っていないタブをスヌーズ（1週間後に戻ります）"
   },
-  "dashboard_organize_inactiveCount": {
-    "message": "（$count$個のタブ）",
+  "dashboard_organize_suspendUnused": {
+    "message": "使っていないタブを休止してメモリを解放"
+  },
+  "dashboard_organize_nothing": {
+    "message": "整理するものはありませんでした"
+  },
+  "dashboard_organize_done": {
+    "message": "完了: $actions$",
     "placeholders": {
-      "count": {
+      "actions": {
         "content": "$1"
       }
     }
   },
-  "dashboard_organize_suspendHeavy": {
-    "message": "メモリを多く使うタブを休止"
-  },
-  "dashboard_organize_heavyCount": {
-    "message": "（$count$個のタブ）",
+  "dashboard_organize_failed": {
+    "message": "一部を整理できませんでした: $error$",
     "placeholders": {
-      "count": {
+      "error": {
         "content": "$1"
       }
     }
@@ -4289,23 +4391,6 @@
   "dashboard_tabState_loaded": {
     "message": "読み込み済み"
   },
-  "dashboard_notify_savingWindow": {
-    "message": "現在のウィンドウを保存中..."
-  },
-  "dashboard_notify_collectionCreated": {
-    "message": "コレクションを作成しました!"
-  },
-  "dashboard_notify_collectionFailed": {
-    "message": "コレクションの作成に失敗しました"
-  },
-  "dashboard_notify_closedTabs": {
-    "message": "$count$個のタブを閉じました",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_notify_groupCreated": {
     "message": "グループ「$name$」を $count$個のタブで作成しました",
     "placeholders": {
@@ -4313,17 +4398,6 @@
         "content": "$1"
       },
       "count": {
-        "content": "$2"
-      }
-    }
-  },
-  "dashboard_notify_actionFailed": {
-    "message": "タブの$action$に失敗しました: $error$",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "error": {
         "content": "$2"
       }
     }
@@ -4384,6 +4458,84 @@
   "dashboard_notify_moveTabsFailed": {
     "message": "タブの移動に失敗しました"
   },
+  "dashboard_notify_moveSelectedFailed": {
+    "message": "タブを移動できませんでした: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closeTabsFailed": {
+    "message": "タブを閉じられませんでした: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_groupTabsFailed": {
+    "message": "タブをグループ化できませんでした: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_one": {
+    "message": "$count$個のタブを閉じました",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_other": {
+    "message": "$count$個のタブを閉じました",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_one": {
+    "message": "$done$。$count$個のタブでは失敗しました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_other": {
+    "message": "$done$。$count$個のタブでは失敗しました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_one": {
+    "message": "$count$個のタブを閉じますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_other": {
+    "message": "$count$個のタブを閉じますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_notify_wakeAllSuccess": {
     "message": "スヌーズ中のすべてのタブを復元しました"
   },
@@ -4398,25 +4550,6 @@
     "placeholders": {
       "count": {
         "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionTitle": {
-    "message": "$action$ の確認",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionMessage": {
-    "message": "$count$個のタブを$action$してもよろしいですか？この操作は元に戻せません。",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "count": {
-        "content": "$2"
       }
     }
   },
@@ -4547,6 +4680,119 @@
   "dashboard_help_catGeneral": {
     "message": "一般"
   },
+  "dashboard_shortcut_goTo": {
+    "message": "移動: $view$",
+    "placeholders": {
+      "view": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_openSettings": {
+    "message": "設定を開く"
+  },
+  "dashboard_shortcut_showHelp": {
+    "message": "この一覧を表示"
+  },
+  "dashboard_shortcut_focusSearch": {
+    "message": "検索ボックスに移動"
+  },
+  "dashboard_shortcut_clear": {
+    "message": "検索または選択をクリア"
+  },
+  "dashboard_shortcut_down": {
+    "message": "下へ移動"
+  },
+  "dashboard_shortcut_up": {
+    "message": "上へ移動"
+  },
+  "dashboard_shortcut_downSelect": {
+    "message": "下へ移動(Shiftで同時に選択)"
+  },
+  "dashboard_shortcut_upSelect": {
+    "message": "上へ移動(Shiftで同時に選択)"
+  },
+  "dashboard_shortcut_nextTab": {
+    "message": "次のタブ"
+  },
+  "dashboard_shortcut_previousTab": {
+    "message": "前のタブ"
+  },
+  "dashboard_shortcut_goToTab": {
+    "message": "タブに移動、またはウィンドウやグループを開閉"
+  },
+  "dashboard_shortcut_selectTab": {
+    "message": "タブ、ウィンドウ、またはグループを選択"
+  },
+  "dashboard_shortcut_selectAllTabs": {
+    "message": "すべてのタブを選択"
+  },
+  "dashboard_shortcut_newTask": {
+    "message": "タスクを作成"
+  },
+  "dashboard_shortcut_editTask": {
+    "message": "タスクを編集"
+  },
+  "dashboard_shortcut_openTask": {
+    "message": "タスクの詳細を表示"
+  },
+  "dashboard_shortcut_deleteTask": {
+    "message": "タスクを削除"
+  },
+  "dashboard_shortcut_openTaskTabs": {
+    "message": "タスクのタブを開く"
+  },
+  "dashboard_shortcut_setPriority": {
+    "message": "優先度を設定: $priority$",
+    "placeholders": {
+      "priority": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_nextStatus": {
+    "message": "次のステータス: $statuses$",
+    "placeholders": {
+      "statuses": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_filterStatus": {
+    "message": "次のステータスのタスクのみ表示: $status$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_selectTask": {
+    "message": "タスクを選択"
+  },
+  "dashboard_shortcut_newCollection": {
+    "message": "このウィンドウをコレクションとして保存"
+  },
+  "dashboard_shortcut_editCollection": {
+    "message": "コレクションを編集"
+  },
+  "dashboard_shortcut_deleteCollection": {
+    "message": "コレクションを削除"
+  },
+  "dashboard_shortcut_openCollection": {
+    "message": "コレクションを開く"
+  },
+  "dashboard_shortcut_focusWindow": {
+    "message": "コレクションのウィンドウに移動"
+  },
+  "dashboard_shortcut_closeWindow": {
+    "message": "コレクションのウィンドウを閉じる"
+  },
+  "dashboard_shortcut_viewCollection": {
+    "message": "コレクションの詳細を表示"
+  },
+  "dashboard_shortcut_selectCollection": {
+    "message": "コレクションを選択"
+  },
   "dashboard_shortcuts_tooltip": {
     "message": "Enterで開く • Spaceで選択"
   },
@@ -4656,6 +4902,38 @@
   },
   "dashboard_backup_summaryGroups_other": {
     "message": "$count$個のグループ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_one": {
+    "message": "$count$ 件のコレクション",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_other": {
+    "message": "$count$ 件のコレクション",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_one": {
+    "message": "$count$ 件のタスク",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_other": {
+    "message": "$count$ 件のタスク",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -4892,6 +5170,17 @@
       }
     }
   },
+  "dashboard_backup_importIncomplete": {
+    "message": "復元しました: $summary$。一部を復元できませんでした: $error$",
+    "placeholders": {
+      "summary": {
+        "content": "$1"
+      },
+      "error": {
+        "content": "$2"
+      }
+    }
+  },
   "dashboard_backup_importNoItems": {
     "message": "インポートは完了しましたが、項目はインポートされませんでした"
   },
@@ -5053,16 +5342,48 @@
       }
     }
   },
-  "dashboard_overview_nextInHours": {
-    "message": "次は $hours$ 時間後",
+  "dashboard_overview_noneScheduled": {
+    "message": "スケジュールなし"
+  },
+  "dashboard_overview_openedToday_one": {
+    "message": "今日開いたタブ $count$ 件",
     "placeholders": {
-      "hours": {
+      "count": {
         "content": "$1"
       }
     }
   },
-  "dashboard_overview_noneScheduled": {
-    "message": "スケジュールなし"
+  "dashboard_overview_openedToday_other": {
+    "message": "今日開いたタブ $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_one": {
+    "message": "折りたたみ $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_other": {
+    "message": "折りたたみ $count$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_nextIn": {
+    "message": "次は$duration$後",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_overview_clickToCleanup": {
     "message": "クリックして整理"
@@ -5119,6 +5440,12 @@
   "dashboard_history_emptyText": {
     "message": "TabMaster Pro を使用すると、タブ管理のアクティビティがここに表示されます"
   },
+  "dashboard_history_emptyDay": {
+    "message": "この日の記録はありません"
+  },
+  "dashboard_history_dateLabel": {
+    "message": "日付を選んで表示"
+  },
   "dashboard_history_badgeAuto": {
     "message": "自動"
   },
@@ -5156,6 +5483,9 @@
   "dashboard_groups_ungroupFailed": {
     "message": "タブのグループ解除に失敗しました"
   },
+  "dashboard_groups_closeFailed": {
+    "message": "グループを閉じられませんでした"
+  },
   "dashboard_groups_emptyTitle": {
     "message": "タブグループがありません"
   },
@@ -5167,6 +5497,9 @@
   },
   "dashboard_groups_untitled": {
     "message": "名称未設定のグループ"
+  },
+  "dashboard_groups_showTabs": {
+    "message": "このグループのタブを表示または非表示"
   },
   "dashboard_groups_tabCount_one": {
     "message": "$count$個のタブ",
@@ -5288,6 +5621,14 @@
       }
     }
   },
+  "dashboard_snoozed_deleteTabFailed": {
+    "message": "タブを削除できませんでした: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_snoozed_confirmDeleteTab": {
     "message": "このスヌーズ中のタブを削除しますか？"
   },
@@ -5361,9 +5702,6 @@
   "dashboard_rules_runsImmediate": {
     "message": "タブイベント時（即時）"
   },
-  "dashboard_rules_runsOnCreate": {
-    "message": "タブ作成時"
-  },
   "dashboard_rules_interval_minutes_one": {
     "message": "$count$分",
     "placeholders": {
@@ -5406,22 +5744,6 @@
   },
   "dashboard_rules_interval_days_other": {
     "message": "$count$日",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_one": {
-    "message": "$count$秒",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_other": {
-    "message": "$count$秒",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -5765,6 +6087,9 @@
   "dashboard_rules_action_unmute": {
     "message": "タブのミュートを解除"
   },
+  "dashboard_rules_action_suspend": {
+    "message": "タブを休止"
+  },
   "dashboard_rules_actionNoActions": {
     "message": "アクションなし"
   },
@@ -5842,11 +6167,16 @@
   "dashboard_rules_deleted": {
     "message": "ルールを削除しました"
   },
+  "dashboard_rules_changeFailed": {
+    "message": "変更は保存されませんでした: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_purged": {
     "message": "すべてのルールを消去しました"
-  },
-  "dashboard_rules_purgeFailed": {
-    "message": "ルールの消去に失敗しました"
   },
   "dashboard_rules_allEnabled": {
     "message": "すべてのルールを有効にしました"
@@ -5962,20 +6292,6 @@
   "dashboard_rules_addAction": {
     "message": "アクションを追加"
   },
-  "dashboard_rules_noMoreActions": {
-    "message": "これ以上アクションを追加できません。現在のアクションは追加のアクションと互換性がありません。"
-  },
-  "dashboard_rules_closeNotCombinableNote": {
-    "message": "$note$ 閉じるアクションは他のアクションと組み合わせられません。",
-    "placeholders": {
-      "note": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_noteLabel": {
-    "message": "注意:"
-  },
   "dashboard_rules_actionType": {
     "message": "アクションの種類:"
   },
@@ -5984,6 +6300,12 @@
   },
   "dashboard_rules_enterName": {
     "message": "ルール名を入力してください"
+  },
+  "dashboard_rules_enterInterval": {
+    "message": "ルールを実行する間隔を入力してください"
+  },
+  "dashboard_rules_enterTime": {
+    "message": "ルールを実行する日時を入力してください"
   },
   "dashboard_rules_conditionsNotInit": {
     "message": "条件が正しく初期化されていません"
@@ -6049,6 +6371,22 @@
   },
   "dashboard_rules_previewNoMatch": {
     "message": "ルールのプレビュー: 一致するタブが見つかりません"
+  },
+  "dashboard_rules_previewUnchanged_one": {
+    "message": "ルールのプレビュー: $count$個のタブが一致しますが、変更されるタブはありません",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_previewUnchanged_other": {
+    "message": "ルールのプレビュー: $count$個のタブが一致しますが、変更されるタブはありません",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_rules_testFailed": {
     "message": "ルールのテストに失敗しました: $error$",
@@ -6129,22 +6467,6 @@
   },
   "dashboard_rules_executeRule": {
     "message": "ルールを実行"
-  },
-  "dashboard_rules_ruleExecutedActions": {
-    "message": "ルールを実行しました: $count$個のアクションを実行しました",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_executeFailed": {
-    "message": "ルールの実行に失敗しました: $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
   },
 
   "reviewPrompt_step1_question": { "message": "TabTaskTick はお気に入りですか？" },

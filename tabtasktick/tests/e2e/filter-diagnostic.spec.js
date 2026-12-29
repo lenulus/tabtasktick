@@ -41,6 +41,7 @@ test('DIAGNOSTIC: Check filter system state', async ({ page, extensionId }) => {
     });
   });
 
+  await page.evaluate(() => chrome.storage.local.remove('sidepanel_view')); // Another test file may have left it on tasks
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await page.waitForTimeout(1000);

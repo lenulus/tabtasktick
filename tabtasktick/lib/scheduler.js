@@ -32,6 +32,18 @@ function getOnceTime(rule) {
 }
 
 /**
+ * When a rule runs, for showing it. Rules from older versions have triggers without a `type`.
+ * @returns {{type: 'immediate'|'repeat'|'once'|'manual', every?: string|number, at?: number}}
+ *   `every` is a duration as for parseDuration, `at` a timestamp
+ */
+export function getTrigger(rule) {
+  if (isImmediateRule(rule)) return { type: 'immediate' };
+  if (getRepeatMinutes(rule) > 0) return { type: 'repeat', every: rule.trigger.repeat_every || rule.trigger.repeat };
+  if (getOnceTime(rule) !== null) return { type: 'once', at: getOnceTime(rule) };
+  return { type: 'manual' };
+}
+
+/**
  * Create the scheduler for the rules.
  * @param {object} options
  * @param {object} options.chrome - Chrome API (alarms and storage)

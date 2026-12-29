@@ -17,11 +17,12 @@
  *
  * @architecture
  * - Layer: Selection Service (pure functions, no Chrome API calls)
- * - Dependencies: lib/utils/time.js
+ * - Dependencies: lib/utils/time.js, lib/domain-categories.js
  * - Used By: selectTabs.js (rules engine), lib/conditions-builder.js (rule editor)
  */
 
 import { parseDuration } from '../../lib/utils/time.js';
+import { UMBRELLA_CATEGORIES } from '../../lib/domain-categories.js';
 
 const UNKNOWN = null;
 
@@ -173,6 +174,46 @@ export function findConditionProblem(condition) {
   return null;
 }
 
+/**
+ * Rewrites conditions in the form of the rule editor, without changing what they mean: subjects and
+ * operators under their main names, and groups with a single junction and without `not`.
+ *
+ * @param {Object|Array} node - Conditions as for matchesConditions
+ * @returns {Object} The same conditions. What is not a condition stays as it is
+ */
+export function simplifyConditions(node) {
+  if (Array.isArray(node)) return { all: node.map(simplifyConditions) };
+  if (!node || typeof node !== 'object') return node;
+  if (!isGroup(node)) return simplifyCondition(node);
+
+  const groups = GROUPS.filter(group => group in node).map(group => (Array.isArray(node[group])
+    ? { [group]: node[group].map(simplifyConditions) }
+    : { none: [] })); // Never matches, like a group that cannot be read
+  const simplified = groups.length === 1 ? groups[0] : { all: groups };
+  return node.not === true ? { none: [simplified] } : simplified;
+}
+
+/** Whether this is a group of conditions, and not a single one */
+export function isGroup(node) {
+  return Boolean(node) && typeof node === 'object' && GROUPS.some(group => group in node);
+}
+
+function simplifyCondition(condition) {
+  if (typeof condition.subject !== 'string') return condition;
+
+  const simplified = {
+    ...condition,
+    subject: getSubjectName(condition.subject),
+    operator: getOperatorName(condition.operator)
+  };
+  const expected = readBoolean(condition.value);
+  if (CONDITION_SUBJECTS[simplified.subject]?.type !== 'boolean' || expected === undefined) return simplified;
+
+  if (['is', 'eq'].includes(simplified.operator)) return { ...simplified, operator: 'is', value: expected };
+  if (['isNot', 'neq'].includes(simplified.operator)) return { ...simplified, operator: 'is', value: !expected };
+  return simplified;
+}
+
 /** Answers a condition or a group for one tab: true, false or UNKNOWN */
 function evaluate(tab, node, context) {
   if (!node || typeof node !== 'object') return UNKNOWN;
@@ -221,15 +262,14 @@ function evaluateCondition(tab, condition, context) {
   const expected = readExpectedValue(subject, type, operator, condition.value);
   if (expected === undefined) return UNKNOWN;
 
-  const answer = OPERATORS[operator](actual, expected);
-
-  // The first category of a site decides. If only one of its other categories is listed,
-  // the site neither clearly belongs to the list nor clearly does not.
-  if (subject === 'category' && LIST_OPERATORS.includes(operator) && !expected.includes(actual) &&
-      tab.categories?.some(category => expected.includes(category))) {
-    return UNKNOWN;
+  // The first category of a site decides, and umbrella categories count as well. If only one of its
+  // other categories is listed, the site neither clearly belongs to the list nor clearly does not.
+  if (subject === 'category' && LIST_OPERATORS.includes(operator) && !expected.includes(actual)) {
+    const listed = (tab.categories || []).filter(category => expected.includes(category));
+    if (listed.some(category => UMBRELLA_CATEGORIES.includes(category))) return operator === 'in';
+    if (listed.length > 0) return UNKNOWN;
   }
-  return answer;
+  return OPERATORS[operator](actual, expected);
 }
 
 /** Reads the subject of a condition from the tab, or `window.<property>` from its window */
@@ -271,8 +311,8 @@ function readBoolean(value) {
 }
 
 function readNumber(type, value) {
-  const isDuration = type === 'duration' && /^\d+[mhd]$/.test(value);
-  const number = isDuration ? parseDuration(value) : Number(value);
+  const isDuration = type === 'duration' && /^[\d.]+[smhd]$/.test(value);
+  const number = isDuration ? parseDuration(value) || NaN : Number(value);
   return Number.isFinite(number) ? number : undefined;
 }
 

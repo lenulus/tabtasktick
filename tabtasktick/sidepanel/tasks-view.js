@@ -866,15 +866,10 @@ export class TasksView {
   /**
    * Handle viewing collection
    */
-  handleViewCollection(collectionId) {
+  async handleViewCollection(collectionId) {
     if (!collectionId) return;
 
-    // Switch to collections view and navigate to collection detail
-    this.controller.switchView('collections');
-
-    // Trigger collection detail view
-    setTimeout(() => {
-      this.controller.collectionDetailView?.showCollectionDetail(collectionId);
-    }, 100);
+    await this.controller.switchView('collections');
+    await this.controller.collectionDetailView?.show(collectionId);
   }
 }

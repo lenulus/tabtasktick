@@ -3,109 +3,82 @@
 
 // Import state for managing selection state
 import state from './state.js';
+import { openDialog, closeDialog } from './dialog.js';
 import { getWindowNames, setWindowNames } from '../../../services/utils/WindowNameService.js';
 import { t } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 
-// Selection state management
-export const selectionState = {
-  startId: null,
-  isSelecting: false
-};
+// ============================================================================
+// Selection of tabs on the All Tabs page
+// ============================================================================
 
-// Tab selection handling
-export function handleTabSelection(event, checkbox, tabId, tabCard) {
-  const wasChecked = checkbox.checked;
+const TAB_ITEMS = '#tabsGrid .tab-card, #tabsTree .tree-tab';
 
-  if (event?.shiftKey && selectionState.startId !== null) {
-    // Range selection
-    handleRangeSelection(tabId);
+/** Tab that was selected last: where a selection with the Shift key starts */
+let rangeStartId = null;
+
+/**
+ * Select or deselect a tab, or all tabs from the one that was clicked last up to this one
+ * @param {number} tabId
+ * @param {boolean} isSelected
+ * @param {boolean} [isRange=false] - Whether the Shift key was held
+ */
+export function handleTabSelection(tabId, isSelected, isRange = false) {
+  const shownIds = getShownTabIds();
+  const range = [shownIds.indexOf(rangeStartId), shownIds.indexOf(tabId)].sort((a, b) => a - b);
+
+  if (isRange && !range.includes(-1)) {
+    setTabsSelected(shownIds.slice(range[0], range[1] + 1), isSelected);
   } else {
-    // Single selection
-    if (wasChecked) {
-      state.selectedTabs.add(tabId);
-      tabCard.classList.add('selected');
-    } else {
-      state.selectedTabs.delete(tabId);
-      tabCard.classList.remove('selected');
-    }
-    selectionState.startId = tabId;
+    setTabsSelected([tabId], isSelected);
   }
-  
-  updateBulkToolbar();
+  rangeStartId = tabId;
 }
 
-// Handle range selection between two tabs
-function handleRangeSelection(endId) {
-  const allTabs = Array.from(document.querySelectorAll('.tab-card'));
-  const startIndex = allTabs.findIndex(card => 
-    parseInt(card.dataset.tabId) === selectionState.startId
-  );
-  const endIndex = allTabs.findIndex(card => 
-    parseInt(card.dataset.tabId) === endId
-  );
-  
-  if (startIndex === -1 || endIndex === -1) return;
-  
-  const start = Math.min(startIndex, endIndex);
-  const end = Math.max(startIndex, endIndex);
-  
-  for (let i = start; i <= end; i++) {
-    const card = allTabs[i];
-    const checkbox = card.querySelector('.tab-checkbox');
-    const id = parseInt(card.dataset.tabId);
-    
-    state.selectedTabs.add(id);
-    card.classList.add('selected');
-    checkbox.checked = true;
-  }
+/** Select or deselect tabs */
+export function setTabsSelected(tabIds, isSelected) {
+  const selectedTabs = state.get('selectedTabs');
+  tabIds.forEach(id => (isSelected ? selectedTabs.add(id) : selectedTabs.delete(id)));
+  state.set('selectedTabs', selectedTabs);
+  showSelection();
 }
 
-// Clear all tab selections
+/** Select all tabs that search and filters show */
+export function selectAllTabs() {
+  setTabsSelected(getShownTabIds(), true);
+}
+
 export function clearSelection() {
-  // Clear the selection state
-  state.selectedTabs.clear();
-  
-  // Clear selections in grid view
-  document.querySelectorAll('.tab-card.selected').forEach(card => {
-    card.classList.remove('selected');
-    const checkbox = card.querySelector('.tab-checkbox');
-    if (checkbox) checkbox.checked = false;
-  });
-  
-  // Clear selections in tree view
-  document.querySelectorAll('.tree-tab').forEach(tab => {
-    const checkbox = tab.querySelector('.tab-checkbox');
-    tab.classList.remove('selected');
-    if (checkbox) checkbox.checked = false;
-  });
-  
-  // Clear all parent checkboxes in tree view (windows and groups)
-  document.querySelectorAll('.tree-select-checkbox').forEach(checkbox => {
-    checkbox.checked = false;
-    checkbox.indeterminate = false;
-  });
-  
-  selectionState.startId = null;
-  updateBulkToolbar();
+  state.set('selectedTabs', new Set());
+  rangeStartId = null;
+  showSelection();
 }
 
-// Update bulk action toolbar visibility
-export function updateBulkToolbar() {
-  const toolbar = document.getElementById('bulkToolbar');
-  if (!toolbar) return;
-  
-  const count = state.selectedTabs.size;
-  
-  if (count > 0) {
-    toolbar.hidden = false;
-    const selectedCount = document.getElementById('selectedCount');
-    if (selectedCount) {
-      selectedCount.textContent = count;
-    }
-  } else {
-    toolbar.hidden = true;
-  }
+/** Bring the tabs on the page, the checkboxes of windows and groups and the toolbar in line with the selection */
+export function showSelection() {
+  const selectedTabs = state.get('selectedTabs');
+
+  document.querySelectorAll(TAB_ITEMS).forEach(item => {
+    const isSelected = selectedTabs.has(parseInt(item.dataset.tabId));
+    item.classList.toggle('selected', isSelected);
+    if (item.matches('.tree-tab')) item.setAttribute('aria-selected', isSelected);
+    item.querySelector('.tab-checkbox').checked = isSelected;
+  });
+
+  document.querySelectorAll('#tabsTree .tree-select-checkbox').forEach(checkbox => {
+    const section = checkbox.closest('.tree-group, .tree-window');
+    const count = section.querySelectorAll('.tree-tab').length;
+    const selectedCount = section.querySelectorAll('.tree-tab.selected').length;
+    checkbox.checked = selectedCount === count;
+    checkbox.indeterminate = selectedCount > 0 && selectedCount < count;
+  });
+
+  document.getElementById('bulkToolbar').hidden = selectedTabs.size === 0;
+  document.getElementById('selectedCount').textContent = selectedTabs.size;
+}
+
+function getShownTabIds() {
+  return [...document.querySelectorAll(TAB_ITEMS)].map(item => parseInt(item.dataset.tabId));
 }
 
 // Show notification to user
@@ -113,6 +86,7 @@ export function showNotification(message, type = 'success') {
   const notification = document.createElement('div');
   notification.className = `notification ${type}`;
   notification.textContent = message;
+  notification.setAttribute('role', type === 'error' ? 'alert' : 'status');
   
   document.body.appendChild(notification);
   
@@ -135,7 +109,11 @@ export async function showRenameWindowsDialog() {
     const windowNames = await getWindowNames();
 
     const modal = document.createElement('div');
-    modal.className = 'modal show';
+    modal.className = 'modal';
+    const close = () => {
+      closeDialog(modal);
+      modal.remove();
+    };
     modal.innerHTML = `
     <div class="modal-content" style="max-width: 500px;">
       <div class="modal-header">
@@ -163,6 +141,7 @@ export async function showRenameWindowsDialog() {
   `;
 
     document.body.appendChild(modal);
+    openDialog(modal, close);
 
     // Handle save
     document.getElementById('saveWindowNames').addEventListener('click', async () => {
@@ -183,7 +162,7 @@ export async function showRenameWindowsDialog() {
       // Save to storage via service
       await setWindowNames(updatedNames);
 
-      modal.remove();
+      close();
       showNotification(t('dashboard_notify_windowNamesSaved'), 'success');
 
       // Refresh the tabs view to show updated window names
@@ -191,12 +170,8 @@ export async function showRenameWindowsDialog() {
     });
   
     // Handle cancel and close
-    document.getElementById('cancelRename').addEventListener('click', () => {
-      modal.remove();
-    });
-    document.getElementById('closeRenameModal').addEventListener('click', () => {
-      modal.remove();
-    });
+    document.getElementById('cancelRename').addEventListener('click', close);
+    document.getElementById('closeRenameModal').addEventListener('click', close);
   } catch (error) {
     console.error('showRenameWindowsDialog error:', error);
   }

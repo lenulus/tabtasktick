@@ -26,7 +26,7 @@ import { isOverdue } from '../utils/dueDate.js';
  * @param {number} [filters.dueBefore] - Max due date timestamp
  * @param {number} [filters.dueAfter] - Min due date timestamp
  * @param {string} [filters.search] - Search in summary/notes (case-insensitive)
- * @param {string} [filters.sortBy='dueDate'] - Sort field: 'dueDate', 'priority', 'createdAt'
+ * @param {string} [filters.sortBy='dueDate'] - Sort field, as for sortTasks
  * @param {string} [filters.sortOrder='asc'] - Sort direction: 'asc' or 'desc'
  * @returns {Promise<Task[]>} Filtered and sorted tasks
  *
@@ -148,69 +148,44 @@ export async function selectTasks(filters = {}) {
     });
   }
 
-  // Sort tasks
-  tasks = sortTasks(tasks, sortBy, sortOrder);
-
-  return tasks;
+  // Tasks that the user has not moved yet follow in the order of their due dates
+  return sortTasks(sortBy === 'position' ? sortTasks(tasks, 'dueDate') : tasks, sortBy, sortOrder);
 }
 
+/** Order of the priorities, from least to most important */
+const PRIORITY_WEIGHT = { low: 1, medium: 2, high: 3, critical: 4 };
+
 /**
- * Sort tasks by specified field and order
+ * Sorts tasks. Tasks without a value (no due date, no collection, never moved) come last in both directions
  *
- * Priority ordering: critical > high > medium > low
- *
- * @private
- * @param {Task[]} tasks - Tasks to sort
- * @param {string} sortBy - Field to sort by
- * @param {string} sortOrder - 'asc' or 'desc'
- * @returns {Task[]} Sorted tasks (mutates array)
+ * @param {Task[]} tasks - Tasks to sort. Stays as it is
+ * @param {string} sortBy - 'dueDate', 'priority', 'createdAt', 'alpha', 'collection' or 'position'
+ *   (the order that the user has set by dragging)
+ * @param {string} [sortOrder='asc'] - 'asc' or 'desc'. For priorities, 'desc' has critical first
+ * @param {Object} [options]
+ * @param {Map<string, string>} [options.collectionNames] - Names by collection ID, for sortBy 'collection'
+ * @returns {Task[]} Sorted tasks
  */
-function sortTasks(tasks, sortBy, sortOrder) {
-  const multiplier = sortOrder === 'asc' ? 1 : -1;
+export function sortTasks(tasks, sortBy, sortOrder = 'asc', { collectionNames = new Map() } = {}) {
+  const getValue = {
+    priority: task => PRIORITY_WEIGHT[task.priority],
+    createdAt: task => task.createdAt,
+    alpha: task => task.summary,
+    collection: task => collectionNames.get(task.collectionId),
+    position: task => task.position
+  }[sortBy] || (task => task.dueDate);
 
-  // Priority weights for sorting
-  const priorityWeight = {
-    critical: 4,
-    high: 3,
-    medium: 2,
-    low: 1
-  };
+  const direction = sortOrder === 'desc' ? -1 : 1;
+  const compare = (a, b) => (typeof a === 'string' ? a.localeCompare(b) : a - b);
 
-  tasks.sort((a, b) => {
-    let aVal, bVal;
-
-    switch (sortBy) {
-    case 'dueDate':
-      // Special handling for null due dates - always sort last regardless of order
-      if (!a.dueDate && !b.dueDate) return 0;
-      if (!a.dueDate) return 1;  // a is null, sort last
-      if (!b.dueDate) return -1; // b is null, sort last
-
-      aVal = a.dueDate;
-      bVal = b.dueDate;
-      break;
-    case 'priority':
-      aVal = priorityWeight[a.priority] || 0;
-      bVal = priorityWeight[b.priority] || 0;
-      break;
-    case 'createdAt':
-      aVal = a.createdAt;
-      bVal = b.createdAt;
-      break;
-    default:
-      // Default to dueDate
-      if (!a.dueDate && !b.dueDate) return 0;
-      if (!a.dueDate) return 1;
-      if (!b.dueDate) return -1;
-
-      aVal = a.dueDate;
-      bVal = b.dueDate;
-    }
-
-    return multiplier * (aVal - bVal);
-  });
-
-  return tasks;
+  // Pairs, so that each value is looked up once
+  return tasks
+    .map(task => ({ task, value: getValue(task) ?? null }))
+    .sort((a, b) => {
+      if (a.value === null || b.value === null) return (a.value === null) - (b.value === null);
+      return direction * compare(a.value, b.value);
+    })
+    .map(({ task }) => task);
 }
 
 /**

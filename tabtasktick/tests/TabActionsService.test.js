@@ -207,14 +207,14 @@ describe('TabActionsService', () => {
       expect(result.details.regrouped).toBe(true);
 
       // Verify group was recreated
-      expect(chrome.tabs.group).toHaveBeenCalledWith({ tabIds: [1] });
+      expect(chrome.tabs.group).toHaveBeenCalledWith({ tabIds: [1], createProperties: { windowId: 200 } });
       expect(chrome.tabGroups.update).toHaveBeenCalledWith(10, {
         title: 'Work',
         color: 'blue'
       });
     });
 
-    test('restores window focus after moving with group preservation', async () => {
+    test('leaves the focus alone when moving a tab with its group', async () => {
       const mockTab = { id: 1, groupId: 5 };
       const mockGroup = { title: 'Work', color: 'blue' };
 
@@ -228,10 +228,7 @@ describe('TabActionsService', () => {
 
       await moveTabsToWindow([1], { windowId: 200, preserveGroup: true });
 
-      // Verify focus sequence: target window focused, then original restored
-      expect(chrome.windows.update).toHaveBeenCalledWith(200, { focused: true });
-      expect(chrome.windows.update).toHaveBeenCalledWith(100, { focused: true });
-      expect(chrome.windows.update).toHaveBeenCalledTimes(2);
+      expect(chrome.windows.update).not.toHaveBeenCalled();
     });
 
     test('creates new window and preserves group', async () => {
@@ -252,9 +249,8 @@ describe('TabActionsService', () => {
       expect(result.success).toBe(true);
       expect(result.details.regrouped).toBe(true);
 
-      // Verify new window was focused for grouping, then original focus restored
-      expect(chrome.windows.update).toHaveBeenCalledWith(999, { focused: true });
-      expect(chrome.windows.update).toHaveBeenCalledWith(100, { focused: true });
+      expect(chrome.tabs.group).toHaveBeenCalledWith({ tabIds: [1], createProperties: { windowId: 999 } });
+      expect(chrome.windows.update).not.toHaveBeenCalled();
     });
 
     test('handles tabs without groups', async () => {

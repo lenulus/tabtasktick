@@ -14,6 +14,95 @@
   "cmd_closeDuplicates": {
     "message": "Fermer les onglets en double"
   },
+  "menu_snoozeTab": {
+    "message": "Reporter l'onglet"
+  },
+  "menu_for1Hour": {
+    "message": "Pendant 1 heure"
+  },
+  "menu_for3Hours": {
+    "message": "Pendant 3 heures"
+  },
+  "menu_untilTomorrow": {
+    "message": "Jusqu'à demain"
+  },
+  "menu_createRuleForDomain": {
+    "message": "Créer une règle pour ce domaine"
+  },
+  "menu_createRuleForUrl": {
+    "message": "Créer une règle pour cette URL"
+  },
+  "menu_ruleName": {
+    "message": "Règle pour $address$",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "menu_backupTabs": {
+    "message": "Sauvegarder les onglets"
+  },
+  "menu_backupWindow": {
+    "message": "Sauvegarder la fenêtre actuelle"
+  },
+  "menu_backupAllWindows": {
+    "message": "Sauvegarder toutes les fenêtres"
+  },
+  "menu_removeDuplicates": {
+    "message": "Supprimer les doublons dans la fenêtre"
+  },
+  "menu_createTaskForTab": {
+    "message": "Créer une tâche pour l'onglet"
+  },
+  "menu_saveWindow": {
+    "message": "Enregistrer la fenêtre comme collection"
+  },
+  "menu_openSidePanel": {
+    "message": "Ouvrir le panneau latéral"
+  },
+  "menu_windowSaved": {
+    "message": "Fenêtre enregistrée"
+  },
+  "menu_windowSavedAs_one": {
+    "message": "$count$ onglet enregistré dans la collection « $name$ »",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowSavedAs_many": {
+    "message": "$count$ onglets enregistrés dans la collection « $name$ »",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowSavedAs_other": {
+    "message": "$count$ onglets enregistrés dans la collection « $name$ »",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowNotSaved": {
+    "message": "Fenêtre non enregistrée"
+  },
+  "menu_windowWithoutPages": {
+    "message": "Cette fenêtre n'a aucune page web à enregistrer."
+  },
   "common_cancel": {
     "message": "Annuler"
   },
@@ -436,6 +525,30 @@
       }
     }
   },
+  "popup_notify_extendedGroups_one": {
+    "message": "Onglets ajoutés à $count$ groupe",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_extendedGroups_many": {
+    "message": "Onglets ajoutés à $count$ groupes",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_extendedGroups_other": {
+    "message": "Onglets ajoutés à $count$ groupes",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noTabsToGroup": {
     "message": "Aucun onglet à regrouper"
   },
@@ -681,9 +794,6 @@
       }
     }
   },
-  "popup_notify_wakeTabFailed": {
-    "message": "Échec du réveil de l'onglet"
-  },
   "popup_notify_snoozedTabDeleted": {
     "message": "Onglet reporté supprimé"
   },
@@ -694,9 +804,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteTabFailed": {
-    "message": "Échec de la suppression de l'onglet"
   },
   "popup_notify_windowRestored": {
     "message": "Fenêtre restaurée"
@@ -709,9 +816,6 @@
       }
     }
   },
-  "popup_notify_restoreWindowFailed": {
-    "message": "Échec de la restauration de la fenêtre"
-  },
   "popup_notify_snoozedWindowDeleted": {
     "message": "Fenêtre reportée supprimée"
   },
@@ -722,9 +826,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteWindowFailed": {
-    "message": "Échec de la suppression de la fenêtre"
   },
   "popup_notify_debugCopied": {
     "message": "Infos de débogage copiées dans le presse-papiers"
@@ -3026,26 +3127,17 @@
   "dashboard_overview_statTotalTabsTitle": {
     "message": "Voir tous les onglets"
   },
-  "dashboard_overview_statTabsChange": {
-    "message": "+0 aujourd'hui"
-  },
   "dashboard_overview_statTabGroups": {
     "message": "Groupes d'onglets"
   },
   "dashboard_overview_statTabGroupsTitle": {
     "message": "Voir les groupes d'onglets"
   },
-  "dashboard_overview_statGroupsInfo": {
-    "message": "0 réduit"
-  },
   "dashboard_overview_statSnoozed": {
     "message": "Reportés"
   },
   "dashboard_overview_statSnoozedTitle": {
     "message": "Voir les onglets reportés"
-  },
-  "dashboard_overview_statNextWake": {
-    "message": "Prochain dans --"
   },
   "dashboard_overview_statDuplicates": {
     "message": "Doublons"
@@ -3222,8 +3314,19 @@
   "dashboard_tabs_selectAllInGroup": {
     "message": "Sélectionner tous les onglets du groupe"
   },
+  "dashboard_tabs_selectTab": {
+    "message": "Sélectionner l'onglet"
+  },
   "dashboard_tabs_renameGroupTitle": {
     "message": "Renommer le groupe"
+  },
+  "dashboard_tabs_renameGroupFailed": {
+    "message": "Impossible de renommer le groupe : $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_tabs_closeGroupTitle": {
     "message": "Fermer le groupe"
@@ -4229,6 +4332,9 @@
   "dashboard_tasks_updateFailed": {
     "message": "Échec de la mise à jour de la tâche"
   },
+  "dashboard_tasks_reorderFailed": {
+    "message": "Impossible d'enregistrer l'ordre des tâches"
+  },
   "dashboard_tasks_deleteConfirm": {
     "message": "Supprimer la tâche « $summary$ » ?",
     "placeholders": {
@@ -4466,9 +4572,6 @@
   "dashboard_tasks_toastCreate": {
     "message": "Créer une nouvelle tâche (n)"
   },
-  "dashboard_tasks_deleteConfirmGeneric": {
-    "message": "Voulez-vous vraiment supprimer cette tâche ?"
-  },
   "dashboard_tasks_updatePriorityFailed": {
     "message": "Échec de la mise à jour de la priorité"
   },
@@ -4488,12 +4591,6 @@
       }
     }
   },
-  "dashboard_tasks_openedTabsForTask": {
-    "message": "Onglets ouverts pour la tâche"
-  },
-  "dashboard_tasks_openTabsActionFailed": {
-    "message": "Échec de l'ouverture des onglets"
-  },
   "dashboard_tasks_noTabsForTask": {
     "message": "Aucun onglet associé à cette tâche"
   },
@@ -4504,9 +4601,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_modal_confirmTitle": {
-    "message": "Confirmer l'action"
   },
   "dashboard_modal_proceed": {
     "message": "Continuer"
@@ -4531,10 +4625,15 @@
       }
     }
   },
-  "dashboard_organize_groupDomains": {
-    "message": "Regrouper les onglets par domaine"
+  "dashboard_organize_groupCount_one": {
+    "message": "($count$ groupe)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "dashboard_organize_groupCount": {
+  "dashboard_organize_groupCount_many": {
     "message": "($count$ groupes)",
     "placeholders": {
       "count": {
@@ -4542,10 +4641,23 @@
       }
     }
   },
-  "dashboard_organize_snoozeInactive": {
-    "message": "Reporter les onglets inactifs"
+  "dashboard_organize_groupCount_other": {
+    "message": "($count$ groupes)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "dashboard_organize_inactiveCount": {
+  "dashboard_organize_tabCount_one": {
+    "message": "($count$ onglet)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_tabCount_many": {
     "message": "($count$ onglets)",
     "placeholders": {
       "count": {
@@ -4553,13 +4665,38 @@
       }
     }
   },
-  "dashboard_organize_suspendHeavy": {
-    "message": "Suspendre les onglets gourmands en mémoire"
-  },
-  "dashboard_organize_heavyCount": {
+  "dashboard_organize_tabCount_other": {
     "message": "($count$ onglets)",
     "placeholders": {
       "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_groupDomains": {
+    "message": "Regrouper les onglets par domaine"
+  },
+  "dashboard_organize_snoozeInactive": {
+    "message": "Mettre en veille les onglets non utilisés depuis 7 jours (ils reviennent dans une semaine)"
+  },
+  "dashboard_organize_suspendUnused": {
+    "message": "Suspendre les onglets inutilisés pour libérer de la mémoire"
+  },
+  "dashboard_organize_nothing": {
+    "message": "Il n'y avait rien à organiser"
+  },
+  "dashboard_organize_done": {
+    "message": "Terminé : $actions$",
+    "placeholders": {
+      "actions": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_failed": {
+    "message": "Tout n'a pas pu être organisé : $error$",
+    "placeholders": {
+      "error": {
         "content": "$1"
       }
     }
@@ -4675,23 +4812,6 @@
   "dashboard_tabState_loaded": {
     "message": "Chargé"
   },
-  "dashboard_notify_savingWindow": {
-    "message": "Enregistrement de la fenêtre actuelle..."
-  },
-  "dashboard_notify_collectionCreated": {
-    "message": "Collection créée !"
-  },
-  "dashboard_notify_collectionFailed": {
-    "message": "Échec de la création de la collection"
-  },
-  "dashboard_notify_closedTabs": {
-    "message": "$count$ onglets fermés",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_notify_groupCreated": {
     "message": "Groupe « $name$ » créé avec $count$ onglets",
     "placeholders": {
@@ -4699,17 +4819,6 @@
         "content": "$1"
       },
       "count": {
-        "content": "$2"
-      }
-    }
-  },
-  "dashboard_notify_actionFailed": {
-    "message": "Échec de l'action $action$ sur les onglets : $error$",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "error": {
         "content": "$2"
       }
     }
@@ -4770,6 +4879,111 @@
   "dashboard_notify_moveTabsFailed": {
     "message": "Échec du déplacement des onglets"
   },
+  "dashboard_notify_moveSelectedFailed": {
+    "message": "Impossible de déplacer les onglets : $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closeTabsFailed": {
+    "message": "Impossible de fermer les onglets : $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_groupTabsFailed": {
+    "message": "Impossible de grouper les onglets : $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_one": {
+    "message": "$count$ onglet fermé",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_many": {
+    "message": "$count$ onglets fermés",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_other": {
+    "message": "$count$ onglets fermés",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_one": {
+    "message": "$done$. Cela n'a pas fonctionné pour $count$ onglet.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_many": {
+    "message": "$done$. Cela n'a pas fonctionné pour $count$ onglets.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_other": {
+    "message": "$done$. Cela n'a pas fonctionné pour $count$ onglets.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_one": {
+    "message": "Fermer $count$ onglet ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_many": {
+    "message": "Fermer $count$ onglets ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_other": {
+    "message": "Fermer $count$ onglets ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_notify_wakeAllSuccess": {
     "message": "Tous les onglets reportés ont été restaurés"
   },
@@ -4784,25 +4998,6 @@
     "placeholders": {
       "count": {
         "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionTitle": {
-    "message": "Confirmer $action$",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionMessage": {
-    "message": "Voulez-vous vraiment $action$ $count$ onglets ? Cette action est irréversible.",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "count": {
-        "content": "$2"
       }
     }
   },
@@ -4948,6 +5143,119 @@
   },
   "dashboard_help_catGeneral": {
     "message": "Général"
+  },
+  "dashboard_shortcut_goTo": {
+    "message": "Aller à : $view$",
+    "placeholders": {
+      "view": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_openSettings": {
+    "message": "Ouvrir les paramètres"
+  },
+  "dashboard_shortcut_showHelp": {
+    "message": "Afficher cette liste"
+  },
+  "dashboard_shortcut_focusSearch": {
+    "message": "Aller au champ de recherche"
+  },
+  "dashboard_shortcut_clear": {
+    "message": "Effacer la recherche ou la sélection"
+  },
+  "dashboard_shortcut_down": {
+    "message": "Descendre"
+  },
+  "dashboard_shortcut_up": {
+    "message": "Monter"
+  },
+  "dashboard_shortcut_downSelect": {
+    "message": "Descendre (avec Maj : sélectionner aussi)"
+  },
+  "dashboard_shortcut_upSelect": {
+    "message": "Monter (avec Maj : sélectionner aussi)"
+  },
+  "dashboard_shortcut_nextTab": {
+    "message": "Onglet suivant"
+  },
+  "dashboard_shortcut_previousTab": {
+    "message": "Onglet précédent"
+  },
+  "dashboard_shortcut_goToTab": {
+    "message": "Aller à l'onglet, ou déplier et replier une fenêtre ou un groupe"
+  },
+  "dashboard_shortcut_selectTab": {
+    "message": "Sélectionner l'onglet, la fenêtre ou le groupe"
+  },
+  "dashboard_shortcut_selectAllTabs": {
+    "message": "Sélectionner tous les onglets"
+  },
+  "dashboard_shortcut_newTask": {
+    "message": "Créer une tâche"
+  },
+  "dashboard_shortcut_editTask": {
+    "message": "Modifier la tâche"
+  },
+  "dashboard_shortcut_openTask": {
+    "message": "Afficher les détails de la tâche"
+  },
+  "dashboard_shortcut_deleteTask": {
+    "message": "Supprimer la tâche"
+  },
+  "dashboard_shortcut_openTaskTabs": {
+    "message": "Ouvrir les onglets de la tâche"
+  },
+  "dashboard_shortcut_setPriority": {
+    "message": "Définir la priorité : $priority$",
+    "placeholders": {
+      "priority": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_nextStatus": {
+    "message": "Statut suivant : $statuses$",
+    "placeholders": {
+      "statuses": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_filterStatus": {
+    "message": "Afficher uniquement les tâches avec le statut : $status$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_selectTask": {
+    "message": "Sélectionner la tâche"
+  },
+  "dashboard_shortcut_newCollection": {
+    "message": "Enregistrer cette fenêtre comme collection"
+  },
+  "dashboard_shortcut_editCollection": {
+    "message": "Modifier la collection"
+  },
+  "dashboard_shortcut_deleteCollection": {
+    "message": "Supprimer la collection"
+  },
+  "dashboard_shortcut_openCollection": {
+    "message": "Ouvrir la collection"
+  },
+  "dashboard_shortcut_focusWindow": {
+    "message": "Aller à la fenêtre de la collection"
+  },
+  "dashboard_shortcut_closeWindow": {
+    "message": "Fermer la fenêtre de la collection"
+  },
+  "dashboard_shortcut_viewCollection": {
+    "message": "Afficher les détails de la collection"
+  },
+  "dashboard_shortcut_selectCollection": {
+    "message": "Sélectionner la collection"
   },
   "dashboard_shortcuts_tooltip": {
     "message": "Appuyez sur Entrée pour ouvrir • Espace pour sélectionner"
@@ -5098,6 +5406,54 @@
   },
   "dashboard_backup_summaryGroups_many": {
     "message": "$count$ groupes",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_one": {
+    "message": "$count$ collection",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_many": {
+    "message": "$count$ collections",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_other": {
+    "message": "$count$ collections",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_one": {
+    "message": "$count$ tâche",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_many": {
+    "message": "$count$ tâches",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_other": {
+    "message": "$count$ tâches",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -5417,6 +5773,17 @@
       }
     }
   },
+  "dashboard_backup_importIncomplete": {
+    "message": "Restauré : $summary$. Tout n'a pas pu être restauré : $error$",
+    "placeholders": {
+      "summary": {
+        "content": "$1"
+      },
+      "error": {
+        "content": "$2"
+      }
+    }
+  },
   "dashboard_backup_importNoItems": {
     "message": "Importation terminée mais aucun élément n'a été importé"
   },
@@ -5602,16 +5969,64 @@
       }
     }
   },
-  "dashboard_overview_nextInHours": {
-    "message": "Prochain dans $hours$ h",
+  "dashboard_overview_noneScheduled": {
+    "message": "Aucune planifiée"
+  },
+  "dashboard_overview_openedToday_one": {
+    "message": "$count$ ouvert aujourd'hui",
     "placeholders": {
-      "hours": {
+      "count": {
         "content": "$1"
       }
     }
   },
-  "dashboard_overview_noneScheduled": {
-    "message": "Aucune planifiée"
+  "dashboard_overview_openedToday_many": {
+    "message": "$count$ ouverts aujourd'hui",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_openedToday_other": {
+    "message": "$count$ ouverts aujourd'hui",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_one": {
+    "message": "$count$ réduit",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_many": {
+    "message": "$count$ réduits",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_other": {
+    "message": "$count$ réduits",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_nextIn": {
+    "message": "Prochain dans $duration$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_overview_clickToCleanup": {
     "message": "Cliquez pour nettoyer"
@@ -5676,6 +6091,12 @@
   "dashboard_history_emptyText": {
     "message": "Votre activité de gestion des onglets apparaîtra ici au fur et à mesure que vous utilisez TabMaster Pro"
   },
+  "dashboard_history_emptyDay": {
+    "message": "Rien n'a été enregistré ce jour-là"
+  },
+  "dashboard_history_dateLabel": {
+    "message": "Afficher un jour"
+  },
   "dashboard_history_badgeAuto": {
     "message": "Auto"
   },
@@ -5721,6 +6142,9 @@
   "dashboard_groups_ungroupFailed": {
     "message": "Échec du dégroupement des onglets"
   },
+  "dashboard_groups_closeFailed": {
+    "message": "Impossible de fermer le groupe"
+  },
   "dashboard_groups_emptyTitle": {
     "message": "Aucun groupe d'onglets"
   },
@@ -5732,6 +6156,9 @@
   },
   "dashboard_groups_untitled": {
     "message": "Groupe sans titre"
+  },
+  "dashboard_groups_showTabs": {
+    "message": "Afficher ou masquer les onglets de ce groupe"
   },
   "dashboard_groups_tabCount_one": {
     "message": "$count$ onglet",
@@ -5869,6 +6296,14 @@
       }
     }
   },
+  "dashboard_snoozed_deleteTabFailed": {
+    "message": "Impossible de supprimer l'onglet : $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_snoozed_confirmDeleteTab": {
     "message": "Supprimer cet onglet reporté ?"
   },
@@ -5942,9 +6377,6 @@
   "dashboard_rules_runsImmediate": {
     "message": "Lors des événements d'onglet (immédiat)"
   },
-  "dashboard_rules_runsOnCreate": {
-    "message": "Lorsque des onglets sont créés"
-  },
   "dashboard_rules_interval_minutes_one": {
     "message": "$count$ minute",
     "placeholders": {
@@ -6011,30 +6443,6 @@
   },
   "dashboard_rules_interval_days_many": {
     "message": "$count$ jours",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_one": {
-    "message": "$count$ seconde",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_other": {
-    "message": "$count$ secondes",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_many": {
-    "message": "$count$ secondes",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6410,6 +6818,9 @@
   "dashboard_rules_action_unmute": {
     "message": "Réactiver le son des onglets"
   },
+  "dashboard_rules_action_suspend": {
+    "message": "Suspendre les onglets"
+  },
   "dashboard_rules_actionNoActions": {
     "message": "Aucune action"
   },
@@ -6487,11 +6898,16 @@
   "dashboard_rules_deleted": {
     "message": "Règle supprimée"
   },
+  "dashboard_rules_changeFailed": {
+    "message": "La modification n'a pas été enregistrée : $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_purged": {
     "message": "Toutes les règles ont été purgées"
-  },
-  "dashboard_rules_purgeFailed": {
-    "message": "Échec de la purge des règles"
   },
   "dashboard_rules_allEnabled": {
     "message": "Toutes les règles activées"
@@ -6607,20 +7023,6 @@
   "dashboard_rules_addAction": {
     "message": "Ajouter une action"
   },
-  "dashboard_rules_noMoreActions": {
-    "message": "Aucune autre action ne peut être ajoutée. Les actions actuelles ne sont pas compatibles avec des actions supplémentaires."
-  },
-  "dashboard_rules_closeNotCombinableNote": {
-    "message": "$note$ L'action Fermer ne peut pas être combinée avec d'autres actions.",
-    "placeholders": {
-      "note": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_noteLabel": {
-    "message": "Remarque :"
-  },
   "dashboard_rules_actionType": {
     "message": "Type d'action :"
   },
@@ -6629,6 +7031,12 @@
   },
   "dashboard_rules_enterName": {
     "message": "Veuillez saisir un nom de règle"
+  },
+  "dashboard_rules_enterInterval": {
+    "message": "Veuillez indiquer à quelle fréquence la règle doit s'exécuter"
+  },
+  "dashboard_rules_enterTime": {
+    "message": "Veuillez indiquer la date et l'heure d'exécution de la règle"
   },
   "dashboard_rules_conditionsNotInit": {
     "message": "Conditions mal initialisées"
@@ -6702,6 +7110,30 @@
   },
   "dashboard_rules_previewNoMatch": {
     "message": "Aperçu de la règle : aucun onglet correspondant trouvé"
+  },
+  "dashboard_rules_previewUnchanged_one": {
+    "message": "Aperçu de la règle : $count$ onglet correspond, mais il ne serait pas modifié",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_previewUnchanged_many": {
+    "message": "Aperçu de la règle : $count$ onglets correspondent, mais aucun ne serait modifié",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_previewUnchanged_other": {
+    "message": "Aperçu de la règle : $count$ onglets correspondent, mais aucun ne serait modifié",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_rules_testFailed": {
     "message": "Échec du test de la règle : $error$",
@@ -6798,22 +7230,6 @@
   },
   "dashboard_rules_executeRule": {
     "message": "Exécuter la règle"
-  },
-  "dashboard_rules_ruleExecutedActions": {
-    "message": "Règle exécutée : $count$ actions effectuées",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_executeFailed": {
-    "message": "Échec de l'exécution de la règle : $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
   },
 
   "reviewPrompt_step1_question": { "message": "Vous aimez TabTaskTick ?" },

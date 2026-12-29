@@ -20,7 +20,8 @@
  * - tabReferences: Array of tab snapshots with metadata (Phase 11)
  * - status: 'open' | 'active' | 'fixed' | 'abandoned' (default: 'open')
  * - priority: 'low' | 'medium' | 'high' | 'critical' (default: 'medium')
- * - completedAt: Set automatically when status becomes 'fixed' or 'abandoned'
+ * - completedAt: Set automatically when status becomes 'fixed' or 'abandoned', cleared when the task is opened again
+ * - position: Place in the order that the user has set by dragging. Only set by reorderTasks
  * - comments: Embedded array of { id, text, createdAt }
  *
  * Foreign Key Validation:
@@ -71,25 +72,24 @@ import {
   getAllTasks,
   getTasksByCollection as getTasksByCollectionStorage,
   saveTask,
+  changeTasks,
   deleteTask as deleteTaskStorage,
-  getTabsByFolder
+  getCompleteCollection
 } from '../utils/storage-queries.js';
-import { getCollection } from '../utils/storage-queries.js';
-import { getFoldersByCollection } from '../utils/storage-queries.js';
-import { getTab } from '../utils/storage-queries.js';
+import { sortTasks } from '../selection/selectTasks.js';
 import { toDueDate } from '../utils/dueDate.js';
 
 /**
  * Valid task status values
  * @constant
  */
-const VALID_STATUSES = ['open', 'active', 'fixed', 'abandoned'];
+export const VALID_STATUSES = ['open', 'active', 'fixed', 'abandoned'];
 
 /**
  * Valid task priority values
  * @constant
  */
-const VALID_PRIORITIES = ['low', 'medium', 'high', 'critical'];
+export const VALID_PRIORITIES = ['low', 'medium', 'high', 'critical'];
 
 /**
  * Creates a new task.
@@ -158,6 +158,26 @@ const VALID_PRIORITIES = ['low', 'medium', 'high', 'critical'];
  * });
  */
 export async function createTask(params) {
+  const task = buildTask(params);
+
+  // Save to IndexedDB
+  await saveTask(task);
+
+  return task;
+}
+
+/**
+ * Builds the record of a new task without storing it
+ *
+ * @param {Object} params - As for createTask, and what a task from a backup also has:
+ * @param {Object[]} [params.comments] - Comments, each { id, text, createdAt }
+ * @param {number} [params.createdAt] - When it was created (default: now)
+ * @param {number} [params.completedAt] - When it was completed
+ * @param {number} [params.position] - Place in the order that the user has set
+ * @returns {Object} Task record
+ * @throws {Error} If summary is missing, or status or priority is invalid
+ */
+export function buildTask(params) {
   // Validation
   if (!params.summary || params.summary.trim() === '') {
     throw new Error('Task summary is required');
@@ -173,11 +193,8 @@ export async function createTask(params) {
     throw new Error(`Invalid task priority: ${priority}. Must be one of: ${VALID_PRIORITIES.join(', ')}`);
   }
 
-  const id = crypto.randomUUID();
-  const now = Date.now();
-
-  const task = {
-    id,
+  return {
+    id: crypto.randomUUID(),
     summary: params.summary,
     status,
     priority,
@@ -185,17 +202,14 @@ export async function createTask(params) {
     collectionId: params.collectionId !== undefined ? params.collectionId : null,
     tabIds: params.tabIds || [], // DEPRECATED: backward compatibility
     tabReferences: params.tabReferences || [], // Phase 11: tab snapshots with metadata
-    comments: [],
-    createdAt: now,
+    comments: params.comments || [],
+    createdAt: params.createdAt ?? Date.now(),
     // Optional fields (only include if provided)
     ...(params.notes !== undefined && { notes: params.notes }),
-    ...(params.dueDate !== undefined && { dueDate: toDueDate(params.dueDate) })
+    ...(params.dueDate !== undefined && { dueDate: toDueDate(params.dueDate) }),
+    ...(params.completedAt !== undefined && { completedAt: params.completedAt }),
+    ...(params.position !== undefined && { position: params.position })
   };
-
-  // Save to IndexedDB
-  await saveTask(task);
-
-  return task;
 }
 
 /**
@@ -207,7 +221,7 @@ export async function createTask(params) {
  * - completedAt (set automatically on status transition)
  *
  * Special handling:
- * - Sets completedAt when status changes to 'fixed' or 'abandoned'
+ * - Sets completedAt when status changes to 'fixed' or 'abandoned', and clears it when the task is opened again
  * - Validates tabIds reference tabs in collection (if collectionId present)
  *
  * Validation:
@@ -287,17 +301,8 @@ export async function updateTask(id, updates) {
     const collectionId = updates.collectionId !== undefined ? updates.collectionId : existing.collectionId;
 
     if (collectionId !== null) {
-      // Get all folders in collection to find valid tab IDs
-      const folders = await getFoldersByCollection(collectionId);
-      const validTabIds = new Set();
-
-      for (const folder of folders) {
-        // Get all tabs in folder
-        const tabs = await getTabsByFolder(folder.id);
-        for (const tab of tabs) {
-          validTabIds.add(tab.id);
-        }
-      }
+      const collection = await getCompleteCollection(collectionId);
+      const validTabIds = new Set(collection?.tabs.map(tab => tab.id)); // In folders and outside
 
       // Validate each tab ID
       for (const tabId of updates.tabIds) {
@@ -319,16 +324,40 @@ export async function updateTask(id, updates) {
     createdAt: existing.createdAt
   };
 
-  // Set completedAt if status changes to 'fixed' or 'abandoned'
-  const newStatus = updates.status !== undefined ? updates.status : existing.status;
-  if ((newStatus === 'fixed' || newStatus === 'abandoned') && !existing.completedAt) {
-    updated.completedAt = Date.now();
+  // A task that is opened again is not completed any more
+  if (updated.status === 'fixed' || updated.status === 'abandoned') {
+    updated.completedAt = existing.completedAt || Date.now();
+  } else {
+    delete updated.completedAt;
   }
 
   // Save updated task
   await saveTask(updated);
 
   return updated;
+}
+
+/**
+ * Stores the order in which the user has put tasks.
+ *
+ * The list may show only some of the tasks, because of filters. These share the places that they
+ * had among all tasks, so the others stay where they are.
+ *
+ * @param {string[]} taskIds - The tasks that are shown, in their new order
+ * @returns {Promise<void>}
+ */
+export async function reorderTasks(taskIds) {
+  await changeTasks(tasks => {
+    const current = sortTasks(sortTasks(tasks, 'dueDate'), 'position'); // As selectTasks returns them
+    const byId = new Map(current.map(task => [task.id, task]));
+    const shown = taskIds.map(id => byId.get(id)).filter(Boolean);
+    const isShown = new Set(shown);
+
+    return current
+      .map(task => (isShown.has(task) ? shown.shift() : task))
+      .map((task, position) => ({ ...task, position }))
+      .filter(task => task.position !== byId.get(task.id).position);
+  });
 }
 
 /**

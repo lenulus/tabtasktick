@@ -22,7 +22,10 @@ import * as ScheduledExportService from './services/execution/ScheduledExportSer
 import * as ClearDataService from './services/execution/ClearDataService.js';
 
 // Import activity formatter for detailed rule execution messages
-import { formatRuleActivityMessage } from './services/utils/activityFormatter.js';
+import { t, tPlural } from './services/utils/i18n.js';
+import { getQuickOrganizePreview } from './services/selection/selectQuickOrganize.js';
+import { getSavableUrl } from './services/utils/collectionWindow.js';
+import { formatActionCounts, formatRuleActivityMessage } from './services/utils/activityFormatter.js';
 
 // Import listener utilities for safe async pattern
 import { safeAsyncListener } from './services/utils/listeners.js';
@@ -668,7 +671,6 @@ async function runRuleNow(rule, triggerType, testMode) {
           switch (action.action) {
           case 'close':
             state.statistics.tabsClosed++;
-            await trackTabHistory('closed');
             break;
           case 'snooze':
             state.statistics.tabsSnoozed++;
@@ -723,11 +725,10 @@ async function previewRule(ruleId) {
     // Transform to match frontend expectations
     const result = {
       success: true,
-      affectedCount: preview.totalMatches || 0,
-      affectedTabs: preview.matches || [],
-      rule: preview.rule,
-      // Also include the old format for backwards compatibility
-      matchingTabs: preview.matches || []
+      affectedCount: preview.totalMatches,
+      affectedTabs: preview.matches,
+      unchangedCount: preview.unchangedMatches, // They match, but the rule has nothing to do for them
+      rule: preview.rule
     };
     
     return result;
@@ -969,9 +970,12 @@ async function checkImmediateTriggers() {
 async function addRule(rule) {
   // Ensure rule has required fields
   const newRule = { ...rule, id: rule.id || generateRuleId() };
-  await changeRules(rules => [...rules, newRule]);
+  const used = await changeRules(rules => [
+    ...rules,
+    { ...newRule, priority: newRule.priority ?? Math.max(0, ...rules.map(r => r.priority || 0)) + 1 }
+  ]);
 
-  return { success: true, ruleId: newRule.id };
+  return { success: true, ruleId: newRule.id, timePassed: used.includes(newRule.id) };
 }
 
 async function updateRule(ruleId, updates) {
@@ -980,9 +984,19 @@ async function updateRule(ruleId, updates) {
     return { success: false, error: 'Rule not found' };
   }
 
-  const used = await changeRules(rules => rules.map(r => (r.id === ruleId ? { ...r, ...updates } : r)));
+  return patchRules([{ ...updates, id: ruleId }]);
+}
 
-  return { success: true, timePassed: used.includes(ruleId) };
+/**
+ * Change some fields of some rules. The rest stays as it is here, whatever the page that asks has
+ * loaded earlier.
+ * @param {Array<object>} updates - The new fields of each rule, with its `id`
+ */
+async function patchRules(updates) {
+  const updatesById = new Map(updates.map(update => [update.id, update]));
+  const used = await changeRules(rules => rules.map(r => (updatesById.has(r.id) ? { ...r, ...updatesById.get(r.id) } : r)));
+
+  return { success: true, timePassed: used.some(id => updatesById.has(id)) };
 }
 
 async function toggleRule(ruleId) {
@@ -1029,74 +1043,30 @@ async function loadDomainCategories() {
 // ============================================================================
 
 /**
- * Execute tab actions through the engine for single source of truth
- * @param {string} action - The action type (close, group, bookmark, move, etc.)
- * @param {number[]} tabIds - Array of tab IDs to act on
+ * Run an action on tabs that the user picked, pinned ones included, in the same way as rules do
+ * @param {string} action - The action type (close, group, move, etc.)
+ * @param {number[]} tabIds - Tabs to act on
  * @param {object} params - Action-specific parameters
- * @returns {Promise<object>} - Execution results
+ * @returns {Promise<{success: boolean, count: number, failed: number, error?: string, details?: object}>}
+ *   How many tabs were changed, how many could not be, and the reason if there were none at all
  */
-async function executeActionViaEngine(action, tabIds, params = {}) {
-  // Get all tabs and windows for context
-  const allTabs = await chrome.tabs.query({});
-  const windows = await chrome.windows.getAll();
+async function runActionOnTabs(action, tabIds, params = {}) {
+  const tabs = (await chrome.tabs.query({})).filter(tab => tabIds.includes(tab.id));
+  const results = await getEngine().executeActions([{ action, ...params }], tabs, { chrome });
 
-  // Enhance tabs with time data
-  allTabs.forEach(tab => {
-    const timeData = tabTimeData.get(tab.id);
-    if (timeData) {
-      if (timeData.createdAt && !tab.createdAt) {
-        Object.assign(tab, {
-          createdAt: timeData.createdAt,
-          age: Date.now() - timeData.createdAt,
-          ageHours: (Date.now() - timeData.createdAt) / (1000 * 60 * 60)
-        });
-      }
-    }
-    tab.last_access = tab.lastAccessed || timeData?.lastAccessed || null;
-  });
-
-  // Get the current engine
-  const { runRules } = getEngine();
-
-  // Build context for engine using SelectionService
-  // Note: Pass all tabs to context, but build indices only for target tabs
-  const filteredTabs = allTabs.filter(t => tabIds.includes(t.id));
-  const contextForFiltered = buildContextForEngine(filteredTabs, windows);
-
-  // But use all tabs in context for rule evaluation
-  const context = {
-    tabs: allTabs,
-    windows,
-    chrome,
-    idx: contextForFiltered.idx
-  };
-
-  // Create a temporary rule that matches only our target tabs
-  const tempRule = {
-    id: `temp-${action}-${Date.now()}`,
-    name: `Manual ${action} action`,
-    enabled: true,
-    when: {
-      // Match only tabs with IDs in our list (v2-services format)
-      any: tabIds.map(id => ({ subject: 'id', operator: 'equals', value: id }))
-    },
-    then: [{ action, ...params }]
-  };
-
-  // Execute through engine
-  // The user picked these tabs, so pinned ones are included (no skipPinned)
-  const results = await runRules([tempRule], context, {
-    dryRun: false,
-    forceExecution: true
-  });
-
-  // Log activity
-  const totalActions = results.totalActions || 0;
-  if (totalActions > 0) {
-    logActivity(action, `${action} ${tabIds.length} tabs`, 'manual');
+  const failures = results.filter(result => !result.success);
+  const count = results.length - failures.length;
+  if (count > 0) {
+    logActivity(action, formatActionCounts({ [action]: count }), 'manual');
   }
 
-  return results;
+  return {
+    success: count > 0 || failures.length === 0,
+    count,
+    failed: failures.length,
+    ...(count === 0 && failures.length > 0 && { error: failures[0].error || 'Unknown error' }),
+    details: results.find(result => result.success)?.details
+  };
 }
 
 // ============================================================================
@@ -1161,8 +1131,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse(toggleResult);
         break;
 
+      case 'patchRules':
+        sendResponse(await patchRules(request.updates));
+        break;
+
       case 'updateRules':
-        // Bulk update all rules (used by dashboard)
+        // Replaces all rules
         const usedRules = await changeRules(() => request.rules || []);
         sendResponse({ success: true, rules: state.rules, timePassed: usedRules.length > 0 });
         break;
@@ -1255,8 +1229,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         // Tab operations - all routed through engine for consistency
       case 'closeTabs':
-        const closeResult = await executeActionViaEngine('close', request.tabIds);
-        sendResponse({ success: true, result: closeResult });
+        sendResponse(await runActionOnTabs('close', request.tabIds));
         break;
 
       case 'focusTab':
@@ -1290,12 +1263,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'groupTabs':
-        const groupParams = {};
-        if (request.groupName) groupParams.name = request.groupName;
-        if (request.color) groupParams.color = request.color;
-        if (request.callerWindowId) groupParams.callerWindowId = request.callerWindowId;
-        const groupResult = await executeActionViaEngine('group', request.tabIds, groupParams);
-        sendResponse({ success: true, result: groupResult });
+        sendResponse(await runActionOnTabs('group', request.tabIds, {
+          name: request.groupName,
+          minTabsPerGroup: 1 // The user picked these tabs, so a single one is grouped too
+        }));
         break;
 
       case 'snoozeTabs':
@@ -1337,6 +1308,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse(snoozeExecResult);
         break;
 
+      case 'getQuickOrganizePreview':
+        sendResponse(await getQuickOrganizePreview());
+        break;
+
       case 'suspendInactiveTabs':
         // Suspend inactive, non-pinned tabs via engine for consistency
         const engine = getEngine();
@@ -1365,11 +1340,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'moveToWindow':
-        const moveParams = {
-          windowId: request.windowId || request.targetWindowId
-        };
-        const moveResult = await executeActionViaEngine('move', request.tabIds, moveParams);
-        sendResponse({ success: true, result: moveResult });
+        const moveResult = await runActionOnTabs('move', request.tabIds, {
+          windowId: request.targetWindowId,
+          reuseWindow: false // The user asked for a new window
+        });
+        sendResponse({ ...moveResult, windowId: moveResult.details?.windowId });
         break;
 
       case 'ungroupTabs':
@@ -1402,8 +1377,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         const groupByDomainResult = await groupTabs(tabIds, {
           byDomain: true,
           scope: scope,
-          targetWindowId: targetWindowId,
-          callerWindowId: request.callerWindowId
+          targetWindowId: targetWindowId
         });
 
         sendResponse(groupByDomainResult);
@@ -1859,12 +1833,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'showNotification':
-        chrome.notifications.create({
-          type: 'basic',
-          iconUrl: 'icons/icon-128.png',
-          title: request.title || 'TabTaskTick',
-          message: request.message || ''
-        });
+        showNotification(request.title || 'TabTaskTick', request.message || '');
         sendResponse({ success: true });
         break;
 
@@ -1896,6 +1865,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({ success: true, task: updatedTask });
         break;
 
+      case 'reorderTasks':
+        await TaskService.reorderTasks(request.taskIds);
+        sendResponse({ success: true });
+        break;
+
       case 'deleteTask':
         await TaskService.deleteTask(request.id);
         sendResponse({ success: true });
@@ -1918,45 +1892,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         // TabTaskTick Phase 6: Orchestration service message handlers
       case 'captureWindow':
-        console.log('[background] captureWindow requested:', {
-          windowId: request.windowId,
-          keepActive: request.keepActive,
-          keepActiveType: typeof request.keepActive
-        });
-
-        const captureResult = await CaptureWindowService.captureWindow({
+        const captureResult = await captureWindow({
           windowId: request.windowId,
           metadata: request.metadata,
           keepActive: request.keepActive
         });
-
-        console.log('[background] captureWindow complete - result:', {
-          success: !!captureResult.collection,
-          collectionId: captureResult.collection?.id,
-          collectionName: captureResult.collection?.name,
-          windowId: captureResult.collection?.windowId,
-          isActive: captureResult.collection?.isActive,
-          hasSettings: !!captureResult.collection?.settings,
-          trackingEnabled: captureResult.collection?.settings?.trackingEnabled
-        });
-
-        // Phase 8: Track collection if it's now active
-        if (captureResult.collection && captureResult.collection.isActive) {
-          console.log('[background] ✓ Collection is active, calling trackCollection for', captureResult.collection.id);
-          try {
-            await ProgressiveSyncService.trackCollection(captureResult.collection.id);
-            console.log('[background] ✓ trackCollection completed successfully');
-          } catch (error) {
-            console.error('[background] ✗ trackCollection failed:', error);
-          }
-        } else {
-          console.warn('[background] ✗ NOT tracking collection:', {
-            hasCollection: !!captureResult.collection,
-            isActive: captureResult.collection?.isActive,
-            windowId: captureResult.collection?.windowId
-          });
-        }
-
         sendResponse({ success: true, ...captureResult });
         break;
 
@@ -2046,11 +1986,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({ success: true, ...collectionImportResult });
         break;
 
-      case 'focusWindow':
-        await chrome.windows.update(request.windowId, { focused: true });
-        sendResponse({ success: true });
-        break;
-
         // Context Menus (for testing)
       case 'setupContextMenus':
         await setupContextMenus();
@@ -2067,26 +2002,39 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       default:
-        sendResponse({ error: 'Unknown action' });
+        sendResponse({ success: false, error: 'Unknown action' });
       }
     } catch (error) {
       console.error('Error handling message:', error);
-      sendResponse({ error: error.message });
+      sendResponse({ success: false, error: error.message });
     }
   })();
   
   return true; // Keep message channel open for async response
 });
 
+function showNotification(title, message) {
+  chrome.notifications.create({ type: 'basic', iconUrl: 'icons/icon-128.png', title, message });
+}
+
 // ============================================================================
 // Tab Operations
 // ============================================================================
 
-async function closeTabs(tabIds) {
-  await chrome.tabs.remove(tabIds);
-  state.statistics.tabsClosed += tabIds.length;
-  await chrome.storage.local.set({ statistics: state.statistics });
-  logActivity('close', `Closed ${tabIds.length} tabs`, 'manual');
+/**
+ * Save a window as a collection, and keep the collection up to date while the window is open
+ * @param {object} options - See CaptureWindowService.captureWindow
+ */
+async function captureWindow(options) {
+  const result = await CaptureWindowService.captureWindow(options);
+  if (result.collection.isActive) {
+    try {
+      await ProgressiveSyncService.trackCollection(result.collection.id);
+    } catch (error) {
+      console.error('The window is saved, but later changes are not:', error);
+    }
+  }
+  return result;
 }
 
 // Find and close duplicate tabs - uses engine for consistency
@@ -2123,12 +2071,7 @@ async function findAndCloseDuplicates() {
     await chrome.storage.local.set({ statistics: state.statistics });
 
     // Log activity
-    logActivity('close', `Closed ${closedCount} duplicate tab${closedCount > 1 ? 's' : ''}`, 'manual');
-
-    // Track history
-    for (let i = 0; i < closedCount; i++) {
-      await trackTabHistory('closed');
-    }
+    logActivity('close', formatActionCounts({ 'close-duplicates': closedCount }), 'manual');
   }
 
   return closedCount;
@@ -2197,154 +2140,47 @@ chrome.commands.onCommand.addListener(safeAsyncListener(async (command) => {
 // Context Menus
 // ============================================================================
 
+// Titles are keys of messages
+const CONTEXT_MENU = [
+  { id: 'snooze-tab', title: 'menu_snoozeTab' },
+  { id: 'snooze-1h', parentId: 'snooze-tab', title: 'menu_for1Hour' },
+  { id: 'snooze-3h', parentId: 'snooze-tab', title: 'menu_for3Hours' },
+  { id: 'snooze-tomorrow', parentId: 'snooze-tab', title: 'menu_untilTomorrow' },
+
+  { id: 'rules', title: 'dashboard_overview_filterRules' },
+  { id: 'create-rule-for-domain', parentId: 'rules', title: 'menu_createRuleForDomain' },
+  { id: 'create-rule-for-url', parentId: 'rules', title: 'menu_createRuleForUrl' },
+
+  { id: 'export', title: 'menu_backupTabs' },
+  { id: 'export-current-window', parentId: 'export', title: 'menu_backupWindow' },
+  { id: 'export-all-windows', parentId: 'export', title: 'menu_backupAllWindows' },
+
+  { id: 'snooze-window', title: 'popup_action_snoozeWindow' },
+  { id: 'snooze-window-1h', parentId: 'snooze-window', title: 'menu_for1Hour' },
+  { id: 'snooze-window-3h', parentId: 'snooze-window', title: 'menu_for3Hours' },
+  { id: 'snooze-window-tomorrow', parentId: 'snooze-window', title: 'menu_untilTomorrow' },
+
+  { id: 'dedupe-window', title: 'menu_removeDuplicates' },
+
+  { id: 'tabtasktick-separator', type: 'separator', contexts: ['page', 'action'] },
+  { id: 'add-to-collection', title: 'modal_collection_title' },
+  { id: 'create-task-for-tab', title: 'menu_createTaskForTab' },
+  { id: 'add-note-to-tab', title: 'modal_note_title' },
+
+  // Toolbar icon
+  { id: 'save-window-as-collection', title: 'menu_saveWindow', contexts: ['action'] },
+  { id: 'open-side-panel', title: 'menu_openSidePanel', contexts: ['action'] }
+];
+
 async function setupContextMenus() {
   // Wait for removeAll to complete before creating new menus
   await new Promise((resolve) => {
     chrome.contextMenus.removeAll(resolve);
   });
 
-  // Snooze menu
-  chrome.contextMenus.create({
-    id: 'snooze-tab',
-    title: 'Snooze Tab',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'snooze-1h',
-    parentId: 'snooze-tab',
-    title: 'For 1 hour',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'snooze-3h',
-    parentId: 'snooze-tab',
-    title: 'For 3 hours',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'snooze-tomorrow',
-    parentId: 'snooze-tab',
-    title: 'Until tomorrow',
-    contexts: ['page']
-  });
-
-  // Rules menu
-  chrome.contextMenus.create({
-    id: 'rules',
-    title: 'Rules',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'create-rule-for-domain',
-    parentId: 'rules',
-    title: 'Create Rule for this Domain',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'create-rule-for-url',
-    parentId: 'rules',
-    title: 'Create Rule for this URL',
-    contexts: ['page']
-  });
-
-  // Backup menu
-  chrome.contextMenus.create({
-    id: 'export',
-    title: 'Backup Tabs',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'export-current-window',
-    parentId: 'export',
-    title: 'Backup Current Window',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'export-all-windows',
-    parentId: 'export',
-    title: 'Backup All Windows',
-    contexts: ['page']
-  });
-
-  // Window operations menu
-  chrome.contextMenus.create({
-    id: 'snooze-window',
-    title: 'Snooze Window',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'snooze-window-1h',
-    parentId: 'snooze-window',
-    title: 'For 1 hour',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'snooze-window-3h',
-    parentId: 'snooze-window',
-    title: 'For 3 hours',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'snooze-window-tomorrow',
-    parentId: 'snooze-window',
-    title: 'Until tomorrow',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'dedupe-window',
-    title: 'Remove Duplicates in Window',
-    contexts: ['page']
-  });
-
-  // TabTaskTick: Collections & Tasks context menus (Phase 5)
-  chrome.contextMenus.create({
-    id: 'tabtasktick-separator',
-    type: 'separator',
-    contexts: ['page', 'action']
-  });
-
-  // Tab/Page context menus
-  chrome.contextMenus.create({
-    id: 'add-to-collection',
-    title: 'Add to Collection',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'create-task-for-tab',
-    title: 'Create Task for Tab',
-    contexts: ['page']
-  });
-
-  chrome.contextMenus.create({
-    id: 'add-note-to-tab',
-    title: 'Add Note to Tab',
-    contexts: ['page']
-  });
-
-  // Action (toolbar icon) context menus
-  chrome.contextMenus.create({
-    id: 'save-window-as-collection',
-    title: 'Save Window as Collection',
-    contexts: ['action']
-  });
-
-  chrome.contextMenus.create({
-    id: 'open-side-panel',
-    title: 'Open Side Panel',
-    contexts: ['action']
-  });
+  for (const { title, ...item } of CONTEXT_MENU) {
+    chrome.contextMenus.create({ contexts: ['page'], ...(title && { title: t(title) }), ...item });
+  }
 }
 
 /**
@@ -2370,7 +2206,7 @@ async function createRuleForTab(tab, mode = 'domain') {
     if (mode === 'url') {
       // Match the full URL path (domain + path)
       ruleTemplate = {
-        name: `Rule for ${fullPath}`,
+        name: t('menu_ruleName', fullPath),
         enabled: false, // Start disabled so user can configure first
         when: {
           all: [
@@ -2394,7 +2230,7 @@ async function createRuleForTab(tab, mode = 'domain') {
     } else {
       // Match just the domain
       ruleTemplate = {
-        name: `Rule for ${domain}`,
+        name: t('menu_ruleName', domain),
         enabled: false, // Start disabled so user can configure first
         when: {
           all: [
@@ -2504,6 +2340,29 @@ async function exportFromContextMenu(scope, windowId = null) {
     }
   } catch (error) {
     console.error('Failed to export from context menu:', error);
+  }
+}
+
+/**
+ * Save a window as a collection, and say so: no page of the extension is open that could
+ * @param {number} windowId - The window ID
+ */
+async function saveWindowFromContextMenu(windowId) {
+  const tabs = await chrome.tabs.query({ windowId });
+  if (!tabs.some(getSavableUrl)) {
+    showNotification(t('menu_windowNotSaved'), t('menu_windowWithoutPages'));
+    return;
+  }
+
+  try {
+    const { collection, stats } = await captureWindow({
+      windowId,
+      metadata: { name: CaptureWindowService.suggestCollectionName(tabs) }
+    });
+    showNotification(t('menu_windowSaved'), tPlural('menu_windowSavedAs', stats.tabsCaptured, collection.name));
+  } catch (error) {
+    console.error('Failed to save window as collection:', error);
+    showNotification(t('menu_windowNotSaved'), error.message);
   }
 }
 
@@ -2630,17 +2489,7 @@ chrome.contextMenus.onClicked.addListener(safeAsyncListener(async (info, tab) =>
     break;
 
   case 'save-window-as-collection':
-    // Get current window from the action context (service workers can't use getCurrent)
-    const currentWindow = await chrome.windows.getLastFocused({ populate: true });
-    // Note: This would require CaptureWindowService from Phase 6
-    // For now, show a notification that this feature is coming
-    chrome.notifications.create({
-      type: 'basic',
-      iconUrl: 'icons/icon-128.png',
-      title: 'Feature Coming Soon',
-      message: 'Save Window as Collection will be available in Phase 6'
-    });
-    console.log('Save window as collection - coming in Phase 6');
+    await saveWindowFromContextMenu(tab.windowId);
     break;
 
   case 'open-side-panel':

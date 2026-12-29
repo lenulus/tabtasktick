@@ -14,6 +14,95 @@
   "cmd_closeDuplicates": {
     "message": "Fechar abas duplicadas"
   },
+  "menu_snoozeTab": {
+    "message": "Adiar aba"
+  },
+  "menu_for1Hour": {
+    "message": "Por 1 hora"
+  },
+  "menu_for3Hours": {
+    "message": "Por 3 horas"
+  },
+  "menu_untilTomorrow": {
+    "message": "Até amanhã"
+  },
+  "menu_createRuleForDomain": {
+    "message": "Criar regra para este domínio"
+  },
+  "menu_createRuleForUrl": {
+    "message": "Criar regra para esta URL"
+  },
+  "menu_ruleName": {
+    "message": "Regra para $address$",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "menu_backupTabs": {
+    "message": "Fazer backup das abas"
+  },
+  "menu_backupWindow": {
+    "message": "Fazer backup da janela atual"
+  },
+  "menu_backupAllWindows": {
+    "message": "Fazer backup de todas as janelas"
+  },
+  "menu_removeDuplicates": {
+    "message": "Remover duplicadas na janela"
+  },
+  "menu_createTaskForTab": {
+    "message": "Criar tarefa para a aba"
+  },
+  "menu_saveWindow": {
+    "message": "Salvar janela como coleção"
+  },
+  "menu_openSidePanel": {
+    "message": "Abrir painel lateral"
+  },
+  "menu_windowSaved": {
+    "message": "Janela salva"
+  },
+  "menu_windowSavedAs_one": {
+    "message": "$count$ aba salva como a coleção \"$name$\"",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowSavedAs_many": {
+    "message": "$count$ abas salvas como a coleção \"$name$\"",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowSavedAs_other": {
+    "message": "$count$ abas salvas como a coleção \"$name$\"",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowNotSaved": {
+    "message": "Janela não salva"
+  },
+  "menu_windowWithoutPages": {
+    "message": "Esta janela não tem páginas da web para salvar."
+  },
   "common_cancel": {
     "message": "Cancelar"
   },
@@ -436,6 +525,30 @@
       }
     }
   },
+  "popup_notify_extendedGroups_one": {
+    "message": "Abas adicionadas a $count$ grupo",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_extendedGroups_many": {
+    "message": "Abas adicionadas a $count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_extendedGroups_other": {
+    "message": "Abas adicionadas a $count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noTabsToGroup": {
     "message": "Nenhuma aba para agrupar"
   },
@@ -681,9 +794,6 @@
       }
     }
   },
-  "popup_notify_wakeTabFailed": {
-    "message": "Falha ao despertar aba"
-  },
   "popup_notify_snoozedTabDeleted": {
     "message": "Aba adiada excluída"
   },
@@ -694,9 +804,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteTabFailed": {
-    "message": "Falha ao excluir aba"
   },
   "popup_notify_windowRestored": {
     "message": "Janela restaurada"
@@ -709,9 +816,6 @@
       }
     }
   },
-  "popup_notify_restoreWindowFailed": {
-    "message": "Falha ao restaurar janela"
-  },
   "popup_notify_snoozedWindowDeleted": {
     "message": "Janela adiada excluída"
   },
@@ -722,9 +826,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteWindowFailed": {
-    "message": "Falha ao excluir janela"
   },
   "popup_notify_debugCopied": {
     "message": "Informações de depuração copiadas para a área de transferência"
@@ -3026,26 +3127,17 @@
   "dashboard_overview_statTotalTabsTitle": {
     "message": "Ver todas as abas"
   },
-  "dashboard_overview_statTabsChange": {
-    "message": "+0 hoje"
-  },
   "dashboard_overview_statTabGroups": {
     "message": "Grupos de abas"
   },
   "dashboard_overview_statTabGroupsTitle": {
     "message": "Ver grupos de abas"
   },
-  "dashboard_overview_statGroupsInfo": {
-    "message": "0 recolhidos"
-  },
   "dashboard_overview_statSnoozed": {
     "message": "Adiadas"
   },
   "dashboard_overview_statSnoozedTitle": {
     "message": "Ver abas adiadas"
-  },
-  "dashboard_overview_statNextWake": {
-    "message": "Próxima em --"
   },
   "dashboard_overview_statDuplicates": {
     "message": "Duplicadas"
@@ -3222,8 +3314,19 @@
   "dashboard_tabs_selectAllInGroup": {
     "message": "Selecionar todas as abas do grupo"
   },
+  "dashboard_tabs_selectTab": {
+    "message": "Selecionar aba"
+  },
   "dashboard_tabs_renameGroupTitle": {
     "message": "Renomear grupo"
+  },
+  "dashboard_tabs_renameGroupFailed": {
+    "message": "Não foi possível renomear o grupo: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_tabs_closeGroupTitle": {
     "message": "Fechar grupo"
@@ -4229,6 +4332,9 @@
   "dashboard_tasks_updateFailed": {
     "message": "Falha ao atualizar tarefa"
   },
+  "dashboard_tasks_reorderFailed": {
+    "message": "Não foi possível salvar a ordem das tarefas"
+  },
   "dashboard_tasks_deleteConfirm": {
     "message": "Excluir tarefa \"$summary$\"?",
     "placeholders": {
@@ -4466,9 +4572,6 @@
   "dashboard_tasks_toastCreate": {
     "message": "Criar nova tarefa (n)"
   },
-  "dashboard_tasks_deleteConfirmGeneric": {
-    "message": "Tem certeza de que deseja excluir esta tarefa?"
-  },
   "dashboard_tasks_updatePriorityFailed": {
     "message": "Falha ao atualizar prioridade"
   },
@@ -4488,12 +4591,6 @@
       }
     }
   },
-  "dashboard_tasks_openedTabsForTask": {
-    "message": "Abas abertas para a tarefa"
-  },
-  "dashboard_tasks_openTabsActionFailed": {
-    "message": "Falha ao abrir abas"
-  },
   "dashboard_tasks_noTabsForTask": {
     "message": "Nenhuma aba associada a esta tarefa"
   },
@@ -4504,9 +4601,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_modal_confirmTitle": {
-    "message": "Confirmar ação"
   },
   "dashboard_modal_proceed": {
     "message": "Prosseguir"
@@ -4531,10 +4625,15 @@
       }
     }
   },
-  "dashboard_organize_groupDomains": {
-    "message": "Agrupar abas por domínio"
+  "dashboard_organize_groupCount_one": {
+    "message": "($count$ grupo)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "dashboard_organize_groupCount": {
+  "dashboard_organize_groupCount_many": {
     "message": "($count$ grupos)",
     "placeholders": {
       "count": {
@@ -4542,10 +4641,23 @@
       }
     }
   },
-  "dashboard_organize_snoozeInactive": {
-    "message": "Adiar abas inativas"
+  "dashboard_organize_groupCount_other": {
+    "message": "($count$ grupos)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "dashboard_organize_inactiveCount": {
+  "dashboard_organize_tabCount_one": {
+    "message": "($count$ aba)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_tabCount_many": {
     "message": "($count$ abas)",
     "placeholders": {
       "count": {
@@ -4553,13 +4665,38 @@
       }
     }
   },
-  "dashboard_organize_suspendHeavy": {
-    "message": "Suspender abas que usam muita memória"
-  },
-  "dashboard_organize_heavyCount": {
+  "dashboard_organize_tabCount_other": {
     "message": "($count$ abas)",
     "placeholders": {
       "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_groupDomains": {
+    "message": "Agrupar abas por domínio"
+  },
+  "dashboard_organize_snoozeInactive": {
+    "message": "Adiar abas não usadas há 7 dias (elas voltam em uma semana)"
+  },
+  "dashboard_organize_suspendUnused": {
+    "message": "Suspender abas que não estão em uso para liberar memória"
+  },
+  "dashboard_organize_nothing": {
+    "message": "Não havia nada para organizar"
+  },
+  "dashboard_organize_done": {
+    "message": "Pronto: $actions$",
+    "placeholders": {
+      "actions": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_failed": {
+    "message": "Não foi possível organizar tudo: $error$",
+    "placeholders": {
+      "error": {
         "content": "$1"
       }
     }
@@ -4675,23 +4812,6 @@
   "dashboard_tabState_loaded": {
     "message": "Carregada"
   },
-  "dashboard_notify_savingWindow": {
-    "message": "Salvando janela atual..."
-  },
-  "dashboard_notify_collectionCreated": {
-    "message": "Coleção criada!"
-  },
-  "dashboard_notify_collectionFailed": {
-    "message": "Falha ao criar coleção"
-  },
-  "dashboard_notify_closedTabs": {
-    "message": "$count$ abas fechadas",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_notify_groupCreated": {
     "message": "Grupo \"$name$\" criado com $count$ abas",
     "placeholders": {
@@ -4699,17 +4819,6 @@
         "content": "$1"
       },
       "count": {
-        "content": "$2"
-      }
-    }
-  },
-  "dashboard_notify_actionFailed": {
-    "message": "Falha ao $action$ abas: $error$",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "error": {
         "content": "$2"
       }
     }
@@ -4770,6 +4879,111 @@
   "dashboard_notify_moveTabsFailed": {
     "message": "Falha ao mover abas"
   },
+  "dashboard_notify_moveSelectedFailed": {
+    "message": "Não foi possível mover as abas: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closeTabsFailed": {
+    "message": "Não foi possível fechar as abas: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_groupTabsFailed": {
+    "message": "Não foi possível agrupar as abas: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_one": {
+    "message": "$count$ aba fechada",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_many": {
+    "message": "$count$ abas fechadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_other": {
+    "message": "$count$ abas fechadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_one": {
+    "message": "$done$. Não funcionou para $count$ aba.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_many": {
+    "message": "$done$. Não funcionou para $count$ abas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_other": {
+    "message": "$done$. Não funcionou para $count$ abas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_one": {
+    "message": "Fechar $count$ aba?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_many": {
+    "message": "Fechar $count$ abas?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_other": {
+    "message": "Fechar $count$ abas?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_notify_wakeAllSuccess": {
     "message": "Todas as abas adiadas foram restauradas"
   },
@@ -4784,25 +4998,6 @@
     "placeholders": {
       "count": {
         "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionTitle": {
-    "message": "Confirmar $action$",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionMessage": {
-    "message": "Tem certeza de que deseja $action$ $count$ abas? Esta ação não pode ser desfeita.",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "count": {
-        "content": "$2"
       }
     }
   },
@@ -4948,6 +5143,119 @@
   },
   "dashboard_help_catGeneral": {
     "message": "Geral"
+  },
+  "dashboard_shortcut_goTo": {
+    "message": "Ir para: $view$",
+    "placeholders": {
+      "view": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_openSettings": {
+    "message": "Abrir as configurações"
+  },
+  "dashboard_shortcut_showHelp": {
+    "message": "Mostrar esta lista"
+  },
+  "dashboard_shortcut_focusSearch": {
+    "message": "Ir para a caixa de pesquisa"
+  },
+  "dashboard_shortcut_clear": {
+    "message": "Limpar a pesquisa ou a seleção"
+  },
+  "dashboard_shortcut_down": {
+    "message": "Mover para baixo"
+  },
+  "dashboard_shortcut_up": {
+    "message": "Mover para cima"
+  },
+  "dashboard_shortcut_downSelect": {
+    "message": "Mover para baixo (com Shift: também selecionar)"
+  },
+  "dashboard_shortcut_upSelect": {
+    "message": "Mover para cima (com Shift: também selecionar)"
+  },
+  "dashboard_shortcut_nextTab": {
+    "message": "Próxima guia"
+  },
+  "dashboard_shortcut_previousTab": {
+    "message": "Guia anterior"
+  },
+  "dashboard_shortcut_goToTab": {
+    "message": "Ir para a guia, ou abrir e fechar uma janela ou um grupo"
+  },
+  "dashboard_shortcut_selectTab": {
+    "message": "Selecionar a guia, a janela ou o grupo"
+  },
+  "dashboard_shortcut_selectAllTabs": {
+    "message": "Selecionar todas as guias"
+  },
+  "dashboard_shortcut_newTask": {
+    "message": "Criar uma tarefa"
+  },
+  "dashboard_shortcut_editTask": {
+    "message": "Editar a tarefa"
+  },
+  "dashboard_shortcut_openTask": {
+    "message": "Mostrar os detalhes da tarefa"
+  },
+  "dashboard_shortcut_deleteTask": {
+    "message": "Excluir a tarefa"
+  },
+  "dashboard_shortcut_openTaskTabs": {
+    "message": "Abrir as guias da tarefa"
+  },
+  "dashboard_shortcut_setPriority": {
+    "message": "Definir a prioridade: $priority$",
+    "placeholders": {
+      "priority": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_nextStatus": {
+    "message": "Próximo status: $statuses$",
+    "placeholders": {
+      "statuses": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_filterStatus": {
+    "message": "Mostrar só as tarefas com o status: $status$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_selectTask": {
+    "message": "Selecionar a tarefa"
+  },
+  "dashboard_shortcut_newCollection": {
+    "message": "Salvar esta janela como coleção"
+  },
+  "dashboard_shortcut_editCollection": {
+    "message": "Editar a coleção"
+  },
+  "dashboard_shortcut_deleteCollection": {
+    "message": "Excluir a coleção"
+  },
+  "dashboard_shortcut_openCollection": {
+    "message": "Abrir a coleção"
+  },
+  "dashboard_shortcut_focusWindow": {
+    "message": "Ir para a janela da coleção"
+  },
+  "dashboard_shortcut_closeWindow": {
+    "message": "Fechar a janela da coleção"
+  },
+  "dashboard_shortcut_viewCollection": {
+    "message": "Mostrar os detalhes da coleção"
+  },
+  "dashboard_shortcut_selectCollection": {
+    "message": "Selecionar a coleção"
   },
   "dashboard_shortcuts_tooltip": {
     "message": "Pressione Enter para abrir • Espaço para selecionar"
@@ -5098,6 +5406,54 @@
   },
   "dashboard_backup_summaryGroups_many": {
     "message": "$count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_one": {
+    "message": "$count$ coleção",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_many": {
+    "message": "$count$ coleções",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_other": {
+    "message": "$count$ coleções",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_one": {
+    "message": "$count$ tarefa",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_many": {
+    "message": "$count$ tarefas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_other": {
+    "message": "$count$ tarefas",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -5417,6 +5773,17 @@
       }
     }
   },
+  "dashboard_backup_importIncomplete": {
+    "message": "Restaurado: $summary$. Nem tudo pôde ser restaurado: $error$",
+    "placeholders": {
+      "summary": {
+        "content": "$1"
+      },
+      "error": {
+        "content": "$2"
+      }
+    }
+  },
   "dashboard_backup_importNoItems": {
     "message": "Importação concluída, mas nenhum item foi importado"
   },
@@ -5602,16 +5969,64 @@
       }
     }
   },
-  "dashboard_overview_nextInHours": {
-    "message": "Próxima em $hours$h",
+  "dashboard_overview_noneScheduled": {
+    "message": "Nenhuma agendada"
+  },
+  "dashboard_overview_openedToday_one": {
+    "message": "$count$ aberta hoje",
     "placeholders": {
-      "hours": {
+      "count": {
         "content": "$1"
       }
     }
   },
-  "dashboard_overview_noneScheduled": {
-    "message": "Nenhuma agendada"
+  "dashboard_overview_openedToday_many": {
+    "message": "$count$ abertas hoje",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_openedToday_other": {
+    "message": "$count$ abertas hoje",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_one": {
+    "message": "$count$ recolhido",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_many": {
+    "message": "$count$ recolhidos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_other": {
+    "message": "$count$ recolhidos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_nextIn": {
+    "message": "Próxima em $duration$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_overview_clickToCleanup": {
     "message": "Clique para limpar"
@@ -5676,6 +6091,12 @@
   "dashboard_history_emptyText": {
     "message": "Sua atividade de gerenciamento de abas aparecerá aqui conforme você usar o TabMaster Pro"
   },
+  "dashboard_history_emptyDay": {
+    "message": "Nada foi registrado neste dia"
+  },
+  "dashboard_history_dateLabel": {
+    "message": "Mostrar um dia"
+  },
   "dashboard_history_badgeAuto": {
     "message": "Automática"
   },
@@ -5721,6 +6142,9 @@
   "dashboard_groups_ungroupFailed": {
     "message": "Falha ao desagrupar abas"
   },
+  "dashboard_groups_closeFailed": {
+    "message": "Não foi possível fechar o grupo"
+  },
   "dashboard_groups_emptyTitle": {
     "message": "Nenhum grupo de abas"
   },
@@ -5732,6 +6156,9 @@
   },
   "dashboard_groups_untitled": {
     "message": "Grupo sem título"
+  },
+  "dashboard_groups_showTabs": {
+    "message": "Mostrar ou ocultar as guias deste grupo"
   },
   "dashboard_groups_tabCount_one": {
     "message": "$count$ aba",
@@ -5869,6 +6296,14 @@
       }
     }
   },
+  "dashboard_snoozed_deleteTabFailed": {
+    "message": "Não foi possível excluir a aba: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_snoozed_confirmDeleteTab": {
     "message": "Excluir esta aba adiada?"
   },
@@ -5942,9 +6377,6 @@
   "dashboard_rules_runsImmediate": {
     "message": "Em eventos de aba (imediato)"
   },
-  "dashboard_rules_runsOnCreate": {
-    "message": "Quando abas são criadas"
-  },
   "dashboard_rules_interval_minutes_one": {
     "message": "$count$ minuto",
     "placeholders": {
@@ -6011,30 +6443,6 @@
   },
   "dashboard_rules_interval_days_many": {
     "message": "$count$ dias",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_one": {
-    "message": "$count$ segundo",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_other": {
-    "message": "$count$ segundos",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_many": {
-    "message": "$count$ segundos",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6410,6 +6818,9 @@
   "dashboard_rules_action_unmute": {
     "message": "Reativar som das abas"
   },
+  "dashboard_rules_action_suspend": {
+    "message": "Suspender guias"
+  },
   "dashboard_rules_actionNoActions": {
     "message": "Sem ações"
   },
@@ -6487,11 +6898,16 @@
   "dashboard_rules_deleted": {
     "message": "Regra excluída"
   },
+  "dashboard_rules_changeFailed": {
+    "message": "A alteração não foi salva: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_purged": {
     "message": "Todas as regras foram removidas"
-  },
-  "dashboard_rules_purgeFailed": {
-    "message": "Falha ao remover regras"
   },
   "dashboard_rules_allEnabled": {
     "message": "Todas as regras ativadas"
@@ -6607,20 +7023,6 @@
   "dashboard_rules_addAction": {
     "message": "Adicionar ação"
   },
-  "dashboard_rules_noMoreActions": {
-    "message": "Não é possível adicionar mais ações. As ações atuais não são compatíveis com ações adicionais."
-  },
-  "dashboard_rules_closeNotCombinableNote": {
-    "message": "$note$ A ação de fechar não pode ser combinada com outras ações.",
-    "placeholders": {
-      "note": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_noteLabel": {
-    "message": "Nota:"
-  },
   "dashboard_rules_actionType": {
     "message": "Tipo de ação:"
   },
@@ -6629,6 +7031,12 @@
   },
   "dashboard_rules_enterName": {
     "message": "Insira um nome para a regra"
+  },
+  "dashboard_rules_enterInterval": {
+    "message": "Informe com que frequência a regra deve ser executada"
+  },
+  "dashboard_rules_enterTime": {
+    "message": "Informe a data e a hora em que a regra deve ser executada"
   },
   "dashboard_rules_conditionsNotInit": {
     "message": "As condições não foram inicializadas corretamente"
@@ -6702,6 +7110,30 @@
   },
   "dashboard_rules_previewNoMatch": {
     "message": "Prévia da regra: Nenhuma aba correspondente encontrada"
+  },
+  "dashboard_rules_previewUnchanged_one": {
+    "message": "Prévia da regra: $count$ aba corresponde, mas não seria alterada",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_previewUnchanged_many": {
+    "message": "Prévia da regra: $count$ abas correspondem, mas nenhuma seria alterada",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_previewUnchanged_other": {
+    "message": "Prévia da regra: $count$ abas correspondem, mas nenhuma seria alterada",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_rules_testFailed": {
     "message": "Falha no teste da regra: $error$",
@@ -6798,22 +7230,6 @@
   },
   "dashboard_rules_executeRule": {
     "message": "Executar regra"
-  },
-  "dashboard_rules_ruleExecutedActions": {
-    "message": "Regra executada: $count$ ações realizadas",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_executeFailed": {
-    "message": "Falha ao executar regra: $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
   },
 
   "reviewPrompt_step1_question": { "message": "Curtindo o TabTaskTick?" },

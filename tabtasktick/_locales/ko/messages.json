@@ -14,6 +14,84 @@
   "cmd_closeDuplicates": {
     "message": "중복 탭 닫기"
   },
+  "menu_snoozeTab": {
+    "message": "탭 미루기"
+  },
+  "menu_for1Hour": {
+    "message": "1시간 동안"
+  },
+  "menu_for3Hours": {
+    "message": "3시간 동안"
+  },
+  "menu_untilTomorrow": {
+    "message": "내일까지"
+  },
+  "menu_createRuleForDomain": {
+    "message": "이 도메인에 대한 규칙 만들기"
+  },
+  "menu_createRuleForUrl": {
+    "message": "이 URL에 대한 규칙 만들기"
+  },
+  "menu_ruleName": {
+    "message": "$address$ 규칙",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "menu_backupTabs": {
+    "message": "탭 백업"
+  },
+  "menu_backupWindow": {
+    "message": "현재 창 백업"
+  },
+  "menu_backupAllWindows": {
+    "message": "모든 창 백업"
+  },
+  "menu_removeDuplicates": {
+    "message": "창에서 중복 제거"
+  },
+  "menu_createTaskForTab": {
+    "message": "탭에 대한 작업 만들기"
+  },
+  "menu_saveWindow": {
+    "message": "창을 컬렉션으로 저장"
+  },
+  "menu_openSidePanel": {
+    "message": "사이드 패널 열기"
+  },
+  "menu_windowSaved": {
+    "message": "창 저장됨"
+  },
+  "menu_windowSavedAs_one": {
+    "message": "탭 $count$개를 컬렉션 \"$name$\"(으)로 저장했습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowSavedAs_other": {
+    "message": "탭 $count$개를 컬렉션 \"$name$\"(으)로 저장했습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowNotSaved": {
+    "message": "창이 저장되지 않음"
+  },
+  "menu_windowWithoutPages": {
+    "message": "이 창에는 저장할 웹 페이지가 없습니다."
+  },
   "common_cancel": {
     "message": "취소"
   },
@@ -359,6 +437,22 @@
       }
     }
   },
+  "popup_notify_extendedGroups_one": {
+    "message": "탭을 그룹 $count$개에 추가했습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_extendedGroups_other": {
+    "message": "탭을 그룹 $count$개에 추가했습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noTabsToGroup": {
     "message": "그룹화할 탭이 없습니다"
   },
@@ -539,9 +633,6 @@
       }
     }
   },
-  "popup_notify_wakeTabFailed": {
-    "message": "탭을 깨우지 못했습니다"
-  },
   "popup_notify_snoozedTabDeleted": {
     "message": "미룬 탭이 삭제되었습니다"
   },
@@ -552,9 +643,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteTabFailed": {
-    "message": "탭을 삭제하지 못했습니다"
   },
   "popup_notify_windowRestored": {
     "message": "창이 복원되었습니다"
@@ -567,9 +655,6 @@
       }
     }
   },
-  "popup_notify_restoreWindowFailed": {
-    "message": "창을 복원하지 못했습니다"
-  },
   "popup_notify_snoozedWindowDeleted": {
     "message": "미룬 창이 삭제되었습니다"
   },
@@ -580,9 +665,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteWindowFailed": {
-    "message": "창을 삭제하지 못했습니다"
   },
   "popup_notify_debugCopied": {
     "message": "디버그 정보가 클립보드에 복사되었습니다"
@@ -2742,26 +2824,17 @@
   "dashboard_overview_statTotalTabsTitle": {
     "message": "모든 탭 보기"
   },
-  "dashboard_overview_statTabsChange": {
-    "message": "오늘 +0"
-  },
   "dashboard_overview_statTabGroups": {
     "message": "탭 그룹"
   },
   "dashboard_overview_statTabGroupsTitle": {
     "message": "탭 그룹 보기"
   },
-  "dashboard_overview_statGroupsInfo": {
-    "message": "접힘 0개"
-  },
   "dashboard_overview_statSnoozed": {
     "message": "미룬 탭"
   },
   "dashboard_overview_statSnoozedTitle": {
     "message": "미룬 탭 보기"
-  },
-  "dashboard_overview_statNextWake": {
-    "message": "다음 --"
   },
   "dashboard_overview_statDuplicates": {
     "message": "중복"
@@ -2938,8 +3011,19 @@
   "dashboard_tabs_selectAllInGroup": {
     "message": "그룹의 모든 탭 선택"
   },
+  "dashboard_tabs_selectTab": {
+    "message": "탭 선택"
+  },
   "dashboard_tabs_renameGroupTitle": {
     "message": "그룹 이름 변경"
+  },
+  "dashboard_tabs_renameGroupFailed": {
+    "message": "그룹 이름을 바꾸지 못했습니다: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_tabs_closeGroupTitle": {
     "message": "그룹 닫기"
@@ -3875,6 +3959,9 @@
   "dashboard_tasks_updateFailed": {
     "message": "작업을 업데이트하지 못했습니다"
   },
+  "dashboard_tasks_reorderFailed": {
+    "message": "작업 순서를 저장하지 못했습니다"
+  },
   "dashboard_tasks_deleteConfirm": {
     "message": "작업 \"$summary$\"을(를) 삭제하시겠습니까?",
     "placeholders": {
@@ -4080,9 +4167,6 @@
   "dashboard_tasks_toastCreate": {
     "message": "새 작업 만들기 (n)"
   },
-  "dashboard_tasks_deleteConfirmGeneric": {
-    "message": "이 작업을 삭제하시겠습니까?"
-  },
   "dashboard_tasks_updatePriorityFailed": {
     "message": "우선순위를 업데이트하지 못했습니다"
   },
@@ -4102,12 +4186,6 @@
       }
     }
   },
-  "dashboard_tasks_openedTabsForTask": {
-    "message": "작업의 탭을 열었습니다"
-  },
-  "dashboard_tasks_openTabsActionFailed": {
-    "message": "탭을 열지 못했습니다"
-  },
   "dashboard_tasks_noTabsForTask": {
     "message": "이 작업과 연결된 탭이 없습니다"
   },
@@ -4118,9 +4196,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_modal_confirmTitle": {
-    "message": "작업 확인"
   },
   "dashboard_modal_proceed": {
     "message": "계속"
@@ -4145,10 +4220,7 @@
       }
     }
   },
-  "dashboard_organize_groupDomains": {
-    "message": "탭을 도메인별로 그룹화"
-  },
-  "dashboard_organize_groupCount": {
+  "dashboard_organize_groupCount_one": {
     "message": "(그룹 $count$개)",
     "placeholders": {
       "count": {
@@ -4156,10 +4228,15 @@
       }
     }
   },
-  "dashboard_organize_snoozeInactive": {
-    "message": "비활성 탭 미루기"
+  "dashboard_organize_groupCount_other": {
+    "message": "(그룹 $count$개)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "dashboard_organize_inactiveCount": {
+  "dashboard_organize_tabCount_one": {
     "message": "(탭 $count$개)",
     "placeholders": {
       "count": {
@@ -4167,13 +4244,38 @@
       }
     }
   },
-  "dashboard_organize_suspendHeavy": {
-    "message": "메모리 많이 쓰는 탭 정지"
-  },
-  "dashboard_organize_heavyCount": {
+  "dashboard_organize_tabCount_other": {
     "message": "(탭 $count$개)",
     "placeholders": {
       "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_groupDomains": {
+    "message": "탭을 도메인별로 그룹화"
+  },
+  "dashboard_organize_snoozeInactive": {
+    "message": "7일 동안 사용하지 않은 탭 다시 알림 (일주일 후 돌아옵니다)"
+  },
+  "dashboard_organize_suspendUnused": {
+    "message": "사용하지 않는 탭을 일시 중단하여 메모리 확보"
+  },
+  "dashboard_organize_nothing": {
+    "message": "정리할 항목이 없습니다"
+  },
+  "dashboard_organize_done": {
+    "message": "완료: $actions$",
+    "placeholders": {
+      "actions": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_failed": {
+    "message": "일부를 정리하지 못했습니다: $error$",
+    "placeholders": {
+      "error": {
         "content": "$1"
       }
     }
@@ -4289,23 +4391,6 @@
   "dashboard_tabState_loaded": {
     "message": "로드됨"
   },
-  "dashboard_notify_savingWindow": {
-    "message": "현재 창 저장 중..."
-  },
-  "dashboard_notify_collectionCreated": {
-    "message": "컬렉션이 생성되었습니다!"
-  },
-  "dashboard_notify_collectionFailed": {
-    "message": "컬렉션을 만들지 못했습니다"
-  },
-  "dashboard_notify_closedTabs": {
-    "message": "탭 $count$개를 닫았습니다",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_notify_groupCreated": {
     "message": "탭 $count$개로 그룹 \"$name$\"을(를) 만들었습니다",
     "placeholders": {
@@ -4313,17 +4398,6 @@
         "content": "$1"
       },
       "count": {
-        "content": "$2"
-      }
-    }
-  },
-  "dashboard_notify_actionFailed": {
-    "message": "탭을 $action$하지 못했습니다: $error$",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "error": {
         "content": "$2"
       }
     }
@@ -4384,6 +4458,84 @@
   "dashboard_notify_moveTabsFailed": {
     "message": "탭을 이동하지 못했습니다"
   },
+  "dashboard_notify_moveSelectedFailed": {
+    "message": "탭을 이동하지 못했습니다: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closeTabsFailed": {
+    "message": "탭을 닫지 못했습니다: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_groupTabsFailed": {
+    "message": "탭을 그룹화하지 못했습니다: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_one": {
+    "message": "탭 $count$개를 닫았습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_other": {
+    "message": "탭 $count$개를 닫았습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_one": {
+    "message": "$done$. 탭 $count$개에서는 실패했습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_other": {
+    "message": "$done$. 탭 $count$개에서는 실패했습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_one": {
+    "message": "탭 $count$개를 닫을까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_other": {
+    "message": "탭 $count$개를 닫을까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_notify_wakeAllSuccess": {
     "message": "모든 미룬 탭이 복원되었습니다"
   },
@@ -4398,25 +4550,6 @@
     "placeholders": {
       "count": {
         "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionTitle": {
-    "message": "$action$ 확인",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionMessage": {
-    "message": "탭 $count$개를 $action$하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "count": {
-        "content": "$2"
       }
     }
   },
@@ -4547,6 +4680,119 @@
   "dashboard_help_catGeneral": {
     "message": "일반"
   },
+  "dashboard_shortcut_goTo": {
+    "message": "이동: $view$",
+    "placeholders": {
+      "view": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_openSettings": {
+    "message": "설정 열기"
+  },
+  "dashboard_shortcut_showHelp": {
+    "message": "이 목록 표시"
+  },
+  "dashboard_shortcut_focusSearch": {
+    "message": "검색창으로 이동"
+  },
+  "dashboard_shortcut_clear": {
+    "message": "검색 또는 선택 지우기"
+  },
+  "dashboard_shortcut_down": {
+    "message": "아래로 이동"
+  },
+  "dashboard_shortcut_up": {
+    "message": "위로 이동"
+  },
+  "dashboard_shortcut_downSelect": {
+    "message": "아래로 이동(Shift: 함께 선택)"
+  },
+  "dashboard_shortcut_upSelect": {
+    "message": "위로 이동(Shift: 함께 선택)"
+  },
+  "dashboard_shortcut_nextTab": {
+    "message": "다음 탭"
+  },
+  "dashboard_shortcut_previousTab": {
+    "message": "이전 탭"
+  },
+  "dashboard_shortcut_goToTab": {
+    "message": "탭으로 이동하거나 창 또는 그룹 펼치기/접기"
+  },
+  "dashboard_shortcut_selectTab": {
+    "message": "탭, 창 또는 그룹 선택"
+  },
+  "dashboard_shortcut_selectAllTabs": {
+    "message": "모든 탭 선택"
+  },
+  "dashboard_shortcut_newTask": {
+    "message": "작업 만들기"
+  },
+  "dashboard_shortcut_editTask": {
+    "message": "작업 편집"
+  },
+  "dashboard_shortcut_openTask": {
+    "message": "작업 세부정보 표시"
+  },
+  "dashboard_shortcut_deleteTask": {
+    "message": "작업 삭제"
+  },
+  "dashboard_shortcut_openTaskTabs": {
+    "message": "작업의 탭 열기"
+  },
+  "dashboard_shortcut_setPriority": {
+    "message": "우선순위 설정: $priority$",
+    "placeholders": {
+      "priority": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_nextStatus": {
+    "message": "다음 상태: $statuses$",
+    "placeholders": {
+      "statuses": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_filterStatus": {
+    "message": "다음 상태의 작업만 표시: $status$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_selectTask": {
+    "message": "작업 선택"
+  },
+  "dashboard_shortcut_newCollection": {
+    "message": "이 창을 컬렉션으로 저장"
+  },
+  "dashboard_shortcut_editCollection": {
+    "message": "컬렉션 편집"
+  },
+  "dashboard_shortcut_deleteCollection": {
+    "message": "컬렉션 삭제"
+  },
+  "dashboard_shortcut_openCollection": {
+    "message": "컬렉션 열기"
+  },
+  "dashboard_shortcut_focusWindow": {
+    "message": "컬렉션의 창으로 이동"
+  },
+  "dashboard_shortcut_closeWindow": {
+    "message": "컬렉션의 창 닫기"
+  },
+  "dashboard_shortcut_viewCollection": {
+    "message": "컬렉션 세부정보 표시"
+  },
+  "dashboard_shortcut_selectCollection": {
+    "message": "컬렉션 선택"
+  },
   "dashboard_shortcuts_tooltip": {
     "message": "Enter를 눌러 열기 • Space를 눌러 선택"
   },
@@ -4656,6 +4902,38 @@
   },
   "dashboard_backup_summaryGroups_other": {
     "message": "그룹 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_one": {
+    "message": "컬렉션 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_other": {
+    "message": "컬렉션 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_one": {
+    "message": "작업 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_other": {
+    "message": "작업 $count$개",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -4892,6 +5170,17 @@
       }
     }
   },
+  "dashboard_backup_importIncomplete": {
+    "message": "복원됨: $summary$. 일부 항목을 복원하지 못했습니다: $error$",
+    "placeholders": {
+      "summary": {
+        "content": "$1"
+      },
+      "error": {
+        "content": "$2"
+      }
+    }
+  },
   "dashboard_backup_importNoItems": {
     "message": "가져오기가 완료되었지만 가져온 항목이 없습니다"
   },
@@ -5053,16 +5342,48 @@
       }
     }
   },
-  "dashboard_overview_nextInHours": {
-    "message": "다음 $hours$시간 후",
+  "dashboard_overview_noneScheduled": {
+    "message": "예약 없음"
+  },
+  "dashboard_overview_openedToday_one": {
+    "message": "오늘 $count$개 열림",
     "placeholders": {
-      "hours": {
+      "count": {
         "content": "$1"
       }
     }
   },
-  "dashboard_overview_noneScheduled": {
-    "message": "예약 없음"
+  "dashboard_overview_openedToday_other": {
+    "message": "오늘 $count$개 열림",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_one": {
+    "message": "접힘 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_other": {
+    "message": "접힘 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_nextIn": {
+    "message": "다음: $duration$ 후",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_overview_clickToCleanup": {
     "message": "클릭하여 정리"
@@ -5119,6 +5440,12 @@
   "dashboard_history_emptyText": {
     "message": "TabMaster Pro를 사용하면 탭 관리 활동이 여기에 표시됩니다"
   },
+  "dashboard_history_emptyDay": {
+    "message": "이 날짜에는 기록이 없습니다"
+  },
+  "dashboard_history_dateLabel": {
+    "message": "하루만 보기"
+  },
   "dashboard_history_badgeAuto": {
     "message": "자동"
   },
@@ -5156,6 +5483,9 @@
   "dashboard_groups_ungroupFailed": {
     "message": "탭 그룹화를 해제하지 못했습니다"
   },
+  "dashboard_groups_closeFailed": {
+    "message": "그룹을 닫지 못했습니다"
+  },
   "dashboard_groups_emptyTitle": {
     "message": "탭 그룹 없음"
   },
@@ -5167,6 +5497,9 @@
   },
   "dashboard_groups_untitled": {
     "message": "제목 없는 그룹"
+  },
+  "dashboard_groups_showTabs": {
+    "message": "이 그룹의 탭 표시 또는 숨기기"
   },
   "dashboard_groups_tabCount_one": {
     "message": "탭 $count$개",
@@ -5288,6 +5621,14 @@
       }
     }
   },
+  "dashboard_snoozed_deleteTabFailed": {
+    "message": "탭을 삭제하지 못했습니다: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_snoozed_confirmDeleteTab": {
     "message": "이 미룬 탭을 삭제하시겠습니까?"
   },
@@ -5361,9 +5702,6 @@
   "dashboard_rules_runsImmediate": {
     "message": "탭 이벤트 발생 시 (즉시)"
   },
-  "dashboard_rules_runsOnCreate": {
-    "message": "탭이 생성될 때"
-  },
   "dashboard_rules_interval_minutes_one": {
     "message": "$count$분",
     "placeholders": {
@@ -5406,22 +5744,6 @@
   },
   "dashboard_rules_interval_days_other": {
     "message": "$count$일",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_one": {
-    "message": "$count$초",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_other": {
-    "message": "$count$초",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -5765,6 +6087,9 @@
   "dashboard_rules_action_unmute": {
     "message": "탭 음소거 해제"
   },
+  "dashboard_rules_action_suspend": {
+    "message": "탭 일시 중단"
+  },
   "dashboard_rules_actionNoActions": {
     "message": "작업 없음"
   },
@@ -5842,11 +6167,16 @@
   "dashboard_rules_deleted": {
     "message": "규칙이 삭제되었습니다"
   },
+  "dashboard_rules_changeFailed": {
+    "message": "변경 사항이 저장되지 않았습니다: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_purged": {
     "message": "모든 규칙이 삭제되었습니다"
-  },
-  "dashboard_rules_purgeFailed": {
-    "message": "규칙을 삭제하지 못했습니다"
   },
   "dashboard_rules_allEnabled": {
     "message": "모든 규칙이 활성화되었습니다"
@@ -5962,20 +6292,6 @@
   "dashboard_rules_addAction": {
     "message": "작업 추가"
   },
-  "dashboard_rules_noMoreActions": {
-    "message": "더 이상 작업을 추가할 수 없습니다. 현재 작업이 추가 작업과 호환되지 않습니다."
-  },
-  "dashboard_rules_closeNotCombinableNote": {
-    "message": "$note$ 닫기 작업은 다른 작업과 결합할 수 없습니다.",
-    "placeholders": {
-      "note": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_noteLabel": {
-    "message": "참고:"
-  },
   "dashboard_rules_actionType": {
     "message": "작업 유형:"
   },
@@ -5984,6 +6300,12 @@
   },
   "dashboard_rules_enterName": {
     "message": "규칙 이름을 입력하세요"
+  },
+  "dashboard_rules_enterInterval": {
+    "message": "규칙을 실행할 간격을 입력하세요"
+  },
+  "dashboard_rules_enterTime": {
+    "message": "규칙을 실행할 날짜와 시간을 입력하세요"
   },
   "dashboard_rules_conditionsNotInit": {
     "message": "조건이 올바르게 초기화되지 않았습니다"
@@ -6049,6 +6371,22 @@
   },
   "dashboard_rules_previewNoMatch": {
     "message": "규칙 미리 보기: 일치하는 탭을 찾을 수 없습니다"
+  },
+  "dashboard_rules_previewUnchanged_one": {
+    "message": "규칙 미리보기: 탭 $count$개가 일치하지만 변경되는 탭은 없습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_previewUnchanged_other": {
+    "message": "규칙 미리보기: 탭 $count$개가 일치하지만 변경되는 탭은 없습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_rules_testFailed": {
     "message": "규칙 테스트에 실패했습니다: $error$",
@@ -6129,22 +6467,6 @@
   },
   "dashboard_rules_executeRule": {
     "message": "규칙 실행"
-  },
-  "dashboard_rules_ruleExecutedActions": {
-    "message": "규칙 실행됨: 작업 $count$개 수행됨",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_executeFailed": {
-    "message": "규칙을 실행하지 못했습니다: $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
   },
 
   "reviewPrompt_step1_question": { "message": "TabTaskTick이 마음에 드시나요?" },

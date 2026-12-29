@@ -14,6 +14,8 @@ import { setPendingAction } from '../services/execution/SidePanelNavigationServi
 import { t, tPlural, localizeDocument } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { getFaviconUrl } from '../services/utils/favicon.js';
+import { formatDuration } from '../services/utils/duration.js';
+import { sendMessage } from '../services/utils/messages.js';
 import * as ReviewPromptService from '../services/execution/ReviewPromptService.js';
 
 // Initialize console capture immediately
@@ -874,14 +876,12 @@ async function handleGroupByDomain() {
     // Get current window to only group tabs in this window
     const currentWindow = await chrome.windows.getCurrent();
 
-    const count = await sendMessage({
-      action: 'groupByDomain',
-      currentWindowOnly: true,
-      windowId: currentWindow.id
-    });
+    const { summary } = await sendMessage({ action: 'groupByDomain', windowId: currentWindow.id });
 
-    if (count > 0) {
-      showNotification(tPlural('popup_notify_createdGroups', count), 'success');
+    if (summary?.groupsCreated > 0) {
+      showNotification(tPlural('popup_notify_createdGroups', summary.groupsCreated), 'success');
+    } else if (summary?.groupsReused > 0) {
+      showNotification(tPlural('popup_notify_extendedGroups', summary.groupsReused), 'success');
     } else {
       showNotification(t('popup_notify_noTabsToGroup'), 'info');
     }
@@ -920,7 +920,8 @@ function handleSnoozeCurrentToggle() {
 async function handleSnoozeTabs(snoozeData) {
   try {
     const { timestamp, presetId, tabIds, tabCount } = snoozeData;
-    const minutes = Math.floor((timestamp - Date.now()) / 60000);
+    const duration = timestamp - Date.now();
+    const minutes = Math.round(duration / 60000);
     
     if (tabIds.length === 1 && tabIds[0] === currentTab?.id) {
       // Single current tab
@@ -930,7 +931,7 @@ async function handleSnoozeTabs(snoozeData) {
       await sendMessage({ action: 'snoozeTabs', tabIds, minutes });
     }
     
-    showNotification(tPlural('popup_notify_tabsSnoozed', tabCount, [getReadableDuration(minutes)]), 'success');
+    showNotification(tPlural('popup_notify_tabsSnoozed', tabCount, [formatDuration(duration)]), 'success');
     
     // Clear selection if bulk snooze
     if (tabCount > 1) {
@@ -997,14 +998,14 @@ async function handleSnoozeWindow() {
         });
 
         if (result.success) {
-          const minutes = Math.floor((timestamp - Date.now()) / 60000);
+          const duration = formatDuration(timestamp - Date.now());
           const { windowCount, individualTabCount, totalTabs } = summary;
 
           let message;
           if (windowCount > 0 && individualTabCount === 0) {
-            message = tPlural('popup_notify_windowsSnoozed', windowCount, [getReadableDuration(minutes)]);
+            message = tPlural('popup_notify_windowsSnoozed', windowCount, [duration]);
           } else {
-            message = tPlural('popup_notify_totalTabsSnoozed', totalTabs, [getReadableDuration(minutes)]);
+            message = tPlural('popup_notify_totalTabsSnoozed', totalTabs, [duration]);
           }
 
           showNotification(message, 'success');
@@ -1039,14 +1040,11 @@ async function rescheduleSnoozedTab(tab) {
 
   snoozeModal.onSnooze = async (snoozeData) => {
     try {
-      const response = await sendMessage({
+      await sendMessage({
         action: 'rescheduleSnoozedTab',
         tabId: tab.id,
         snoozeUntil: snoozeData.timestamp
       });
-      if (!response?.success) {
-        throw new Error(response?.error || 'No response from background');
-      }
 
       showNotification(t('popup_notify_tabRescheduled'), 'success');
       await loadSnoozedTabs();
@@ -1072,7 +1070,6 @@ function clearSelection() {
 async function handleWakeAll() {
   try {
     const result = await sendMessage({ action: 'wakeAllSnoozed' });
-    if (result?.error) throw new Error(result.error);
     const count = result.count || 0;
     const failedCount = result.failedCount || 0;
 
@@ -1137,85 +1134,49 @@ async function toggleRule(ruleId) {
 
 async function wakeSnoozedTab(tabId) {
   try {
-    console.log('Attempting to wake snoozed tab:', tabId);
-    const response = await sendMessage({ action: 'wakeSnoozedTab', tabId });
-    console.log('Wake response:', response);
-
-    if (response && response.success) {
-      await loadSnoozedTabs();
-      showNotification(t('popup_notify_tabRestored'), 'success');
-    } else {
-      console.error('Wake failed:', response);
-      showNotification(t('popup_notify_wakeTabFailedDetail', [response?.error || t('common_unknownError')]), 'error');
-    }
+    await sendMessage({ action: 'wakeSnoozedTab', tabId });
+    await loadSnoozedTabs();
+    showNotification(t('popup_notify_tabRestored'), 'success');
   } catch (error) {
     console.error('Failed to wake tab:', error);
-    showNotification(t('popup_notify_wakeTabFailed'), 'error');
+    showNotification(t('popup_notify_wakeTabFailedDetail', [error.message]), 'error');
   }
 }
 
 async function deleteSnoozedTab(tabId) {
   try {
-    console.log('Attempting to delete snoozed tab:', tabId);
-    const response = await sendMessage({ action: 'deleteSnoozedTab', tabId });
-    console.log('Delete response:', response);
-
-    if (response && response.success) {
-      await loadSnoozedTabs();
-      showNotification(t('popup_notify_snoozedTabDeleted'), 'success');
-    } else {
-      console.error('Delete failed:', response);
-      showNotification(t('popup_notify_deleteTabFailedDetail', [response?.error || t('common_unknownError')]), 'error');
-    }
+    await sendMessage({ action: 'deleteSnoozedTab', tabId });
+    await loadSnoozedTabs();
+    showNotification(t('popup_notify_snoozedTabDeleted'), 'success');
   } catch (error) {
     console.error('Failed to delete tab:', error);
-    showNotification(t('popup_notify_deleteTabFailed'), 'error');
+    showNotification(t('popup_notify_deleteTabFailedDetail', [error.message]), 'error');
   }
 }
 
 async function restoreWindowSnooze(windowSnoozeId) {
   try {
-    console.log('Restoring snoozed window:', windowSnoozeId);
-    const result = await sendMessage({
-      action: 'restoreWindow',
-      windowSnoozeId
-    });
-
-    // Refresh either way: a partial restore leaves only the tabs that did not open
-    await loadSnoozedTabs();
-    await loadStatistics();
-
-    if (result && result.success) {
-      showNotification(t('popup_notify_windowRestored'), 'success');
-    } else {
-      console.error('Failed to restore window:', result?.error || 'Unknown error');
-      showNotification(t('popup_notify_restoreWindowFailedDetail', [result?.error || t('common_unknownError')]), 'error');
-    }
+    await sendMessage({ action: 'restoreWindow', windowSnoozeId });
+    showNotification(t('popup_notify_windowRestored'), 'success');
   } catch (error) {
     console.error('Failed to restore window:', error);
-    showNotification(t('popup_notify_restoreWindowFailed'), 'error');
+    showNotification(t('popup_notify_restoreWindowFailedDetail', [error.message]), 'error');
   }
+
+  // Refresh either way: a partial restore leaves only the tabs that did not open
+  await loadSnoozedTabs();
+  await loadStatistics();
 }
 
 async function deleteWindowSnooze(windowSnoozeId) {
   try {
-    console.log('Deleting snoozed window:', windowSnoozeId);
-    const result = await sendMessage({
-      action: 'deleteWindow',
-      windowSnoozeId
-    });
-
-    if (result && result.success) {
-      await loadSnoozedTabs();
-      await loadStatistics();
-      showNotification(t('popup_notify_snoozedWindowDeleted'), 'success');
-    } else {
-      console.error('Failed to delete window:', result?.error || 'Unknown error');
-      showNotification(t('popup_notify_deleteWindowFailedDetail', [result?.error || t('common_unknownError')]), 'error');
-    }
+    await sendMessage({ action: 'deleteWindow', windowSnoozeId });
+    await loadSnoozedTabs();
+    await loadStatistics();
+    showNotification(t('popup_notify_snoozedWindowDeleted'), 'success');
   } catch (error) {
     console.error('Failed to delete window:', error);
-    showNotification(t('popup_notify_deleteWindowFailed'), 'error');
+    showNotification(t('popup_notify_deleteWindowFailedDetail', [error.message]), 'error');
   }
 }
 
@@ -1577,18 +1538,6 @@ async function openTestPanel() {
 // Utility Functions
 // ============================================================================
 
-async function sendMessage(message) {
-  return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage(message, response => {
-      if (chrome.runtime.lastError) {
-        reject(chrome.runtime.lastError);
-      } else {
-        resolve(response);
-      }
-    });
-  });
-}
-
 function getTimeRemaining(timestamp) {
   const now = Date.now();
   const diff = timestamp - now;
@@ -1596,15 +1545,6 @@ function getTimeRemaining(timestamp) {
   if (diff <= 0) return t('popup_time_now');
 
   const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(minutes / 60);
-  const days = Math.floor(hours / 24);
-
-  if (days > 0) return tPlural('common_days', days);
-  if (hours > 0) return tPlural('common_hours', hours);
-  return tPlural('common_minutes', minutes);
-}
-
-function getReadableDuration(minutes) {
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
 

@@ -442,6 +442,13 @@ export const CATEGORIZED_DOMAINS = [
   { domain: 'vercel.com', rank: 850, categories: ['dev', 'productivity'] }
 ];
 
+/**
+ * Categories that are no site's first category, such as "entertainment": they only stand next to a
+ * more precise one, such as "video"
+ */
+export const UMBRELLA_CATEGORIES = Object.keys(DOMAIN_CATEGORIES)
+  .filter(category => !CATEGORIZED_DOMAINS.some(({ categories }) => categories[0] === category));
+
 // Helper function to get categories for a domain
 export function getCategoriesForDomain(domain) {
   // Remove www. prefix if present

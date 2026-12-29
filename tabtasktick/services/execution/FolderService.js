@@ -115,6 +115,22 @@ import { FOLDER_COLORS } from '../utils/collectionWindow.js';
  * });
  */
 export async function createFolder(params) {
+  const folder = buildFolder(params);
+
+  // Save to IndexedDB
+  await saveFolder(folder);
+
+  return folder;
+}
+
+/**
+ * Builds the record of a new folder without storing it
+ *
+ * @param {Object} params - As for createFolder
+ * @returns {Object} Folder record
+ * @throws {Error} If a required field is missing or the color is unknown
+ */
+export function buildFolder(params) {
   // Validation
   if (!params.name || params.name.trim() === '') {
     throw new Error('Folder name is required');
@@ -136,21 +152,14 @@ export async function createFolder(params) {
     throw new Error('Folder position is required');
   }
 
-  const id = crypto.randomUUID();
-
-  const folder = {
-    id,
+  return {
+    id: crypto.randomUUID(),
     collectionId: params.collectionId,
     name: params.name,
     color: params.color,
     collapsed: params.collapsed !== undefined ? params.collapsed : false,
     position: params.position
   };
-
-  // Save to IndexedDB
-  await saveFolder(folder);
-
-  return folder;
 }
 
 /**

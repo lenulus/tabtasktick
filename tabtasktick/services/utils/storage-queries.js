@@ -145,21 +145,23 @@ export async function changeCollection(id, change) {
 }
 
 /**
- * Save a new collection with all of its folders and tabs in a single transaction
+ * Save a new collection with all of its folders, tabs and tasks in a single transaction
  * Either everything is stored or nothing is
  *
  * @param {Object} data
  * @param {Object} data.collection - Collection record
  * @param {Array<Object>} data.folders - Folder records
  * @param {Array<Object>} data.tabs - Tab records
+ * @param {Array<Object>} [data.tasks] - Task records
  * @returns {Promise<void>}
  */
-export async function saveCompleteCollection({ collection, folders, tabs }) {
+export async function saveCompleteCollection({ collection, folders, tabs, tasks = [] }) {
   try {
-    await withTransaction(['collections', 'folders', 'tabs'], 'readwrite', async (tx) => {
+    await withTransaction(['collections', 'folders', 'tabs', 'tasks'], 'readwrite', async (tx) => {
       await putInStore(tx.objectStore('collections'), collection);
       for (const folder of folders) await putInStore(tx.objectStore('folders'), folder);
       for (const tab of tabs) await putInStore(tx.objectStore('tabs'), tab);
+      for (const task of tasks) await putInStore(tx.objectStore('tasks'), task);
     });
   } catch (error) {
     console.error('saveCompleteCollection failed:', error);
@@ -562,12 +564,19 @@ export async function getTasksByCollection(collectionId) {
  * Get tasks by index
  * Generic query helper for any index
  *
- * @param {string} indexName - Index name (status, priority, dueDate, tags, createdAt)
+ * IndexedDB does not index values that are not keys, such as the null of tasks without a
+ * collection. Asked for null it returns everything that is indexed, so these are filtered here.
+ *
+ * @param {string} indexName - Index name (collectionId, status, priority, dueDate, tags, createdAt)
  * @param {*} value - Value to match
  * @returns {Promise<Array>} Matching tasks
  */
 export async function getTasksByIndex(indexName, value) {
   try {
+    if (value === null) {
+      return (await getAllTasks()).filter(task => (task[indexName] ?? null) === null);
+    }
+
     return await withTransaction(['tasks'], 'readonly', async (tx) => {
       const store = tx.objectStore('tasks');
       const index = store.index(indexName);
@@ -596,6 +605,42 @@ export async function saveTask(task) {
       throw error;
     }
     console.error('saveTask failed:', error);
+    throw error;
+  }
+}
+
+/**
+ * Save multiple tasks in a single transaction
+ *
+ * @param {Array<Object>} tasks - Array of task objects
+ * @returns {Promise<void>}
+ */
+export async function saveTasks(tasks) {
+  try {
+    await withTransaction(['tasks'], 'readwrite', async (tx) => {
+      const store = tx.objectStore('tasks');
+      for (const task of tasks) await putInStore(store, task);
+    });
+  } catch (error) {
+    console.error('saveTasks failed:', error);
+    throw error;
+  }
+}
+
+/**
+ * Changes tasks in one transaction, so that no other change can come in between
+ *
+ * @param {function(Array): Array} change - Gets all tasks and returns the ones to store. Must not wait for anything
+ * @returns {Promise<void>}
+ */
+export async function changeTasks(change) {
+  try {
+    await withTransaction(['tasks'], 'readwrite', async (tx) => {
+      const store = tx.objectStore('tasks');
+      for (const task of change(await getAllFromStore(store))) await putInStore(store, task);
+    });
+  } catch (error) {
+    console.error('changeTasks failed:', error);
     throw error;
   }
 }

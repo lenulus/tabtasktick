@@ -5,6 +5,7 @@
 
 import { jest } from '@jest/globals';
 import { selectTabsMatchingRule } from '../services/selection/selectTabs.js';
+import { UMBRELLA_CATEGORIES } from '../lib/domain-categories.js';
 import { createTab } from './utils/tab-factory.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -130,6 +131,18 @@ describe('Conditions the editor offers', () => {
     expect(await matchIds({ all: [condition('category', 'in', ['sports'])] })).toEqual([3]);
     expect(await matchIds({ all: [condition('category', 'nin', ['news'])] })).toEqual([1, 2, 4]);
     expect(await matchIds({ all: [condition('category', 'in', ['news'], true)] })).toEqual([1, 2, 4]);
+  });
+
+  test('a category that is no site\'s first one matches its sites as well', async () => {
+    const sites = [
+      createTab({ id: 1, url: 'https://www.netflix.com/' }),
+      createTab({ id: 2, url: 'https://github.com/' }),
+      createTab({ id: 3, url: 'https://unknown.example/' })
+    ];
+    expect(UMBRELLA_CATEGORIES).toEqual(['entertainment']);
+    expect(await matchIds({ all: [condition('category', 'in', ['entertainment'])] }, sites)).toEqual([1]);
+    expect(await matchIds({ all: [condition('category', 'nin', ['entertainment'])] }, sites)).toEqual([2, 3]);
+    expect(await matchIds({ all: [condition('category', 'in', ['entertainment', 'dev'])] }, sites)).toEqual([1, 2]);
   });
 
   test('a domain can be written with "www." or capitals', async () => {

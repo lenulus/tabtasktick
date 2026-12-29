@@ -9,7 +9,7 @@
 import { selectTabsMatchingRule } from '../services/selection/selectTabs.js';
 import * as SnoozeService from '../services/execution/SnoozeService.js';
 import * as SuspensionService from '../services/execution/SuspensionService.js';
-import { validateActionList, sortActionsByPriority, getSnoozeDuration } from './action-validator.js';
+import { validateActionList, sortActionsByPriority, getSnoozeDuration, normalizeAction } from './action-validator.js';
 import { groupTabs } from '../services/execution/groupTabs.js';
 import { closeTabs, pinTabs, unpinTabs, muteTabs, unmuteTabs, moveTabsToWindow } from '../services/execution/TabActionsService.js';
 import { parseDuration } from './utils/time.js';
@@ -76,7 +76,7 @@ export async function runRules(rules, context, options = {}) {
         });
 
         results.totalMatches += matches.length;
-        results.totalActions += actions.length;
+        results.totalActions += actions.filter(action => action.success).length;
       }
     } catch (error) {
       console.error(`Error executing rule ${rule.name}:`, error);
@@ -101,8 +101,7 @@ export async function runRules(rules, context, options = {}) {
  * @returns {Array} Array of execution results
  */
 export async function executeActions(actions, tabs, context, dryRun = false) {
-  // Ensure actions is an array
-  const actionArray = Array.isArray(actions) ? actions : [actions];
+  const actionArray = [actions].flat().map(normalizeAction);
 
   // Validate and sort actions
   const validation = validateActionList(actionArray);
@@ -115,7 +114,7 @@ export async function executeActions(actions, tabs, context, dryRun = false) {
 
   for (const action of sortedActions) {
     // Handle close-duplicates action specially
-    if (action.action === 'close-duplicates' || action.type === 'close-duplicates') {
+    if (action.type === 'close-duplicates') {
       const strategy = action.keep || 'oldest';
       const scope = action.scope || 'global'; // NEW: support scope parameter
       const dupeResults = await deduplicate({
@@ -130,25 +129,54 @@ export async function executeActions(actions, tabs, context, dryRun = false) {
     }
 
     // Handle batch actions (like group)
-    if (action.action === 'group' || action.type === 'group') {
+    if (action.type === 'group') {
+      const by = action.group_by;
+      if (!action.name && !['domain', 'category', 'window'].includes(by)) {
+        const error = `Tabs cannot be grouped by "${by}"`;
+        results.push(...tabs.map(tab => ({ tabId: tab.id, action: 'group', success: false, error })));
+        continue;
+      }
+
       const options = {
-        byDomain: action.by === 'domain' || action.group_by === 'domain',
-        customName: action.name || null,
+        byDomain: by === 'domain',
+        byCategory: by === 'category',
+        // One group per window needs a name to be found again by the next run
+        customName: action.name || (by === 'window' ? context.ruleName || 'Group' : null),
         perWindow: true,
         dryRun,
-        callerWindowId: action.callerWindowId || null,
         minTabsPerGroup: action.minTabsPerGroup
       };
 
-      const tabIds = tabs.map(t => t.id);
-      const result = await groupTabs(tabIds, options);
+      const { plan, results: steps, error, summary } = await groupTabs(tabs.map(t => t.id), options);
+
+      // Tabs that are in their group already, or alone with their domain, are not in the plan
+      plan.forEach((step, index) => {
+        const { success, error } = dryRun ? { success: true } : steps[index];
+        for (const tabId of step.tabIds) {
+          results.push({ tabId, action: 'group', success, ...(error && { error }), details: summary });
+        }
+      });
+      if (plan.length === 0 && error) {
+        results.push(...tabs.map(tab => ({ tabId: tab.id, action: 'group', success: false, error })));
+      }
+    } else if (action.type === 'move_to_window') {
+      // All at once: a new window is for all of them, and tabs of one group stay together
+      const { moved, unchanged, errors, details } = await moveTabsToWindow(tabs.map(t => t.id), {
+        windowId: action.window_id,
+        preserveGroup: action.preserveGroup !== false,
+        reuseWindow: action.reuseWindow !== false,
+        dryRun
+      });
 
       for (const tab of tabs) {
+        if (unchanged.includes(tab.id)) continue;
+        const error = errors.find(({ tabId }) => tabId === tab.id || (tabId === undefined && !moved.includes(tab.id)))?.error;
         results.push({
           tabId: tab.id,
-          action: 'group',
-          success: result.success,
-          details: result.summary
+          action: 'move',
+          success: moved.includes(tab.id),
+          ...(error && { error }),
+          details
         });
       }
     } else {
@@ -158,14 +186,14 @@ export async function executeActions(actions, tabs, context, dryRun = false) {
           const result = await executeAction(action, tab, context, dryRun);
           results.push({
             tabId: tab.id,
-            action: action.action || action.type,
+            action: action.type,
             success: result.success,
             ...result
           });
         } catch (error) {
           results.push({
             tabId: tab.id,
-            action: action.action || action.type,
+            action: action.type,
             success: false,
             error: error.message
           });
@@ -182,12 +210,13 @@ export async function executeActions(actions, tabs, context, dryRun = false) {
  * Delegates all actions to services - engine only handles orchestration and dry-run
  */
 async function executeAction(action, tab, context, dryRun) {
-  const actionType = action.action || action.type;
+  const actionType = action.type;
 
   // Handle dry-run mode at engine level (services don't know about dry-run)
   if (dryRun) {
+    const isSuspension = actionType === 'suspend' || actionType === 'discard';
     return {
-      success: true,
+      success: !isSuspension || SuspensionService.canSuspend(tab, action.params),
       dryRun: true,
       action: actionType,
       tabId: tab.id,
@@ -219,7 +248,7 @@ async function executeAction(action, tab, context, dryRun) {
       return { success: false, error: result.errors[0].error };
     }
     if (result.skipped.length > 0) {
-      return { success: false, error: 'Tab was skipped (active, pinned, or audible)' };
+      return { success: false, error: 'Tab was skipped (active, pinned, audible, or suspended already)' };
     }
     return { success: true, details: { suspended: tab.id } };
 
@@ -231,21 +260,6 @@ async function executeAction(action, tab, context, dryRun) {
     const snoozeUntil = Date.now() + duration;
     await SnoozeService.snoozeTabs([tab.id], snoozeUntil, `rule: ${context.ruleName || 'v2_rule'}`);
     return { success: true, details: { snoozed: tab.id, until: new Date(snoozeUntil).toISOString() } };
-
-  case 'group':
-    // CRITICAL BUG FIX: Group action was imported but not in switch statement!
-    return await groupTabs([tab.id], {
-      name: action.name,
-      byDomain: action.by === 'domain' || action.group_by === 'domain',
-      createIfMissing: action.createIfMissing !== false,
-      windowId: tab.windowId // Ensure grouping in correct window
-    });
-
-  case 'move':
-    return await moveTabsToWindow([tab.id], {
-      windowId: action.windowId || action.to,
-      preserveGroup: action.preserveGroup !== false
-    });
 
   default:
     return { success: false, error: `Unknown action: ${actionType}` };
@@ -323,9 +337,16 @@ export function evaluateRule(rule, context, options = {}) {
  * @returns {object} Preview results
  */
 export async function previewRule(rule, context, options = {}) {
-  const matches = await selectTabsMatchingRule(rule, context.tabs, context.windows, {
+  const { rules: [result], errors: [failure] } = await runRules([rule], context, {
+    dryRun: true,
+    forceExecution: true,
     skipPinned: options.skipPinned
   });
+  if (failure) throw new Error(failure.error);
+
+  // Not every tab that matches is changed: one of several duplicates stays open, for example
+  const changed = new Set(result?.actions.filter(action => action.success).map(action => action.tabId));
+  const matches = (result?.matches ?? []).filter(tab => changed.has(tab.id));
 
   return {
     rule: {
@@ -334,11 +355,8 @@ export async function previewRule(rule, context, options = {}) {
       when: rule.when || rule.conditions,
       then: rule.then || rule.actions
     },
-    matches: matches.map(t => ({
-      id: t.id,
-      url: t.url,
-      title: t.title
-    })),
-    totalMatches: matches.length // Match v1 format for compatibility
+    matches, // Tabs that the rule would change
+    totalMatches: matches.length, // Match v1 format for compatibility
+    unchangedMatches: (result?.matchCount ?? 0) - matches.length
   };
 }

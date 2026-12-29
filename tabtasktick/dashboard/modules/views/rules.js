@@ -3,32 +3,49 @@
 
 import state from '../core/state.js';
 import { showNotification } from '../core/shared-utils.js';
-import { parseDSL, serializeRuleToDSL, validateDSL, formatDSL } from '../../../lib/dsl.js';
-import { createHighlightedOverlay } from '../../../lib/dsl-highlighter.js';
+import { openDialog, closeDialog } from '../core/dialog.js';
 import { ConditionsBuilder } from '../../../lib/conditions-builder.js';
 import {
   validateActionList,
   getCompatibleActions,
-  getIncompatibilityReason,
   sortActionsByPriority,
-  getSnoozeDuration
+  getSnoozeDuration,
+  normalizeAction
 } from '../../../lib/action-validator.js';
+import { getTrigger } from '../../../lib/scheduler.js';
+import { splitDuration } from '../../../lib/utils/time.js';
+import { isGroup, simplifyConditions } from '../../../services/selection/ruleConditions.js';
 import { formatActionCounts } from '../../../services/utils/activityFormatter.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
+import { sendMessage } from '../../../services/utils/messages.js';
+
+/** Show the rules as the background has them */
+async function refreshRules() {
+  state.set('currentRules', await sendMessage({ action: 'getRules' }) || []);
+  updateRulesUI();
+}
 
 /**
- * Save the rules, and show them as they are now: a "once" rule whose time has passed stays off.
+ * Has the background change the rules, and shows them as they are now: a "once" rule whose time has
+ * passed stays off. Only the change is sent, because the rules here can be older than those in the
+ * background.
+ *
+ * @returns {Promise<boolean>} Whether it worked. If not, the user has been told
  */
-async function saveRules(rules) {
-  const response = await sendMessage({ action: 'updateRules', rules });
-  if (!response?.success) throw new Error(`Failed to save rules: ${response?.error}`);
-
-  state.set('currentRules', response.rules);
-  updateRulesUI();
-  if (response.timePassed) {
-    showNotification(t('common_ruleTimePassed'), 'warning');
+async function changeRules(message, doneText) {
+  try {
+    const { timePassed } = await sendMessage(message);
+    await refreshRules();
+    if (timePassed) showNotification(t('common_ruleTimePassed'), 'warning');
+    if (doneText) showNotification(doneText, 'success');
+    return true;
+  } catch (error) {
+    console.error(`${message.action} failed:`, error);
+    updateRulesUI(); // Switches and order as they were
+    showNotification(t('dashboard_rules_changeFailed', error.message), 'error');
+    return false;
   }
 }
 
@@ -50,19 +67,10 @@ export async function loadRulesView() {
   watchRules();
 
   try {
-    // Load current rules from background
-    const response = await sendMessage({ action: 'getRules' });
-    console.log('Rules response:', response);
-    
-    // Handle both old format (direct array) and new format (wrapped)
-    const rules = Array.isArray(response) ? response : (response?.rules || []);
-    state.set('currentRules', rules);
-
     // Initialize sample rules (not auto-enabled)
     state.set('sampleRules', getSampleRules());
 
-    // Update UI
-    updateRulesUI();
+    await refreshRules();
     setupRulesEventListeners();
 
   } catch (error) {
@@ -336,50 +344,30 @@ async function createRuleCard(rule) {
  * Shows interval and next run time for repeat triggers
  */
 async function getTriggerInfoHTML(rule) {
-  if (!rule.trigger) return '';
+  const trigger = getTrigger(rule);
 
-  const trigger = rule.trigger;
-
-  // Handle repeat triggers (both 'repeat' type and legacy 'periodic')
-  if (trigger.type === 'repeat' || trigger.type === 'periodic') {
-    // Get interval from either repeat_every or every format
-    const interval = trigger.repeat_every || trigger.every || trigger.interval;
-    if (!interval) return '';
-
-    // Format interval for display
-    const intervalText = formatInterval(interval);
-
+  if (trigger.type === 'repeat') {
     // Get next run time from chrome.alarms if rule is enabled
-    let nextRunHTML = '';
-    if (rule.enabled) {
-      const nextRunTime = await getNextRunTime(rule.id);
-      if (nextRunTime) {
-        nextRunHTML = ` <span style="color: #666;">${t('dashboard_rules_nextRun', nextRunTime)}</span>`;
-      }
-    }
+    const nextRunTime = rule.enabled ? await getNextRunTime(rule.id) : null;
+    const nextRunHTML = nextRunTime
+      ? ` <span style="color: #666;">${t('dashboard_rules_nextRun', nextRunTime)}</span>`
+      : '';
 
     return `
       <div class="rule-trigger">
-        <strong>${t('dashboard_rules_cardRuns')}</strong> ${escapeHtml(t('dashboard_rules_runsEvery', intervalText))}${nextRunHTML}
+        <strong>${t('dashboard_rules_cardRuns')}</strong> ${escapeHtml(t('dashboard_rules_runsEvery', formatInterval(trigger.every)))}${nextRunHTML}
       </div>
     `;
   }
 
-  // Handle once triggers
   if (trigger.type === 'once') {
-    const at = trigger.once_at || trigger.at;
-    if (at) {
-      const date = new Date(at);
-      const dateStr = date.toLocaleString();
-      return `
-        <div class="rule-trigger">
-          <strong>${t('dashboard_rules_cardRuns')}</strong> ${t('dashboard_rules_runsOnceAt', dateStr)}
-        </div>
-      `;
-    }
+    return `
+      <div class="rule-trigger">
+        <strong>${t('dashboard_rules_cardRuns')}</strong> ${t('dashboard_rules_runsOnceAt', new Date(trigger.at).toLocaleString())}
+      </div>
+    `;
   }
 
-  // Handle immediate triggers
   if (trigger.type === 'immediate') {
     return `
       <div class="rule-trigger">
@@ -388,44 +376,17 @@ async function getTriggerInfoHTML(rule) {
     `;
   }
 
-  // Handle onCreate triggers
-  if (trigger.type === 'onCreate') {
-    return `
-      <div class="rule-trigger">
-        <strong>${t('dashboard_rules_cardRuns')}</strong> ${t('dashboard_rules_runsOnCreate')}
-      </div>
-    `;
-  }
-
   return '';
 }
 
-/**
- * Format interval string to human-readable text
- * Converts '30m', '1h', '2d' to "30 minutes", "1 hour", "2 days"
- */
+/** Describe a duration such as '30m' in words: "30 minutes" */
 function formatInterval(interval) {
-  if (typeof interval === 'number') {
-    // Legacy format: interval in minutes
-    if (interval < 60) return tPlural('dashboard_rules_interval_minutes', interval);
-    if (interval < 1440) return tPlural('dashboard_rules_interval_hours', interval / 60);
-    return tPlural('dashboard_rules_interval_days', interval / 1440);
-  }
-
-  // Modern format: '30m', '1h', '2d'
-  const match = interval.match(/^(\d+)([smhd])$/);
-  if (!match) return interval;
-
-  const [, num, unit] = match;
-  const value = parseInt(num);
-
+  const { value, unit } = splitDuration(interval);
   const unitKeys = {
-    s: 'dashboard_rules_interval_seconds',
     m: 'dashboard_rules_interval_minutes',
     h: 'dashboard_rules_interval_hours',
     d: 'dashboard_rules_interval_days'
   };
-
   return tPlural(unitKeys[unit], value);
 }
 
@@ -583,29 +544,14 @@ export function getNewFormatConditionDescription(conditions) {
       } else if (value === false) {
         value = t('dashboard_rules_valueNo');
       } else if (typeof value === 'number' && (item.subject === 'age' || item.subject === 'last_access')) {
-        // Convert milliseconds to human-readable duration
-        const seconds = value / 1000;
-        const minutes = seconds / 60;
-        const hours = minutes / 60;
-        const days = hours / 24;
-
-        if (days >= 1) {
-          value = `${Math.floor(days)}d`;
-        } else if (hours >= 1) {
-          value = `${Math.floor(hours)}h`;
-        } else if (minutes >= 1) {
-          value = `${Math.floor(minutes)}m`;
-        } else {
-          value = `${Math.floor(seconds)}s`;
-        }
+        const duration = splitDuration(value);
+        if (duration) value = `${duration.value}${duration.unit}`;
       }
 
       const description = t('dashboard_rules_condTriple', [String(subject), String(operator), String(value)]);
       return item.not ? t('dashboard_rules_condNot', description) : description;
-    } else {
-      // Nested condition group
-      return `(${getNewFormatConditionDescription(item)})`;
     }
+    return isGroup(item) ? `(${getNewFormatConditionDescription(item)})` : t('dashboard_rules_condUnknown');
   });
 
   const junctionLabels = {
@@ -619,9 +565,9 @@ export function getNewFormatConditionDescription(conditions) {
 function getConditionDescription(conditions) {
   if (!conditions) return t('dashboard_rules_condNoConditions');
 
-  // Handle new format (when: { all: [...] })
-  if (conditions.all || conditions.any || conditions.none) {
-    return getNewFormatConditionDescription(conditions);
+  if (!conditions.type) {
+    const simplified = simplifyConditions(conditions);
+    return getNewFormatConditionDescription(isGroup(simplified) ? simplified : { all: [simplified] });
   }
 
   // Handle old format for backward compatibility
@@ -681,25 +627,30 @@ function getConditionDescription(conditions) {
   return description;
 }
 
+function getActionLabel(type) {
+  const labels = {
+    close: t('dashboard_rules_action_close'),
+    'close-duplicates': t('dashboard_rules_action_closeDuplicates'),
+    group: t('dashboard_rules_action_group'),
+    snooze: t('dashboard_rules_action_snooze'),
+    move_to_window: t('dashboard_rules_action_moveToWindow'),
+    pin: t('dashboard_rules_action_pin'),
+    unpin: t('dashboard_rules_action_unpin'),
+    mute: t('dashboard_rules_action_mute'),
+    unmute: t('dashboard_rules_action_unmute'),
+    suspend: t('dashboard_rules_action_suspend'),
+    discard: t('dashboard_rules_action_suspend')
+  };
+  return labels[type] || type;
+}
+
 function getActionDescription(actions) {
   // Handle new format (array of actions)
   if (Array.isArray(actions)) {
     if (actions.length === 0) return t('dashboard_rules_actionNoActions');
 
-    const actionDescriptions = actions.map(action => {
-      const actionLabels = {
-        close: t('dashboard_rules_action_close'),
-        'close-duplicates': t('dashboard_rules_action_closeDuplicates'),
-        group: t('dashboard_rules_action_group'),
-        snooze: t('dashboard_rules_action_snooze'),
-        move_to_window: t('dashboard_rules_action_moveToWindow'),
-        pin: t('dashboard_rules_action_pin'),
-        unpin: t('dashboard_rules_action_unpin'),
-        mute: t('dashboard_rules_action_mute'),
-        unmute: t('dashboard_rules_action_unmute')
-      };
-
-      let desc = actionLabels[action.type] || action.type;
+    const actionDescriptions = actions.map(normalizeAction).map(action => {
+      let desc = getActionLabel(action.type);
 
       // Add parameters
       if (action.keep) desc += ` ${t('dashboard_rules_actionKeep', String(action.keep))}`;
@@ -830,9 +781,7 @@ export function setupRulesEventListeners() {
   const addActionBtn = document.getElementById('addActionBtn');
   if (addActionBtn && !addActionBtn.hasListener) {
     addActionBtn.addEventListener('click', () => {
-      const actionModal = createActionModal();
-      document.body.appendChild(actionModal);
-      actionModal.classList.add('show');
+      openActionModal();
     });
     addActionBtn.hasListener = true;
   }
@@ -906,21 +855,21 @@ export function setupRulesEventListeners() {
       if (target.classList.contains('action-param-select')) {
         const index = parseInt(target.dataset.actionIndex);
         const param = target.dataset.param;
-        window.updateActionParam(index, param, target.value);
+        updateActionParam(index, param, target.value);
       }
 
       // Handle checkboxes
       else if (target.classList.contains('action-param-checkbox')) {
         const index = parseInt(target.dataset.actionIndex);
         const param = target.dataset.param;
-        window.updateActionParam(index, param, target.checked);
+        updateActionParam(index, param, target.checked);
       }
 
       // Handle text inputs
       else if (target.classList.contains('action-param-input')) {
         const index = parseInt(target.dataset.actionIndex);
         const param = target.dataset.param;
-        window.updateActionParam(index, param, target.value);
+        updateActionParam(index, param, target.value);
       }
 
       // Handle snooze duration value
@@ -928,7 +877,7 @@ export function setupRulesEventListeners() {
         const action = currentActions[parseInt(target.dataset.actionIndex)];
         const value = Math.floor(Number(target.value));
         if (value >= 1) updateSnoozeDuration(action, { value });
-        target.value = parseDuration(getSnoozeDuration(action)).value; // The last valid number
+        target.value = getSnoozeFields(action).value; // The last valid number
       }
 
       // Handle snooze duration unit
@@ -947,7 +896,7 @@ export async function handleRuleAction(e) {
   // Handle switch toggle separately
   if (e.target.classList.contains('rule-toggle')) {
     const ruleId = e.target.dataset.ruleId;
-    await toggleRule(ruleId);
+    await toggleRule(ruleId, e.target.checked);
     return;
   }
 
@@ -977,23 +926,20 @@ export async function handleRuleAction(e) {
   }
 }
 
-export async function installSampleRule(sample) {
-  const newRule = {
+export async function installSampleRule({ id: originalSampleId, ...sample }) {
+  const rule = {
     ...sample,
-    id: `rule_${Date.now()}`,
-    originalSampleId: sample.id,
+    originalSampleId,
     enabled: true, // Enable by default when installing
     createdAt: Date.now()
   };
-
-  // Add to current rules
-  await saveRules([...state.get('currentRules'), newRule]);
-  showNotification(t('dashboard_rules_templateInstalled'), 'success');
+  await changeRules({ action: 'addRule', rule }, t('dashboard_rules_templateInstalled'));
 }
 
 // Store the conditions builder instance
 let conditionsBuilder = null;
 let currentActions = [];
+let shownTrigger = null; // What the trigger fields said when the editor was opened
 
 export function openRuleModal(rule = null) {
   const modal = document.getElementById('ruleModal');
@@ -1019,23 +965,7 @@ export function openRuleModal(rule = null) {
   // Convert old format to new format if needed
   let conditions = { all: [] };
   if (rule?.when) {
-    // Check if this is in predicate format (has strings as values in arrays)
-    const isPredicateFormat = (obj) => {
-      if (!obj || typeof obj !== 'object') return false;
-      // Check for predicate operators like 'eq', 'gt', 'contains', etc.
-      const predicateOps = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'contains', 'not_contains',
-        'starts_with', 'ends_with', 'regex', 'not_regex', 'in', 'not_in', 'is'];
-      return Object.keys(obj).some(key => predicateOps.includes(key));
-    };
-
-    // If it's in predicate format, convert to UI format (not supported yet, use empty conditions)
-    if (isPredicateFormat(rule.when) ||
-        (rule.when.all && Array.isArray(rule.when.all) && rule.when.all.some(item => typeof item === 'string' || isPredicateFormat(item)))) {
-      console.warn('Rule uses predicate format conditions which cannot be edited in UI yet:', rule.when);
-      conditions = { all: [] }; // Start fresh for UI editing
-    } else {
-      conditions = rule.when;
-    }
+    conditions = rule.when;
   } else if (rule?.conditions) {
     // Convert old conditions format to new format
     conditions = convertOldConditionsToNew(rule.conditions);
@@ -1047,16 +977,13 @@ export function openRuleModal(rule = null) {
   }
   
   conditionsBuilder = new ConditionsBuilder(conditionsContainer, conditions, {
-    previewSelector: '#conditionPreview',
-    onChange: (newConditions) => {
-      console.log('Conditions changed:', newConditions);
-    }
+    previewSelector: '#conditionPreview'
   });
   
   // Initialize actions
   currentActions = [];
   if (rule?.then) {
-    currentActions = Array.isArray(rule.then) ? rule.then : [rule.then];
+    currentActions = [rule.then].flat().map(normalizeAction);
   } else if (rule?.actions) {
     // Convert old actions format to new format
     currentActions = [convertOldActionToNew(rule.actions)];
@@ -1064,65 +991,25 @@ export function openRuleModal(rule = null) {
   updateActionsUI();
   
   // Initialize trigger
-  const triggerType = document.getElementById('triggerType');
-  if (rule?.trigger) {
-    switch (rule.trigger.type) {
-    case 'immediate':
-      triggerType.value = 'immediate';
-      break;
-    case 'repeat':
-      triggerType.value = 'repeat';
-      break;
-    case 'once':
-      triggerType.value = 'once';
-      break;
-    default:
-      triggerType.value = 'manual';
-    }
-  } else {
-    triggerType.value = 'immediate';
-  }
+  const trigger = rule ? getTrigger(rule) : { type: 'immediate' };
+  document.getElementById('triggerType').value = trigger.type;
   updateTriggerParams();
 
-  // Populate trigger-specific values after updateTriggerParams creates the inputs
-  if (rule?.trigger) {
-    if (rule.trigger.type === 'immediate') {
-      // Set debounce checkbox
-      const debounceCheckbox = document.getElementById('debounce');
-      if (debounceCheckbox) {
-        debounceCheckbox.checked = rule.trigger.debounce ?? true;
-      }
-      // Set debounce duration
-      const debounceDurationInput = document.getElementById('debounceDuration');
-      if (debounceDurationInput && rule.trigger.debounceDuration) {
-        debounceDurationInput.value = rule.trigger.debounceDuration;
-      }
-    } else if (rule.trigger.type === 'repeat') {
-      // Parse and populate interval and unit for repeat triggers
-      const interval = rule.trigger.repeat_every || rule.trigger.every;
-      if (interval) {
-        const match = interval.match(/^(\d+)([smhd])$/);
-        if (match) {
-          const repeatIntervalInput = document.getElementById('repeatInterval');
-          const repeatUnitSelect = document.getElementById('repeatUnit');
-          if (repeatIntervalInput) repeatIntervalInput.value = match[1];
-          if (repeatUnitSelect) repeatUnitSelect.value = match[2];
-        }
-      }
-    } else if (rule.trigger.type === 'once') {
-      // Populate datetime for once triggers
-      const at = rule.trigger.once_at || rule.trigger.at;
-      if (at) {
-        const onceAtInput = document.getElementById('onceAt');
-        if (onceAtInput) {
-          onceAtInput.value = toDateTimeInput(new Date(at));
-        }
-      }
+  if (rule && trigger.type === 'immediate') {
+    document.getElementById('debounce').checked = rule.trigger.debounce ?? true;
+    if (rule.trigger.debounceDuration) {
+      document.getElementById('debounceDuration').value = rule.trigger.debounceDuration;
     }
+  } else if (trigger.type === 'repeat') {
+    const { value, unit } = splitDuration(trigger.every);
+    document.getElementById('repeatInterval').value = value;
+    document.getElementById('repeatUnit').value = unit;
+  } else if (trigger.type === 'once') {
+    document.getElementById('onceAt').value = toDateTimeInput(new Date(trigger.at));
   }
+  shownTrigger = JSON.stringify(readTrigger());
 
-  // Show modal
-  modal.classList.add('show');
+  openDialog(modal, closeRuleModal);
 }
 
 // Convert old conditions format to new Rules Engine 2.0 format
@@ -1138,7 +1025,7 @@ function convertOldConditionsToNew(oldConditions) {
 
   case 'domain_count':
     if (oldConditions.minCount) {
-      conditions.push({ subject: 'tab_count', operator: 'gte', value: oldConditions.minCount });
+      conditions.push({ subject: 'domainCount', operator: 'gte', value: oldConditions.minCount });
     }
     break;
       
@@ -1282,22 +1169,10 @@ function createActionElement(action, index) {
   div.className = 'action-item';
   div.dataset.index = index;
   
-  const actionLabels = {
-    close: t('dashboard_rules_action_close'),
-    'close-duplicates': t('dashboard_rules_action_closeDuplicates'),
-    group: t('dashboard_rules_action_group'),
-    snooze: t('dashboard_rules_action_snooze'),
-    move_to_window: t('dashboard_rules_action_moveToWindow'),
-    pin: t('dashboard_rules_action_pin'),
-    unpin: t('dashboard_rules_action_unpin'),
-    mute: t('dashboard_rules_action_mute'),
-    unmute: t('dashboard_rules_action_unmute')
-  };
-
   div.innerHTML = `
     <div class="action-header">
       <span class="action-number">${escapeHtml(index + 1)}.</span>
-      <span class="action-type">${escapeHtml(actionLabels[action.type] || action.type)}</span>
+      <span class="action-type">${escapeHtml(getActionLabel(action.type))}</span>
       <button class="btn-icon remove-action" title="${t('dashboard_rules_removeAction')}">×</button>
     </div>
     <div class="action-params">
@@ -1347,7 +1222,7 @@ function getActionParamsHTML(action) {
       `;
 
   case 'snooze':
-    const duration = parseDuration(getSnoozeDuration(action));
+    const duration = getSnoozeFields(action);
     return `
         <label>${t('dashboard_rules_paramSnoozeFor')}
           <input type="number" value="${escapeHtml(duration.value)}" min="1"
@@ -1375,25 +1250,21 @@ function getActionParamsHTML(action) {
   }
 }
 
-// Parse duration string
-function parseDuration(duration) {
-  const match = String(duration).match(/^(\d+)([mhd])$/);
-  if (match) {
-    return { value: parseInt(match[1]), unit: match[2] };
-  }
-  return { value: 1, unit: 'h' };
+/** The duration of a snooze action as a number and a unit */
+function getSnoozeFields(action) {
+  return splitDuration(getSnoozeDuration(action)) || { value: 1, unit: 'h' };
 }
 
 // Update action parameter
-window.updateActionParam = function(index, param, value) {
+function updateActionParam(index, param, value) {
   if (currentActions[index]) {
     currentActions[index][param] = value;
   }
-};
+}
 
 // Update the value or the unit of a snooze duration
 function updateSnoozeDuration(action, change) {
-  const { value, unit } = { ...parseDuration(getSnoozeDuration(action)), ...change };
+  const { value, unit } = { ...getSnoozeFields(action), ...change };
   action.for = `${value}${unit}`;
   delete action.until; // Where older versions saved it
 }
@@ -1457,62 +1328,14 @@ function updateTriggerParams() {
   }
 }
 
-// Create action modal
-function createActionModal() {
-  // Get compatible actions based on current actions
-  const compatibleActions = getCompatibleActions(currentActions);
-  
-  const modal = document.createElement('div');
-  modal.className = 'modal action-modal';
-  
-  // If no compatible actions, show message
-  if (compatibleActions.length === 0) {
-    modal.innerHTML = `
-      <div class="modal-content modal-sm">
-        <div class="modal-header">
-          <h3>${t('dashboard_rules_addAction')}</h3>
-          <button class="close-btn">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p class="text-muted">${t('dashboard_rules_noMoreActions')}</p>
-          ${currentActions.some(a => a.type === 'close') ? `<p class="text-muted">${t('dashboard_rules_closeNotCombinableNote', `<strong>${t('dashboard_rules_noteLabel')}</strong>`)}</p>` : ''}
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary close-action">${t('common_close')}</button>
-        </div>
-      </div>
-    `;
-    
-    modal.querySelector('.close-action').addEventListener('click', () => {
-      modal.classList.remove('show');
-      setTimeout(() => modal.remove(), 300);
-    });
-    
-    modal.querySelector('.close-btn').addEventListener('click', () => {
-      modal.classList.remove('show');
-      setTimeout(() => modal.remove(), 300);
-    });
-    
-    return modal;
-  }
-  
-  const actionLabels = {
-    close: t('dashboard_rules_action_close'),
-    'close-duplicates': t('dashboard_rules_action_closeDuplicates'),
-    group: t('dashboard_rules_action_group'),
-    snooze: t('dashboard_rules_action_snooze'),
-    move_to_window: t('dashboard_rules_action_moveToWindow'),
-    pin: t('dashboard_rules_action_pin'),
-    unpin: t('dashboard_rules_action_unpin'),
-    mute: t('dashboard_rules_action_mute'),
-    unmute: t('dashboard_rules_action_unmute')
-  };
-
-  // Build options for compatible actions
-  const optionsHTML = compatibleActions
-    .map(action => `<option value="${escapeHtml(action)}">${escapeHtml(actionLabels[action] || action)}</option>`)
+/** Ask which action to add to the rule. The button for it is disabled if none can be added */
+function openActionModal() {
+  const optionsHTML = getCompatibleActions(currentActions)
+    .map(type => `<option value="${escapeHtml(type)}">${escapeHtml(getActionLabel(type))}</option>`)
     .join('');
 
+  const modal = document.createElement('div');
+  modal.className = 'modal action-modal';
   modal.innerHTML = `
     <div class="modal-content modal-sm">
       <div class="modal-header">
@@ -1520,7 +1343,7 @@ function createActionModal() {
         <button class="close-btn">&times;</button>
       </div>
       <div class="modal-body">
-        <label>${t('dashboard_rules_actionType')}</label>
+        <label for="newActionType">${t('dashboard_rules_actionType')}</label>
         <select id="newActionType" class="form-select">
           ${optionsHTML}
         </select>
@@ -1532,49 +1355,33 @@ function createActionModal() {
       </div>
     </div>
   `;
-  
-  // Event listeners
-  modal.querySelector('.close-btn').addEventListener('click', () => {
-    modal.classList.remove('show');
-    setTimeout(() => modal.remove(), 300);
-  });
-  
-  modal.querySelector('.cancel-action').addEventListener('click', () => {
-    modal.classList.remove('show');
-    setTimeout(() => modal.remove(), 300);
-  });
-  
+
+  const close = () => {
+    closeDialog(modal);
+    modal.remove();
+  };
+  modal.querySelector('.close-btn').addEventListener('click', close);
+  modal.querySelector('.cancel-action').addEventListener('click', close);
+
   modal.querySelector('.add-action-confirm').addEventListener('click', () => {
+    const defaults = {
+      snooze: { for: '1h' },
+      group: { group_by: 'domain' },
+      'close-duplicates': { keep: 'oldest', scope: 'global' },
+      move_to_window: { window_id: 'new' }
+    };
     const type = modal.querySelector('#newActionType').value;
-    const action = { type };
-    
-    // Add default parameters based on type
-    switch (type) {
-    case 'snooze':
-      action.for = '1h';
-      break;
-    case 'group':
-      action.group_by = 'domain';
-      break;
-    case 'close-duplicates':
-      action.keep = 'oldest';
-      action.scope = 'global'; // Default to global scope
-      break;
-    }
-    
-    currentActions.push(action);
+    currentActions.push({ type, ...defaults[type] });
     updateActionsUI();
-    
-    modal.classList.remove('show');
-    setTimeout(() => modal.remove(), 300);
+    close();
   });
-  
-  return modal;
+
+  document.body.appendChild(modal);
+  openDialog(modal, close);
 }
 
 export function closeRuleModal() {
-  const modal = document.getElementById('ruleModal');
-  modal.classList.remove('show');
+  closeDialog(document.getElementById('ruleModal'));
   state.set('editingRuleId', null);
   state.set('editingRule', null);
   
@@ -1628,129 +1435,75 @@ export async function saveRule() {
   // Sort actions by priority for optimal execution
   const sortedActions = sortActionsByPriority(currentActions);
   
-  // Build trigger
-  const triggerType = document.getElementById('triggerType').value;
-  let trigger = { type: 'manual' };
-  
-  switch (triggerType) {
-  case 'immediate':
-    const debounceEnabled = document.getElementById('debounce')?.checked ?? true;
-    const debounceDuration = parseFloat(document.getElementById('debounceDuration')?.value || '2');
-    trigger = {
-      type: 'immediate',
-      debounce: debounceEnabled,
-      debounceDuration: debounceDuration
-    };
-    break;
-
-  case 'repeat':
-    const interval = document.getElementById('repeatInterval')?.value || '30';
-    const unit = document.getElementById('repeatUnit')?.value || 'm';
-    trigger = {
-      type: 'repeat',
-      repeat_every: `${interval}${unit}`  // Use repeat_every (scheduler expects this)
-    };
-    break;
-
-  case 'once':
-    const dateTime = document.getElementById('onceAt')?.value;
-    if (dateTime) {
-      // An unchanged time stays exactly the same: a new one that has passed runs right away
-      const oldTrigger = state.get('editingRule')?.trigger;
-      const oldTime = oldTrigger?.once_at || oldTrigger?.once;
-      const isUnchanged = oldTime && toDateTimeInput(new Date(oldTime)) === dateTime;
-      trigger = {
-        type: 'once',
-        once_at: isUnchanged ? oldTime : new Date(dateTime).toISOString()  // Use once_at (scheduler expects this)
-      };
-    }
-    break;
+  const trigger = readTrigger();
+  if (trigger.problem) {
+    alert(t(trigger.problem));
+    return;
   }
-  
-  // Build complete rule in new format
-  const rule = {
-    id: editingId || `rule_${Date.now()}`,
-    name: name,
+
+  // Only what can be edited here: the rule can have a description or flags as well
+  const fields = {
+    name,
     enabled: document.getElementById('ruleEnabled').checked,
     when: conditions,
     then: sortedActions,
-    trigger: trigger,
-    priority: 999, // Will be updated based on position
-    createdAt: editingId ? state.get('editingRule')?.createdAt : Date.now(),
+    // What was not touched stays exactly the same: a new time that has passed would run right away
+    trigger: editingId && JSON.stringify(trigger) === shownTrigger ? state.get('editingRule').trigger : trigger,
     updatedAt: Date.now()
   };
-  
-  
-  // Update existing or create new rule
-  const rules = state.get('currentRules');
-  
-  if (editingId) {
-    // Update existing rule
-    const index = rules.findIndex(r => r.id === editingId);
-    if (index >= 0) {
-      rules[index] = {
-        ...rule,
-        priority: rules[index].priority // Keep existing priority
-      };
-    }
-  } else {
-    // Create new rule with correct priority
-    rule.priority = rules.length + 1;
-    rules.push(rule);
-  }
-  
-  // Save rules
-  await saveRules(rules);
 
-  // Close modal
-  closeRuleModal();
-  showNotification(editingId ? t('dashboard_rules_updated') : t('dashboard_rules_created'), 'success');
+  const saveBtn = document.getElementById('saveRuleBtn');
+  saveBtn.disabled = true; // A second click would add the rule twice
+  const isSaved = editingId
+    ? await changeRules({ action: 'updateRule', ruleId: editingId, updates: fields }, t('dashboard_rules_updated'))
+    : await changeRules({ action: 'addRule', rule: { ...fields, createdAt: Date.now() } }, t('dashboard_rules_created'));
+  saveBtn.disabled = false;
+
+  if (isSaved) closeRuleModal();
 }
 
+/** The trigger as the fields of the editor have it, or `{ problem }` with a message key */
+function readTrigger() {
+  const type = document.getElementById('triggerType').value;
 
-export async function toggleRule(ruleId) {
-  await saveRules(state.get('currentRules').map(rule =>
-    (rule.id === ruleId ? { ...rule, enabled: !rule.enabled } : rule)));
+  if (type === 'immediate') {
+    return {
+      type,
+      debounce: document.getElementById('debounce').checked,
+      debounceDuration: parseFloat(document.getElementById('debounceDuration').value || '2')
+    };
+  }
+  if (type === 'repeat') {
+    const interval = Number(document.getElementById('repeatInterval').value);
+    if (!(interval > 0)) return { problem: 'dashboard_rules_enterInterval' };
+    return { type, repeat_every: `${interval}${document.getElementById('repeatUnit').value}` };
+  }
+  if (type === 'once') {
+    const time = document.getElementById('onceAt').value;
+    if (!time) return { problem: 'dashboard_rules_enterTime' };
+    return { type, once_at: new Date(time).toISOString() };
+  }
+  return { type: 'manual' };
+}
+
+export async function toggleRule(ruleId, enabled) {
+  await changeRules({ action: 'patchRules', updates: [{ id: ruleId, enabled }] });
 }
 
 export async function deleteRule(ruleId) {
-  await saveRules(state.get('currentRules').filter(r => r.id !== ruleId));
-  showNotification(t('dashboard_rules_deleted'), 'success');
+  await changeRules({ action: 'deleteRule', ruleId }, t('dashboard_rules_deleted'));
 }
 
 // Purge all rules
 async function purgeAllRules() {
-  const confirmMsg = t('dashboard_rules_confirmPurge');
-  if (!confirm(confirmMsg)) {
-    return;
-  }
-  
-  try {
-    // Get all rules
-    const rules = state.get('currentRules') || [];
-    
-    // Delete each rule
-    for (const rule of rules) {
-      await sendMessage({ action: 'deleteRule', ruleId: rule.id });
-    }
-    
-    // Clear storage directly as well to be sure
-    await chrome.storage.local.set({ rules: [] });
-    
-    // Clear local state
-    state.set('currentRules', []);
-    
-    showNotification(t('dashboard_rules_purged'), 'success');
-    updateRulesUI();
-  } catch (error) {
-    console.error('Failed to purge rules:', error);
-    showNotification(t('dashboard_rules_purgeFailed'), 'error');
-  }
+  if (!confirm(t('dashboard_rules_confirmPurge'))) return;
+  await changeRules({ action: 'updateRules', rules: [] }, t('dashboard_rules_purged'));
 }
 
 export async function toggleAllRules(enabled) {
-  await saveRules(state.get('currentRules').map(rule => ({ ...rule, enabled })));
-  showNotification(enabled ? t('dashboard_rules_allEnabled') : t('dashboard_rules_allDisabled'), 'success');
+  const updates = state.get('currentRules').map(({ id }) => ({ id, enabled }));
+  await changeRules({ action: 'patchRules', updates },
+    enabled ? t('dashboard_rules_allEnabled') : t('dashboard_rules_allDisabled'));
 }
 
 export async function runRule(ruleId) {
@@ -1808,36 +1561,19 @@ export async function testRule(ruleId) {
       ruleId: ruleId
     });
     
-    console.log('Preview result:', result);
-    
-    // Handle both old and new response formats
     if (result.success) {
-      // New format
       const count = result.affectedCount;
       const notificationType = count > 0 ? 'success' : 'info';
       const message = count > 0
         ? tPlural('dashboard_rules_previewAffected', count)
-        : t('dashboard_rules_previewNoMatch');
+        : result.unchangedCount > 0
+          ? tPlural('dashboard_rules_previewUnchanged', result.unchangedCount)
+          : t('dashboard_rules_previewNoMatch');
 
       showNotification(message, notificationType);
 
       if (result.affectedTabs && result.affectedTabs.length > 0) {
-        console.log('Affected tabs:', result.affectedTabs);
-        // Pass the rule from the result if available, otherwise use the original
-        showTestResultsModal(result.affectedTabs, result.rule || rule);
-      }
-    } else if (result.matchingTabs !== undefined) {
-      // Old format from background.js
-      const count = result.matchingTabs.length;
-      const notificationType = count > 0 ? 'success' : 'info';
-      const message = count > 0
-        ? tPlural('dashboard_rules_previewAffected', count)
-        : t('dashboard_rules_previewNoMatch');
-
-      showNotification(message, notificationType);
-
-      if (count > 0) {
-        console.log('Matching tabs:', result.matchingTabs);
+        showTestResultsModal(result.affectedTabs, rule);
       }
     } else if (result.error) {
       showNotification(t('dashboard_rules_testFailed', result.error), 'error');
@@ -1871,8 +1607,8 @@ export async function testAllRules() {
   }
   
   let totalAffected = 0;
-  const results = [];
-  
+  let failure = null;
+
   for (const rule of enabledRules) {
     try {
       const result = await sendMessage({
@@ -1880,24 +1616,18 @@ export async function testAllRules() {
         ruleId: rule.id
       });
       
-      if (result.success) {
-        totalAffected += result.affectedCount;
-        if (result.affectedCount > 0) {
-          results.push(`${rule.name}: ${result.affectedCount} tab(s)`);
-        }
-      }
+      totalAffected += result.affectedCount;
     } catch (error) {
       console.error(`Error testing rule ${rule.name}:`, error);
+      failure ??= error;
     }
   }
   
   // Show results
-  if (totalAffected > 0) {
-    showNotification(
-      tPlural('dashboard_rules_testCompleteAffected', totalAffected),
-      'info'
-    );
-    console.log('Test results by rule:', results);
+  if (failure) {
+    showNotification(t('dashboard_rules_testError', failure.message), 'error');
+  } else if (totalAffected > 0) {
+    showNotification(tPlural('dashboard_rules_testCompleteAffected', totalAffected), 'info');
   } else {
     showNotification(t('dashboard_rules_testNoneAffected'), 'info');
   }
@@ -1934,7 +1664,7 @@ export function setupRuleDragAndDrop() {
   });
 
   // Disable dragging on mouseup
-  rulesList.addEventListener('mouseup', (e) => {
+  rulesList.addEventListener('mouseup', () => {
     const cards = rulesList.querySelectorAll('.rule-card');
     cards.forEach(card => {
       card.draggable = false;
@@ -1951,7 +1681,7 @@ export function setupRuleDragAndDrop() {
     e.dataTransfer.setData('text/plain', ''); // Firefox requires this
   });
   
-  rulesList.addEventListener('dragend', (e) => {
+  rulesList.addEventListener('dragend', () => {
     if (draggedElement) {
       draggedElement.classList.remove('dragging');
       draggedElement = null;
@@ -2004,28 +1734,11 @@ export function setupRuleDragAndDrop() {
   }
 }
 
-export async function updateRulePriorities() {
-  const ruleCards = document.querySelectorAll('.rule-card');
-  const rules = state.get('currentRules');
-  
-  // Update priorities based on visual order
-  ruleCards.forEach((card, index) => {
-    const ruleId = card.dataset.ruleId;
-    const rule = rules.find(r => r.id === ruleId);
-    if (rule) {
-      rule.priority = index + 1;
-    }
-  });
-  
-  // Save updated rules
-  await saveRules(rules);
-
-  showNotification(t('dashboard_rules_prioritiesUpdated'), 'success');
-}
-
-// Helper functions
-async function sendMessage(message) {
-  return chrome.runtime.sendMessage(message);
+/** Save the order in which the rules are shown now */
+async function updateRulePriorities() {
+  const updates = [...document.querySelectorAll('#rulesList .rule-card')]
+    .map((card, index) => ({ id: card.dataset.ruleId, priority: index + 1 }));
+  await changeRules({ action: 'patchRules', updates }, t('dashboard_rules_prioritiesUpdated'));
 }
 
 // Show test results in a modal
@@ -2072,239 +1785,26 @@ function showTestResultsModal(tabs, rule) {
       </div>
       <div class="modal-footer" style="padding: 16px; display: flex; gap: 10px; justify-content: flex-end;">
         <button class="btn btn-secondary" id="testResultsCancelBtn">${t('common_close')}</button>
-        <button class="btn btn-primary" id="testResultsExecuteBtn" data-rule-id="${escapeHtml(rule.id)}">${t('dashboard_rules_executeRule')}</button>
+        <button class="btn btn-primary" id="testResultsExecuteBtn">${t('dashboard_rules_executeRule')}</button>
       </div>
     </div>
   `;
   
   document.body.appendChild(modal);
 
-  // Add event listeners properly
-  document.getElementById('testResultsCloseBtn').addEventListener('click', () => {
+  const close = () => {
+    closeDialog(modal);
     modal.remove();
-  });
-  
-  document.getElementById('testResultsCancelBtn').addEventListener('click', () => {
-    modal.remove();
-  });
-  
-  document.getElementById('testResultsExecuteBtn').addEventListener('click', (e) => {
-    const ruleId = e.target.dataset.ruleId;
-    modal.remove();
-    window.executeRuleFromTest(ruleId);
-  });
-  
-  // Close on backdrop click
+  };
+  openDialog(modal, close);
+
+  modal.querySelector('#testResultsCloseBtn').addEventListener('click', close);
+  modal.querySelector('#testResultsCancelBtn').addEventListener('click', close);
   modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      modal.remove();
-    }
+    if (e.target === modal) close();
   });
-  
-  // Close on escape
-  const handleEscape = (e) => {
-    if (e.key === 'Escape') {
-      modal.remove();
-      document.removeEventListener('keydown', handleEscape);
-    }
-  };
-  document.addEventListener('keydown', handleEscape);
-}
-
-// Make executeRule available globally for the modal
-window.executeRuleFromTest = async (ruleId) => {
-  console.log('Executing rule:', ruleId);
-  const result = await sendMessage({ action: 'executeRule', ruleId });
-  console.log('Execute result:', JSON.stringify(result, null, 2));
-  if (result.success) {
-    showNotification(t('dashboard_rules_ruleExecutedActions', String(result.actionCount || 0)), 'success');
-    // Add a small delay before refreshing to allow tabs to close
-    setTimeout(async () => {
-      await loadRulesView();
-    }, 500);
-  } else {
-    showNotification(t('dashboard_rules_executeFailed', result.error), 'error');
-  }
-};
-
-// Rule format conversion helpers
-function convertRuleToNewFormat(oldRule) {
-  // Convert old rule format to Rules Engine 2.0 format
-  const newRule = {
-    name: oldRule.name,
-    enabled: oldRule.enabled,
-    when: null,
-    then: [],
-    trigger: {},
-    flags: {}
-  };
-
-  // Convert conditions
-  if (oldRule.conditions) {
-    newRule.when = convertConditionsToNew(oldRule.conditions);
-  }
-
-  // Convert actions
-  if (oldRule.actions) {
-    newRule.then = [convertActionsToNew(oldRule.actions)];
-  }
-
-  // Convert trigger
-  if (oldRule.trigger) {
-    if (oldRule.trigger.type === 'event') {
-      newRule.trigger.immediate = true;
-    } else if (oldRule.trigger.type === 'periodic') {
-      newRule.trigger.repeat_every = `${oldRule.trigger.interval}m`;
-    }
-  }
-
-  return newRule;
-}
-
-function convertConditionsToNew(conditions) {
-  const type = conditions.type;
-  const result = { all: [] };
-
-  switch (type) {
-  case 'duplicate':
-    return { is: ['tab.isDupe', true] };
-    
-  case 'domain_count':
-    return { gte: ['tab.countPerOrigin:domain', conditions.minCount || 3] };
-    
-  case 'inactive':
-    if (conditions.urlPatterns && conditions.urlPatterns.length > 0) {
-      result.all.push({ in: ['tab.domain', conditions.urlPatterns] });
-    }
-    if (conditions.timeCriteria?.inactive) {
-      result.all.push({ gte: ['tab.age', `${conditions.timeCriteria.inactive}m`] });
-    }
-    break;
-    
-  case 'url_pattern':
-    return { regex: ['tab.url', conditions.pattern] };
-    
-  case 'category':
-    return { in: ['tab.category', conditions.categories || []] };
-    
-  case 'age_and_domain':
-    if (conditions.domains) {
-      result.all.push({ in: ['tab.domain', conditions.domains] });
-    }
-    if (conditions.timeCriteria?.inactive) {
-      result.all.push({ gte: ['tab.age', `${conditions.timeCriteria.inactive}m`] });
-    }
-    break;
-  }
-
-  return result.all.length === 1 ? result.all[0] : result;
-}
-
-function convertActionsToNew(actions) {
-  const result = { action: actions.type };
-
-  switch (actions.type) {
-  case 'close':
-    break;
-
-  case 'snooze':
-    if (actions.snoozeMinutes) {
-      result.for = `${actions.snoozeMinutes}m`;
-    }
-    break;
-    
-  case 'group':
-    if (actions.groupBy) {
-      result.by = actions.groupBy;
-    } else if (actions.name) {
-      result.name = actions.name;
-    }
-    break;
-  }
-
-  return result;
-}
-
-function convertRuleFromNewFormat(newRule) {
-  // Convert Rules Engine 2.0 format back to old format
-  const oldRule = {
-    name: newRule.name,
-    enabled: newRule.enabled !== false,
-    conditions: {},
-    actions: {}
-  };
-
-  // Convert trigger
-  if (newRule.trigger.immediate) {
-    oldRule.trigger = { type: 'event' };
-  } else if (newRule.trigger.repeat_every) {
-    const match = newRule.trigger.repeat_every.match(/(\d+)([mhd])/);
-    if (match) {
-      let minutes = parseInt(match[1]);
-      if (match[2] === 'h') minutes *= 60;
-      if (match[2] === 'd') minutes *= 1440;
-      oldRule.trigger = { type: 'periodic', interval: minutes };
-    }
-  }
-
-  // Convert conditions - simplified conversion
-  if (newRule.when) {
-    oldRule.conditions = convertConditionsFromNew(newRule.when);
-  }
-
-  // Convert actions
-  if (newRule.then && newRule.then.length > 0) {
-    oldRule.actions = convertActionsFromNew(newRule.then[0]);
-  }
-
-  return oldRule;
-}
-
-function convertConditionsFromNew(condition) {
-  // Simplified conversion - may need expansion based on actual use
-  if (condition.is && condition.is[0] === 'tab.isDupe') {
-    return { type: 'duplicate' };
-  } else if (condition.gte && condition.gte[0] === 'tab.countPerOrigin:domain') {
-    return { type: 'domain_count', minCount: condition.gte[1] };
-  } else if (condition.in && condition.in[0] === 'tab.category') {
-    return { type: 'category', categories: condition.in[1] };
-  } else if (condition.regex && condition.regex[0] === 'tab.url') {
-    return { type: 'url_pattern', pattern: condition.regex[1] };
-  } else if (condition.all) {
-    // Handle complex conditions - simplified
-    return { type: 'duplicate' }; // Default fallback
-  }
-  
-  return { type: 'duplicate' };
-}
-
-function convertActionsFromNew(action) {
-  const result = { type: action.action };
-
-  switch (action.action) {
-  case 'close':
-    break;
-
-  case 'snooze':
-    if (action.for) {
-      const match = action.for.match(/(\d+)([mhd])/);
-      if (match) {
-        let minutes = parseInt(match[1]);
-        if (match[2] === 'h') minutes *= 60;
-        if (match[2] === 'd') minutes *= 1440;
-        result.snoozeMinutes = minutes;
-      }
-    }
-    break;
-    
-  case 'group':
-    if (action.by) {
-      result.groupBy = action.by;
-    } else if (action.name) {
-      result.name = action.name;
-    }
-    break;
-  }
-
-  return result;
+  modal.querySelector('#testResultsExecuteBtn').addEventListener('click', () => {
+    close();
+    runRule(rule.id);
+  });
 }

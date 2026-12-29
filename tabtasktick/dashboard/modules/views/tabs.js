@@ -2,29 +2,27 @@
 // Handles the main tabs list view with grid/tree display modes
 
 import {
-  normalizeUrl,
   getHostname,
   generateWindowColor,
   getGroupColor,
   getTabState,
-  getLastAccessText,
-  getTimeAgo
+  getLastAccessText
 } from '../core/utils.js';
-
-import {
-  FILTER_TYPES,
-  LIMITS
-} from '../core/constants.js';
 
 import state from '../core/state.js';
 
 import {
   handleTabSelection,
+  setTabsSelected,
+  selectAllTabs,
+  showSelection,
   showNotification,
   showRenameWindowsDialog,
-  clearSelection,
-  updateBulkToolbar
+  clearSelection
 } from '../core/shared-utils.js';
+
+import { openDialog, closeDialog } from '../core/dialog.js';
+import keyboardShortcuts from '../keyboard-shortcuts.js';
 
 import {
   getWindowNamesAndSignatures,
@@ -35,9 +33,20 @@ import {
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
+import { sendMessage } from '../../../services/utils/messages.js';
+import { findDuplicates } from '../../../services/selection/selectTabs.js';
 
 // Track window filter selection to restore after rename dialog
 let lastWindowFilterSelection = 'all';
+
+// Cards and rows of the loaded tabs, by tab ID. Searching and sorting only change which are shown
+const cards = new Map();
+const rows = new Map();
+
+// Windows and groups that are collapsed in the tree, as "window:<id>" and "group:<id>"
+const collapsedSections = new Set();
+
+let listenersAttached = false;
 
 export async function loadTabsView(filter = undefined) {
   // Store current filter values before they are potentially cleared
@@ -68,7 +77,7 @@ export async function loadTabsView(filter = undefined) {
   
   try {
     // Get tabs with time data from background script
-    const { tabs, windows } = await chrome.runtime.sendMessage({ action: 'getTabs' });
+    const { tabs, windows } = await sendMessage({ action: 'getTabs' });
     const groups = await chrome.tabGroups.query({});
     
     // Get custom window names from storage (keyed by window signature)
@@ -186,6 +195,13 @@ export async function loadTabsView(filter = undefined) {
       groupColor: tab.groupId > 0 ? groupMap.get(tab.groupId)?.color : null
     })));
     
+    cards.clear();
+    rows.clear();
+
+    // Tabs that have been closed cannot stay selected
+    const openTabIds = new Set(tabs.map(tab => tab.id));
+    state.set('selectedTabs', new Set([...state.get('selectedTabs')].filter(id => openTabIds.has(id))));
+
     // Populate window filter dropdown - AFTER tabsData is populated so counts work
     updateWindowFilterDropdown(sortedWindows, windowNameMap, currentWindowId);
     
@@ -196,12 +212,6 @@ export async function loadTabsView(filter = undefined) {
       // Check if the preserved window ID still exists
       const windowExists = preservedFilterState.windowId === 'all' || 
                           windows.some(w => w.id === parseInt(preservedFilterState.windowId));
-      console.log('Window filter check:', {
-        preserved: preservedFilterState.windowId,
-        exists: windowExists,
-        windows: windows.map(w => w.id),
-        setting: windowExists ? preservedFilterState.windowId : 'all'
-      });
       windowInput.value = windowExists ? preservedFilterState.windowId : 'all';
     }
     if (sortInput) sortInput.value = preservedFilterState.sortType;
@@ -215,18 +225,13 @@ export async function loadTabsView(filter = undefined) {
     );
     await setWindowNamesAndSignatures(windowNames, updatedSignatures);
     
-    // Apply current filter/sort if they exist (preserves state during refresh)
-    if (document.getElementById('searchTabs') || document.getElementById('filterTabs')) {
-      filterTabs();
-    } else {
-      renderTabs(state.get('tabsData'));
-    }
+    filterTabs();
   } catch (error) {
     console.error('Failed to load tabs:', error);
   }
 }
 
-export function updateTabCount(displayedCount, totalCount) {
+function updateTabCount(displayedCount, totalCount) {
   const tabCountEl = document.getElementById('tabCount');
   if (tabCountEl) {
     if (displayedCount === totalCount) {
@@ -237,155 +242,148 @@ export function updateTabCount(displayedCount, totalCount) {
   }
 }
 
-export function renderTabs(tabs) {
-  // Get saved view preference or default to grid
-  const savedView = localStorage.getItem('tabsViewMode') || 'grid';
-  let currentView = document.querySelector('.view-toggle-btn.active')?.dataset.view || savedView;
-  
-  // If the saved view doesn't match current active, update the UI
-  if (currentView !== savedView && document.querySelector(`.view-toggle-btn[data-view="${savedView}"]`)) {
-    document.querySelectorAll('.view-toggle-btn').forEach(b => b.classList.remove('active'));
-    document.querySelector(`.view-toggle-btn[data-view="${savedView}"]`).classList.add('active');
-    currentView = savedView;
-  }
-  
-  // Show/hide the correct view containers
-  const gridContainer = document.getElementById('tabsGrid');
-  const treeContainer = document.getElementById('tabsTree');
-  
-  if (currentView === 'tree') {
-    if (gridContainer) gridContainer.style.display = 'none';
-    if (treeContainer) treeContainer.style.display = 'block';
-  } else {
-    if (gridContainer) gridContainer.style.display = 'grid';
-    if (treeContainer) treeContainer.style.display = 'none';
-  }
-  
-  // Update tab count display
-  updateTabCount(tabs.length, state.get('tabsData').length);
-  
-  // Render based on current view
-  if (currentView === 'tree') {
-    renderTreeView(tabs);
-  } else {
-    renderGridView(tabs);
-  }
+/** Switches between grid and tree, and remembers the choice */
+export function setTabsViewMode(mode) {
+  localStorage.setItem('tabsViewMode', mode);
+  filterTabs();
 }
 
-export function renderGridView(tabs) {
-  const grid = document.getElementById('tabsGrid');
-  grid.innerHTML = '';
-  
-  if (tabs.length === 0) {
-    grid.innerHTML = `
-      <div class="empty-state">
-        <h3>${t('dashboard_tabs_noTabsTitle')}</h3>
-        <p>${t('dashboard_tabs_noTabsText')}</p>
-      </div>
-    `;
-    return;
-  }
+function isTreeMode() {
+  return localStorage.getItem('tabsViewMode') === 'tree';
+}
 
-  tabs.forEach(tab => {
-    const card = document.createElement('div');
-    card.className = 'tab-card';
-    card.dataset.tabId = tab.id;
-    
-    // Restore selection state if tab was previously selected
-    if (state.selectedTabs.has(tab.id)) {
-      card.classList.add('selected');
-    }
-    
-    // Add window color as border
-    if (tab.windowColor) {
-      card.style.borderLeft = `4px solid ${tab.windowColor}`;
-    }
-    
-    const badges = [];
-    if (tab.pinned) badges.push(`<span class="tab-badge pinned">${t('dashboard_tabs_badgePinned')}</span>`);
-    if (tab.audible) badges.push(`<span class="tab-badge audible">${t('dashboard_tabs_badgePlaying')}</span>`);
-    if (tab.category && tab.category !== 'unknown') badges.push(`<span class="tab-badge category">${escapeHtml(tab.category)}</span>`);
-    
-    card.innerHTML = `
-      <div class="window-indicator" style="background: ${safeColor(tab.windowColor, '#999')};" title="${escapeHtml(tab.windowName || t('dashboard_tabs_unknownWindow'))}"></div>
-      <label class="tab-select-wrapper">
-        <input type="checkbox" class="tab-checkbox" data-tab-id="${escapeHtml(tab.id)}" ${state.selectedTabs.has(tab.id) ? 'checked' : ''}>
-        <span class="tab-select-indicator"></span>
-      </label>
-      <div class="tab-header">
-        <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="tab-favicon">
-        <div class="tab-title" title="${escapeHtml(tab.title)}">${escapeHtml(tab.title)}</div>
-      </div>
-      <div class="tab-url" title="${escapeHtml(tab.url)}">${escapeHtml(getHostname(tab.url))}</div>
-      ${badges.length > 0 ? `<div class="tab-badges">${badges.join('')}</div>` : ''}
-      <div class="tab-hover-info">
-        <span class="tab-state">${escapeHtml(getTabState(tab))}</span>
-        <span class="tab-access">${escapeHtml(t('dashboard_tabs_lastAccessed', getLastAccessText(tab)))}</span>
-      </div>
-    `;
-    
-    // Add click handler for selection (handleTabSelection handles shift-click range selection internally)
-    const checkbox = card.querySelector('.tab-checkbox');
-    checkbox.addEventListener('change', (e) => {
-      handleTabSelection(e, e.target, tab.id, card);
-    });
+function renderTabs(tabs) {
+  attachListeners();
 
-    // Add click handler to open tab
-    card.addEventListener('click', (e) => {
-      // Don't open tab if clicking on checkbox or its wrapper
-      const isCheckboxArea = e.target.closest('.tab-select-wrapper') ||
-                            e.target.classList.contains('tab-checkbox');
-      if (!isCheckboxArea) {
-        chrome.tabs.update(tab.id, { active: true });
-        chrome.windows.update(tab.windowId, { focused: true });
-      }
-    });
-
-    // Add double-click handler to show details
-    card.addEventListener('dblclick', (e) => {
-      e.preventDefault();
-      showTabDetails(tab);
-    });
-
-    grid.appendChild(card);
+  const isTree = isTreeMode();
+  document.querySelectorAll('#tabs .view-toggle-btn').forEach(btn => {
+    btn.classList.toggle('active', (btn.dataset.view === 'tree') === isTree);
   });
-}
 
-
-export function renderTreeView(tabs) {
+  const grid = document.getElementById('tabsGrid');
   const tree = document.getElementById('tabsTree');
-  tree.innerHTML = '';
-  
+  const [shown, notShown] = isTree ? [tree, grid] : [grid, tree];
+  notShown.replaceChildren();
+  notShown.hidden = true;
+  shown.hidden = false;
+
+  updateTabCount(tabs.length, state.get('tabsData').length);
+
   if (tabs.length === 0) {
-    tree.innerHTML = `
+    shown.innerHTML = `
       <div class="empty-state">
         <h3>${t('dashboard_tabs_noTabsTitle')}</h3>
         <p>${t('dashboard_tabs_noTabsText')}</p>
       </div>
     `;
-    return;
+  } else if (isTree) {
+    tree.replaceChildren(...groupTabsByWindow(tabs).map(createTreeWindow));
+  } else {
+    grid.replaceChildren(...tabs.map(tab => getOrCreate(cards, tab, createTabCard)));
   }
-  
-  // Group tabs by window and then by group
+
+  showSelection();
+  keyboardShortcuts.setFocusableItems(shown.querySelectorAll('.tab-card, [role="treeitem"]'));
+}
+
+/** Listeners on the containers, which stay when their content is replaced */
+function attachListeners() {
+  if (listenersAttached) return;
+  listenersAttached = true;
+
+  const tree = document.getElementById('tabsTree');
+  tree.addEventListener('click', handleTreeClick);
+  tree.addEventListener('change', handleSectionSelection);
+}
+
+function getOrCreate(elements, tab, create) {
+  if (!elements.has(tab.id)) elements.set(tab.id, create(tab));
+  return elements.get(tab.id);
+}
+
+function goToTab(tab) {
+  chrome.tabs.update(tab.id, { active: true });
+  chrome.windows.update(tab.windowId, { focused: true });
+}
+
+function createTabCard(tab) {
+  const card = document.createElement('div');
+  card.className = 'tab-card';
+  card.dataset.tabId = tab.id;
+  card.setAttribute('role', 'group');
+  card.setAttribute('aria-label', tab.title);
+
+  // Add window color as border
+  if (tab.windowColor) {
+    card.style.borderLeft = `4px solid ${tab.windowColor}`;
+  }
+
+  const badges = [];
+  if (tab.pinned) badges.push(`<span class="tab-badge pinned">${t('dashboard_tabs_badgePinned')}</span>`);
+  if (tab.audible) badges.push(`<span class="tab-badge audible">${t('dashboard_tabs_badgePlaying')}</span>`);
+  if (tab.category && tab.category !== 'unknown') badges.push(`<span class="tab-badge category">${escapeHtml(tab.category)}</span>`);
+
+  card.innerHTML = `
+    <div class="window-indicator" style="background: ${safeColor(tab.windowColor, '#999')};" title="${escapeHtml(tab.windowName || t('dashboard_tabs_unknownWindow'))}"></div>
+    <label class="tab-select-wrapper">
+      <input type="checkbox" class="tab-checkbox" tabindex="-1" aria-label="${t('dashboard_tabs_selectTab')}" data-tab-id="${escapeHtml(tab.id)}">
+      <span class="tab-select-indicator"></span>
+    </label>
+    <div class="tab-header">
+      <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="tab-favicon" alt="">
+      <div class="tab-title" title="${escapeHtml(tab.title)}">${escapeHtml(tab.title)}</div>
+    </div>
+    <div class="tab-url" title="${escapeHtml(tab.url)}">${escapeHtml(getHostname(tab.url))}</div>
+    ${badges.length > 0 ? `<div class="tab-badges">${badges.join('')}</div>` : ''}
+    <div class="tab-hover-info">
+      <span class="tab-state">${escapeHtml(getTabState(tab))}</span>
+      <span class="tab-access">${escapeHtml(t('dashboard_tabs_lastAccessed', getLastAccessText(tab)))}</span>
+    </div>
+  `;
+
+  // Only click events tell whether the Shift key is held, and the keyboard causes them as well
+  card.querySelector('.tab-checkbox').addEventListener('click', (e) => {
+    handleTabSelection(tab.id, e.target.checked, e.shiftKey);
+  });
+
+  card.addEventListener('click', (e) => {
+    if (!e.target.closest('.tab-select-wrapper')) goToTab(tab);
+  });
+
+  // Add double-click handler to show details
+  card.addEventListener('dblclick', (e) => {
+    if (e.target.closest('.tab-select-wrapper')) return;
+    e.preventDefault();
+    showTabDetails(tab);
+  });
+
+  return card;
+}
+
+/** Groups tabs by window, and in each window by tab group */
+function groupTabsByWindow(tabs) {
   const windows = new Map();
-  
+
   tabs.forEach(tab => {
     if (!windows.has(tab.windowId)) {
       windows.set(tab.windowId, {
         id: tab.windowId,
         name: tab.windowName || t('dashboard_tabs_defaultWindowName', String(tab.windowId)),
         color: tab.windowColor || '#999',
+        tabCount: 0,
         groups: new Map(),
         ungroupedTabs: []
       });
     }
-    
+
     const window = windows.get(tab.windowId);
-    
+    window.tabCount++;
+
     if (tab.groupId && tab.groupId !== -1) {
       if (!window.groups.has(tab.groupId)) {
         window.groups.set(tab.groupId, {
           id: tab.groupId,
+          windowId: tab.windowId,
           name: tab.groupName || t('dashboard_tabs_defaultGroupName', String(tab.groupId)),
           color: getGroupColor(tab.groupColor),
           tabs: []
@@ -396,298 +394,200 @@ export function renderTreeView(tabs) {
       window.ungroupedTabs.push(tab);
     }
   });
-  
-  // Render tree structure
-  windows.forEach((window, windowId) => {
-    const windowEl = document.createElement('div');
-    windowEl.className = 'tree-window';
-    windowEl.dataset.windowId = windowId;
-    
-    // Calculate window selection state
-    const allWindowTabs = [...Array.from(window.groups.values()).flatMap(g => g.tabs), ...window.ungroupedTabs];
-    const selectedWindowTabs = allWindowTabs.filter(tab => state.selectedTabs.has(tab.id));
-    const windowCheckedState = selectedWindowTabs.length === allWindowTabs.length ? 'checked' : 
-      selectedWindowTabs.length > 0 ? 'indeterminate' : 'unchecked';
-    
-    // Window header
-    const windowHeader = document.createElement('div');
-    windowHeader.className = 'tree-window-header';
-    windowHeader.dataset.windowId = windowId;
-    const totalWindowTabs = Array.from(window.groups.values()).reduce((sum, g) => sum + g.tabs.length, 0) + window.ungroupedTabs.length;
-    windowHeader.innerHTML = `
-      <svg class="tree-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
-      <input type="checkbox" class="tree-select-checkbox" data-window-id="${escapeHtml(windowId)}"
-             ${windowCheckedState === 'checked' ? 'checked' : ''}
-             title="${t('dashboard_tabs_selectAllInWindow')}">
-      <div class="tree-window-color" style="background: ${safeColor(window.color, '#999')};"></div>
-      <div class="tree-window-name">${escapeHtml(window.name)}</div>
-      <div class="tree-window-count">${escapeHtml(tPlural('dashboard_tabs_windowTabCount', totalWindowTabs))}</div>
-      <div class="tree-window-actions">
-        <button class="tree-action-btn" title="${t('dashboard_tabs_closeWindowTitle')}" data-action="close-window" data-window-id="${escapeHtml(windowId)}">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-    `;
-    
-    windowHeader.addEventListener('click', (e) => {
-      // Don't toggle collapse if clicking on checkbox or actions
-      if (e.target.type === 'checkbox' || e.target.closest('.tree-action-btn')) {
-        return;
-      }
-      windowHeader.classList.toggle('collapsed');
-    });
-    
-    windowEl.appendChild(windowHeader);
-    
-    // Window content
-    const windowContent = document.createElement('div');
-    windowContent.className = 'tree-window-content';
-    
-    // Render groups
-    window.groups.forEach((group, groupId) => {
-      const groupEl = document.createElement('div');
-      groupEl.className = 'tree-group';
-      groupEl.dataset.groupId = groupId;
-      
-      // Calculate group selection state
-      const selectedGroupTabs = group.tabs.filter(tab => state.selectedTabs.has(tab.id));
-      const groupCheckedState = selectedGroupTabs.length === group.tabs.length ? 'checked' : 
-        selectedGroupTabs.length > 0 ? 'indeterminate' : 'unchecked';
-      
-      // Group header
-      const groupHeader = document.createElement('div');
-      groupHeader.className = 'tree-group-header';
-      groupHeader.dataset.groupId = groupId;
-      groupHeader.dataset.windowId = windowId;
-      groupHeader.innerHTML = `
-        <svg class="tree-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width: 14px; height: 14px;">
-          <polyline points="6 9 12 15 18 9"></polyline>
+
+  return [...windows.values()];
+}
+
+function createTreeWindow(window) {
+  const windowEl = document.createElement('div');
+  windowEl.className = 'tree-window';
+  windowEl.dataset.windowId = window.id;
+
+  const header = createSectionHeader('window', window.id, window.name, 1);
+  header.classList.add('tree-window-header');
+  header.dataset.windowId = window.id;
+  header.innerHTML = `
+    <svg class="tree-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </svg>
+    <input type="checkbox" class="tree-select-checkbox" tabindex="-1" title="${t('dashboard_tabs_selectAllInWindow')}">
+    <div class="tree-window-color" style="background: ${safeColor(window.color, '#999')};"></div>
+    <div class="tree-window-name">${escapeHtml(window.name)}</div>
+    <div class="tree-window-count">${escapeHtml(tPlural('dashboard_tabs_windowTabCount', window.tabCount))}</div>
+    <div class="tree-window-actions">
+      <button class="tree-action-btn" title="${t('dashboard_tabs_closeWindowTitle')}" data-action="close-window">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
-        <input type="checkbox" class="tree-select-checkbox" data-group-id="${escapeHtml(groupId)}"
-               ${groupCheckedState === 'checked' ? 'checked' : ''}
-               title="${t('dashboard_tabs_selectAllInGroup')}">
-        <div class="tree-group-color" style="background: ${safeColor(group.color, '#999')};"></div>
-        <div class="tree-group-name" contenteditable="false" data-group-id="${escapeHtml(groupId)}">${escapeHtml(group.name)}</div>
-        <div class="tree-window-count">${tPlural('dashboard_tabs_windowTabCount', group.tabs.length)}</div>
-        <div class="tree-group-actions">
-          <button class="tree-action-btn" title="${t('dashboard_tabs_renameGroupTitle')}" data-action="rename-group" data-group-id="${escapeHtml(groupId)}">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-            </svg>
-          </button>
-          <button class="tree-action-btn" title="${t('dashboard_tabs_closeGroupTitle')}" data-action="close-group" data-group-id="${escapeHtml(groupId)}">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-      `;
-      
-      groupHeader.addEventListener('click', (e) => {
-        // Don't toggle collapse if clicking on checkbox, name, or actions
-        if (e.target.type === 'checkbox' || 
-            e.target.closest('.tree-action-btn') ||
-            e.target.classList.contains('tree-group-name')) {
-          return;
-        }
-        groupHeader.classList.toggle('collapsed');
-      });
-      
-      groupEl.appendChild(groupHeader);
-      
-      // Group tabs
-      const groupContent = document.createElement('div');
-      groupContent.className = 'tree-group-content';
-      
-      group.tabs.forEach(tab => {
-        groupContent.appendChild(createTreeTab(tab));
-      });
-      
-      groupEl.appendChild(groupContent);
-      windowContent.appendChild(groupEl);
-      
-      // Set initial indeterminate state for group checkbox if needed
-      const groupCheckbox = groupHeader.querySelector('.tree-select-checkbox');
-      if (groupCheckedState === 'indeterminate') {
-        groupCheckbox.indeterminate = true;
-      }
-      
-      // Handle select all in group - attached after groupEl is in DOM
-      groupCheckbox.addEventListener('change', (e) => {
-        e.stopPropagation();
-        const groupTabCheckboxes = groupEl.querySelectorAll('.tree-tab-checkbox');
-        
-        if (e.target.checked) {
-          // Select all tabs in group
-          group.tabs.forEach(tab => {
-            state.selectedTabs.add(tab.id);
-          });
-          // Update UI without re-rendering
-          groupTabCheckboxes.forEach(checkbox => {
-            checkbox.checked = true;
-            checkbox.closest('.tree-tab').classList.add('selected');
-          });
-        } else {
-          // Deselect all tabs in group
-          group.tabs.forEach(tab => {
-            state.selectedTabs.delete(tab.id);
-          });
-          // Update UI without re-rendering  
-          groupTabCheckboxes.forEach(checkbox => {
-            checkbox.checked = false;
-            checkbox.closest('.tree-tab').classList.remove('selected');
-          });
-        }
-        
-        updateBulkToolbar();
-        // Update window checkbox state
-        updateWindowCheckbox(windowEl);
-      });
-    });
-    
-    // Render ungrouped tabs
-    if (window.ungroupedTabs.length > 0) {
-      const ungroupedEl = document.createElement('div');
-      ungroupedEl.className = 'tree-ungrouped';
-      
-      const ungroupedHeader = document.createElement('div');
-      ungroupedHeader.className = 'tree-ungrouped-header';
-      ungroupedHeader.textContent = t('dashboard_tabs_ungroupedTabs');
-      ungroupedEl.appendChild(ungroupedHeader);
-      
-      window.ungroupedTabs.forEach(tab => {
-        ungroupedEl.appendChild(createTreeTab(tab));
-      });
-      
-      windowContent.appendChild(ungroupedEl);
+      </button>
+    </div>
+  `;
+  header.addEventListener('dragover', handleDragOver);
+  header.addEventListener('drop', handleDropOnWindow);
+
+  const content = document.createElement('div');
+  content.className = 'tree-window-content';
+  window.groups.forEach(group => content.appendChild(createTreeGroup(group)));
+
+  if (window.ungroupedTabs.length > 0) {
+    const ungroupedEl = document.createElement('div');
+    ungroupedEl.className = 'tree-ungrouped';
+
+    const ungroupedHeader = document.createElement('div');
+    ungroupedHeader.className = 'tree-ungrouped-header';
+    ungroupedHeader.textContent = t('dashboard_tabs_ungroupedTabs');
+    ungroupedEl.append(ungroupedHeader, ...window.ungroupedTabs.map(tab => getOrCreate(rows, tab, createTreeTab)));
+    content.appendChild(ungroupedEl);
+  }
+
+  windowEl.append(header, content);
+  return windowEl;
+}
+
+function createTreeGroup(group) {
+  const groupEl = document.createElement('div');
+  groupEl.className = 'tree-group';
+  groupEl.dataset.groupId = group.id;
+
+  const header = createSectionHeader('group', group.id, group.name, 2);
+  header.classList.add('tree-group-header');
+  header.dataset.groupId = group.id;
+  header.dataset.windowId = group.windowId;
+  header.innerHTML = `
+    <svg class="tree-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width: 14px; height: 14px;">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </svg>
+    <input type="checkbox" class="tree-select-checkbox" tabindex="-1" title="${t('dashboard_tabs_selectAllInGroup')}">
+    <div class="tree-group-color" style="background: ${safeColor(group.color, '#999')};"></div>
+    <div class="tree-group-name">${escapeHtml(group.name)}</div>
+    <div class="tree-window-count">${escapeHtml(tPlural('dashboard_tabs_windowTabCount', group.tabs.length))}</div>
+    <div class="tree-group-actions">
+      <button class="tree-action-btn" title="${t('dashboard_tabs_renameGroupTitle')}" data-action="rename-group">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+        </svg>
+      </button>
+      <button class="tree-action-btn" title="${t('dashboard_tabs_closeGroupTitle')}" data-action="close-group">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  `;
+  header.addEventListener('dragover', handleDragOver);
+  header.addEventListener('drop', handleDropOnGroup);
+
+  const content = document.createElement('div');
+  content.className = 'tree-group-content';
+  content.append(...group.tabs.map(tab => getOrCreate(rows, tab, createTreeTab)));
+
+  groupEl.append(header, content);
+  return groupEl;
+}
+
+/** The row of a window or group, which collapses what is below it */
+function createSectionHeader(type, id, name, level) {
+  const header = document.createElement('div');
+  header.dataset.section = `${type}:${id}`;
+  header.setAttribute('role', 'treeitem');
+  header.setAttribute('aria-level', level);
+  header.setAttribute('aria-label', name);
+  setCollapsed(header, collapsedSections.has(header.dataset.section));
+  return header;
+}
+
+function setCollapsed(header, isCollapsed) {
+  header.classList.toggle('collapsed', isCollapsed);
+  header.setAttribute('aria-expanded', !isCollapsed);
+  if (isCollapsed) {
+    collapsedSections.add(header.dataset.section);
+  } else {
+    collapsedSections.delete(header.dataset.section);
+  }
+}
+
+async function handleTreeClick(e) {
+  const header = e.target.closest('[data-section]');
+  if (!header) return; // A tab, which has its own listeners
+
+  switch (e.target.closest('.tree-action-btn')?.dataset.action) {
+  case 'close-window':
+    if (confirm(t('dashboard_tabs_confirmCloseWindow'))) {
+      await changeTabs(() => sendMessage({ action: 'closeWindow', windowId: parseInt(header.dataset.windowId) }),
+        'dashboard_notify_closeTabsFailed');
     }
-    
-    windowEl.appendChild(windowContent);
-    tree.appendChild(windowEl);
-    
-    // Add drag and drop handlers for window
-    windowHeader.addEventListener('dragover', handleDragOver);
-    windowHeader.addEventListener('drop', handleDropOnWindow);
-    
-    // Add drag and drop handlers for groups
-    window.groups.forEach((group, groupId) => {
-      const groupHeader = windowEl.querySelector(`.tree-group-header[data-group-id="${groupId}"]`);
-      if (groupHeader) {
-        groupHeader.addEventListener('dragover', handleDragOver);
-        groupHeader.addEventListener('drop', handleDropOnGroup);
-      }
-    });
-    
-    // Set initial indeterminate state for window checkbox if needed
-    const windowCheckbox = windowHeader.querySelector('.tree-select-checkbox');
-    if (windowCheckedState === 'indeterminate') {
-      windowCheckbox.indeterminate = true;
+    break;
+  case 'close-group':
+    if (confirm(t('dashboard_tabs_confirmCloseGroup'))) {
+      const groupId = parseInt(header.dataset.groupId);
+      const tabIds = state.get('tabsData').filter(tab => tab.groupId === groupId).map(tab => tab.id);
+      await changeTabs(() => sendMessage({ action: 'closeTabs', tabIds }), 'dashboard_notify_closeTabsFailed');
     }
-    
-    // Handle select all in window - attached after windowEl is in DOM
-    windowCheckbox.addEventListener('change', (e) => {
-      e.stopPropagation();
-      const allTabs = [...Array.from(window.groups.values()).flatMap(g => g.tabs), ...window.ungroupedTabs];
-      const allTabCheckboxes = windowEl.querySelectorAll('.tree-tab-checkbox');
-      const allGroupCheckboxes = windowEl.querySelectorAll('.tree-group-header .tree-select-checkbox');
-      
-      if (e.target.checked) {
-        // Select all tabs
-        allTabs.forEach(tab => {
-          state.selectedTabs.add(tab.id);
-        });
-        // Update UI without re-rendering
-        allTabCheckboxes.forEach(checkbox => {
-          checkbox.checked = true;
-          checkbox.closest('.tree-tab').classList.add('selected');
-        });
-        // Check all group checkboxes
-        allGroupCheckboxes.forEach(checkbox => {
-          checkbox.checked = true;
-          checkbox.indeterminate = false;
-        });
-      } else {
-        // Deselect all tabs
-        allTabs.forEach(tab => {
-          state.selectedTabs.delete(tab.id);
-        });
-        // Update UI without re-rendering
-        allTabCheckboxes.forEach(checkbox => {
-          checkbox.checked = false;
-          checkbox.closest('.tree-tab').classList.remove('selected');
-        });
-        // Uncheck all group checkboxes
-        allGroupCheckboxes.forEach(checkbox => {
-          checkbox.checked = false;
-          checkbox.indeterminate = false;
-        });
-      }
-      updateBulkToolbar();
-    });
-  });
-  
-  // Add global event delegation for tree actions
-  tree.addEventListener('click', async (e) => {
-    const actionBtn = e.target.closest('.tree-action-btn');
-    if (!actionBtn) return;
-    
-    const action = actionBtn.dataset.action;
-    
-    if (action === 'close-window') {
-      const windowId = parseInt(actionBtn.dataset.windowId);
-      if (confirm(t('dashboard_tabs_confirmCloseWindow'))) {
-        await chrome.windows.remove(windowId);
-        await loadTabsView();
-      }
-    } else if (action === 'close-group') {
-      const groupId = parseInt(actionBtn.dataset.groupId);
-      if (confirm(t('dashboard_tabs_confirmCloseGroup'))) {
-        const tabsToClose = tabs.filter(tab => tab.groupId === groupId).map(tab => tab.id);
-        // Route through background → engine
-        await chrome.runtime.sendMessage({
-          action: 'closeTabs',
-          tabIds: tabsToClose
-        });
-        await loadTabsView();
-      }
-    } else if (action === 'rename-group') {
-      const groupId = parseInt(actionBtn.dataset.groupId);
-      const nameEl = actionBtn.closest('.tree-group-header').querySelector('.tree-group-name');
-      nameEl.contentEditable = true;
-      nameEl.focus();
-      
-      // Select all text
-      const range = document.createRange();
-      range.selectNodeContents(nameEl);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      
-      // Save on blur or enter
-      const saveRename = async () => {
-        nameEl.contentEditable = false;
-        const newName = nameEl.textContent.trim();
-        if (newName) {
-          await chrome.tabGroups.update(groupId, { title: newName });
-        }
-      };
-      
-      nameEl.addEventListener('blur', saveRename, { once: true });
-      nameEl.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          nameEl.blur();
-        }
-      }, { once: true });
+    break;
+  case 'rename-group':
+    renameGroup(header);
+    break;
+  default:
+    // Checkboxes select, and a name can be selected as text or edited
+    if (!e.target.matches('input, .tree-group-name')) {
+      setCollapsed(header, !header.classList.contains('collapsed'));
     }
-  });
+  }
+}
+
+/** Selects or deselects all tabs of a window or group that are shown */
+function handleSectionSelection(e) {
+  if (!e.target.matches('.tree-select-checkbox')) return;
+
+  const section = e.target.closest('.tree-group, .tree-window');
+  const tabIds = [...section.querySelectorAll('.tree-tab')].map(row => parseInt(row.dataset.tabId));
+  setTabsSelected(tabIds, e.target.checked);
+}
+
+/** Changes something in the browser, reports a failure, and shows the tabs as they are then */
+async function changeTabs(change, failureKey) {
+  try {
+    await change();
+  } catch (error) {
+    console.error('Failed to change tabs:', error);
+    showNotification(t(failureKey, error.message), 'error');
+  }
+  await loadTabsView();
+}
+
+/** Lets the user edit the name of a group in place. Enter saves, and Escape or an empty name keeps the old one */
+function renameGroup(header) {
+  const nameEl = header.querySelector('.tree-group-name');
+  const oldName = nameEl.textContent;
+
+  nameEl.contentEditable = 'plaintext-only';
+  nameEl.focus();
+  window.getSelection().selectAllChildren(nameEl);
+
+  const onKeyDown = (e) => {
+    e.stopPropagation(); // Escape would clear the search as well
+    if (e.key === 'Escape') nameEl.textContent = oldName;
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      nameEl.blur();
+    }
+  };
+  nameEl.addEventListener('keydown', onKeyDown);
+  nameEl.addEventListener('blur', async () => {
+    nameEl.removeEventListener('keydown', onKeyDown);
+    nameEl.contentEditable = 'false';
+
+    const title = nameEl.textContent.trim();
+    if (title && title !== oldName) {
+      await changeTabs(() => chrome.tabGroups.update(parseInt(header.dataset.groupId), { title }),
+        'dashboard_tabs_renameGroupFailed');
+    } else {
+      nameEl.textContent = oldName;
+    }
+  }, { once: true });
 }
 
 // Drag and drop handlers
@@ -784,18 +684,17 @@ function createTreeTab(tab) {
   tabEl.dataset.windowId = tab.windowId;
   tabEl.dataset.groupId = tab.groupId || -1;
   
-  if (state.selectedTabs.has(tab.id)) {
-    tabEl.classList.add('selected');
-  }
-  
+  tabEl.setAttribute('role', 'treeitem');
+  tabEl.setAttribute('aria-level', tab.groupId > 0 ? 3 : 2);
+  tabEl.setAttribute('aria-label', tab.title);
+
   const badges = [];
   if (tab.pinned) badges.push(`<span class="tree-tab-badge pinned">${t('dashboard_tabs_treeBadgePin')}</span>`);
   if (tab.audible) badges.push(`<span class="tree-tab-badge audible">${t('dashboard_tabs_treeBadgeAudio')}</span>`);
   
   tabEl.innerHTML = `
-    <input type="checkbox" class="tree-tab-checkbox tab-checkbox" data-tab-id="${escapeHtml(tab.id)}"
-           ${state.selectedTabs.has(tab.id) ? 'checked' : ''}>
-    <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="tree-tab-favicon">
+    <input type="checkbox" class="tree-tab-checkbox tab-checkbox" tabindex="-1" data-tab-id="${escapeHtml(tab.id)}">
+    <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="tree-tab-favicon" alt="">
     <div class="tree-tab-title" title="${escapeHtml(tab.title)}">${escapeHtml(tab.title)}</div>
     <button class="tree-tab-details" title="${t('dashboard_tabs_detailsBtnTitle')}">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -814,36 +713,11 @@ function createTreeTab(tab) {
     ${badges.length > 0 ? `<div class="tree-tab-badges">${badges.join('')}</div>` : ''}
   `;
   
-  // Add checkbox handler
+  // A click anywhere in the row selects the tab, except on the buttons
   const checkbox = tabEl.querySelector('.tab-checkbox');
-  if (checkbox) {
-    checkbox.addEventListener('change', (e) => {
-      e.stopPropagation();
-      if (e.target.checked) {
-        state.selectedTabs.add(tab.id);
-        tabEl.classList.add('selected');
-      } else {
-        state.selectedTabs.delete(tab.id);
-        tabEl.classList.remove('selected');
-      }
-      updateBulkToolbar();
-    
-      // Update parent group/window checkbox states
-      updateParentCheckboxes(tabEl);
-    });
-  }
-  
-  // Make entire row clickable for selection (except checkbox, details, and goto button)
   tabEl.addEventListener('click', (e) => {
-    // Don't toggle if clicking checkbox, details button, or goto button
-    if (e.target.classList.contains('tab-checkbox') ||
-        e.target.closest('.tree-tab-details') ||
-        e.target.closest('.tree-tab-goto')) {
-      return;
-    }
-    e.stopPropagation();
-    checkbox.checked = !checkbox.checked;
-    checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+    if (e.target.closest('.tree-tab-details, .tree-tab-goto')) return;
+    handleTabSelection(tab.id, e.target === checkbox ? checkbox.checked : !checkbox.checked, e.shiftKey);
   });
 
   // Add click handler to details button
@@ -860,17 +734,15 @@ function createTreeTab(tab) {
   if (gotoBtn) {
     gotoBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      chrome.tabs.update(tab.id, { active: true });
-      chrome.windows.update(tab.windowId, { focused: true });
+      goToTab(tab);
     });
   }
   
   // Add drag and drop handlers
   tabEl.addEventListener('dragstart', (e) => {
     // If multiple tabs selected, drag them all
-    const tabsToMove = state.selectedTabs.has(tab.id) 
-      ? Array.from(state.get('selectedTabs'))
-      : [tab.id];
+    const selectedTabs = state.get('selectedTabs');
+    const tabsToMove = selectedTabs.has(tab.id) ? [...selectedTabs] : [tab.id];
     
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('application/json', JSON.stringify({
@@ -893,53 +765,7 @@ function createTreeTab(tab) {
   return tabEl;
 }
 
-// Helper function to update parent checkboxes based on child selections
-function updateParentCheckboxes(tabEl) {
-  // Update group checkbox if tab is in a group
-  const groupEl = tabEl.closest('.tree-group');
-  if (groupEl) {
-    const groupCheckbox = groupEl.querySelector('.tree-group-header .tree-select-checkbox');
-    const allGroupTabs = groupEl.querySelectorAll('.tab-checkbox');
-    const checkedGroupTabs = groupEl.querySelectorAll('.tab-checkbox:checked');
-    
-    if (checkedGroupTabs.length === 0) {
-      groupCheckbox.checked = false;
-      groupCheckbox.indeterminate = false;
-    } else if (checkedGroupTabs.length === allGroupTabs.length) {
-      groupCheckbox.checked = true;
-      groupCheckbox.indeterminate = false;
-    } else {
-      groupCheckbox.checked = false;
-      groupCheckbox.indeterminate = true;
-    }
-  }
-  
-  // Update window checkbox
-  const windowEl = tabEl.closest('.tree-window');
-  if (windowEl) {
-    updateWindowCheckbox(windowEl);
-  }
-}
-
-// Helper function to update window checkbox based on all child selections
-function updateWindowCheckbox(windowEl) {
-  const windowCheckbox = windowEl.querySelector('.tree-window-header .tree-select-checkbox');
-  const allWindowTabs = windowEl.querySelectorAll('.tab-checkbox');
-  const checkedWindowTabs = windowEl.querySelectorAll('.tab-checkbox:checked');
-  
-  if (checkedWindowTabs.length === 0) {
-    windowCheckbox.checked = false;
-    windowCheckbox.indeterminate = false;
-  } else if (checkedWindowTabs.length === allWindowTabs.length) {
-    windowCheckbox.checked = true;
-    windowCheckbox.indeterminate = false;
-  } else {
-    windowCheckbox.checked = false;
-    windowCheckbox.indeterminate = true;
-  }
-}
-
-export function updateWindowFilterDropdown(windows, windowNameMap, currentWindowId) {
+function updateWindowFilterDropdown(windows, windowNameMap, currentWindowId) {
   const windowFilter = document.getElementById('windowFilter');
   if (!windowFilter) return;
   
@@ -997,20 +823,7 @@ export function filterTabs() {
   // Apply window filter
   if (windowFilterValue !== 'all') {
     const windowId = parseInt(windowFilterValue);
-    const windowFiltered = filtered.filter(tab => tab.windowId === windowId);
-    
-    // If no tabs found for this window (window was closed), reset to all windows
-    if (windowFiltered.length === 0 && filtered.length > 0) {
-      const windowFilter = document.getElementById('windowFilter');
-      if (windowFilter) {
-        windowFilter.value = 'all';
-        // Re-run filter with all windows
-        filterTabs();
-        return;
-      }
-    }
-    
-    filtered = windowFiltered;
+    filtered = filtered.filter(tab => tab.windowId === windowId);
   }
   
   // Apply type filter
@@ -1037,27 +850,14 @@ export function filterTabs() {
     filtered = filtered.filter(tab => !tab.groupId || tab.groupId === -1);
     break;
   case 'duplicates':
-    const urls = new Map();
-    filtered.forEach(tab => {
-      const normalizedUrl = normalizeUrl(tab.url);
-      if (!urls.has(normalizedUrl)) {
-        urls.set(normalizedUrl, []);
-      }
-      urls.get(normalizedUrl).push(tab);
-    });
-    filtered = [];
-    urls.forEach(tabs => {
-      if (tabs.length > 1) {
-        filtered.push(...tabs);
-      }
-    });
+    filtered = [...findDuplicates(filtered).values()].flat();
     break;
   }
   
   sortAndRenderTabs(filtered, sortType);
 }
 
-export function sortAndRenderTabs(tabs, sortType) {
+function sortAndRenderTabs(tabs, sortType) {
   const sorted = [...tabs]; // Create a copy to avoid mutating original
   
   switch(sortType) {
@@ -1141,11 +941,10 @@ export function sortAndRenderTabs(tabs, sortType) {
 }
 
 // Show tab details modal for debugging
-export function showTabDetails(tab) {
+function showTabDetails(tab) {
   // Create modal
   const modal = document.createElement('div');
   modal.className = 'modal';
-  modal.style.display = 'flex';
 
   // Format tab data for display
   const formatValue = (value) => {
@@ -1236,7 +1035,11 @@ export function showTabDetails(tab) {
   document.body.appendChild(modal);
 
   // Close handlers
-  const closeModal = () => modal.remove();
+  const closeModal = () => {
+    closeDialog(modal);
+    modal.remove();
+  };
+  openDialog(modal, closeModal);
   modal.querySelector('.modal-close').addEventListener('click', closeModal);
   modal.querySelector('.close-modal-btn').addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => {
@@ -1257,7 +1060,31 @@ export function showTabDetails(tab) {
   });
 }
 
-// Listen for window filter update requests (e.g., after renaming windows)
+/** Shortcuts for the All Tabs page */
+export function setupTabsKeyboardShortcuts() {
+  const register = (key, description, handler, options = {}) =>
+    keyboardShortcuts.register(key, handler, { category: 'tabs', context: 'tabs', description, ...options });
+
+  // In the grid, the tab above or below is one row away
+  const getRowLength = () => (isTreeMode() ? 1
+    : window.getComputedStyle(document.getElementById('tabsGrid')).gridTemplateColumns.split(' ').length);
+  register('arrowdown', t('dashboard_shortcut_down'), () => keyboardShortcuts.navigateFocusable('down', getRowLength()));
+  register('arrowup', t('dashboard_shortcut_up'), () => keyboardShortcuts.navigateFocusable('up', getRowLength()));
+  register('arrowright', t('dashboard_shortcut_nextTab'), () => keyboardShortcuts.navigateFocusable('down'));
+  register('arrowleft', t('dashboard_shortcut_previousTab'), () => keyboardShortcuts.navigateFocusable('up'));
+
+  register('enter', t('dashboard_shortcut_goToTab'), () => {
+    const item = keyboardShortcuts.getFocusedItem();
+    (item?.querySelector('.tree-tab-goto') || item)?.click();
+  });
+  register(' ', t('dashboard_shortcut_selectTab'), () => {
+    keyboardShortcuts.getFocusedItem()?.querySelector('input[type="checkbox"]').click();
+  });
+
+  const isMac = navigator.platform.startsWith('Mac');
+  register('a', t('dashboard_shortcut_selectAllTabs'), selectAllTabs, { requireCtrl: !isMac, requireMeta: isMac });
+}
+
 document.addEventListener('updateWindowFilter', async () => {
   await loadTabsView();
 

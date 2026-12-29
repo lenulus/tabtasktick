@@ -29,7 +29,7 @@
  *
  * @architecture
  * - Layer: Orchestration Service
- * - Dependencies: RestoreCollectionService, TaskService, storage-queries
+ * - Dependencies: RestoreCollectionService, ProgressiveSyncService, TaskService, storage-queries
  * - Used By: Background message handlers, UI surfaces
  * - Storage: IndexedDB (read-only via selection services)
  *
@@ -48,6 +48,7 @@
  */
 
 import * as RestoreCollectionService from './RestoreCollectionService.js';
+import { trackCollection } from './ProgressiveSyncService.js';
 import { getTask, getTab, getCollection, getCompleteCollection } from '../utils/storage-queries.js';
 import { openTabsFromSnapshots } from '../utils/tab-snapshot.js';
 
@@ -65,7 +66,7 @@ import { openTabsFromSnapshots } from '../utils/tab-snapshot.js';
  * 2. Check if task has collection
  * 3. If collection is saved, restore it via RestoreCollectionService
  * 4. Map task.tabIds to Chrome tab IDs
- * 5. Focus tabs using chrome.tabs.update()
+ * 5. Focus tabs and their window
  * 6. Return stats on opened tabs
  *
  * Stats returned:
@@ -160,6 +161,7 @@ export async function openTaskTabs(taskId) {
 
     windowId = restoreResult.windowId;
     collectionRestored = true;
+    await trackCollection(collection.id);
   }
 
   // Step 6: Get complete collection with tabs
@@ -193,6 +195,8 @@ export async function openTaskTabs(taskId) {
       warnings.push(`Failed to focus tab ${chromeTabId}: ${error.message}`);
     }
   }
+
+  if (tabsOpened > 0) await chrome.windows.update(windowId, { focused: true });
 
   return {
     tabsOpened,

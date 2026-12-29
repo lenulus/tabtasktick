@@ -1,192 +1,103 @@
-# TabMaster Pro - Export/Import Guide
+# TabTaskTick - Backup & Restore Guide
 
-## Export Feature
+The page **Backup & Restore** of the dashboard saves everything to a file and restores it from there. For backups that are made automatically, see **Scheduled Backups** on the same page.
 
-The export feature creates a comprehensive backup of your TabMaster Pro data and current browser session.
+## Backing Up
 
-### What Gets Exported
+1. Open the dashboard and choose **Backup & Restore**.
+2. Choose the scope (all windows, or only the current one), what to include, and the format.
+3. Click **Backup Now** and choose where to save the file `tabmaster-export-YYYY-MM-DD.json`.
 
-When you click the Export button, TabMaster Pro exports:
+| Format | For | Can be restored |
+|--------|-----|-----------------|
+| Full Backup (`.json`) | Backups, moving to another computer | Yes |
+| Spreadsheet (`.csv`) | Analyzing the open tabs | No |
+| Document (`.md`) | Reading | No |
 
-#### 1. **Current Browser Session**
-- All open tabs with their:
-  - URLs and titles
-  - Favicon URLs
-  - Window and group associations
-  - Pin status
-  - Active/audible states
-  - Tab relationships (which tab opened which)
-- All tab groups with:
-  - Names and colors
-  - Collapsed states
-- All browser windows with:
-  - Window types and states
-  - Focus status
+### What a Full Backup Holds
 
-#### 2. **Extension Settings**
-- All your custom rules
-- General settings (snooze duration, thresholds, etc.)
-- Whitelist domains
-- Performance settings
+- **Session**: open tabs, tab groups (names, colors, collapsed or not) and windows
+- **Rules**
+- **Snoozed tabs** with the time at which they wake up
+- **Settings** and **statistics**
+- **Collections** with their folders, tabs, settings and dates
+- **Tasks**, in collections and outside, with their comments, due dates, linked tabs, dates of creation and completion, and the order that you have dragged them into
 
-#### 3. **TabMaster Data**
-- Currently snoozed tabs with wake times
-- Usage statistics (tabs closed, grouped, etc.)
-- Custom tab groups created
+If any part cannot be read, the backup fails with an error instead of leaving that part out.
 
-### Export File Format
+### What Is Not in a Backup
 
-The export creates a JSON file named: `tabmaster-export-YYYY-MM-DD.json`
+- Passwords, form data, cookies and browsing history
+- Tabs of incognito windows
+- Data of other extensions
 
-Example structure:
+Addresses and titles are stored as plain text. Think about what they say before you share a backup.
+
+## Restoring
+
+1. Drop the `.json` file on **Restore from Backup**, or click there to choose it.
+2. Check the preview.
+3. Choose where the tabs should open:
+   - **New Window(s)**: one new window for each window in the backup. Your open windows stay as they are
+   - **Current Window**: all tabs are added to this window
+   - **Replace All Windows**: restores the backup first and then closes the tabs that were open before. If any tab could not be opened, nothing is closed
+4. Choose the options and click **Restore Backup**.
+
+How the parts are combined with what you have:
+
+| Part | What happens |
+|------|--------------|
+| Rules | A rule with the same name is replaced, others are added. No rule runs because it was imported |
+| Snoozed tabs | Are added. Tabs whose time has passed wake up |
+| Settings | Replace yours. This option is off unless you tick it |
+| Collections and tasks | Are added. Importing the same backup twice gives you two copies |
+| Statistics | Are not restored |
+
+Pages of the browser itself (such as `chrome://settings`) cannot be opened by an extension and are left out.
+
+Backups of older versions can be restored, too. They do not hold comments, linked tabs or tasks without a collection.
+
+## The File
+
 ```json
 {
-  "version": "1.0.0",
-  "exportDate": "2024-01-15T10:30:00Z",
-  "browser": "Chrome/120.0.0.0",
-  "currentSession": {
-    "tabCount": 156,
-    "windowCount": 3,
-    "tabs": [...],
-    "groups": [...],
-    "windows": [...]
+  "format": "TabMaster Export v2.0",
+  "created": "2030-05-17T10:30:00.000Z",
+  "scope": "all-windows",
+  "session": {
+    "windows": [],
+    "tabs": [],
+    "groups": []
   },
-  "extension": {
-    "rules": [...],
-    "settings": {...},
-    "snoozedTabs": [...],
-    "statistics": {...}
+  "extensionData": {
+    "rules": [],
+    "snoozedTabs": [],
+    "settings": {},
+    "statistics": {},
+    "collections": [],
+    "tasks": []
   }
 }
 ```
 
-### Use Cases
+`extensionData.tasks` holds the tasks without a collection. The others are stored with their collection, in `tasks`. They name linked tabs by their place in the collection, because IDs are new after an import.
 
-1. **Backup Before Major Changes**
-   - Before closing many tabs
-   - Before trying new rules
-   - Before browser updates
-
-2. **Session Transfer**
-   - Move tabs between computers
-   - Share research sessions with team
-   - Archive project states
-
-3. **Disaster Recovery**
-   - Browser crash recovery
-   - Accidental tab closure
-   - System reinstall
-
-## Import Feature (Coming Soon)
-
-The import feature will allow you to:
-
-### Restore Options
-
-1. **Full Restore**
-   - Replace all current tabs with exported session
-   - Restore all settings and rules
-   - Restore snoozed tabs
-
-2. **Selective Restore**
-   - Import only settings/rules
-   - Import only specific tab groups
-   - Merge with current session
-
-3. **Smart Import**
-   - Detect and skip duplicate tabs
-   - Update existing rules
-   - Merge statistics
-
-### Import Workflow
-
-1. Click Import button in Settings
-2. Select your export file
-3. Choose import options:
-   - [ ] Replace current tabs
-   - [ ] Import settings
-   - [ ] Import rules
-   - [ ] Import snoozed tabs
-4. Preview changes
-5. Confirm import
-
-## Privacy & Security
-
-### What's NOT Exported
-- Passwords or form data
-- Cookies or session data
-- Incognito tabs
-- Extension data from other extensions
-- Browser history
-
-### Sensitive Data Handling
-- URLs are exported in plain text
-- Consider the sensitivity of your tabs before sharing exports
-- Exports can be encrypted using external tools if needed
-
-## Advanced Usage
-
-### Automating Exports
-
-You can set up automated exports using the extension's API:
-
-```javascript
-// Example: Auto-export every day
-chrome.alarms.create('dailyExport', {
-  periodInMinutes: 24 * 60
-});
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === 'dailyExport') {
-    chrome.runtime.sendMessage({action: 'exportData'});
-  }
-});
-```
-
-### Processing Export Files
-
-Export files are standard JSON and can be processed with any tool:
+It is ordinary JSON, so other programs can read it. For example, to count tabs by website:
 
 ```python
-# Example: Count tabs by domain
 import json
+from collections import Counter
 from urllib.parse import urlparse
 
-with open('tabmaster-export-2024-01-15.json') as f:
+with open('tabmaster-export-2030-05-17.json') as f:
     data = json.load(f)
-    
-domains = {}
-for tab in data['currentSession']['tabs']:
-    domain = urlparse(tab['url']).netloc
-    domains[domain] = domains.get(domain, 0) + 1
 
-for domain, count in sorted(domains.items(), key=lambda x: x[1], reverse=True)[:10]:
-    print(f"{domain}: {count} tabs")
+for domain, count in Counter(urlparse(tab['url']).netloc for tab in data['session']['tabs']).most_common(10):
+    print(f'{domain}: {count} tabs')
 ```
 
 ## Troubleshooting
 
-### Export Not Working?
-1. Check if downloads permission is granted
-2. Check browser's download settings
-3. Look for the file in your Downloads folder
-4. Check console for error messages
-
-### File Too Large?
-- Consider closing some tabs before export
-- Use compression tools on the JSON file
-- Split exports by window or project
-
-### Can't Import?
-1. Ensure file format is correct
-2. Check version compatibility
-3. Try importing smaller portions
-4. Check available memory
-
-## Best Practices
-
-1. **Regular Exports**: Export weekly or before major changes
-2. **Naming Convention**: Add context to filename after export (e.g., `tabmaster-export-2024-01-15-project-research.json`)
-3. **Storage**: Keep exports organized in folders by date/project
-4. **Cleanup**: Delete old exports you no longer need
-5. **Testing**: Test import on a different profile first
+- **No file is saved**: check whether Chrome asks where to save files, and whether the dashboard shows an error
+- **"Invalid TabMaster export file"**: only full backups (`.json`) can be restored
+- **Some tabs are missing after restoring**: the result says how many could not be opened. The file still has their addresses

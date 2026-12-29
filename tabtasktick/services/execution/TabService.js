@@ -77,7 +77,7 @@ import {
  * Maximum note length (characters)
  * @constant
  */
-const MAX_NOTE_LENGTH = 255;
+export const MAX_NOTE_LENGTH = 255;
 
 /**
  * Creates a new tab within a folder.
@@ -146,6 +146,22 @@ const MAX_NOTE_LENGTH = 255;
  * });
  */
 export async function createTab(params) {
+  const tab = buildTab(params);
+
+  // Save to IndexedDB
+  await saveTab(tab);
+
+  return tab;
+}
+
+/**
+ * Builds the record of a new tab without storing it
+ *
+ * @param {Object} params - As for createTab
+ * @returns {Object} Tab record
+ * @throws {Error} If a required field is missing or the note is too long
+ */
+export function buildTab(params) {
   // Validation
   if (!params.collectionId || params.collectionId.trim() === '') {
     throw new Error('Collection ID is required');
@@ -169,10 +185,8 @@ export async function createTab(params) {
     throw new Error(`Note must be ${MAX_NOTE_LENGTH} characters or less`);
   }
 
-  const id = crypto.randomUUID();
-
-  const tab = {
-    id,
+  return {
+    id: crypto.randomUUID(),
     collectionId: params.collectionId, // Link tab to collection (required for ungrouped tabs)
     folderId: params.folderId, // Can be null for ungrouped tabs
     url: params.url,
@@ -185,11 +199,6 @@ export async function createTab(params) {
     ...(params.lastAccess !== undefined && { lastAccess: params.lastAccess }),
     ...(params.tabId !== undefined && { tabId: params.tabId })
   };
-
-  // Save to IndexedDB
-  await saveTab(tab);
-
-  return tab;
 }
 
 /**

@@ -4,6 +4,7 @@
 import { initConsoleCapture, getEffectiveLevel } from '../services/utils/console-capture.js';
 import { t, localizeDocument } from '../services/utils/i18n.js';
 import { safeAsyncListener } from '../services/utils/listeners.js';
+import { sendMessage } from '../services/utils/messages.js';
 import * as ReviewPromptService from '../services/execution/ReviewPromptService.js';
 initConsoleCapture();
 
@@ -406,20 +407,6 @@ function setupEventListeners() {
 // ============================================================================
 // Utility Functions
 // ============================================================================
-
-async function sendMessage(message) {
-  return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage(message, response => {
-      if (chrome.runtime.lastError) {
-        reject(chrome.runtime.lastError);
-      } else if (response?.error) {
-        reject(new Error(response.error));
-      } else {
-        resolve(response);
-      }
-    });
-  });
-}
 
 function showSaveNotification() {
   const notification = document.getElementById('saveNotification');

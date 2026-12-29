@@ -5,6 +5,7 @@
  */
 
 import keyboardShortcuts from './keyboard-shortcuts.js';
+import { openDialog, closeDialog } from './core/dialog.js';
 import { t } from '../../services/utils/i18n.js';
 import { escapeHtml } from '../../services/utils/html.js';
 
@@ -31,10 +32,7 @@ class KeyboardShortcutsHelpModal {
   createModal() {
     const modalHtml = `
       <div class="modal keyboard-shortcuts-modal"
-           id="keyboardShortcutsModal"
-           role="dialog"
-           aria-modal="true"
-           aria-labelledby="keyboard-shortcuts-title">
+           id="keyboardShortcutsModal">
         <div class="modal-content modal-lg">
           <div class="modal-header">
             <h3 id="keyboard-shortcuts-title">${t('dashboard_help_title')}</h3>
@@ -70,11 +68,6 @@ class KeyboardShortcutsHelpModal {
     this.modal = document.getElementById('keyboardShortcutsModal');
     this.searchInput = document.getElementById('shortcutsSearch');
     this.shortcutsContainer = document.getElementById('shortcutsContainer');
-
-    // Store focusable elements for focus trap
-    this.focusableElements = null;
-    this.firstFocusableElement = null;
-    this.lastFocusableElement = null;
   }
 
   /**
@@ -96,95 +89,28 @@ class KeyboardShortcutsHelpModal {
         this.hide();
       }
     });
-
-    // Escape key to close
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.modal.classList.contains('show')) {
-        this.hide();
-      }
-    });
-
-    // Focus trap - Tab key handling
-    this.modal.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab' && this.modal.classList.contains('show')) {
-        this.handleTabKey(e);
-      }
-    });
-  }
-
-  /**
-   * Handle Tab key for focus trap
-   * @param {KeyboardEvent} e - Keyboard event
-   */
-  handleTabKey(e) {
-    if (!this.firstFocusableElement || !this.lastFocusableElement) return;
-
-    if (e.shiftKey) {
-      // Shift + Tab
-      if (document.activeElement === this.firstFocusableElement) {
-        e.preventDefault();
-        this.lastFocusableElement.focus();
-      }
-    } else {
-      // Tab
-      if (document.activeElement === this.lastFocusableElement) {
-        e.preventDefault();
-        this.firstFocusableElement.focus();
-      }
-    }
   }
 
   /**
    * Show the help modal
    */
   show() {
-    // Save currently focused element to restore later
-    this.previouslyFocusedElement = document.activeElement;
-
     // Load shortcuts
     this.loadShortcuts();
 
     // Render shortcuts
     this.renderShortcuts(this.allShortcuts);
 
-    // Show modal
-    this.modal.classList.add('show');
-
-    // Setup focus trap
-    this.setupFocusTrap();
-
-    // Focus search input
-    setTimeout(() => {
-      this.searchInput.focus();
-    }, 100);
+    openDialog(this.modal, () => this.hide());
+    this.searchInput.focus();
   }
 
   /**
    * Hide the help modal
    */
   hide() {
-    this.modal.classList.remove('show');
+    closeDialog(this.modal);
     this.searchInput.value = '';
-
-    // Restore focus to previously focused element
-    if (this.previouslyFocusedElement) {
-      this.previouslyFocusedElement.focus();
-      this.previouslyFocusedElement = null;
-    }
-  }
-
-  /**
-   * Setup focus trap for the modal
-   */
-  setupFocusTrap() {
-    // Get all focusable elements in the modal
-    const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-    this.focusableElements = this.modal.querySelectorAll(focusableSelector);
-
-    if (this.focusableElements.length > 0) {
-      this.firstFocusableElement = this.focusableElements[0];
-      this.lastFocusableElement = this.focusableElements[this.focusableElements.length - 1];
-    }
   }
 
   /**
@@ -237,7 +163,7 @@ class KeyboardShortcutsHelpModal {
     });
 
     // Sort categories
-    const categoryOrder = ['navigation', 'tasks', 'collections', 'general'];
+    const categoryOrder = ['navigation', 'tabs', 'tasks', 'collections', 'general'];
     const sorted = {};
     categoryOrder.forEach(cat => {
       if (grouped[cat]) {
@@ -286,7 +212,6 @@ class KeyboardShortcutsHelpModal {
   renderShortcut(shortcut) {
     const keys = this.formatShortcutKeys(shortcut.key, shortcut);
     const description = shortcut.description || t('dashboard_help_noDescription');
-    const context = shortcut.context ? ` <span class="shortcut-context">(${escapeHtml(shortcut.context)})</span>` : '';
 
     return `
       <div class="shortcut-item">
@@ -294,7 +219,7 @@ class KeyboardShortcutsHelpModal {
           ${keys}
         </div>
         <div class="shortcut-description">
-          ${escapeHtml(description)}${context}
+          ${escapeHtml(description)}
         </div>
       </div>
     `;
@@ -351,7 +276,7 @@ class KeyboardShortcutsHelpModal {
       'arrowright': '→',
       'escape': 'Esc',
       'enter': 'Enter',
-      'space': 'Space',
+      ' ': 'Space',
       'delete': 'Del',
       'backspace': 'Backspace',
       '/': '/',
@@ -369,6 +294,7 @@ class KeyboardShortcutsHelpModal {
   formatCategoryTitle(category) {
     const titleMap = {
       navigation: t('dashboard_help_catNavigation'),
+      tabs: t('dashboard_nav_allTabs'),
       tasks: t('dashboard_help_catTasks'),
       collections: t('dashboard_help_catCollections'),
       general: t('dashboard_help_catGeneral')
@@ -391,7 +317,7 @@ class KeyboardShortcutsHelpModal {
     const filtered = this.allShortcuts.filter(shortcut => {
       const keyMatch = shortcut.key.toLowerCase().includes(lowerQuery);
       const descMatch = shortcut.description.toLowerCase().includes(lowerQuery);
-      const categoryMatch = shortcut.category.toLowerCase().includes(lowerQuery);
+      const categoryMatch = this.formatCategoryTitle(shortcut.category).toLowerCase().includes(lowerQuery);
 
       return keyMatch || descMatch || categoryMatch;
     });
