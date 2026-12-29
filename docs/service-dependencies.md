@@ -270,6 +270,7 @@ graph TB
 | **collectionWindow** | Utility | windowCreation (which pages can be reopened) | CaptureWindowService, ProgressiveSyncService, FolderService |
 | **domainUtils** | Utility | None (pure functions) | UI surfaces, grouping logic |
 | **dueDate** | Utility | None (pure functions) | TaskService, selectTasks, UI surfaces |
+| **changedFields** | Utility | None (pure function) | Forms of the dashboard and the side panel |
 | **tab-snapshot** | Utility | chrome.tabs | TaskService, TaskExecutionService |
 | **collectionExportBuilder** | Utility | storage-queries.js | CollectionExportService, ExportImportService |
 | **emoji-suggestions** | Utility | None (pure functions) | UI surfaces (collection creation) |

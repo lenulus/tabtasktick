@@ -390,6 +390,67 @@ describe('Opening a collection', () => {
   });
 });
 
+describe('Closing the window of a collection', () => {
+  const LONG = 5000; // Nothing is saved on its own during a test
+
+  test('saves what was changed a moment ago', async () => {
+    const { id: windowId, tabIds } = browser.openWindow([url('a'), url('b')]);
+    const id = await save(windowId, 'Work', { syncDebounceMs: LONG });
+    await addNote(id, 'b', 'keep');
+    await chrome.tabs.create({ windowId, url: url('new') });
+    await chrome.tabs.update(tabIds[1], { url: url('browsed') });
+
+    expect(await Sync.closeWindow(windowId)).toEqual({ success: true });
+    await saved();
+
+    expect(browser.view()).toEqual([]);
+    expect(await contents(id)).toEqual({ active: false, tabs: ['a', 'browsed', 'new'], folders: [], notes: ['browsed: keep'] });
+  });
+
+  test('also works right after the worker was started', async () => {
+    const { id: windowId } = browser.openWindow([url('a')]);
+    const id = await save(windowId, 'Work', { syncDebounceMs: LONG });
+    await chrome.tabs.create({ windowId, url: url('new') });
+    await startWorker();
+
+    await Sync.closeWindow(windowId);
+    await saved();
+
+    expect((await contents(id)).tabs).toEqual(['a', 'new']);
+  });
+
+  test('saves nothing while tracking is turned off', async () => {
+    const { id: windowId } = browser.openWindow([url('a')]);
+    const id = await save(windowId, 'Fixed', { trackingEnabled: false });
+    await chrome.tabs.create({ windowId, url: url('new') });
+
+    expect(await Sync.closeWindow(windowId)).toEqual({ success: true });
+    await saved();
+
+    expect(await contents(id)).toMatchObject({ active: false, tabs: ['a'] });
+  });
+
+  test('does not close the window if it cannot be saved', async () => {
+    const { id: windowId } = browser.openWindow([url('a')]);
+    await save(windowId, 'Work', { syncDebounceMs: LONG });
+    await chrome.tabs.create({ windowId, url: url('new') });
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(browser.chrome.tabGroups, 'query').mockRejectedValueOnce(new Error('Disk is full'));
+
+    expect(await Sync.closeWindow(windowId)).toEqual({ success: false, error: 'Disk is full' });
+
+    expect(browser.view()).toHaveLength(1);
+  });
+
+  test('closes a window without a collection', async () => {
+    const { id: windowId } = browser.openWindow([url('a')]);
+
+    expect(await Sync.closeWindow(windowId)).toEqual({ success: true });
+
+    expect(browser.view()).toEqual([]);
+  });
+});
+
 describe('Restoring a backup with "Replace All Windows"', () => {
   const NAMES = Array.from({ length: 12 }, (_, i) => `t${i}`);
   const backup = { session: { windows: [], groups: [], tabs: [{ windowId: 'w1', url: url('restored') }] } };

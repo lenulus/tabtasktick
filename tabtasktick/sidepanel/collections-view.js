@@ -19,6 +19,7 @@ import {
 import { handleCollectionOpened, handleCollectionClosed } from '../services/execution/CollectionFilterService.js';
 import { t } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
+import { getChangedFields } from '../services/utils/changedFields.js';
 
 export class CollectionsView {
   constructor(controller) {
@@ -344,7 +345,8 @@ export class CollectionsView {
    */
   async handleEditCollection(collectionId) {
     try {
-      const collection = this.controller.collectionsData.find(c => c.id === collectionId);
+      // The list does not know what was changed elsewhere since it was loaded
+      const { collection } = await this.controller.sendMessage('getCollection', { id: collectionId });
       if (!collection) {
         notifications.error(t('sidepanel_collections_notFound'));
         return;
@@ -352,6 +354,7 @@ export class CollectionsView {
 
       // Create edit form
       const form = this.createEditForm(collection);
+      const shown = this.readEditForm(form);
 
       // Show modal
       modal.open({
@@ -368,7 +371,7 @@ export class CollectionsView {
             label: t('common_save'),
             variant: 'primary',
             onClick: async () => {
-              await this.saveCollectionEdits(collectionId, form);
+              await this.saveCollectionEdits(collectionId, getChangedFields(shown, this.readEditForm(form)));
             }
           }
         ]
@@ -390,8 +393,9 @@ export class CollectionsView {
         return;
       }
 
-      // Close the window
-      await chrome.windows.remove(collection.windowId);
+      // Close the window, after saving what is open in it
+      const result = await this.controller.sendMessage('closeWindow', { windowId: collection.windowId });
+      if (!result.success) throw new Error(result.error);
       notifications.success(t('sidepanel_collections_windowClosedSaved'));
 
       // Handle filter state transition (business logic delegated to service)
@@ -544,20 +548,27 @@ export class CollectionsView {
   }
 
   /**
-   * Save collection edits
+   * Read the fields of the edit form
    */
-  async saveCollectionEdits(collectionId, form) {
-    try {
-      const formData = new FormData(form);
-      const updates = {
-        name: formData.get('name'),
-        description: formData.get('description') || null,
-        icon: formData.get('edit-icon') || '📁',
-        tags: formData.get('tags')
-          ? formData.get('tags').split(',').map(t => t.trim()).filter(t => t)
-          : []
-      };
+  readEditForm(form) {
+    const formData = new FormData(form);
+    return {
+      name: formData.get('name'),
+      description: formData.get('description') || null,
+      icon: formData.get('edit-icon') || '📁',
+      tags: formData.get('tags')
+        ? formData.get('tags').split(',').map(t => t.trim()).filter(t => t)
+        : []
+    };
+  }
 
+  /**
+   * Save collection edits
+   * @param {string} collectionId
+   * @param {Object} updates - The fields that were changed
+   */
+  async saveCollectionEdits(collectionId, updates) {
+    try {
       // Send update message
       const response = await this.controller.sendMessage('updateCollection', {
         id: collectionId,

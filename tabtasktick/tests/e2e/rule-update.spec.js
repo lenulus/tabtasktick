@@ -40,12 +40,14 @@ const readRules = page => page.evaluate(() => chrome.storage.local.get(['rules',
 
 /** Leaves the rules behind as an older version would, and starts the background again, as an update does */
 async function updateFrom(page, rules) {
-  await send(page, { action: 'getRules' }); // Otherwise the background may still be starting for the first time
-  await page.evaluate(async oldRules => {
-    await chrome.storage.local.remove('rulesVersion');
-    await chrome.storage.local.set({ rules: oldRules });
-  }, rules);
-  await stopWorker(page);
+  await stopWorker(page, {
+    // Right before: if it was asked for anything after this, it would update the rules itself, and be
+    // stopped before it has told the user
+    beforeStop: () => page.evaluate(async oldRules => {
+      await chrome.storage.local.remove('rulesVersion');
+      await chrome.storage.local.set({ rules: oldRules });
+    }, rules)
+  });
   await send(page, { action: 'getRules' });
 }
 
@@ -61,7 +63,7 @@ test('rules that would act on more tabs are switched off, and the user is told',
     { id: 'template', enabled: true }
   ]);
   expect(rules[3].when.all[1]).toEqual({ subject: 'last_access', operator: 'gt', value: '7d' });
-  expect(await testPage.evaluate(async () => Object.keys(await chrome.notifications.getAll()))).toEqual(['rules-switched-off']);
+  await expect.poll(() => testPage.evaluate(async () => Object.keys(await chrome.notifications.getAll()))).toEqual(['rules-switched-off']);
   await expect.poll(() => testPage.evaluate(async () => (await chrome.alarms.getAll()).map(({ name }) => name).filter(name => name.startsWith('rule-'))))
     .toEqual(['rule-repeat:template']);
 

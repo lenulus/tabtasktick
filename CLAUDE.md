@@ -96,6 +96,7 @@
       ├── html.js         # Makes values safe to insert into HTML
       ├── favicon.js      # Icons of web pages, from Chrome's icon store
       ├── dueDate.js      # Due dates of tasks: days, not moments
+      ├── changedFields.js # What the user has changed in a form
       ├── serialQueue.js  # Runs async tasks one at a time
       └── listeners.js    # Safe async listener wrapper
 
@@ -497,6 +498,8 @@ console.log(`Snoozed ${result.summary.tabsSnoozed} tabs`);
 - Stored `nextRun` is the source of truth; one alarm (`scheduled_backup`) is derived from it, so alarms lost in an extension update are rebuilt on worker start. Starting the worker never moves `nextRun`
 - A backup missed while Chrome was closed runs about a minute after the worker starts
 - A backup is recorded only once its file is saved; a failed one is stored as `lastError` (shown in the dashboard) and retried every hour
+- If Chrome is set to ask where to save each file, that can take hours. Until then the backup is stored as `pendingBackup` and no other one starts; `handleDownloadChanged` records it
+- Chrome reuses download numbers once its list was cleared. Never delete or show a file by its number alone: `findDownload` checks that it is the backup
 
 **When to Use**: For automatic backup scheduling - call `initialize()` on every worker start
 
@@ -519,9 +522,9 @@ const backup = await ScheduledExportService.triggerManualBackup(getExportContext
 console.log(backup.success ? `Backup: ${backup.filename}` : `Failed: ${backup.error}`);
 ```
 
-**Dependencies**: ExportImportService (snapshot creation), chrome.alarms, chrome.storage, chrome.downloads
+**Dependencies**: ExportImportService (snapshot creation), serialQueue, chrome.alarms, chrome.storage, chrome.downloads
 
-**Exports**: initialize, enableScheduledExports, disableScheduledExports, getScheduledExportConfig, triggerManualBackup, getBackupHistory, deleteBackup, validateBackup, handleAlarm
+**Exports**: initialize, enableScheduledExports, disableScheduledExports, getScheduledExportConfig, triggerManualBackup, getBackupHistory, deleteBackup, validateBackup, handleAlarm, handleDownloadChanged
 
 ---
 
@@ -535,6 +538,7 @@ console.log(backup.success ? `Backup: ${backup.filename}` : `Failed: ${backup.er
 - Session restoration (window states, groups, pinned tabs), one source window at a time via windowCreation
 - `success` is false if any tab could not be opened; `failed.tabs` has the count
 - replace-all restores first, then closes the tabs that were open before, and only if every tab opened. It closes whole windows, so that collections that are open in them keep all their tabs
+- An imported rule replaces the same rule, not one that only has the same name (`isSameRule`)
 - Backups have a `rulesVersion`. The rules of older backups are updated like those of an older version (see Rule Scheduling)
 
 **When to Use**: For manual exports, imports, or session restoration
@@ -570,7 +574,7 @@ console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs
 - Tracking compares the saved collection with the window as it is now (`compareWithWindow` in `collectionWindow.js`) and saves the differences in one transaction. Chrome events only start the timer: they decide when to look, never what to write
 - The timer is not restarted by further changes, so a page that keeps changing its title cannot hold up saving
 - Whether tracking is on is read from the database at every sync, not from memory
-- Closing a window saves nothing: the collection keeps the tabs that it had. Closing its tabs one by one removes them from the collection, so use `WindowService.closeWindow` to put a window away, or `releaseWindow` first if the window has to stay
+- Closing a window saves nothing: the collection keeps the tabs that it had. Closing its tabs one by one removes them from the collection, so use `ProgressiveSyncService.closeWindow` to put a window away (it saves the last changes first), or `releaseWindow` first if the window has to stay
 - A window has one collection at most, and a collection has one window at most. Opening an open collection focuses its window (`alreadyOpen: true`)
 - `tab.tabId` and `folder.groupId` are only stored while the collection is open. `bindToWindow` sets them and `unbindFromWindow` clears them
 
@@ -592,7 +596,7 @@ await ProgressiveSyncService.trackCollection(collection.id);
 
 **Dependencies**: WindowService, CollectionService, collectionWindow, windowCreation, storage-queries, chrome.tabs, chrome.tabGroups, chrome.windows
 
-**Exports**: captureWindow, suggestCollectionName; restoreCollection; initialize, trackCollection, untrackCollection, releaseWindow, refreshSettings, syncCollectionFromWindow, flush, getSyncStatus and diagnostics
+**Exports**: captureWindow, suggestCollectionName; restoreCollection; initialize, trackCollection, untrackCollection, closeWindow, releaseWindow, refreshSettings, syncCollectionFromWindow, flush, getSyncStatus and diagnostics
 
 ---
 
@@ -661,6 +665,32 @@ label.classList.toggle('overdue', isOverdue(task.dueDate));
 **Dependencies**: None (pure functions)
 
 **Exports**: toDueDate, toDateInputValue, formatDueDate, isOverdue
+
+---
+
+#### changedFields.js
+
+**Purpose**: Forms save only what the user has changed in them (`getChangedFields(shown, edited)`)
+
+**Rules**:
+- A page does not know what was changed on another page since it was loaded. A form that sends all of its fields undoes that
+- Load the record when the form is opened, not from the list that the page shows. Read the fields right after showing them, and again with the same function when the user saves
+- A field that saves when it is left (such as the note of a tab) does nothing if its value is the same as before
+
+**Example**:
+```javascript
+import { getChangedFields } from './services/utils/changedFields.js';
+
+const { task } = await sendMessage({ action: 'getTask', id });
+showForm(task);
+const shown = readFields();
+// When the user saves:
+await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, readFields()) });
+```
+
+**Dependencies**: None (pure function)
+
+**Exports**: getChangedFields
 
 ---
 
@@ -767,12 +797,14 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Save a window as a collection | `CaptureWindowService` |
 | Open a saved collection | `RestoreCollectionService` |
 | Keep an open collection up to date | `ProgressiveSyncService` |
+| Close a window that may have a collection | `closeWindow` (in `ProgressiveSyncService`) |
 | Map a window to folders and tabs | `collectionWindow` |
 | Format snooze UI text | `snoozeFormatters` |
 | Insert a value into HTML | `escapeHtml` / `safeColor` (in `html.js`) |
 | Show the icon of a page | `getFaviconUrl` (in `favicon.js`) |
 | Show, edit or compare a due date | `dueDate` |
 | Send a message to the background | `sendMessage` (in `messages.js`) |
+| Save a form that edits something | `getChangedFields` (in `changedFields.js`) |
 | Show a duration | `formatDuration` (in `duration.js`) |
 | Show a dialog on the dashboard | `openDialog` (in `core/dialog.js`) |
 | Delete all stored data | `clearAllData` message → `ClearDataService` |

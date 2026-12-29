@@ -9,7 +9,7 @@ import {
   countLinkedTabs,
   getStatusLabel,
   showNewTaskModal,
-  showTaskDetailModal,
+  editTask,
   renderPriorityBadge,
   renderDueDate,
   renderEmptyState,
@@ -369,13 +369,7 @@ function setupKanbanEventListeners() {
     // Don't trigger if clicking on buttons
     if (e.target.closest('button')) return;
 
-    const taskId = card.dataset.taskId;
-    const tasks = state.get('tasks') || [];
-    const task = tasks.find(t => t.id === taskId);
-
-    if (task) {
-      showTaskDetailModal(task, state.get('collections') || []);
-    }
+    editTask(card.dataset.taskId);
   });
 
   // Handle "Create Your First Task" button
@@ -397,7 +391,7 @@ async function handleKanbanAction(action, taskId) {
 
   switch (action) {
   case 'edit':
-    showTaskDetailModal(task, state.get('collections') || []);
+    await editTask(taskId);
     break;
 
   case 'open-tabs':

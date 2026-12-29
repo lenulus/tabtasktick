@@ -5270,6 +5270,8 @@
       }
     }
   },
+  "dashboard_backup_waiting": { "message": "Chrome fragt, wo eine Sicherung gespeichert werden soll. Sie zählt erst, wenn sie gespeichert ist. Damit Chrome nicht mehr fragt, in den Chrome-Einstellungen „Vor dem Download von Dateien nach dem Speicherort fragen“ ausschalten." },
+  "dashboard_backup_enabledWaiting": { "message": "Automatische Sicherungen aktiviert. Die erste Sicherung ist noch nicht gespeichert: Chrome fragt, wo sie gespeichert werden soll." },
   "dashboard_backup_enabledFirstBackup": {
     "message": "Automatische Sicherungen aktiviert – erste Sicherung erstellt"
   },

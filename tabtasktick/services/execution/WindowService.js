@@ -836,7 +836,8 @@ export async function focusWindow(windowId) {
  * Closes a Chrome window.
  *
  * Closes the specified window and all its tabs. Use with caution - this operation
- * cannot be undone. Consider saving window state before closing if needed.
+ * cannot be undone. If a collection may be open in the window, use
+ * ProgressiveSyncService.closeWindow(), which saves it first.
  *
  * @param {number} windowId - Chrome window ID to close
  * @returns {Promise<object>} Result with success status

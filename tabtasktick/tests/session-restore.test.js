@@ -4,6 +4,7 @@
  */
 
 import { jest } from '@jest/globals';
+import { RULES_VERSION } from '../lib/migrate-rules.js';
 import { createFakeBrowser, urls } from './utils/fake-browser.js';
 
 const originalChrome = global.chrome;
@@ -193,4 +194,69 @@ test('imported snoozed tabs join the ones already snoozed and are scheduled', as
   expect(result.imported.snoozed).toBe(1);
   expect(browser.storage.snoozedTabs.map(tab => tab.url)).toEqual(['https://a.test/1', 'https://b.test/1']);
   expect(browser.alarms.get('snooze_next_wake').scheduledTime).toBe(wakeAt);
+});
+
+describe('imported rules', () => {
+  const rule = (id, name, domain, extra = {}) => ({
+    id, name, enabled: true, trigger: { type: 'manual' },
+    when: { all: [{ subject: 'domain', operator: 'equals', value: domain }] }, then: [{ action: 'close' }], ...extra
+  });
+  const summary = rules => rules.map(({ name, when }) => `${name}: ${when.all[0].value}`);
+
+  /** Imports `backup` into a browser that has the rules `current`, as the background would. */
+  async function importRules(backup, current) {
+    let rules = structuredClone(current);
+    const result = await ExportImportService.importData(
+      { session: { tabs: [], windows: [], groups: [] }, extensionData: { rulesVersion: RULES_VERSION, rules: structuredClone(backup) } },
+      { importGroups: false }, { rules, settings: {} },
+      async change => { rules = change(rules); }
+    );
+    expect(result.imported.rules).toBe(backup.length);
+    expect(new Set(rules.map(({ id }) => id)).size).toBe(rules.length);
+    return rules;
+  }
+  const sameName = [rule('r1', 'Close', 'news.test'), rule('r2', 'Close', 'shop.test'), rule('r3', 'Close', 'video.test')];
+
+  test('that share a name are all restored', async () => {
+    expect(await importRules(sameName, [])).toEqual(expect.arrayContaining(
+      sameName.map(({ when }) => expect.objectContaining({ name: 'Close', when }))
+    ));
+  });
+
+  test('replace the same rules, whatever these are called', async () => {
+    const changed = sameName.map(r => ({ ...r, enabled: false, then: [{ action: 'group' }] })).reverse();
+
+    const rules = await importRules(sameName, changed);
+
+    expect(rules.map(({ id }) => id)).toEqual(['r3', 'r2', 'r1']);
+    expect(summary(rules)).toEqual(['Close: video.test', 'Close: shop.test', 'Close: news.test']);
+    expect(rules.every(r => r.enabled && r.then[0].action === 'close')).toBe(true);
+  });
+
+  test('leave another rule with the same name alone', async () => {
+    const rules = await importRules([sameName[0]], [sameName[1]]); // r1 was deleted since the backup
+
+    expect(summary(rules)).toEqual(['Close: shop.test', 'Close: news.test']);
+  });
+
+  test('leave a rule alone that has become another one since', async () => {
+    const rules = await importRules([sameName[0]], [rule('r1', 'Group docs', 'docs.test')]);
+
+    expect(summary(rules)).toEqual(['Group docs: docs.test', 'Close: news.test']);
+  });
+
+  test('are not doubled by importing them again', async () => {
+    const once = await importRules(sameName, []);
+    expect(await importRules(sameName, once)).toHaveLength(3);
+
+    // Earlier versions gave imported rules new IDs
+    const byEarlierVersion = sameName.map((r, i) => ({ ...r, id: `rule_${i}`, createdAt: 1, updatedAt: 2 }));
+    expect(await importRules(sameName, byEarlierVersion)).toHaveLength(3);
+  });
+
+  test('twice in one backup, or without an ID, are all kept', async () => {
+    const withoutId = { ...sameName[0], id: undefined };
+
+    expect(await importRules([sameName[0], sameName[0], withoutId, withoutId], [])).toHaveLength(4);
+  });
 });

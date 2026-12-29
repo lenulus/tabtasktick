@@ -35,7 +35,8 @@ describe('ScheduledExportService', () => {
         time: null,
         lastRun: null,
         nextRun: null,
-        lastError: null
+        lastError: null,
+        pendingBackup: null
       });
     });
 
@@ -118,6 +119,10 @@ describe('ScheduledExportService', () => {
         backup_history: backups
       });
 
+      chrome.downloads.search.mockResolvedValue([
+        { id: 1, filename: '/path/to/backup1.json', byExtensionId: chrome.runtime.id }
+      ]);
+
       await ScheduledExportService.deleteBackup(1, true);
 
       expect(chrome.storage.local.set).toHaveBeenCalledWith({
@@ -148,6 +153,7 @@ describe('ScheduledExportService', () => {
         {
           id: 1,
           filename: '/path/to/backup.json',
+          byExtensionId: chrome.runtime.id,
           fileSize: 1024,
           state: 'complete',
           exists: true
@@ -155,7 +161,8 @@ describe('ScheduledExportService', () => {
       ]);
 
       const result = await ScheduledExportService.validateBackup({
-        downloadId: 1
+        downloadId: 1,
+        filename: 'backup.json'
       });
 
       expect(result).toEqual({

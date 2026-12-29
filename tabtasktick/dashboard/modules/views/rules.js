@@ -20,6 +20,7 @@ import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
+import { getChangedFields } from '../../../services/utils/changedFields.js';
 
 /** Show the rules as the background has them */
 async function refreshRules() {
@@ -940,7 +941,7 @@ export async function installSampleRule({ id: originalSampleId, ...sample }) {
 // Store the conditions builder instance
 let conditionsBuilder = null;
 let currentActions = [];
-let shownTrigger = null; // What the trigger fields said when the editor was opened
+let shownFields = null; // What the fields said when the editor was opened
 
 export function openRuleModal(rule = null) {
   const modal = document.getElementById('ruleModal');
@@ -954,7 +955,6 @@ export function openRuleModal(rule = null) {
 
   // Store editing state
   state.set('editingRuleId', rule?.id || null);
-  state.set('editingRule', rule);
 
   // Reset form elements
   document.getElementById('ruleName').value = rule?.name || '';
@@ -1008,7 +1008,7 @@ export function openRuleModal(rule = null) {
   } else if (trigger.type === 'once') {
     document.getElementById('onceAt').value = toDateTimeInput(new Date(trigger.at));
   }
-  shownTrigger = JSON.stringify(readTrigger());
+  shownFields = readRuleFields();
 
   openDialog(modal, closeRuleModal);
 }
@@ -1384,7 +1384,6 @@ function openActionModal() {
 export function closeRuleModal() {
   closeDialog(document.getElementById('ruleModal'));
   state.set('editingRuleId', null);
-  state.set('editingRule', null);
   
   // Clean up conditions builder
   if (conditionsBuilder) {
@@ -1413,7 +1412,6 @@ export async function saveRule() {
     return;
   }
 
-  const conditions = conditionsBuilder.getConditions();
   const validation = conditionsBuilder.validate();
   if (!validation.valid) {
     alert(t('dashboard_rules_invalidConditions', getConditionProblemText(validation)));
@@ -1433,34 +1431,37 @@ export async function saveRule() {
     return;
   }
   
-  // Sort actions by priority for optimal execution
-  const sortedActions = sortActionsByPriority(currentActions);
-  
-  const trigger = readTrigger();
-  if (trigger.problem) {
-    alert(t(trigger.problem));
+  const fields = readRuleFields();
+  if (fields.trigger.problem) {
+    alert(t(fields.trigger.problem));
     return;
   }
 
-  // Only what can be edited here: the rule can have a description or flags as well
-  const fields = {
-    name,
-    enabled: document.getElementById('ruleEnabled').checked,
-    when: conditions,
-    then: sortedActions,
-    // What was not touched stays exactly the same: a new time that has passed would run right away
-    trigger: editingId && JSON.stringify(trigger) === shownTrigger ? state.get('editingRule').trigger : trigger,
-    updatedAt: Date.now()
-  };
-
   const saveBtn = document.getElementById('saveRuleBtn');
   saveBtn.disabled = true; // A second click would add the rule twice
+  const now = Date.now();
+  // What was not touched stays exactly the same: the rule may have been switched off meanwhile, and a
+  // new time that has passed would run right away
   const isSaved = editingId
-    ? await changeRules({ action: 'updateRule', ruleId: editingId, updates: fields }, t('dashboard_rules_updated'))
-    : await changeRules({ action: 'addRule', rule: { ...fields, createdAt: Date.now() } }, t('dashboard_rules_created'));
+    ? await changeRules({ action: 'updateRule', ruleId: editingId, updates: { ...getChangedFields(shownFields, fields), updatedAt: now } }, t('dashboard_rules_updated'))
+    : await changeRules({ action: 'addRule', rule: { ...fields, createdAt: now, updatedAt: now } }, t('dashboard_rules_created'));
   saveBtn.disabled = false;
 
   if (isSaved) closeRuleModal();
+}
+
+/**
+ * A copy of what the fields of the editor say now. A rule can have more than that, such as a
+ * description or flags.
+ */
+function readRuleFields() {
+  return structuredClone({
+    name: document.getElementById('ruleName').value.trim(),
+    enabled: document.getElementById('ruleEnabled').checked,
+    when: conditionsBuilder.getConditions(),
+    then: sortActionsByPriority(currentActions), // For optimal execution
+    trigger: readTrigger()
+  });
 }
 
 /** The trigger as the fields of the editor have it, or `{ problem }` with a message key */

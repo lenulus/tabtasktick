@@ -2045,6 +2045,8 @@
     "message": "Last backup failed ($error$). Retrying every hour.",
     "placeholders": { "error": { "content": "$1" } }
   },
+  "dashboard_backup_waiting": { "message": "Chrome is asking you where to save a backup. It does not count until you have saved it. To be asked no more, turn off “Ask where to save each file before downloading” in Chrome’s settings." },
+  "dashboard_backup_enabledWaiting": { "message": "Automatic backups enabled. The first backup is not saved yet: Chrome is asking you where to save it." },
   "dashboard_backup_enabledFirstBackup": { "message": "Automatic backups enabled - first backup created" },
   "dashboard_backup_enabledFirstFailed": {
     "message": "Automatic backups enabled, but the first backup failed: $error$",

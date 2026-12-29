@@ -412,6 +412,18 @@ function _initScheduledBackups() {
   if (timeInput) {
     timeInput.addEventListener('change', handleTimeChange);
   }
+
+  document.getElementById('backupHistoryList')?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action="show"]');
+    if (button) showBackupInFolder(Number(button.closest('.backup-item').dataset.timestamp));
+  });
+
+  // Backups run in the background, and one that Chrome asks about can end much later
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    if (changes.scheduled_export_config) loadBackupConfiguration();
+    if (changes.backup_history) loadBackupHistory();
+  });
 }
 
 async function loadBackupConfiguration() {
@@ -454,11 +466,22 @@ async function loadBackupConfiguration() {
   }
 }
 
+// Saving a backup takes a moment. If it takes longer, Chrome is asking the user where to save it
+const ASKING_AFTER_MS = 3000;
+
 function updateBackupStatus(config) {
   const nextBackupText = document.getElementById('nextBackupTime');
   if (!nextBackupText) return;
 
-  nextBackupText.classList.toggle('backup-failed', Boolean(config.enabled && config.lastError));
+  const pendingFor = config.pendingBackup && Date.now() - config.pendingBackup.timestamp;
+  const isAsking = pendingFor >= ASKING_AFTER_MS;
+  nextBackupText.classList.toggle('backup-failed', Boolean(isAsking || (config.enabled && config.lastError)));
+
+  if (isAsking) {
+    nextBackupText.textContent = t('dashboard_backup_waiting');
+    return;
+  }
+  if (config.pendingBackup) setTimeout(loadBackupConfiguration, ASKING_AFTER_MS - pendingFor);
 
   if (!config.enabled) {
     nextBackupText.textContent = '';
@@ -511,7 +534,8 @@ async function handleToggleBackups(event) {
 
       if (backupResult.success) {
         showNotification(t('dashboard_backup_enabledFirstBackup'), 'success');
-        await loadBackupHistory(); // Refresh history to show new backup
+      } else if (backupResult.waiting) {
+        showNotification(t('dashboard_backup_enabledWaiting'), 'info');
       } else {
         showNotification(t('dashboard_backup_enabledFirstFailed', backupResult.error || t('common_unknownError')), 'error');
       }
@@ -574,35 +598,16 @@ async function saveBackupConfiguration() {
   }
 }
 
+let shownBackups = [];
+
 async function loadBackupHistory() {
   try {
     const response = await sendMessage({
       action: 'getBackupHistory'
     });
 
-    const backups = response.backups || [];
-    renderBackupHistory(backups);
-
-    // Set up event delegation for backup action buttons
-    const historyContainer = document.getElementById('backupHistoryList');
-    if (historyContainer) {
-      // Remove existing listener if any
-      historyContainer.replaceWith(historyContainer.cloneNode(true));
-      const newContainer = document.getElementById('backupHistoryList');
-
-      newContainer.addEventListener('click', async (e) => {
-        const button = e.target.closest('[data-action]');
-        if (!button) return;
-
-        const action = button.dataset.action;
-        const downloadId = parseInt(button.dataset.downloadId, 10);
-
-        if (action === 'show') {
-          await showBackupInFolder(downloadId);
-        }
-      });
-    }
-
+    shownBackups = response.backups || [];
+    renderBackupHistory(shownBackups);
   } catch (error) {
     console.error('Failed to load backup history:', error);
   }
@@ -646,7 +651,7 @@ function renderBackupGroup(backups) {
     ]);
 
     return `
-      <div class="backup-item" data-download-id="${escapeHtml(backup.downloadId)}">
+      <div class="backup-item" data-timestamp="${escapeHtml(backup.timestamp)}">
         <div class="backup-info">
           <div class="backup-header">
             <div class="backup-name">${escapeHtml(backup.filename)}</div>
@@ -657,7 +662,7 @@ function renderBackupGroup(backups) {
           </div>
         </div>
         <div class="backup-actions">
-          <button class="btn-action btn-show" data-action="show" data-download-id="${escapeHtml(backup.downloadId)}" title="${t('dashboard_backup_showFileTitle')}">
+          <button class="btn-action btn-show" data-action="show" title="${t('dashboard_backup_showFileTitle')}">
             ${t('dashboard_backup_showFile')}
           </button>
         </div>
@@ -666,9 +671,12 @@ function renderBackupGroup(backups) {
   }).join('');
 }
 
-async function showBackupInFolder(downloadId) {
+async function showBackupInFolder(timestamp) {
+  const backup = shownBackups.find(candidate => candidate.timestamp === timestamp);
   try {
-    await chrome.downloads.show(downloadId);
+    const { inHistory } = await sendMessage({ action: 'validateBackup', backup });
+    if (!inHistory) throw new Error('Not in the download list any more');
+    await chrome.downloads.show(backup.downloadId);
   } catch (error) {
     try {
       await chrome.downloads.showDefaultFolder();

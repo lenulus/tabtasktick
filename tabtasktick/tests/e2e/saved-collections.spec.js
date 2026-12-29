@@ -6,7 +6,7 @@
 
 import http from 'http';
 import { test, expect } from './fixtures/extension.js';
-import { stopWorker } from './fixtures/pages.js';
+import { openDashboard, stopWorker } from './fixtures/pages.js';
 
 const SYNC_DELAY_MS = 200; // Instead of 2000, how soon changes are saved
 
@@ -142,6 +142,30 @@ test.describe('Saved collections', () => {
     expect(await savedPaths(testPage, id)).toEqual(paths);
     expect(await countNotes(testPage, id)).toBe(12);
   });
+
+  for (const [place, button] of [
+    ['list of the side panel', '.action-close'],
+    ['details in the side panel', '[data-action="close-window"]'],
+    ['dashboard', '.collection-card [data-action="close"]']
+  ]) {
+    test(`Close in the ${place} also keeps a tab that was opened a moment ago`, async ({ testPage, context, page, extensionId }) => {
+      const windowId = await openWindow(testPage, ['/a', '/b']);
+      const id = await saveWindow(testPage, windowId, 'Work', { syncDebounceMs: 5000 });
+      const panel = place === 'dashboard' ? await openDashboard(context, extensionId, 'collections') : page;
+      if (panel === page) await page.goto(`chrome-extension://${extensionId}/sidepanel/panel.html`);
+      if (place.startsWith('details')) await panel.locator('.action-view-details').click();
+      const closeButton = panel.locator(button);
+      await closeButton.waitFor();
+      panel.once('dialog', dialog => dialog.accept());
+
+      await testPage.evaluate(([windowId, url]) => chrome.tabs.create({ windowId, url }), [windowId, `${base}/new`]);
+      await closeButton.click();
+
+      await expect.poll(async () => (await read(testPage, id)).isActive).toBe(false);
+      expect(await savedPaths(testPage, id)).toEqual(['/a', '/b', '/new']);
+      if (panel !== page) await panel.close();
+    });
+  }
 
   test('a window of pages that keep changing their titles is saved once', async ({ testPage }) => {
     const paths = Array.from({ length: 30 }, (_, i) => `/busy${i}`);

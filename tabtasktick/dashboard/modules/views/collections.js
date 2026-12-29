@@ -32,6 +32,7 @@ import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
+import { getChangedFields } from '../../../services/utils/changedFields.js';
 import { suggestCollectionName } from '../../../services/execution/CaptureWindowService.js';
 
 // ============================================================================
@@ -819,8 +820,13 @@ function renderCollectionDetails(collection) {
 }
 
 async function handleEditCollection(collectionId) {
-  const collections = state.get('collections') || [];
-  const collection = collections.find(c => c.id === collectionId);
+  let collection;
+  try {
+    // The page does not know what was changed elsewhere since it was loaded
+    ({ collection } = await sendMessage({ action: 'getCollection', id: collectionId }));
+  } catch (error) {
+    console.error('Error loading collection:', error);
+  }
 
   if (!collection) {
     showNotification(t('dashboard_collections_notFound'), 'error');
@@ -829,6 +835,8 @@ async function handleEditCollection(collectionId) {
 
   showEditCollectionModal(collection);
 }
+
+let shownFields = null; // What the fields said when the dialog was shown
 
 function showEditCollectionModal(collection) {
   // Create modal using ModalService if it doesn't exist
@@ -948,6 +956,8 @@ function showEditCollectionModal(collection) {
     currentEmoji.textContent = collection.icon || '📁';
   }
 
+  shownFields = readEditFields();
+
   // Show modal
   modalService.show('editCollectionModal');
 }
@@ -1013,36 +1023,35 @@ function setupEditSettingsHandlers() {
   });
 }
 
+/** The fields of the dialog, as they are now */
+function readEditFields() {
+  return {
+    name: document.getElementById('editCollectionName').value.trim(),
+    description: document.getElementById('editCollectionDescription').value.trim(),
+    icon: document.getElementById('editCollectionIcon').value.trim() || '📁',
+    color: document.getElementById('editCollectionColor').value,
+    tags: document.getElementById('editCollectionTags').value
+      .split(',')
+      .map(tag => tag.trim())
+      .filter(tag => tag.length > 0),
+    settings: {
+      trackingEnabled: document.getElementById('editTrackingEnabled').checked,
+      syncDebounceMs: Math.round(parseFloat(document.getElementById('editSyncDebounce').value) * 1000)
+    }
+  };
+}
+
 async function handleSaveEditCollection() {
   const collectionId = document.getElementById('editCollectionId').value;
-  const name = document.getElementById('editCollectionName').value.trim();
+  const fields = readEditFields();
 
-  if (!name) {
+  if (!fields.name) {
     showNotification(t('dashboard_collections_nameRequired'), 'error');
     return;
   }
 
-  const tags = document.getElementById('editCollectionTags').value
-    .split(',')
-    .map(tag => tag.trim())
-    .filter(tag => tag.length > 0);
-
-  // Get progressive sync settings
-  const trackingEnabled = document.getElementById('editTrackingEnabled').checked;
-  const syncDebounceSeconds = parseFloat(document.getElementById('editSyncDebounce').value);
-  const syncDebounceMs = Math.round(syncDebounceSeconds * 1000);
-
-  const updates = {
-    name,
-    description: document.getElementById('editCollectionDescription').value.trim(),
-    icon: document.getElementById('editCollectionIcon').value.trim() || '📁',
-    color: document.getElementById('editCollectionColor').value,
-    tags,
-    settings: {
-      trackingEnabled,
-      syncDebounceMs
-    }
-  };
+  const updates = getChangedFields(shownFields, fields);
+  if (updates.settings) updates.settings = getChangedFields(shownFields.settings, fields.settings);
 
   try {
     const result = await sendMessage({

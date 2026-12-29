@@ -663,6 +663,22 @@ async function restoreWindowNames(windows, windowIdMap, tabs) {
 }
 
 /**
+ * Checks whether a rule of a backup is one that exists already.
+ *
+ * The name alone does not tell: several rules can share it. The ID does, unless an earlier version has
+ * imported the rule, because it got a new ID then. In that case it has to do exactly the same.
+ */
+function isSameRule(rule, importedRule) {
+  if (rule.name !== importedRule.name) return false;
+  if (rule.id === importedRule.id) return true;
+
+  const getContent = ({ trigger, when, then, flags, conditions, actions }) => (
+    JSON.stringify([trigger, when, then, flags, conditions, actions])
+  );
+  return getContent(rule) === getContent(importedRule);
+}
+
+/**
  * Closes the tabs that were open before an import. Collections that are open in their windows keep
  * all their tabs: closing a window means "keep what is saved", closing a tab means "remove it".
  */
@@ -690,16 +706,23 @@ async function importRules({ rules: importedRules, rulesVersion }, changeRules) 
   try {
     await changeRules(currentRules => {
       const rules = [...currentRules];
+      const importedIds = new Set(); // Every rule of the backup needs one of its own
       for (const importedRule of importedRules) {
         try {
           const [ruleData] = updateOldRules([importedRule], rulesVersion);
           if (ruleData.switchedOffByUpdate && importedRule.enabled) result.switchedOff++;
-          const index = rules.findIndex(r => r.name === ruleData.name);
+          const index = rules.findIndex(rule => !importedIds.has(rule.id) && isSameRule(rule, ruleData));
+          let id;
           if (index >= 0) {
-            rules[index] = { ...rules[index], ...ruleData, id: rules[index].id, updatedAt: Date.now() };
+            ({ id } = rules[index]);
+            rules[index] = { ...rules[index], ...ruleData, id, updatedAt: Date.now() };
           } else {
-            rules.push({ ...ruleData, id: `rule_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`, createdAt: Date.now(), updatedAt: Date.now() });
+            // With its ID it is recognized when the backup is imported again
+            const isFree = ruleData.id && !rules.some(rule => rule.id === ruleData.id);
+            id = isFree ? ruleData.id : `rule_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+            rules.push({ ...ruleData, id, createdAt: Date.now(), updatedAt: Date.now() });
           }
+          importedIds.add(id);
           result.imported++;
         } catch (e) {
           result.errors.push(`Failed to import rule "${importedRule?.name}": ${e.message}`);

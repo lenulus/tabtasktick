@@ -5252,6 +5252,8 @@
       }
     }
   },
+  "dashboard_backup_waiting": { "message": "Chrome에서 백업을 저장할 위치를 묻고 있습니다. 저장해야 백업이 완료됩니다. 더 이상 묻지 않게 하려면 Chrome 설정에서 “다운로드 전에 각 파일의 저장 위치 확인”을 끄세요." },
+  "dashboard_backup_enabledWaiting": { "message": "자동 백업이 활성화되었습니다. 첫 백업은 아직 저장되지 않았습니다. Chrome에서 저장 위치를 묻고 있습니다." },
   "dashboard_backup_enabledFirstBackup": {
     "message": "자동 백업이 활성화되었습니다 - 첫 백업이 생성되었습니다"
   },

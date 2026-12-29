@@ -513,6 +513,28 @@ export function getSyncStatus(collectionId) {
 }
 
 /**
+ * Closes a window. If a collection is open in it, the collection keeps the tabs that are open now.
+ *
+ * Changes are saved with a delay, and a window that was closed cannot be read any more. So this saves
+ * first, and does not close the window if that fails.
+ *
+ * @param {number} windowId - Chrome window ID
+ * @returns {Promise<Object>} Result
+ * @returns {boolean} return.success - Whether the window was closed
+ * @returns {string} [return.error] - Why not
+ */
+export async function closeWindow(windowId) {
+  try {
+    await initialize();
+    const collectionId = await findCollectionByWindowId(windowId);
+    if (collectionId) await syncIfTracked(collectionId);
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+  return WindowService.closeWindow(windowId);
+}
+
+/**
  * Applies the stored settings of a collection.
  *
  * Call this after collection settings were changed, or after a collection was opened or closed.

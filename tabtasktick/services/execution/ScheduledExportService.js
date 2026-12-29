@@ -24,6 +24,10 @@
  *   settings does.
  * - A backup counts only once its file is saved. A failed one is retried, never recorded, and
  *   never pushes an older backup out of the retention limit.
+ * - With Chrome's setting "Ask where to save each file" that can take until the user is back.
+ *   The backup is stored as `pendingBackup` until then, and no other one is started.
+ * - Chrome reuses the numbers of downloads once its list was cleared. Before a file is deleted or
+ *   shown, `findDownload` makes sure that the number still belongs to this backup.
  *
  * Implemented during Phase 8.4 to provide disaster recovery for power users managing
  * 200+ tabs across multiple windows.
@@ -59,6 +63,7 @@
  */
 
 import * as ExportImportService from '../ExportImportService.js';
+import { createSerialQueue } from '../utils/serialQueue.js';
 
 // Storage keys
 const CONFIG_KEY = 'scheduled_export_config';
@@ -76,7 +81,8 @@ const HOUR_MS = 60 * MINUTE_MS;
 const MIN_DELAY_MS = MINUTE_MS;
 const RETRY_DELAY_MS = HOUR_MS;
 
-const DOWNLOAD_TIMEOUT_MS = 30 * 1000;
+// How long to wait for the file. After that, handleDownloadChanged() takes over
+const DOWNLOAD_WAIT_MS = 30 * 1000;
 const DOWNLOAD_POLL_MS = 200;
 
 // Default configuration
@@ -87,12 +93,13 @@ const DEFAULT_CONFIG = {
   retention: 5, // Keep last 5 backups (fixed)
   lastRun: null,
   nextRun: null, // When the next scheduled backup is due
-  lastError: null // Why the last scheduled backup failed, until one succeeds
+  lastError: null, // Why the last scheduled backup failed, until one succeeds
+  pendingBackup: null // The backup whose file is not saved yet, if any
 };
 
 // Service state
 let initPromise = null;
-let scheduledRun = null; // The scheduled backup in progress, if any
+const inTurn = createSerialQueue(); // One backup at a time
 let storageUpdates = Promise.resolve();
 
 /**
@@ -223,6 +230,8 @@ export async function disableScheduledExports() {
  * @returns {number|null} return.lastRun - Timestamp of last backup (null if never run)
  * @returns {number|null} return.nextRun - When the next scheduled backup is due (null if disabled)
  * @returns {string|null} return.lastError - Why the last scheduled backup failed (null once one succeeds)
+ * @returns {Object|null} return.pendingBackup - The backup whose file is not saved yet, usually because
+ *   Chrome is asking the user where to save it
  *
  * @example
  * // Check current backup settings
@@ -251,6 +260,8 @@ export async function getScheduledExportConfig() {
  *
  * @returns {Promise<Object>} Backup result
  * @returns {boolean} return.success - Whether backup succeeded
+ * @returns {boolean} [return.waiting] - True if the file is not saved yet, usually because Chrome is
+ *   asking the user where to save it. It is recorded once it is saved
  * @returns {number} [return.downloadId] - Chrome download ID (if successful)
  * @returns {string} [return.filename] - Generated filename (if successful)
  * @returns {number} [return.size] - Backup size in bytes (if successful)
@@ -272,8 +283,12 @@ export async function triggerManualBackup(getExportContext) {
 
   try {
     await initialize();
-    const backup = await performBackup(getExportContext);
-    return { success: true, ...backup };
+    const backup = await inTurn(async () => (
+      await isStillSaving() ? null : performBackup(getExportContext)
+    ));
+    return backup
+      ? { success: true, ...backup }
+      : { success: false, waiting: true, error: 'The file is not saved yet' };
   } catch (error) {
     console.error('ScheduledExportService: Manual backup failed:', error);
     return { success: false, error: error.message };
@@ -291,7 +306,8 @@ export async function triggerManualBackup(getExportContext) {
  * @returns {Promise<Array>} Array of backup metadata objects
  * @returns {number} return[].downloadId - Chrome download ID
  * @returns {number} return[].timestamp - Unix timestamp when backup was created
- * @returns {string} return[].filename - Filename (e.g., 'tabmaster-backup-2025-01-15T14-30-00.json')
+ * @returns {string} return[].filename - Name of the file (e.g., 'tabmaster-backup-2025-01-15T14-30-00.json',
+ *   or what the user has entered)
  * @returns {number} return[].size - Backup size in bytes
  * @returns {number} return[].tabCount - Number of tabs in backup
  * @returns {number} return[].windowCount - Number of windows in backup
@@ -332,12 +348,14 @@ export async function getBackupHistory() {
  * await deleteBackup(123, true);
  */
 export async function deleteBackup(downloadId, deleteFile = false) {
-  await updateStored(({ history }) => ({
-    history: history.filter(backup => backup.downloadId !== downloadId)
-  }));
+  let removed = [];
+  await updateStored(({ history }) => {
+    removed = history.filter(backup => backup.downloadId === downloadId);
+    return { history: history.filter(backup => backup.downloadId !== downloadId) };
+  });
 
   if (deleteFile) {
-    await deleteBackupFile(downloadId);
+    for (const backup of removed) await deleteBackupFile(backup);
   }
 
   console.log(`ScheduledExportService: Removed backup ${downloadId} from tracking`);
@@ -373,12 +391,29 @@ export async function handleAlarm(alarm, getExportContext) {
   if (alarm.name !== ALARM_NAME) return;
 
   await initialize();
-  if (!scheduledRun) {
-    scheduledRun = runScheduledBackup(alarm, getExportContext).finally(() => {
-      scheduledRun = null;
-    });
-  }
-  await scheduledRun;
+  await inTurn(() => runScheduledBackup(alarm, getExportContext));
+}
+
+/**
+ * Handles the chrome.downloads.onChanged event: records a backup whose file has been saved after
+ * all, or plans the next try if it was cancelled.
+ *
+ * Chrome starts the service worker for this event, so the user can take hours to answer.
+ *
+ * @param {Object} change - What changed, as Chrome reports it
+ * @returns {Promise<void>}
+ *
+ * @example
+ * chrome.downloads.onChanged.addListener(safeAsyncListener(ScheduledExportService.handleDownloadChanged));
+ */
+export async function handleDownloadChanged(change) {
+  if (!change.state || change.state.current === 'in_progress') return;
+
+  await initialize();
+  await inTurn(async () => {
+    const { config } = await readStored();
+    if (config.pendingBackup?.downloadId === change.id) await isStillSaving();
+  });
 }
 
 // --- Private Helper Functions ---
@@ -387,6 +422,8 @@ export async function handleAlarm(alarm, getExportContext) {
  * Makes sure the alarm for the next backup exists, without moving the backup.
  */
 async function restoreSchedule() {
+  await isStillSaving(); // The user may have answered while the worker was starting, or closed Chrome
+
   let { config } = await readStored();
   if (!config.enabled) return;
 
@@ -409,8 +446,14 @@ async function restoreSchedule() {
  * Runs the scheduled backup if it is due, then schedules the next one or a retry.
  */
 async function runScheduledBackup(alarm, getExportContext) {
+  const isSaving = await isStillSaving();
   const { config } = await readStored();
   if (!config.enabled) return;
+
+  if (isSaving) {
+    await setAlarm(Date.now() + RETRY_DELAY_MS); // The user is asked already. Look again later
+    return;
+  }
 
   const now = Math.max(Date.now(), alarm.scheduledTime || 0);
   if (config.nextRun > now) {
@@ -419,25 +462,34 @@ async function runScheduledBackup(alarm, getExportContext) {
   }
 
   try {
-    await performBackup(getExportContext, config.nextRun);
+    const backup = await performBackup(getExportContext, config.nextRun);
+    if (!backup) await setAlarm(Date.now() + RETRY_DELAY_MS);
   } catch (error) {
-    console.error('ScheduledExportService: Scheduled backup failed, retrying in an hour:', error);
-    const { config: current } = await updateStored(({ config: latest }) => ({
-      config: { ...latest, lastError: latest.enabled ? error.message : null }
-    }));
-    if (current.enabled) await setAlarm(Date.now() + RETRY_DELAY_MS);
+    await retryLater(error);
   }
+}
+
+/**
+ * Stores why a scheduled backup failed, and tries again in an hour.
+ */
+async function retryLater(error) {
+  console.error('ScheduledExportService: Scheduled backup failed, retrying in an hour:', error);
+  const { config } = await updateStored(({ config: current }) => ({
+    config: { ...current, lastError: current.enabled ? error.message : null }
+  }));
+  if (config.enabled) await setAlarm(Date.now() + RETRY_DELAY_MS);
 }
 
 /**
  * Creates a full snapshot, saves it, records it and applies the retention limit.
  * @param {Function} getExportContext - Async function returning `{ state }`
  * @param {number|null} [due=null] - For a scheduled backup, the `nextRun` it was due at
- * @returns {Promise<Object>} Backup metadata, as stored in the history
+ * @returns {Promise<Object|null>} Backup metadata, as stored in the history. Null if the file is not
+ *   saved yet
+ * @throws {Error} If the file could not be saved
  */
 async function performBackup(getExportContext, due = null) {
-  const automatic = due !== null;
-  console.log(`ScheduledExportService: Starting ${automatic ? 'automatic' : 'manual'} backup...`);
+  console.log(`ScheduledExportService: Starting ${due === null ? 'manual' : 'automatic'} backup...`);
 
   const { state } = await getExportContext();
   const exportData = await ExportImportService.exportData(
@@ -453,7 +505,94 @@ async function performBackup(getExportContext, due = null) {
     state
   );
 
-  const backup = await saveToDownloads(exportData, automatic);
+  // Stored before waiting for the file, because the worker may be stopped meanwhile
+  const pendingBackup = await startDownload(exportData, due);
+  await updateStored(({ config }) => ({ config: { ...config, pendingBackup } }));
+
+  // chrome.downloads.download() resolves as soon as the download starts. A full disk, a missing
+  // folder or an open save dialog only show up afterwards
+  for (let waited = 0; waited < DOWNLOAD_WAIT_MS; waited += DOWNLOAD_POLL_MS) {
+    const backup = await finishBackup(pendingBackup);
+    if (backup) return backup;
+    await new Promise(resolve => setTimeout(resolve, DOWNLOAD_POLL_MS));
+  }
+
+  console.warn(`ScheduledExportService: Download ${pendingBackup.downloadId} is not saved yet`);
+  return null;
+}
+
+/**
+ * Starts to save a snapshot in the Downloads folder.
+ * @param {Object} exportData - Full export data
+ * @param {number|null} due - For a scheduled backup, the `nextRun` it was due at
+ * @returns {Promise<Object>} Backup metadata with downloadId, and `due`
+ */
+async function startDownload(exportData, due) {
+  // Convert snapshot to JSON string
+  const jsonString = JSON.stringify(exportData, null, 2);
+
+  // Generate filename with timestamp
+  const timestamp = Date.now();
+  const date = new Date(timestamp).toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const filename = `tabmaster-backup-${date}.json`;
+
+  // Create data URL (service workers don't have URL.createObjectURL)
+  const dataUrl = 'data:application/json;charset=utf-8,' + encodeURIComponent(jsonString);
+
+  // Download to Downloads folder
+  const downloadId = await chrome.downloads.download({
+    url: dataUrl,
+    filename,
+    saveAs: false, // Auto-save to Downloads, unless the user has told Chrome to ask every time
+    conflictAction: 'uniquify' // Add number if file exists
+  });
+
+  return {
+    downloadId,
+    timestamp,
+    filename,
+    size: jsonString.length, // Size in bytes
+    tabCount: exportData.session.tabs.length,
+    windowCount: exportData.session.windows.length,
+    automatic: due !== null,
+    due
+  };
+}
+
+/**
+ * Checks on the backup whose file was not saved yet, if there is one, and deals with the outcome.
+ * @returns {Promise<boolean>} Whether its file is still not saved
+ */
+async function isStillSaving() {
+  const { pendingBackup } = (await readStored()).config;
+  if (!pendingBackup) return false;
+
+  try {
+    return !(await finishBackup(pendingBackup));
+  } catch (error) {
+    if (pendingBackup.automatic) await retryLater(error);
+    return false;
+  }
+}
+
+/**
+ * Records a backup and applies the retention limit, if its file is saved.
+ * @param {Object} pendingBackup - The stored `pendingBackup`
+ * @returns {Promise<Object|null>} Backup metadata, as stored in the history. Null if the file is not
+ *   saved yet
+ * @throws {Error} If the file could not be saved. The backup is not pending any more then
+ */
+async function finishBackup({ due, ...backup }) {
+  const download = await findOwnDownload(backup.downloadId);
+  if (download?.state === 'in_progress') return null;
+
+  if (download?.state !== 'complete') {
+    await updateStored(({ config }) => ({ config: { ...config, pendingBackup: null } }));
+    if (download) await chrome.downloads.erase({ id: download.id }); // Leave no failed entry behind per retry
+    throw new Error(download?.error || 'Download interrupted');
+  }
+
+  backup.filename = getFileName(download); // Chrome may have added a number, or the user has changed it
 
   // One write, so a worker stopped here cannot leave the backup recorded but still due
   const stored = await updateStored(({ config, history }) => ({
@@ -461,80 +600,20 @@ async function performBackup(getExportContext, due = null) {
       ...config,
       lastRun: backup.timestamp,
       lastError: null,
+      pendingBackup: null,
       // Unless the schedule was changed while the backup ran
-      nextRun: automatic && config.nextRun === due
-        ? getNextRun(config, due, Math.max(due, backup.timestamp))
+      nextRun: backup.automatic && config.nextRun === due
+        ? getNextRun(config, due, Math.max(due, Date.now()))
         : config.nextRun
     },
     history: [...history, backup]
   }));
-  if (automatic && stored.config.enabled) await setAlarm(stored.config.nextRun);
+  if (backup.automatic && stored.config.enabled) await setAlarm(stored.config.nextRun);
 
   await deleteOldBackups(stored);
 
   console.log(`ScheduledExportService: Backup complete (downloadId: ${backup.downloadId})`);
   return backup;
-}
-
-/**
- * Saves a snapshot to the Downloads folder.
- * @param {Object} exportData - Full export data
- * @param {boolean} automatic - Whether this is an automatic backup
- * @returns {Promise<Object>} Backup metadata with downloadId
- * @throws {Error} If the file could not be saved
- */
-async function saveToDownloads(exportData, automatic) {
-  // Convert snapshot to JSON string
-  const jsonString = JSON.stringify(exportData, null, 2);
-
-  // Generate filename with timestamp
-  const date = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const filename = `tabmaster-backup-${date}.json`;
-
-  // Create data URL (service workers don't have URL.createObjectURL)
-  const dataUrl = 'data:application/json;charset=utf-8,' + encodeURIComponent(jsonString);
-
-  // Download to Downloads folder (no saveAs = automatic save)
-  const downloadId = await chrome.downloads.download({
-    url: dataUrl,
-    filename,
-    saveAs: false, // Auto-save to Downloads
-    conflictAction: 'uniquify' // Add number if file exists
-  });
-  await waitForDownload(downloadId);
-
-  return {
-    downloadId,
-    timestamp: Date.now(),
-    filename,
-    size: jsonString.length, // Size in bytes
-    tabCount: exportData.session.tabs.length,
-    windowCount: exportData.session.windows.length,
-    automatic
-  };
-}
-
-/**
- * Waits until a download has been saved. chrome.downloads.download() resolves as soon as the
- * download starts, so a full disk or a missing folder only shows up afterwards.
- * @param {number} downloadId - Chrome download ID
- * @returns {Promise<void>}
- * @throws {Error} If the download was interrupted
- */
-async function waitForDownload(downloadId) {
-  const deadline = Date.now() + DOWNLOAD_TIMEOUT_MS;
-
-  while (Date.now() < deadline) {
-    const [download] = await chrome.downloads.search({ id: downloadId });
-    if (download?.state === 'complete') return;
-    if (download?.state === 'interrupted') {
-      await chrome.downloads.erase({ id: downloadId }); // Leave no failed entry behind per retry
-      throw new Error(download.error || 'Download interrupted');
-    }
-    await new Promise(resolve => setTimeout(resolve, DOWNLOAD_POLL_MS));
-  }
-
-  console.warn(`ScheduledExportService: Download ${downloadId} is still in progress, assuming it will finish`);
 }
 
 /**
@@ -549,28 +628,76 @@ async function deleteOldBackups({ config, history }) {
     .sort((a, b) => a.timestamp - b.timestamp)
     .slice(0, -config.retention);
   for (const backup of expired) {
-    await deleteBackupFile(backup.downloadId);
+    await deleteBackupFile(backup);
   }
 
-  const expiredIds = new Set(expired.map(backup => backup.downloadId));
+  const isExpired = ({ downloadId, timestamp }) => expired.some(
+    backup => backup.downloadId === downloadId && backup.timestamp === timestamp
+  );
   await updateStored(({ history: current }) => ({
-    history: current.filter(backup => !expiredIds.has(backup.downloadId))
+    history: current.filter(backup => !isExpired(backup))
   }));
   console.log(`ScheduledExportService: Cleaned up ${expired.length} old backups`);
 }
 
 /**
  * Deletes a backup file from disk and from Chrome's download history.
- * A file that is already gone is not an error.
+ *
+ * A file that is already gone is not an error. A file that Chrome does not list any more stays on
+ * the disk: extensions can only delete what is in the list.
+ *
+ * @param {Object} backup - Backup metadata
  */
-async function deleteBackupFile(downloadId) {
+async function deleteBackupFile(backup) {
+  const { downloadId } = backup;
   try {
-    await chrome.downloads.removeFile(downloadId);
+    const download = await findDownload(backup);
+    if (!download) {
+      console.log(`ScheduledExportService: ${backup.filename} is not in the download list any more`);
+      return;
+    }
+
+    // Not if a later backup was saved over this one: it is the same file
+    const downloadsOfFile = await chrome.downloads.search({ filename: download.filename });
+    if (downloadsOfFile.length <= 1) await chrome.downloads.removeFile(downloadId);
     await chrome.downloads.erase({ id: downloadId });
     console.log(`ScheduledExportService: Deleted backup file for downloadId ${downloadId}`);
   } catch (error) {
     console.log(`ScheduledExportService: Could not delete file for downloadId ${downloadId}:`, error.message);
   }
+}
+
+/**
+ * Finds a backup in Chrome's download list.
+ *
+ * The ID alone does not tell: once the list has been cleared and Chrome was restarted, it counts
+ * from 1 again, and the ID of an old backup belongs to whatever the user has downloaded since.
+ *
+ * @param {Object} backup - Backup metadata
+ * @returns {Promise<Object|null>} The download, or null if it is not in the list any more
+ */
+async function findDownload({ downloadId, filename }) {
+  const download = await findOwnDownload(downloadId);
+  if (!download) return null;
+
+  // Earlier versions did not store the number that Chrome adds if a file with this name exists
+  const name = getFileName(download);
+  return name === filename || name.replace(/ \(\d+\)(?=\.json$)/, '') === filename ? download : null;
+}
+
+/**
+ * Finds a download by its ID, if it was made by this extension.
+ */
+async function findOwnDownload(id) {
+  const [download] = await chrome.downloads.search({ id });
+  return download?.byExtensionId === chrome.runtime.id ? download : null;
+}
+
+/**
+ * Returns the name of a downloaded file without its folder.
+ */
+function getFileName({ filename }) {
+  return filename.split(/[\\/]/).pop();
 }
 
 /**
@@ -657,11 +784,10 @@ function updateStored(change) {
  * file path, size, and download state.
  *
  * @param {Object} backup - Backup metadata object (from getBackupHistory)
- * @param {number} backup.downloadId - Chrome download ID to validate
  *
  * @returns {Promise<Object>} Validation result
  * @returns {boolean} return.exists - Whether file exists on disk
- * @returns {boolean} return.inHistory - Whether download ID exists in Chrome history
+ * @returns {boolean} return.inHistory - Whether the backup is in Chrome's download list
  * @returns {string} [return.path] - Full file path (if in history)
  * @returns {number} [return.fileSize] - Actual file size in bytes (if in history)
  * @returns {string} [return.state] - Download state: 'complete', 'interrupted', etc. (if in history)
@@ -686,16 +812,15 @@ function updateStored(change) {
  * }
  */
 export async function validateBackup(backup) {
-  const downloads = await chrome.downloads.search({ id: backup.downloadId });
+  const download = await findDownload(backup);
 
-  if (downloads.length === 0) {
+  if (!download) {
     return {
       exists: false,
       inHistory: false
     };
   }
 
-  const download = downloads[0];
   return {
     exists: download.exists !== false,
     inHistory: true,

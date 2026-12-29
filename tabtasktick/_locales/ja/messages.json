@@ -5252,6 +5252,8 @@
       }
     }
   },
+  "dashboard_backup_waiting": { "message": "Chromeがバックアップの保存場所を確認しています。保存するまでバックアップは完了しません。確認を表示しないようにするには、Chromeの設定で「ダウンロード前に各ファイルの保存場所を確認する」をオフにしてください。" },
+  "dashboard_backup_enabledWaiting": { "message": "自動バックアップを有効にしました。最初のバックアップはまだ保存されていません。Chromeが保存場所を確認しています。" },
   "dashboard_backup_enabledFirstBackup": {
     "message": "自動バックアップを有効にしました - 最初のバックアップを作成しました"
   },

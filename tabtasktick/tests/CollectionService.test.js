@@ -115,6 +115,16 @@ describe('CollectionService', () => {
       expect(result.metadata.lastAccessed).toBeGreaterThan(created.metadata.lastAccessed); // Updated
     });
 
+    test('changes only the settings that are given', async () => {
+      const { id } = await CollectionService.createCollection({ name: 'Test' });
+      await CollectionService.updateCollection(id, { settings: { trackingEnabled: false, syncDebounceMs: 7000 } });
+
+      const result = await CollectionService.updateCollection(id, { settings: { trackingEnabled: true } });
+      expect(result.settings).toEqual({ trackingEnabled: true, syncDebounceMs: 7000 });
+
+      expect((await CollectionService.updateCollection(id, { name: 'New' })).settings).toEqual(result.settings);
+    });
+
     test('allows updating tags', async () => {
       const created = await CollectionService.createCollection({
         name: 'Test',
