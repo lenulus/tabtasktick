@@ -53,6 +53,7 @@ import * as CollectionExportService from './services/execution/CollectionExportS
 import * as CollectionImportService from './services/execution/CollectionImportService.js';
 
 import { initialize as initializeDB } from './services/utils/db.js';
+import { isBeingClosed } from './services/utils/closingTabs.js';
 import {
   getCollection,
   getCompleteCollection,
@@ -359,7 +360,6 @@ chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   await reloadRules();
   await loadActivityLog();
   // Rule schedules are rebuilt on every worker start (see Startup)
-  await migrateRules();
 }));
 
 chrome.runtime.onStartup.addListener(safeAsyncListener(async () => {
@@ -465,7 +465,8 @@ const byPriority = (a, b) => (a.priority || 999) - (b.priority || 999);
 
 /** The open tabs and windows as the engine needs them */
 async function getRuleContext() {
-  const [tabs, windows] = await Promise.all([chrome.tabs.query({}), chrome.windows.getAll()]);
+  const [allTabs, windows] = await Promise.all([chrome.tabs.query({}), chrome.windows.getAll()]);
+  const tabs = allTabs.filter(tab => !isBeingClosed(tab));
   return buildContextForEngine(await TabTimeService.addTabTimes(tabs), windows);
 }
 
@@ -2102,10 +2103,17 @@ async function createRuleForTab(tab, mode = 'domain') {
     if (existingDashboard.length > 0) {
       // Focus existing dashboard and send the rule template
       await chrome.tabs.update(existingDashboard[0].id, { active: true });
-      await chrome.tabs.sendMessage(existingDashboard[0].id, {
-        action: 'openRuleModal',
-        rule: ruleTemplate
-      });
+      await chrome.windows.update(existingDashboard[0].windowId, { focused: true });
+      try {
+        await chrome.tabs.sendMessage(existingDashboard[0].id, {
+          action: 'openRuleModal',
+          rule: ruleTemplate
+        });
+      } catch {
+        // It is suspended, or did not load. It opens the template when it does
+        await chrome.storage.local.set({ pendingRuleTemplate: ruleTemplate });
+        await chrome.tabs.reload(existingDashboard[0].id);
+      }
     } else {
       // Open new dashboard tab
       const dashboardTab = await chrome.tabs.create({ url: dashboardUrl });
@@ -2314,75 +2322,6 @@ chrome.alarms.onAlarm.addListener(safeAsyncListener(async (alarm) => {
 
 // A backup counts once its file is saved. If Chrome asks the user where, that can take hours
 chrome.downloads.onChanged.addListener(safeAsyncListener(ScheduledExportService.handleDownloadChanged));
-
-// ============================================================================
-// Migration
-// ============================================================================
-
-async function migrateRules() {
-  await changeRules(
-    rules => (rules.some(rule => migrateRule(rule) !== rule) ? rules.map(migrateRule) : rules),
-    { runStarted: false }
-  );
-}
-
-/** Convert a rule from an older version. Returns the same object if there is nothing to convert. */
-function migrateRule(rule) {
-  const changes = {};
-
-  if (rule.conditions && !rule.when) {
-    const when = migrateConditions(rule.conditions);
-    if (when) Object.assign(changes, { when, conditions: undefined });
-  }
-  if (rule.actions && !rule.then) {
-    Object.assign(changes, { then: migrateActions(rule.actions), actions: undefined });
-  }
-  if (!rule.trigger) {
-    changes.trigger = { on_action: true };
-  }
-
-  return Object.keys(changes).length > 0 ? { ...rule, ...changes } : rule;
-}
-
-function migrateConditions(oldConditions) {
-  // Convert old condition format to new format, or return null if that is not possible
-  // This is a simplified migration - expand based on actual old format
-  switch (oldConditions.type) {
-  case 'domain':
-    return { eq: ['tab.domain', oldConditions.value] };
-  case 'age':
-    return { gte: ['tab.age', oldConditions.value] };
-  case 'duplicate':
-    return { is: ['tab.isDupe', true] };
-  default:
-    return null; // Not known here: the rule keeps its conditions
-  }
-}
-
-function migrateActions(oldActions) {
-  // Convert old action format to new format
-  const actions = [];
-  
-  switch (oldActions.type) {
-  case 'close':
-    actions.push({ action: 'close' });
-    break;
-  case 'group':
-    actions.push({ 
-      action: 'group',
-      name: oldActions.groupName
-    });
-    break;
-  case 'snooze':
-    actions.push({
-      action: 'snooze',
-      for: oldActions.duration || '2h'
-    });
-    break;
-  }
-  
-  return actions;
-}
 
 // ============================================================================
 // Export/Import Functions - Now handled by ExportImportService

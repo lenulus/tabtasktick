@@ -7,7 +7,8 @@
 
 import { ConditionsBuilder } from '../lib/conditions-builder.js';
 import { CONDITION_SUBJECTS, findConditionProblem } from '../services/selection/ruleConditions.js';
-import { getNewFormatConditionDescription } from '../dashboard/modules/views/rules.js';
+import { describeConditions, getCategoryLabel } from '../services/utils/conditionFormatter.js';
+import { DOMAIN_CATEGORIES } from '../lib/domain-categories.js';
 
 let container;
 
@@ -78,6 +79,36 @@ test('complete conditions are accepted', () => {
 
 test('the rule list shows NOT', () => {
   const condition = { subject: 'url', operator: 'contains', value: '/keep' };
-  expect(getNewFormatConditionDescription({ all: [condition] })).not.toContain('NOT');
-  expect(getNewFormatConditionDescription({ all: [{ ...condition, not: true }] })).toContain('NOT (URL contains /keep)');
+  expect(describeConditions({ all: [condition] })).not.toContain('NOT');
+  expect(describeConditions({ all: [{ ...condition, not: true }] })).toContain('NOT (URL contains /keep)');
+});
+
+test('all texts are in the language of the user', () => {
+  const getMessage = chrome.i18n.getMessage;
+  chrome.i18n.getMessage = key => `«${key}»`;
+  try {
+    const conditions = { all: [{ none: [{ subject: 'status', operator: 'eq', value: 'loading' }, { subject: 'url', operator: 'contains', value: 'x' }] }] };
+    const builder = new ConditionsBuilder(container, conditions);
+    for (const { value } of builder.subjects) {
+      const select = container.querySelector('.subject-select');
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+
+      const texts = [...container.querySelectorAll('option, span, button, code, [title], [placeholder]')].flatMap(element => [
+        element.children.length === 0 ? element.textContent.trim() : '', element.title, element.placeholder ?? ''
+      ]);
+      const untranslated = texts.filter(text => text !== '' && text !== '×' && !/^«.*»$/.test(text));
+      expect({ value, untranslated }).toEqual({ value, untranslated: [] });
+    }
+  } finally {
+    chrome.i18n.getMessage = getMessage;
+  }
+  expect(Object.keys(DOMAIN_CATEGORIES).map(getCategoryLabel)).toEqual(Object.values(DOMAIN_CATEGORIES).map(({ name }) => name));
+});
+
+test('the preview says the same as the list of rules', () => {
+  document.body.insertAdjacentHTML('beforeend', '<div id="preview"></div>');
+  const conditions = { any: [{ subject: 'category', operator: 'in', value: ['news'] }, { none: [{ subject: 'age', operator: 'gt', value: '2d' }] }] };
+  new ConditionsBuilder(container, conditions, { previewSelector: '#preview' });
+  expect(document.getElementById('preview').textContent).toBe('ANY of: Category in News & Media, (NONE of: Tab Age older than 2d)');
 });

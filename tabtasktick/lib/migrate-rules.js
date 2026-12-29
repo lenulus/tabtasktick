@@ -351,7 +351,7 @@ export function createDefaultRules() {
  * version 1.4.16 or older, whose engine read some conditions differently. Raise it when the meaning
  * of stored rules changes again, and extend updateOldRules.
  */
-export const RULES_VERSION = 2;
+export const RULES_VERSION = 3;
 
 /** Templates that act on tabs you have not used for a while */
 const INACTIVITY_TEMPLATES = ['sample_4', 'sample_5', 'sample_6', 'sample_8'];
@@ -370,11 +370,126 @@ const INACTIVITY_TEMPLATES = ['sample_4', 'sample_5', 'sample_6', 'sample_8'];
 export function updateOldRules(rules, version = 1) {
   if (version >= RULES_VERSION) return rules;
   return rules.map(rule => {
-    const updated = updateInactivityTemplate(rule);
-    return rule.enabled && canMatchMoreThanBefore(rule)
-      ? { ...updated, enabled: false, switchedOffByUpdate: true }
-      : updated;
+    const updated = version < 2 ? updateInactivityTemplate(rule) : rule;
+    const converted = convertOldRule(updated);
+    const matchesMore = converted !== updated || (version < 2 && canMatchMoreThanBefore(rule));
+    return rule.enabled && matchesMore
+      ? { ...converted, enabled: false, switchedOffByUpdate: true }
+      : converted;
   });
+}
+
+// ---- What early versions wrote, and no engine could read since ----
+
+/** Converts a rule with conditions or a trigger in an early form. Others are returned as they are */
+function convertOldRule(rule) {
+  if (!rule) return rule;
+  const { when, conditions, trigger, ...rest } = rule;
+  const newWhen = convertOldConditions(when ?? conditions);
+  const isOldTrigger = ['event', 'periodic'].includes(trigger?.type);
+  if (newWhen === (when ?? conditions) && !isOldTrigger) return rule;
+
+  return {
+    ...rest,
+    when: newWhen,
+    trigger: isOldTrigger ? convertOldTrigger(trigger) : trigger ?? { on_action: true }
+  };
+}
+
+function convertOldTrigger({ type, interval }) {
+  return type === 'event' ? { type: 'immediate' } : { type: 'repeat', repeat_every: `${interval || 30}m` };
+}
+
+/**
+ * Converts conditions in the two early forms into those of the rule editor:
+ * `{ type: 'domain', value: 'x.com' }` and `{ eq: ['tab.domain', 'x.com'] }`.
+ *
+ * @param {Object|Array} node - Conditions in any form
+ * @returns {Object|Array} The same object if there is nothing to convert, or if it cannot be read
+ */
+export function convertOldConditions(node) {
+  if (!node || typeof node !== 'object') return node;
+  if (Array.isArray(node)) return convertEach(node);
+  if (isGroup(node)) {
+    const converted = { ...node };
+    for (const group of ['all', 'any', 'none']) {
+      if (Array.isArray(node[group])) converted[group] = convertEach(node[group]);
+    }
+    return Object.keys(node).every(key => converted[key] === node[key]) ? node : converted;
+  }
+  if (typeof node.subject === 'string') {
+    return node.subject.startsWith('tab.') ? { ...node, subject: getNewSubject(node.subject) } : node;
+  }
+  if (typeof node.type === 'string') return convertTypedCondition(node) ?? node;
+
+  const [operator, operands] = Object.entries(node)[0] ?? [];
+  if (!Array.isArray(operands) || operands.length !== 2 || typeof operands[0] !== 'string') return node;
+  const subject = getNewSubject(operands[0]);
+  return { subject, operator, value: subject === 'age' ? toDuration(operands[1]) : operands[1] };
+}
+
+function convertEach(items) {
+  const converted = items.map(convertOldConditions);
+  return converted.every((item, index) => item === items[index]) ? items : converted;
+}
+
+function getNewSubject(subject) {
+  const name = subject.replace(/^tab\./, '');
+  return { isGrouped: 'group', 'countPerOrigin:domain': 'domainCount' }[name] ?? name;
+}
+
+/** Durations were numbers of minutes, or texts such as "30 minutes" */
+function toDuration(value) {
+  return /^\d+\s*(m|h|d)[a-z]+$|\s/i.test(value) ? `${parseAgeValue(value) / 60000}m` : value;
+}
+
+function convertTypedCondition(old) {
+  const is = (subject, operator, value) => ({ subject, operator, value });
+  const parts = [];
+  const addAny = (values, operator) => {
+    if (values?.length > 0) parts.push({ any: values.map(value => is('domain', operator, value)) });
+  };
+  const yesOrNo = old.value === true || old.value === 'true';
+
+  switch (old.type) {
+  case 'duplicate': parts.push(is('duplicate', 'is', true)); break;
+  case 'domain_count': parts.push(is('domainCount', 'gte', old.minCount || 3)); break;
+  case 'grouped': parts.push(is('group', 'is', yesOrNo)); break;
+  case 'pinned': parts.push(is('pinned', 'is', yesOrNo)); break;
+  case 'domain': parts.push(is('domain', old.operator || 'eq', old.value)); break;
+  case 'title': parts.push(is('title', old.operator || 'eq', old.value)); break;
+  case 'url': parts.push(is('url', old.operator || 'eq', old.value)); break;
+  case 'url_pattern': parts.push(is('url', 'regex', old.pattern)); break;
+  case 'category': parts.push(is('category', 'in', old.categories ?? old.selectedCategories)); break;
+  case 'age': if (old.value) parts.push(is('age', 'gte', toMinutes(old.value))); break;
+  case 'inactive':
+    addAny(old.urlPatterns, 'contains');
+    if (old.value) parts.push(is('last_access', 'gte', toMinutes(old.value)));
+    break;
+  case 'age_and_domain':
+    if (!old.domains?.length) return null;
+    addAny(old.domains, 'eq');
+    break;
+  case 'composite':
+    if (!Array.isArray(old.conditions)) return null;
+    return { [old.operator === 'or' ? 'any' : 'all']: convertEach(old.conditions) };
+  default: return null;
+  }
+
+  const { inactive = old.inactiveMinutes, age = old.ageMinutes, notAccessed } = old.timeCriteria ?? {};
+  if (age) parts.push(is('age', 'gt', `${age}m`));
+  for (const minutes of [inactive, notAccessed]) {
+    if (minutes) parts.push(is('last_access', 'gt', `${minutes}m`));
+  }
+  // A condition that is missing something would match every tab if the rest were used without it
+  if (parts.length === 0 || parts.some(part => !part.any && findConditionProblem(part))) return null;
+  if (['inactive', 'age'].includes(old.type) && !parts.some(({ subject }) => ['last_access', 'age'].includes(subject))) return null;
+  return parts.length === 1 && !parts[0].any ? parts[0] : { all: parts };
+}
+
+/** A number without a unit meant minutes here */
+function toMinutes(value) {
+  return `${parseAgeValue(/^\d+$/.test(value) ? Number(value) : value) / 60000}m`;
 }
 
 /**

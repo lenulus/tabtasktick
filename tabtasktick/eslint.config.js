@@ -190,6 +190,8 @@ export default [
       'dashboard/**/*.js',
       'options/**/*.js',
       'lib/modals/**/*.js',
+      'lib/conditions-builder.js',
+      'services/utils/conditionFormatter.js',
       'services/utils/snoozeFormatters.js',
       'services/utils/WindowNameService.js',
       'services/utils/activityFormatter.js'

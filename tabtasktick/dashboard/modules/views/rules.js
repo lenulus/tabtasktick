@@ -12,9 +12,11 @@ import {
   getSnoozeDuration,
   normalizeAction
 } from '../../../lib/action-validator.js';
+import { convertOldConditions } from '../../../lib/migrate-rules.js';
 import { getTrigger } from '../../../lib/scheduler.js';
 import { splitDuration } from '../../../lib/utils/time.js';
 import { isGroup, simplifyConditions } from '../../../services/selection/ruleConditions.js';
+import { describeConditions, getSubjectLabel } from '../../../services/utils/conditionFormatter.js';
 import { formatActionCounts } from '../../../services/utils/activityFormatter.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
@@ -329,10 +331,10 @@ async function createRuleCard(rule) {
     ${rule.switchedOffByUpdate && !rule.enabled ? `<p class="rule-note">${t('dashboard_rules_switchedOffByUpdate')}</p>` : ''}
     <div class="rule-details">
       <div class="rule-condition">
-        <strong>${t('dashboard_rules_cardWhen')}</strong> ${escapeHtml(getConditionDescription(rule.when || rule.conditions))}
+        <strong>${t('dashboard_rules_cardWhen')}</strong> ${escapeHtml(describeConditions(getConditions(rule)))}
       </div>
       <div class="rule-action">
-        <strong>${t('dashboard_rules_cardThen')}</strong> ${escapeHtml(getActionDescription(rule.then || rule.actions))}
+        <strong>${t('dashboard_rules_cardThen')}</strong> ${escapeHtml(getActionDescription(rule))}
       </div>
       ${triggerInfoHTML}
     </div>
@@ -463,30 +465,6 @@ function updateSampleRulesDropdown() {
   }
 }
 
-// Localized label of a condition subject
-function getSubjectLabel(subject) {
-  const subjectLabels = {
-    url: t('dashboard_rules_subject_url'),
-    title: t('dashboard_rules_subject_title'),
-    domain: t('dashboard_rules_subject_domain'),
-    domainCount: t('dashboard_rules_subject_domainCount'),
-    origin: t('dashboard_rules_subject_origin'),
-    age: t('dashboard_rules_subject_age'),
-    last_access: t('dashboard_rules_subject_lastAccess'),
-    pinned: t('dashboard_rules_subject_pinned'),
-    audible: t('dashboard_rules_subject_audible'),
-    muted: t('dashboard_rules_subject_muted'),
-    group: t('dashboard_rules_subject_group'),
-    group_name: t('dashboard_rules_subject_groupName'),
-    window_id: t('dashboard_rules_subject_windowId'),
-    duplicate: t('dashboard_rules_subject_duplicate'),
-    category: t('dashboard_rules_subject_category'),
-    index: t('dashboard_rules_subject_index'),
-    active: t('dashboard_rules_subject_active')
-  };
-  return subjectLabels[subject] || subject;
-}
-
 // Explain why the conditions builder rejected the conditions
 function getConditionProblemText({ problem, condition }) {
   switch (problem) {
@@ -501,132 +479,10 @@ function getConditionProblemText({ problem, condition }) {
   }
 }
 
-// Helper to describe conditions in new format
-export function getNewFormatConditionDescription(conditions) {
-  const junction = conditions.all ? 'all' : conditions.any ? 'any' : 'none';
-  const items = conditions[junction] || [];
-
-  if (items.length === 0) return t('dashboard_rules_condNoConditions');
-
-  // Build description
-  const descriptions = items.map(item => {
-    if (item.subject) {
-      const operatorLabels = {
-        // Equality
-        eq: t('dashboard_rules_op_eq'),
-        neq: t('dashboard_rules_op_neq'),
-        equals: t('dashboard_rules_op_equals'),
-        // Comparison
-        gt: t('dashboard_rules_op_gt'),
-        gte: t('dashboard_rules_op_gte'),
-        lt: t('dashboard_rules_op_lt'),
-        lte: t('dashboard_rules_op_lte'),
-        greater_than: t('dashboard_rules_op_greaterThan'),
-        less_than: t('dashboard_rules_op_lessThan'),
-        // String operations
-        contains: t('dashboard_rules_op_contains'),
-        notContains: t('dashboard_rules_op_notContains'),
-        startsWith: t('dashboard_rules_op_startsWith'),
-        endsWith: t('dashboard_rules_op_endsWith'),
-        regex: t('dashboard_rules_op_regex'),
-        // Array operations
-        in: t('dashboard_rules_op_in'),
-        nin: t('dashboard_rules_op_nin'),
-        // Boolean
-        is: t('dashboard_rules_op_is')
-      };
-
-      const subject = getSubjectLabel(item.subject);
-      const operator = operatorLabels[item.operator] || item.operator;
-
-      // Format value based on type
-      let value = item.value;
-      if (value === true) {
-        value = t('dashboard_rules_valueYes');
-      } else if (value === false) {
-        value = t('dashboard_rules_valueNo');
-      } else if (typeof value === 'number' && (item.subject === 'age' || item.subject === 'last_access')) {
-        const duration = splitDuration(value);
-        if (duration) value = `${duration.value}${duration.unit}`;
-      }
-
-      const description = t('dashboard_rules_condTriple', [String(subject), String(operator), String(value)]);
-      return item.not ? t('dashboard_rules_condNot', description) : description;
-    }
-    return isGroup(item) ? `(${getNewFormatConditionDescription(item)})` : t('dashboard_rules_condUnknown');
-  });
-
-  const junctionLabels = {
-    all: t('dashboard_rules_junctionAll'),
-    any: t('dashboard_rules_junctionAny'),
-    none: t('dashboard_rules_junctionNone')
-  };
-  return t('dashboard_rules_condJunctionOf', [junctionLabels[junction] || junction.toUpperCase(), descriptions.join(', ')]);
-}
-
-function getConditionDescription(conditions) {
-  if (!conditions) return t('dashboard_rules_condNoConditions');
-
-  if (!conditions.type) {
-    const simplified = simplifyConditions(conditions);
-    return getNewFormatConditionDescription(isGroup(simplified) ? simplified : { all: [simplified] });
-  }
-
-  // Handle old format for backward compatibility
-  let description = '';
-  switch (conditions.type) {
-  case 'duplicate':
-    description = t('dashboard_rules_condDuplicate');
-    break;
-  case 'domain_count':
-    description = t('dashboard_rules_condDomainCount', String(conditions.minCount));
-    break;
-  case 'inactive':
-    description = conditions.urlPatterns && conditions.urlPatterns.length > 0
-      ? t('dashboard_rules_condTabsFrom', conditions.urlPatterns.join(', '))
-      : t('dashboard_rules_condAllTabs');
-    break;
-  case 'age_and_domain':
-    description = t('dashboard_rules_condTabsFrom', conditions.domains.join(', '));
-    break;
-  case 'url_pattern':
-    description = t('dashboard_rules_condUrlsMatching', conditions.pattern);
-    break;
-  case 'category':
-    const categoryNames = conditions.categories ? conditions.categories.join(', ') : t('dashboard_rules_condNoneCategories');
-    description = t('dashboard_rules_condSitesInCategories', categoryNames);
-    break;
-  default:
-    return t('dashboard_rules_condUnknown');
-  }
-
-  // Add time criteria if present
-  const timeParts = [];
-  if (conditions.timeCriteria) {
-    if (conditions.timeCriteria.inactive !== undefined) {
-      timeParts.push(t('dashboard_rules_condInactiveFor', String(conditions.timeCriteria.inactive)));
-    }
-    if (conditions.timeCriteria.age !== undefined) {
-      timeParts.push(t('dashboard_rules_condOlderThan', String(conditions.timeCriteria.age)));
-    }
-    if (conditions.timeCriteria.notAccessed !== undefined) {
-      timeParts.push(t('dashboard_rules_condNotAccessedFor', String(conditions.timeCriteria.notAccessed)));
-    }
-  }
-
-  // Handle legacy format for backward compatibility
-  if (conditions.inactiveMinutes && !conditions.timeCriteria) {
-    timeParts.push(t('dashboard_rules_condInactiveFor', String(conditions.inactiveMinutes)));
-  }
-  if (conditions.ageMinutes && !conditions.timeCriteria) {
-    timeParts.push(t('dashboard_rules_condOlderThan', String(conditions.ageMinutes)));
-  }
-  
-  if (timeParts.length > 0) {
-    description += ` (${timeParts.join(', ')})`;
-  }
-  
-  return description;
+/** The conditions of a rule in the form of the rule editor, whatever form they are stored in */
+function getConditions(rule) {
+  const conditions = simplifyConditions(convertOldConditions(rule?.when ?? rule?.conditions ?? { all: [] }));
+  return isGroup(conditions) ? conditions : { all: [conditions] };
 }
 
 function getActionLabel(type) {
@@ -646,39 +502,21 @@ function getActionLabel(type) {
   return labels[type] || type;
 }
 
-function getActionDescription(actions) {
-  // Handle new format (array of actions)
-  if (Array.isArray(actions)) {
-    if (actions.length === 0) return t('dashboard_rules_actionNoActions');
+function getActionDescription(rule) {
+  const actions = [rule.then ?? rule.actions ?? []].flat().map(normalizeAction);
+  if (actions.length === 0) return t('dashboard_rules_actionNoActions');
 
-    const actionDescriptions = actions.map(normalizeAction).map(action => {
-      let desc = getActionLabel(action.type);
+  return actions.map(action => {
+    let desc = getActionLabel(action.type);
 
-      // Add parameters
-      if (action.keep) desc += ` ${t('dashboard_rules_actionKeep', String(action.keep))}`;
-      if (action.scope && action.scope !== 'global') desc += ` ${t('dashboard_rules_actionScope', String(action.scope))}`;
-      if (action.group_by) desc += ` ${t('dashboard_rules_actionBy', String(action.group_by))}`;
-      if (action.type === 'snooze') desc += ` ${t('dashboard_rules_actionFor', String(getSnoozeDuration(action)))}`;
+    // Add parameters
+    if (action.keep) desc += ` ${t('dashboard_rules_actionKeep', String(action.keep))}`;
+    if (action.scope && action.scope !== 'global') desc += ` ${t('dashboard_rules_actionScope', String(action.scope))}`;
+    if (action.group_by) desc += ` ${t('dashboard_rules_actionBy', String(action.group_by))}`;
+    if (action.type === 'snooze') desc += ` ${t('dashboard_rules_actionFor', String(getSnoozeDuration(action)))}`;
 
-      return desc;
-    });
-
-    return actionDescriptions.join(', ');
-  }
-
-  // Handle old format
-  switch (actions.type) {
-  case 'close':
-    return t('dashboard_rules_action_close');
-  case 'group':
-    return t('dashboard_rules_actionGroupByOld', String(actions.groupBy));
-  case 'snooze':
-    return t('dashboard_rules_actionSnoozeMinutesOld', String(actions.snoozeMinutes));
-  case 'suspend':
-    return t('dashboard_rules_actionSuspendOld', actions.excludePinned ? t('dashboard_rules_actionSuspendExcludePinned') : '');
-  default:
-    return t('dashboard_rules_actionUnknown');
-  }
+    return desc;
+  }).join(', ');
 }
 
 export function setupRulesEventListeners() {
@@ -963,32 +801,17 @@ export function openRuleModal(rule = null) {
   // Initialize conditions builder
   const conditionsContainer = document.getElementById('conditionsContainer');
   
-  // Convert old format to new format if needed
-  let conditions = { all: [] };
-  if (rule?.when) {
-    conditions = rule.when;
-  } else if (rule?.conditions) {
-    // Convert old conditions format to new format
-    conditions = convertOldConditionsToNew(rule.conditions);
-  }
-  
   // Create new conditions builder instance
   if (conditionsBuilder) {
     conditionsBuilder = null;
   }
   
-  conditionsBuilder = new ConditionsBuilder(conditionsContainer, conditions, {
+  conditionsBuilder = new ConditionsBuilder(conditionsContainer, getConditions(rule), {
     previewSelector: '#conditionPreview'
   });
   
   // Initialize actions
-  currentActions = [];
-  if (rule?.then) {
-    currentActions = [rule.then].flat().map(normalizeAction);
-  } else if (rule?.actions) {
-    // Convert old actions format to new format
-    currentActions = [convertOldActionToNew(rule.actions)];
-  }
+  currentActions = [rule?.then ?? rule?.actions ?? []].flat().map(normalizeAction);
   updateActionsUI();
   
   // Initialize trigger
@@ -1011,107 +834,6 @@ export function openRuleModal(rule = null) {
   shownFields = readRuleFields();
 
   openDialog(modal, closeRuleModal);
-}
-
-// Convert old conditions format to new Rules Engine 2.0 format
-function convertOldConditionsToNew(oldConditions) {
-  if (!oldConditions) return { all: [] };
-  
-  const conditions = [];
-  
-  switch (oldConditions.type) {
-  case 'duplicate':
-    conditions.push({ subject: 'duplicate', operator: 'eq', value: true });
-    break;
-
-  case 'domain_count':
-    if (oldConditions.minCount) {
-      conditions.push({ subject: 'domainCount', operator: 'gte', value: oldConditions.minCount });
-    }
-    break;
-      
-  case 'inactive':
-    if (oldConditions.urlPatterns) {
-      conditions.push({
-        any: oldConditions.urlPatterns.map(pattern => ({
-          subject: 'domain', operator: 'contains', value: pattern
-        }))
-      });
-    }
-    if (oldConditions.timeCriteria?.inactive) {
-      conditions.push({
-        subject: 'last_access',
-        operator: 'gt',
-        value: `${oldConditions.timeCriteria.inactive}m`
-      });
-    }
-    break;
-      
-  case 'url_pattern':
-    if (oldConditions.pattern) {
-      conditions.push({ subject: 'url', operator: 'regex', value: oldConditions.pattern });
-    }
-    break;
-      
-  case 'age_and_domain':
-    if (oldConditions.domains) {
-      conditions.push({
-        any: oldConditions.domains.map(domain => ({
-          subject: 'domain', operator: 'eq', value: domain
-        }))
-      });
-    }
-    break;
-      
-  case 'category':
-    if (oldConditions.categories) {
-      conditions.push({ subject: 'category', operator: 'in', value: oldConditions.categories });
-    }
-    break;
-  }
-  
-  // Add time criteria
-  if (oldConditions.timeCriteria) {
-    if (oldConditions.timeCriteria.age) {
-      conditions.push({
-        subject: 'age',
-        operator: 'gt',
-        value: `${oldConditions.timeCriteria.age}m`
-      });
-    }
-    if (oldConditions.timeCriteria.notAccessed) {
-      conditions.push({
-        subject: 'last_access',
-        operator: 'gt',
-        value: `${oldConditions.timeCriteria.notAccessed}m`
-      });
-    }
-  }
-  
-  return conditions.length > 0 ? { all: conditions } : { all: [] };
-}
-
-// Convert old action format to new format
-function convertOldActionToNew(oldAction) {
-  if (!oldAction) return { type: 'close' };
-  
-  const action = { type: oldAction.type };
-  
-  switch (oldAction.type) {
-  case 'close':
-    break;
-  case 'group':
-    action.group_by = oldAction.groupBy || 'domain';
-    break;
-  case 'snooze':
-    action.for = `${oldAction.snoozeMinutes || 60}m`;
-    break;
-  case 'suspend':
-    if (oldAction.excludePinned) action.exclude_pinned = true;
-    break;
-  }
-  
-  return action;
 }
 
 // Update actions UI

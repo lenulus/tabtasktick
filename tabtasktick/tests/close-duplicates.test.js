@@ -190,3 +190,22 @@ describe('a rule with "Is Duplicate" and "Close"', () => {
     expect(await openTabs()).toEqual([]);
   });
 });
+
+test('a tab that is only waiting for an answer to "Leave site?" does not count as a copy', async () => {
+  const [first, second] = await openCopies(2);
+  const openIds = async () => (await chrome.tabs.query({})).filter(tab => tab.url === PAGE).map(tab => tab.id);
+  const remove = chrome.tabs.remove;
+  let answer;
+  chrome.tabs.remove = async id => {
+    if (id === second) await new Promise(resolve => { answer = resolve; });
+    return remove(id);
+  };
+
+  const waiting = Dedup.deduplicate({ strategy: 'oldest' });
+  while (!answer) await new Promise(resolve => setTimeout(resolve, 0));
+  expect(await Dedup.deduplicate({ strategy: 'newest' })).toEqual([]);
+
+  answer(); // Leave
+  await waiting;
+  expect(await openIds()).toEqual([first]);
+});

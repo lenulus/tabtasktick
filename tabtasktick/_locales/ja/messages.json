@@ -6002,9 +6002,6 @@
   "dashboard_rules_op_neq": {
     "message": "と等しくない"
   },
-  "dashboard_rules_op_equals": {
-    "message": "である"
-  },
   "dashboard_rules_op_gt": {
     "message": "より大きい"
   },
@@ -6016,12 +6013,6 @@
   },
   "dashboard_rules_op_lte": {
     "message": "以下"
-  },
-  "dashboard_rules_op_greaterThan": {
-    "message": "より多い"
-  },
-  "dashboard_rules_op_lessThan": {
-    "message": "より少ない"
   },
   "dashboard_rules_op_contains": {
     "message": "を含む"
@@ -6047,70 +6038,137 @@
   "dashboard_rules_op_is": {
     "message": "である"
   },
-  "dashboard_rules_condDuplicate": {
-    "message": "重複タブ"
+  "dashboard_rules_op_isNot": {
+    "message": "ではない"
   },
-  "dashboard_rules_condDomainCount": {
-    "message": "同一ドメインから $count$個以上のタブ",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_op_olderThan": {
+    "message": "より前"
   },
-  "dashboard_rules_condAllTabs": {
-    "message": "すべてのタブ"
+  "dashboard_rules_op_newerThan": {
+    "message": "より後"
   },
-  "dashboard_rules_condTabsFrom": {
-    "message": "$patterns$ のタブ",
-    "placeholders": {
-      "patterns": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_ofConditions": {
+    "message": "の条件を満たす:"
   },
-  "dashboard_rules_condUrlsMatching": {
-    "message": "「$pattern$」に一致するURL",
-    "placeholders": {
-      "pattern": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_not": {
+    "message": "NOT"
   },
-  "dashboard_rules_condSitesInCategories": {
-    "message": "カテゴリ内のサイト: $categories$",
-    "placeholders": {
-      "categories": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_notTitle": {
+    "message": "この条件を否定する"
   },
-  "dashboard_rules_condNoneCategories": {
-    "message": "なし"
+  "dashboard_rules_builder_addCondition": {
+    "message": "+ 条件を追加"
   },
-  "dashboard_rules_condInactiveFor": {
-    "message": "$minutes$ 分間非アクティブ",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_addGroup": {
+    "message": "+ グループを追加"
   },
-  "dashboard_rules_condOlderThan": {
-    "message": "$minutes$ 分より古い",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeCondition": {
+    "message": "条件を削除"
   },
-  "dashboard_rules_condNotAccessedFor": {
-    "message": "$minutes$ 分間アクセスなし",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeGroup": {
+    "message": "グループを削除"
+  },
+  "dashboard_rules_builder_fixed": {
+    "message": "この条件はここでは編集できません"
+  },
+  "dashboard_rules_builder_subject": {
+    "message": "確認する項目"
+  },
+  "dashboard_rules_builder_operator": {
+    "message": "比較方法"
+  },
+  "dashboard_rules_builder_value": {
+    "message": "値を入力"
+  },
+  "dashboard_rules_builder_minutes": {
+    "message": "分"
+  },
+  "dashboard_rules_builder_hours": {
+    "message": "時間"
+  },
+  "dashboard_rules_builder_days": {
+    "message": "日"
+  },
+  "dashboard_rules_origin_user": {
+    "message": "ユーザーが開いた"
+  },
+  "dashboard_rules_origin_link": {
+    "message": "リンクから開いた"
+  },
+  "dashboard_rules_origin_redirect": {
+    "message": "リダイレクト"
+  },
+  "dashboard_rules_origin_typed": {
+    "message": "入力した URL"
+  },
+  "dashboard_rules_origin_bookmark": {
+    "message": "ブックマークから"
+  },
+  "dashboard_rules_category_social": {
+    "message": "ソーシャルメディア"
+  },
+  "dashboard_rules_category_video": {
+    "message": "ストリーミングと動画"
+  },
+  "dashboard_rules_category_news": {
+    "message": "ニュースとメディア"
+  },
+  "dashboard_rules_category_shopping": {
+    "message": "ショッピング"
+  },
+  "dashboard_rules_category_productivity": {
+    "message": "仕事効率化"
+  },
+  "dashboard_rules_category_reference": {
+    "message": "リファレンスとリサーチ"
+  },
+  "dashboard_rules_category_dev": {
+    "message": "技術と開発"
+  },
+  "dashboard_rules_category_gaming": {
+    "message": "ゲーム"
+  },
+  "dashboard_rules_category_finance": {
+    "message": "金融"
+  },
+  "dashboard_rules_category_communication": {
+    "message": "コミュニケーション"
+  },
+  "dashboard_rules_category_entertainment": {
+    "message": "エンターテインメント"
+  },
+  "dashboard_rules_category_education": {
+    "message": "教育"
+  },
+  "dashboard_rules_category_travel": {
+    "message": "旅行"
+  },
+  "dashboard_rules_category_food_delivery": {
+    "message": "フードとデリバリー"
+  },
+  "dashboard_rules_category_health_fitness": {
+    "message": "健康とフィットネス"
+  },
+  "dashboard_rules_category_government": {
+    "message": "政府・行政"
+  },
+  "dashboard_rules_category_adult": {
+    "message": "アダルトコンテンツ"
+  },
+  "dashboard_rules_category_crypto": {
+    "message": "暗号資産"
+  },
+  "dashboard_rules_category_sports": {
+    "message": "スポーツ"
+  },
+  "dashboard_rules_category_music": {
+    "message": "音楽"
+  },
+  "dashboard_rules_category_search": {
+    "message": "検索と発見"
+  },
+  "dashboard_rules_category_test": {
+    "message": "テスト"
   },
   "dashboard_rules_action_close": {
     "message": "タブを閉じる"
@@ -6145,9 +6203,6 @@
   "dashboard_rules_actionNoActions": {
     "message": "アクションなし"
   },
-  "dashboard_rules_actionUnknown": {
-    "message": "不明なアクション"
-  },
   "dashboard_rules_actionKeep": {
     "message": "（$keep$ を残す）",
     "placeholders": {
@@ -6179,33 +6234,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rules_actionGroupByOld": {
-    "message": "タブを $by$ でグループ化",
-    "placeholders": {
-      "by": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSnoozeMinutesOld": {
-    "message": "$minutes$ 分間スヌーズ",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendOld": {
-    "message": "タブを休止 $excludePinned$",
-    "placeholders": {
-      "excludePinned": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendExcludePinned": {
-    "message": "（ピン留めを除く）"
   },
   "dashboard_rules_confirmDelete": {
     "message": "このルールを削除してもよろしいですか？"

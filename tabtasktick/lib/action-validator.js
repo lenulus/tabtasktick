@@ -210,11 +210,15 @@ export function sortActionsByPriority(actions) {
  * @returns {object} The same action, such as `{ type: 'group', group_by: 'domain' }`
  */
 export function normalizeAction(action) {
-  const { action: name, by, windowId, to, ...normalized } = action;
+  const { action: name, by, groupBy, groupName, windowId, to, snoozeMinutes, duration, ...normalized } = action;
   normalized.type ||= name;
 
-  if (normalized.type === 'group') {
-    normalized.group_by = by ?? normalized.group_by;
+  if (normalized.type === 'snooze') {
+    const snoozeFor = duration ?? (snoozeMinutes && `${snoozeMinutes}m`);
+    if (snoozeFor) normalized.for ??= snoozeFor;
+  } else if (normalized.type === 'group') {
+    if (groupName) normalized.name ??= groupName;
+    normalized.group_by = by ?? groupBy ?? normalized.group_by;
     if (!normalized.group_by && !normalized.name) normalized.group_by = 'domain';
     if (!normalized.group_by) delete normalized.group_by;
   } else if (normalized.type === 'move' || normalized.type === 'move_to_window') {

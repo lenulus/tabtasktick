@@ -50,6 +50,7 @@
 import { getDuplicateKey, getLastFocusedWindowId } from '../selection/selectTabs.js';
 import { closeDuplicatesCore } from './closeDuplicatesCore.js';
 import { addTabTimes } from './TabTimeService.js';
+import { isBeingClosed } from '../utils/closingTabs.js';
 
 /**
  * Orchestrates deduplication with configurable scope and strategy.
@@ -141,6 +142,7 @@ export async function deduplicate(options) {
     // Global or per-window: query all tabs
     targetTabs = await chromeApi.tabs.query({});
   }
+  targetTabs = targetTabs.filter(tab => !isBeingClosed(tab));
 
   // 2. Add dupeKeys and times if missing (single place for this logic)
   const tabsWithTimes = targetTabs.every(tab => tab.createdAt) ? targetTabs : await addTabTimes(targetTabs);

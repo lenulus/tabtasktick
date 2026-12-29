@@ -87,8 +87,20 @@ test.each([
   expect(updates.when).toEqual(createWhen('new', expected));
 });
 
+test('conditions and actions of the earliest versions are shown as if they were new', async () => {
+  const { updates } = await edit(
+    { conditions: { eq: ['tab.domain', 'a.test'] }, actions: { type: 'snooze', snoozeMinutes: 90 }, trigger: TRIGGER },
+    () => {
+      expect(document.querySelector('.value-input').value).toBe('a.test');
+      expect(document.querySelector('.action-param-snooze-value').value).toBe('90');
+      choose('.value-input', 'b.test');
+    }
+  );
+  expect(updates).toEqual({ when: { all: [{ subject: 'domain', operator: 'eq', value: 'b.test' }] }, updatedAt: expect.any(Number) });
+});
+
 test('conditions that cannot be read are shown, and the rule is not saved with them', async () => {
-  openRuleModal({ id: 'r1', name: 'Old', enabled: true, when: { eq: ['tab.domain', 'a.test'] }, then: THEN, trigger: TRIGGER });
+  openRuleModal({ id: 'r1', name: 'Old', enabled: true, when: { eq: 'tab.domain' }, then: THEN, trigger: TRIGGER });
   expect(document.querySelector('.condition-fixed').textContent).toContain('tab.domain');
 
   await saveRule();

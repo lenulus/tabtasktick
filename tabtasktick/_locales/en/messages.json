@@ -2329,13 +2329,10 @@
 
   "dashboard_rules_op_eq": { "message": "equals" },
   "dashboard_rules_op_neq": { "message": "not equals" },
-  "dashboard_rules_op_equals": { "message": "is" },
   "dashboard_rules_op_gt": { "message": "greater than" },
   "dashboard_rules_op_gte": { "message": "at least" },
   "dashboard_rules_op_lt": { "message": "less than" },
   "dashboard_rules_op_lte": { "message": "at most" },
-  "dashboard_rules_op_greaterThan": { "message": "more than" },
-  "dashboard_rules_op_lessThan": { "message": "less than" },
   "dashboard_rules_op_contains": { "message": "contains" },
   "dashboard_rules_op_notContains": { "message": "does not contain" },
   "dashboard_rules_op_startsWith": { "message": "starts with" },
@@ -2344,38 +2341,51 @@
   "dashboard_rules_op_in": { "message": "in" },
   "dashboard_rules_op_nin": { "message": "not in" },
   "dashboard_rules_op_is": { "message": "is" },
+  "dashboard_rules_op_isNot": { "message": "is not" },
+  "dashboard_rules_op_olderThan": { "message": "older than" },
+  "dashboard_rules_op_newerThan": { "message": "newer than" },
+  "dashboard_rules_builder_ofConditions": { "message": "of the following conditions:" },
+  "dashboard_rules_builder_not": { "message": "NOT" },
+  "dashboard_rules_builder_notTitle": { "message": "Negate this condition" },
+  "dashboard_rules_builder_addCondition": { "message": "+ Add Condition" },
+  "dashboard_rules_builder_addGroup": { "message": "+ Add Group" },
+  "dashboard_rules_builder_removeCondition": { "message": "Remove condition" },
+  "dashboard_rules_builder_removeGroup": { "message": "Remove group" },
+  "dashboard_rules_builder_fixed": { "message": "This condition cannot be edited here" },
+  "dashboard_rules_builder_subject": { "message": "What to check" },
+  "dashboard_rules_builder_operator": { "message": "How to compare" },
+  "dashboard_rules_builder_value": { "message": "Enter value" },
+  "dashboard_rules_builder_minutes": { "message": "minutes" },
+  "dashboard_rules_builder_hours": { "message": "hours" },
+  "dashboard_rules_builder_days": { "message": "days" },
+  "dashboard_rules_origin_user": { "message": "Opened by user" },
+  "dashboard_rules_origin_link": { "message": "Opened from link" },
+  "dashboard_rules_origin_redirect": { "message": "Redirect" },
+  "dashboard_rules_origin_typed": { "message": "Typed URL" },
+  "dashboard_rules_origin_bookmark": { "message": "From bookmark" },
+  "dashboard_rules_category_social": { "message": "Social Media" },
+  "dashboard_rules_category_video": { "message": "Streaming & Video" },
+  "dashboard_rules_category_news": { "message": "News & Media" },
+  "dashboard_rules_category_shopping": { "message": "Shopping" },
+  "dashboard_rules_category_productivity": { "message": "Productivity" },
+  "dashboard_rules_category_reference": { "message": "Reference & Research" },
+  "dashboard_rules_category_dev": { "message": "Tech & Development" },
+  "dashboard_rules_category_gaming": { "message": "Gaming" },
+  "dashboard_rules_category_finance": { "message": "Finance" },
+  "dashboard_rules_category_communication": { "message": "Communication" },
+  "dashboard_rules_category_entertainment": { "message": "Entertainment" },
+  "dashboard_rules_category_education": { "message": "Education" },
+  "dashboard_rules_category_travel": { "message": "Travel" },
+  "dashboard_rules_category_food_delivery": { "message": "Food & Delivery" },
+  "dashboard_rules_category_health_fitness": { "message": "Health & Fitness" },
+  "dashboard_rules_category_government": { "message": "Government" },
+  "dashboard_rules_category_adult": { "message": "Adult Content" },
+  "dashboard_rules_category_crypto": { "message": "Cryptocurrency" },
+  "dashboard_rules_category_sports": { "message": "Sports" },
+  "dashboard_rules_category_music": { "message": "Music" },
+  "dashboard_rules_category_search": { "message": "Search & Discovery" },
+  "dashboard_rules_category_test": { "message": "Test" },
 
-  "dashboard_rules_condDuplicate": { "message": "Duplicate tabs" },
-  "dashboard_rules_condDomainCount": {
-    "message": "$count$+ tabs from same domain",
-    "placeholders": { "count": { "content": "$1" } }
-  },
-  "dashboard_rules_condAllTabs": { "message": "All tabs" },
-  "dashboard_rules_condTabsFrom": {
-    "message": "Tabs from $patterns$",
-    "placeholders": { "patterns": { "content": "$1" } }
-  },
-  "dashboard_rules_condUrlsMatching": {
-    "message": "URLs matching \"$pattern$\"",
-    "placeholders": { "pattern": { "content": "$1" } }
-  },
-  "dashboard_rules_condSitesInCategories": {
-    "message": "Sites in categories: $categories$",
-    "placeholders": { "categories": { "content": "$1" } }
-  },
-  "dashboard_rules_condNoneCategories": { "message": "none" },
-  "dashboard_rules_condInactiveFor": {
-    "message": "inactive for $minutes$ min",
-    "placeholders": { "minutes": { "content": "$1" } }
-  },
-  "dashboard_rules_condOlderThan": {
-    "message": "older than $minutes$ min",
-    "placeholders": { "minutes": { "content": "$1" } }
-  },
-  "dashboard_rules_condNotAccessedFor": {
-    "message": "not accessed for $minutes$ min",
-    "placeholders": { "minutes": { "content": "$1" } }
-  },
 
   "dashboard_rules_action_close": { "message": "Close tabs" },
   "dashboard_rules_action_closeDuplicates": { "message": "Close duplicates" },
@@ -2388,7 +2398,6 @@
   "dashboard_rules_action_unmute": { "message": "Unmute tabs" },
   "dashboard_rules_action_suspend": { "message": "Suspend tabs" },
   "dashboard_rules_actionNoActions": { "message": "No actions" },
-  "dashboard_rules_actionUnknown": { "message": "Unknown action" },
   "dashboard_rules_actionKeep": {
     "message": "(keep $keep$)",
     "placeholders": { "keep": { "content": "$1" } }
@@ -2405,19 +2414,6 @@
     "message": "for $duration$",
     "placeholders": { "duration": { "content": "$1" } }
   },
-  "dashboard_rules_actionGroupByOld": {
-    "message": "Group tabs by $by$",
-    "placeholders": { "by": { "content": "$1" } }
-  },
-  "dashboard_rules_actionSnoozeMinutesOld": {
-    "message": "Snooze for $minutes$ minutes",
-    "placeholders": { "minutes": { "content": "$1" } }
-  },
-  "dashboard_rules_actionSuspendOld": {
-    "message": "Suspend tabs $excludePinned$",
-    "placeholders": { "excludePinned": { "content": "$1" } }
-  },
-  "dashboard_rules_actionSuspendExcludePinned": { "message": "(exclude pinned)" },
 
   "dashboard_rules_confirmDelete": { "message": "Are you sure you want to delete this rule?" },
   "dashboard_rules_confirmPurge": { "message": "Are you sure you want to delete ALL rules? This action cannot be undone." },

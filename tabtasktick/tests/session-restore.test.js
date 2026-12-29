@@ -204,10 +204,10 @@ describe('imported rules', () => {
   const summary = rules => rules.map(({ name, when }) => `${name}: ${when.all[0].value}`);
 
   /** Imports `backup` into a browser that has the rules `current`, as the background would. */
-  async function importRules(backup, current) {
+  async function importRules(backup, current, rulesVersion = RULES_VERSION) {
     let rules = structuredClone(current);
     const result = await ExportImportService.importData(
-      { session: { tabs: [], windows: [], groups: [] }, extensionData: { rulesVersion: RULES_VERSION, rules: structuredClone(backup) } },
+      { session: { tabs: [], windows: [], groups: [] }, extensionData: { rulesVersion, rules: structuredClone(backup) } },
       { importGroups: false }, { rules, settings: {} },
       async change => { rules = change(rules); }
     );
@@ -243,6 +243,20 @@ describe('imported rules', () => {
     const rules = await importRules([sameName[0]], [rule('r1', 'Group docs', 'docs.test')]);
 
     expect(summary(rules)).toEqual(['Group docs: docs.test', 'Close: news.test']);
+  });
+
+  test('of a backup from an older version are brought up to date', async () => {
+    const template = {
+      ...rule('r1', 'Close inactive social media tabs', 'x.com'), originalSampleId: 'sample_6',
+      when: { all: [{ subject: 'category', operator: 'in', value: ['social'] }, { subject: 'age', operator: 'gt', value: 3600000 }] }
+    };
+    const early = { ...rule('r2', 'Early', 'x.com'), when: { eq: ['tab.domain', 'x.com'] } };
+
+    const [updated, converted] = await importRules([template, early], [], 1);
+
+    expect(updated.enabled).toBe(true);
+    expect(updated.when.all.map(({ subject }) => subject)).toEqual(['category', 'last_access', 'active']);
+    expect(converted).toMatchObject({ enabled: false, switchedOffByUpdate: true, when: { subject: 'domain', operator: 'eq', value: 'x.com' } });
   });
 
   test('are not doubled by importing them again', async () => {

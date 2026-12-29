@@ -99,6 +99,8 @@
       ├── dueDate.js      # Due dates of tasks: days, not moments
       ├── changedFields.js # What the user has changed in a form
       ├── serialQueue.js  # Runs async tasks one at a time
+      ├── closingTabs.js  # Closes tabs, and knows which ones wait for "Leave site?"
+      ├── conditionFormatter.js # Rule conditions in words
       ├── console-capture.js # Log level and debug recorder
       └── listeners.js    # Safe async listener wrapper
 
@@ -127,6 +129,7 @@ Comprehensive catalog of all services in TabTaskTick. See `/docs/service-depende
 - Rule engine integration (legacy and modern rule formats), with optional protection of pinned tabs (`skipPinned`)
 - Tabs that are still loading are never duplicates, and private tabs are no duplicates of normal ones (`getDuplicateKey`)
 - `selectLastCopies` picks the tabs that a rule with "Is Duplicate" and "Close" leaves open, so that it does not close every copy of a page
+- `selectTabsToKeepGrouped` picks the tabs that a rule leaves in their groups: those of the user and of other rules. Only a tab in the group of another domain is moved, because links open in the group of their page. Rules with a condition about groups decide themselves
 
 **When to Use**: Any time you need to select tabs based on criteria, whether for bulk operations, rule matching, or UI filtering
 
@@ -145,7 +148,7 @@ const tabs = await selectTabs({
 
 **Dependencies**: chrome.tabs, chrome.tabGroups (statistics and group names in rules), chrome.windows, ruleConditions, selectDuplicates, lastUse, TabTimeService (reads the times)
 
-**Exports**: selectTabs, selectTabsMatchingRule, selectLastCopies, getCurrentWindowId, getLastFocusedWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
+**Exports**: selectTabs, selectTabsMatchingRule, selectLastCopies, selectTabsToKeepGrouped, getCurrentWindowId, getLastFocusedWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
 
 ---
 
@@ -170,7 +173,7 @@ const tabs = await selectTabs({
 - The editor uses the same check (`findConditionProblem`) to refuse conditions that could never match
 - `simplifyConditions` rewrites older names and forms of conditions into the current ones, without changing what matches. The editor shows the result; conditions that it has no fields for are shown as text and saved as they are
 
-**When to Use**: To add or change a condition subject or operator. Add it here first, then its label in `lib/conditions-builder.js`; a test checks that both sides agree
+**When to Use**: To add or change a condition subject or operator. Add it here first, then its label in `services/utils/conditionFormatter.js` and its operators in `lib/conditions-builder.js`; a test checks that all of them agree
 
 **Example**:
 ```javascript
@@ -729,6 +732,24 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 
 ---
 
+#### closingTabs.js
+
+**Purpose**: Closes tabs, and knows which ones are still being closed (`removeTabs`, `isBeingClosed`)
+
+**Rules**:
+- Use `removeTabs(ids)` in place of `chrome.tabs.remove`. If a page asks "Leave site?", Chrome waits for the answer, and never reports it if the user stays
+- Code that looks for copies of a page leaves out tabs that are being closed (`isBeingClosed(tab)`). Otherwise it closes the other copy, and there is none left once the user leaves the page
+
+---
+
+#### conditionFormatter.js
+
+**Purpose**: Rule conditions in the language of the user: `describeConditions(conditions)`, and the labels of subjects, operators, categories and origins
+
+**When to Use**: Wherever a condition is shown. The list of rules and the rule editor both use it, so they call everything the same. Stored rules can have older forms: pass them through `convertOldConditions` (`lib/migrate-rules.js`) and `simplifyConditions` first
+
+---
+
 #### snoozeFormatters.js
 
 **Purpose**: UI text formatting for snooze operations
@@ -795,7 +816,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 - `getTrigger(rule)` says when a rule runs, also for older rules whose trigger has no `type`. `normalizeAction(action)` (`lib/action-validator.js`) does the same for older names of actions
 - **Never write `rules` to storage directly in the background.** Use `changeRules(rules => newRules)` in `background-integrated.js`: it stores them, brings the alarms in line and switches off "once" rules whose time has been used. Return new objects; the scheduler compares old and new rules
 - Saving rules never runs a rule, unless it was just switched on (repeat) or given a time that has passed (once). Pass `{ runStarted: false }` if not even those may run, as for imports
-- **When you change what stored rules mean**, raise `RULES_VERSION` in `lib/migrate-rules.js` and extend `updateOldRules`. It runs once, when the rules are loaded and before any of them can run. Rules that would act on tabs they left alone before are switched off with the mark `switchedOffByUpdate`, and the user is told: a rule that never did anything must not start to close tabs because of an update
+- **When you change what stored rules mean**, raise `RULES_VERSION` in `lib/migrate-rules.js` and extend `updateOldRules`. It runs once, when the rules are loaded and before any of them can run. Rules that would act on tabs they left alone before are switched off with the mark `switchedOffByUpdate`, and the user is told: a rule that never did anything must not start to close tabs because of an update. `convertOldConditions` reads the forms that early versions wrote, such as `{ eq: ['tab.domain', 'x.com'] }`
 - Every time of a "once" rule is used at most once. A time missed while Chrome was closed is made up for at the next start
 
 ---
@@ -826,6 +847,8 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Close a window that may have a collection | `closeWindow` (in `ProgressiveSyncService`) |
 | Map a window to folders and tabs | `collectionWindow` |
 | Format snooze UI text | `snoozeFormatters` |
+| Describe a rule condition | `describeConditions` (in `conditionFormatter`) |
+| Close tabs in a service | `removeTabs` (in `closingTabs`) |
 | Insert a value into HTML | `escapeHtml` / `safeColor` (in `html.js`) |
 | Show the icon of a page | `getFaviconUrl` (in `favicon.js`) |
 | Show, edit or compare a due date | `dueDate` |

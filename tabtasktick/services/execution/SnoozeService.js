@@ -59,6 +59,7 @@
  */
 
 import { cleanupOrphanedWindowMetadata, restoreWindow } from './WindowService.js';
+import { removeTabs } from '../utils/closingTabs.js';
 import { createBrowserWindow } from '../utils/windowCreation.js';
 
 // Service state
@@ -214,7 +215,7 @@ export async function snoozeTabs(tabIds, snoozeUntil, options = {}) {
 
   // Save before closing anything: a failed save must leave the tabs open
   await addSnoozedTabs(newSnoozedTabs);
-  await chrome.tabs.remove(newSnoozedTabs.map(tab => tab.originalTabId));
+  await removeTabs(newSnoozedTabs.map(tab => tab.originalTabId));
 
   console.log(`Snoozed ${newSnoozedTabs.length} tabs until ${new Date(snoozeUntil).toLocaleString()}`);
   return { snoozed: newSnoozedTabs, leftOpen };

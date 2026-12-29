@@ -106,6 +106,49 @@ describe('"Group tabs"', () => {
     expect(browser.view()[0].groups).toMatchObject([{ title: 'Both', size: 2 }]);
   });
 
+  describe('leaves tabs in the groups that they are in', () => {
+    const byDomain = createRule({ type: 'group', group_by: 'domain' });
+    const isShop = { all: [{ subject: 'category', operator: 'in', value: ['shopping'] }] };
+    const shopping = { ...createRule({ type: 'group', name: 'Shopping' }, isShop), id: 's' };
+    const groups = () => browser.view().flatMap(window => window.groups.filter(({ size }) => size > 0).map(({ title, size }) => `${title}: ${size}`));
+
+    test('that the user has made', async () => {
+      browser.openWindow(['https://a.test/1', 'https://b.test/1', 'https://a.test/2', 'https://a.test/3', 'https://a.test/4'],
+        { group: { title: 'Research', color: 'red' }, grouped: 3 });
+      expect(await previewAndRun(byDomain)).toHaveLength(2);
+      expect(groups()).toEqual(['Research: 3', 'a.test: 2']);
+
+      const nameless = browser.openWindow(['https://a.test/5', 'https://a.test/6'], { group: { title: '', color: 'red' }, grouped: 2 });
+      expect(await previewAndRun(byDomain)).toEqual([]);
+      expect(browser.view().find(window => window.id === nameless.id).groups).toMatchObject([{ title: '', size: 2 }]);
+    });
+
+    test.each([[[byDomain, shopping]], [[shopping, byDomain]]])('that another rule has made, in any order', async rules => {
+      const byDomainEverywhere = rules.map(rule => (rule.id === 's' ? rule : { ...rule, when: { all: [] } }));
+      browser.openWindow(['https://amazon.com/1', 'https://amazon.com/2', 'https://amazon.com/3', 'https://ebay.com/1', 'https://etsy.com/1']);
+      for (const rule of byDomainEverywhere) await run(rule);
+      const before = browser.view();
+      expect(groups().length).toBeGreaterThan(0);
+
+      for (const rule of [...byDomainEverywhere, ...byDomainEverywhere]) expect(await previewAndRun(rule)).toEqual([]);
+      expect(browser.view()).toEqual(before);
+    });
+
+    test('but not in the group of another domain, where links open', async () => {
+      browser.openWindow(['https://a.test/1', 'https://a.test/2', 'https://b.test/1', 'https://b.test/2'],
+        { group: { title: 'a.test', color: 'red' }, grouped: 4 });
+      expect(await previewAndRun(byDomain)).toHaveLength(2);
+      expect(groups().sort()).toEqual(['a.test: 2', 'b.test: 2']);
+    });
+
+    test('unless the rule asks about groups', async () => {
+      browser.openWindow(['https://a.test/1', 'https://a.test/2', 'https://b.test/1'], { group: { title: 'Later', color: 'red' }, grouped: 3 });
+      const isLater = { all: [{ subject: 'group_name', operator: 'eq', value: 'Later' }] };
+      expect(await previewAndRun(createRule({ type: 'group', name: 'Now' }, isLater))).toHaveLength(3);
+      expect(groups()).toEqual(['Now: 3']);
+    });
+  });
+
   test('by something unknown fails instead of reporting success', async () => {
     browser.openWindow(['https://a.test/1', 'https://a.test/2']);
     expect(await previewAndRun(createRule({ action: 'group', by: 'mood' }))).toEqual([]);
@@ -130,6 +173,10 @@ test('actions under older names are understood', () => {
   expect(normalizeAction({ action: 'move', windowId: 5 })).toEqual({ type: 'move_to_window', window_id: 5 });
   expect(normalizeAction({ type: 'move_to_window' })).toEqual({ type: 'move_to_window', window_id: 'new' });
   expect(normalizeAction({ type: 'close' })).toEqual({ type: 'close' });
+  expect(normalizeAction({ type: 'group', groupBy: 'category' })).toEqual({ type: 'group', group_by: 'category' });
+  expect(normalizeAction({ type: 'group', groupName: 'Work' })).toEqual({ type: 'group', name: 'Work' });
+  expect(normalizeAction({ type: 'snooze', snoozeMinutes: 90 })).toEqual({ type: 'snooze', for: '90m' });
+  expect(normalizeAction({ type: 'snooze', duration: '2h' })).toEqual({ type: 'snooze', for: '2h' });
 });
 
 test('an action that fails for some tabs says so for these', async () => {

@@ -601,14 +601,14 @@ Service worker script loads
   │
   ├─ runtime.onInstalled (first install only)
   │   ├─ initializeDB() → IndexedDB schema setup/migration
+  │   ├─ ProgressiveSyncService.connectRestoredWindows() → finds the windows of open collections again
   │   ├─ WindowService.rebuildCollectionCache()
   │   ├─ ProgressiveSyncService.initialize()
-  │   ├─ setupContextMenus()
-  │   └─ migrateRules() → legacy rule format migration
+  │   └─ setupContextMenus()
   │
   └─ runtime.onStartup (every browser launch)
       ├─ setupContextMenus()
-      ├─ initializeDB(), rebuildCollectionCache()
+      ├─ initializeDB(), connectRestoredWindows(), rebuildCollectionCache()
       ├─ ProgressiveSyncService.initialize()
       └─ startMonitoring()
 ```
