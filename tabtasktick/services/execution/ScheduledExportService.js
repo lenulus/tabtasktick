@@ -246,7 +246,7 @@ export async function getScheduledExportConfig() {
  *
  * The schedule itself is not affected.
  *
- * @param {Function} getExportContext - Async function returning `{ state, tabTimeData }`: the
+ * @param {Function} getExportContext - Async function returning `{ state }`: the
  *   background's loaded state (rules, settings, statistics) and its tab time Map
  *
  * @returns {Promise<Object>} Backup result
@@ -353,7 +353,7 @@ export async function deleteBackup(downloadId, deleteFile = false) {
  * never twice at once. If it fails, it is retried an hour later until it succeeds.
  *
  * @param {Object} alarm - Chrome alarm object with name and scheduledTime properties
- * @param {Function} getExportContext - Async function returning `{ state, tabTimeData }`, as
+ * @param {Function} getExportContext - Async function returning `{ state }`, as
  *   for triggerManualBackup(). It must wait for the background's state to be loaded.
  *
  * @returns {Promise<void>}
@@ -431,7 +431,7 @@ async function runScheduledBackup(alarm, getExportContext) {
 
 /**
  * Creates a full snapshot, saves it, records it and applies the retention limit.
- * @param {Function} getExportContext - Async function returning `{ state, tabTimeData }`
+ * @param {Function} getExportContext - Async function returning `{ state }`
  * @param {number|null} [due=null] - For a scheduled backup, the `nextRun` it was due at
  * @returns {Promise<Object>} Backup metadata, as stored in the history
  */
@@ -439,7 +439,7 @@ async function performBackup(getExportContext, due = null) {
   const automatic = due !== null;
   console.log(`ScheduledExportService: Starting ${automatic ? 'automatic' : 'manual'} backup...`);
 
-  const { state, tabTimeData } = await getExportContext();
+  const { state } = await getExportContext();
   const exportData = await ExportImportService.exportData(
     {
       scope: 'all-windows',
@@ -450,8 +450,7 @@ async function performBackup(getExportContext, due = null) {
       includeStatistics: true,
       includeCollections: true // Include collections and tasks from IndexedDB
     },
-    state,
-    tabTimeData
+    state
   );
 
   const backup = await saveToDownloads(exportData, automatic);

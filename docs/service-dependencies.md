@@ -40,6 +40,7 @@ graph TB
 
     subgraph "Execution Layer - Basic"
         TABACTIONS[TabActionsService]
+        TABTIMES[TabTimeService]
         SUSPEND[SuspensionService]
         SNOOZE[SnoozeService]
         GROUP[groupTabs]
@@ -57,6 +58,8 @@ graph TB
     end
 
     %% Chrome API Dependencies (Execution → Chrome)
+    TABTIMES --> TABS
+    TABTIMES --> STORAGE
     TABACTIONS --> TABS
     TABACTIONS --> GROUPS
     TABACTIONS --> WINDOWS
@@ -90,6 +93,7 @@ graph TB
     EXPORT --> WINDOWCREATION
     EXPORT --> SNOOZE
     EXPORT --> TABACTIONS
+    EXPORT --> TABTIMES
     WINDOW --> SELECT
     WINDOW --> DEDUP
     SCHEDULED --> EXPORT
@@ -105,7 +109,7 @@ graph TB
 
     class FORMATTERS,SIDEPANELNAV,LISTENERS utilLayer
     class SELECT,DETECT selectLayer
-    class TABACTIONS,SUSPEND,SNOOZE,GROUP,EXPORT,DEDUP execLayer
+    class TABACTIONS,TABTIMES,SUSPEND,SNOOZE,GROUP,EXPORT,DEDUP execLayer
     class EXECSNOOZE,WINDOW,SCHEDULED orchLayer
     class TABS,WINDOWS,GROUPS,ALARMS,STORAGE,DOWNLOADS chromeApi
 ```
@@ -245,12 +249,13 @@ graph TB
 | **SuspensionService** | Execution | chrome.tabs | Rules engine, bulk actions |
 | **SnoozeService** | Execution | WindowService, windowCreation, chrome.tabs, chrome.alarms, chrome.storage | WindowService, ExportImportService, executeSnoozeOperations |
 | **groupTabs** | Execution | chrome.tabs, chrome.tabGroups, chrome.windows | Rules engine, bulk actions |
-| **ExportImportService** | Execution | windowCreation, SnoozeService, TabActionsService, chrome.tabs, chrome.windows, chrome.downloads | ScheduledExportService |
+| **TabTimeService** | Execution | chrome.tabs, chrome.storage | Background (rules), ExportImportService, ClearDataService |
+| **ExportImportService** | Execution | windowCreation, SnoozeService, TabActionsService, TabTimeService, chrome.tabs, chrome.windows, chrome.downloads | ScheduledExportService |
 | **DeduplicationOrchestrator** | Execution | selectTabs, TabActionsService | WindowService, rules engine |
 | **executeSnoozeOperations** | Orchestrator | WindowService, SnoozeService | Background handlers, UI |
 | **WindowService** | Orchestrator | SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick) | executeSnoozeOperations, context menus |
 | **ScheduledExportService** | Orchestrator | ExportImportService, chrome.alarms, chrome.storage, chrome.downloads | Background alarm handlers |
-| **ClearDataService** | Orchestrator | SnoozeService, ProgressiveSyncService, WindowService, db, chrome.alarms, chrome.storage | Background message handler |
+| **ClearDataService** | Orchestrator | SnoozeService, ProgressiveSyncService, WindowService, TabTimeService, db, chrome.alarms, chrome.storage | Background message handler |
 
 ### TabTaskTick Services
 
@@ -506,6 +511,7 @@ These services have no dependencies on other services (only Chrome APIs):
 6. **TabActionsService** - Thin Chrome API wrappers
 7. **SuspensionService** - Thin Chrome API wrapper
 8. **groupTabs** - Self-contained grouping logic
+9. **TabTimeService** - When each tab was opened
 
 **Benefit**: These services can be tested in isolation with mocked Chrome APIs.
 
@@ -518,7 +524,7 @@ These services orchestrate multiple other services:
 3. **executeSnoozeOperations** → WindowService, SnoozeService
 4. **WindowService** → SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick)
 5. **ScheduledExportService** → ExportImportService
-6. **ClearDataService** → SnoozeService, ProgressiveSyncService, WindowService
+6. **ClearDataService** → SnoozeService, ProgressiveSyncService, WindowService, TabTimeService
 
 **Benefit**: Clear separation of orchestration from execution.
 
@@ -580,6 +586,7 @@ These services have no service dependencies (only utilities):
 | Service | Chrome APIs Used | API Count |
 |---------|------------------|-----------|
 | TabActionsService | tabs, tabGroups, windows | 3 |
+| TabTimeService | tabs, storage | 2 |
 | groupTabs | tabs, tabGroups, windows | 3 |
 | ExportImportService | tabs, windows, downloads | 3 |
 | SnoozeService | tabs, alarms, storage | 3 |
@@ -846,6 +853,7 @@ These services can be tested with only Chrome API mocks:
 - snoozeFormatters (no mocks needed - pure functions)
 - listeners (no mocks needed - pure functions)
 - TabActionsService
+- TabTimeService
 - SuspensionService
 - groupTabs
 - ExportImportService

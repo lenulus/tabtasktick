@@ -143,7 +143,7 @@ export async function loadTabsView(filter = undefined) {
       windowNameMap.set(window.id, windowName);
     });
     
-    // Get last accessed time from session storage as fallback
+    // The active tab of each window is in use now. Chrome only says when it was activated.
     const lastAccessData = await chrome.storage.session.get('tabLastAccess').catch(() => ({}));
     const tabLastAccess = lastAccessData.tabLastAccess || {};
 
@@ -172,11 +172,10 @@ export async function loadTabsView(filter = undefined) {
     window.groupInfo = groupMap;
 
     // Map tab data with real state information and window/group info
-    // Priority: background timeData > session storage > Chrome API > null
     state.set('tabsData', tabs.map(tab => ({
       ...tab,
       url: tab.url || tab.pendingUrl || '', // A tab has no address of its own until its page answers
-      lastAccessed: tab.timeData?.lastAccessed || tabLastAccess[tab.id] || tab.lastAccessed || null,
+      lastAccessed: Math.max(tab.lastAccessed || 0, tabLastAccess[tab.id] || 0) || null,
       windowColor: windowColorMap.get(tab.windowId),
       windowName: windowNameMap.get(tab.windowId),
       groupName: tab.groupId > 0 ? groupMap.get(tab.groupId)?.title : null,

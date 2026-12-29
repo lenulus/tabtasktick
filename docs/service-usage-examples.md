@@ -187,7 +187,7 @@ console.log(`Next backup: ${new Date(config.nextRun)}`);
 if (config.lastError) console.log(`Last backup failed: ${config.lastError}`);
 
 // 4. Force backup now. getExportContext (in background-integrated.js) waits until the
-//    rules, settings and statistics are loaded, then returns { state, tabTimeData }
+//    rules, settings and statistics are loaded, then returns { state }
 const backup = await ScheduledExportService.triggerManualBackup(getExportContext);
 console.log(backup.success ? `Backup saved: ${backup.filename}` : `Failed: ${backup.error}`);
 

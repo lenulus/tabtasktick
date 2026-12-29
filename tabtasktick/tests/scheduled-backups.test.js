@@ -19,8 +19,7 @@ let SnoozeService;
 let backupTimes; // When each file was saved
 
 const context = async () => ({
-  state: { rules: [{ id: 'r1', name: 'Rule' }], settings: { theme: 'dark' }, statistics: { tabsClosed: 7 } },
-  tabTimeData: new Map()
+  state: { rules: [{ id: 'r1', name: 'Rule' }], settings: { theme: 'dark' }, statistics: { tabsClosed: 7 } }
 });
 
 /** Loads the services as a fresh service worker would: no state in memory, storage intact. */

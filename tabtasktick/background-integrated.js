@@ -36,6 +36,7 @@ import * as CollectionService from './services/execution/CollectionService.js';
 import * as FolderService from './services/execution/FolderService.js';
 import * as TabService from './services/execution/TabService.js';
 import * as TabActionsService from './services/execution/TabActionsService.js';
+import * as TabTimeService from './services/execution/TabTimeService.js';
 import * as TaskService from './services/execution/TaskService.js';
 import { selectCollections } from './services/selection/selectCollections.js';
 import { selectTasks } from './services/selection/selectTasks.js';
@@ -103,7 +104,7 @@ function buildContextForEngine(tabs, windows) {
     tab.category = categories.length > 0 ? categories[0] : 'unknown';
     tab.categories = categories.length > 0 ? categories : ['unknown'];
 
-    // Calculate age - prefer createdAt (from test data) over lastAccessed
+    // A tab is at least as old as its last use, if it is not known when it was opened
     if (tab.createdAt) {
       tab.age = Date.now() - tab.createdAt;
     } else if (tab.lastAccessed) {
@@ -252,11 +253,8 @@ function reloadRules() {
 }
 
 // ============================================================================
-// Tab Time Tracking
+// Console Logs
 // ============================================================================
-
-// Track tab timestamps: tabId -> { created, lastActive, lastAccessed }
-const tabTimeData = new Map();
 
 // Store console logs for debugging
 const consoleLogs = [];
@@ -329,26 +327,6 @@ console.warn = function(...args) {
   }
   originalWarn.apply(console, args);
 };
-
-// Initialize time tracking for existing tabs on startup
-async function initializeTabTimeTracking() {
-  try {
-    const tabs = await chrome.tabs.query({});
-    const now = Date.now();
-    
-    tabs.forEach(tab => {
-      tabTimeData.set(tab.id, {
-        created: now - (5 * 60 * 1000), // Assume 5 minutes old for existing tabs
-        lastActive: tab.active ? now : (tab.lastAccessed || now - (10 * 60 * 1000)),
-        lastAccessed: tab.lastAccessed || now - (10 * 60 * 1000) // Use Chrome's value if available
-      });
-    });
-    
-    console.log(`Initialized time tracking for ${tabs.length} tabs`);
-  } catch (error) {
-    console.error('Failed to initialize tab time tracking:', error);
-  }
-}
 
 // ============================================================================
 // Activity Tracking
@@ -454,7 +432,6 @@ chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   await loadStatistics();
   await reloadRules();
   await loadActivityLog();
-  await initializeTabTimeTracking();
   // Rule schedules are rebuilt on every worker start (see Startup)
   await migrateRules();
 }));
@@ -469,7 +446,6 @@ chrome.runtime.onStartup.addListener(safeAsyncListener(async () => {
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
   await loadActivityLog();
-  await initializeTabTimeTracking();
   // Rule schedules are rebuilt on every worker start (see Startup)
   await startMonitoring();
 }));
@@ -536,7 +512,7 @@ function ensureStateLoaded() {
  */
 async function getExportContext() {
   await ensureStateLoaded();
-  return { state, tabTimeData };
+  return { state };
 }
 
 /**
@@ -559,14 +535,12 @@ const byPriority = (a, b) => (a.priority || 999) - (b.priority || 999);
 
 /** The open tabs and windows as the engine needs them */
 async function getRuleContext() {
-  const [tabs, windows] = await Promise.all([chrome.tabs.query({}), chrome.windows.getAll()]);
-  for (const tab of tabs) {
-    const timeData = tabTimeData.get(tab.id);
-    if (!timeData) continue;
-    tab.createdAt = timeData.created;
-    tab.lastActivatedAt = timeData.lastActive;
-    tab.lastAccessed ||= timeData.lastAccessed; // Not in older versions of Chrome
-  }
+  const [tabs, windows, creationTimes] = await Promise.all([
+    chrome.tabs.query({}),
+    chrome.windows.getAll(),
+    TabTimeService.getCreationTimes()
+  ]);
+  for (const tab of tabs) tab.createdAt = creationTimes.get(tab.id);
   return buildContextForEngine(tabs, windows);
 }
 
@@ -829,14 +803,7 @@ async function executeAllRules() {
 // ============================================================================
 
 // Handle tab creation for immediate triggers
-chrome.tabs.onCreated.addListener(safeAsyncListener(async (tab) => {
-  // Track time
-  tabTimeData.set(tab.id, {
-    created: Date.now(),
-    lastActive: Date.now(),
-    lastAccessed: Date.now()
-  });
-
+chrome.tabs.onCreated.addListener(safeAsyncListener(async () => {
   // Track history (use 'opened' to match chart expectations)
   await trackTabHistory('opened');
 
@@ -851,18 +818,8 @@ chrome.tabs.onUpdated.addListener(safeAsyncListener(async (tabId, changeInfo, ta
   }
 }));
 
-// Handle tab activation
-chrome.tabs.onActivated.addListener(safeAsyncListener(async (activeInfo) => {
-  const timeData = tabTimeData.get(activeInfo.tabId);
-  if (timeData) {
-    timeData.lastActive = Date.now();
-    timeData.lastAccessed = Date.now();
-  }
-}));
-
 // Handle tab removal
-chrome.tabs.onRemoved.addListener(safeAsyncListener(async (tabId) => {
-  tabTimeData.delete(tabId);
+chrome.tabs.onRemoved.addListener(safeAsyncListener(async () => {
   await trackTabHistory('closed');
 }));
 
@@ -1083,16 +1040,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         const tabs = await chrome.tabs.query({});
         const windows = await chrome.windows.getAll();
 
-        // Add time data to tabs
+        // Add the category to tabs
         const enhancedTabs = tabs.map(tab => {
-          const timeData = tabTimeData.get(tab.id);
           const domain = extractDomain(tab.url);
           const categories = getCategoriesForDomain(domain);
           const category = categories.length > 0 ? categories[0] : 'unknown';
           return {
             ...tab,
-            timeData: timeData || null,
-            last_access: tab.lastAccessed || timeData?.lastAccessed || null,
             category
           };
         });
@@ -1102,8 +1056,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           
       case 'getTabTimeData':
         const timeData = {};
-        for (const [tabId, data] of tabTimeData.entries()) {
-          timeData[tabId] = data;
+        for (const [tabId, created] of await TabTimeService.getCreationTimes()) {
+          timeData[tabId] = { created };
         }
         sendResponse({ timeData });
         break;
@@ -1462,7 +1416,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         // Test Mode Operations
       case 'setTestTabTime':
         if (request.timeData) {
-          tabTimeData.set(request.tabId, request.timeData);
+          await TabTimeService.setCreationTime(request.tabId, request.timeData.created);
           console.log(`Set test tab ${request.tabId} time data:`, request.timeData);
           sendResponse({ success: true });
         } else {
@@ -1566,8 +1520,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         await ensureStateLoaded();
         const exportResult = await ExportImportService.exportData(
           request.options,
-          state,
-          tabTimeData
+          state
         );
         sendResponse(exportResult);
         break;
@@ -2304,8 +2257,7 @@ async function exportFromContextMenu(scope, windowId = null) {
     await ensureStateLoaded();
     const exportData = await ExportImportService.exportData(
       options,
-      state,
-      tabTimeData
+      state
     );
 
     // ExportImportService returns the raw export data object, not {success, data}
@@ -2604,6 +2556,11 @@ SnoozeService.initialize().catch(error => {
 // The same applies to scheduled backups.
 ScheduledExportService.initialize().catch(error => {
   console.error('Failed to schedule backups:', error);
+});
+
+// And to the times at which tabs were opened, which rules and backups need.
+TabTimeService.initialize().catch(error => {
+  console.error('Failed to load when tabs were opened:', error);
 });
 
 // Initialize state on script load

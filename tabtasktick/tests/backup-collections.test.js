@@ -33,7 +33,7 @@ const removeDatabase = () => {
   closeDB();
   return new Promise(resolve => { indexedDB.deleteDatabase('TabTaskTickDB').onsuccess = resolve; });
 };
-const backUp = async () => JSON.parse(JSON.stringify(await exportData({}, STATE, new Map())));
+const backUp = async () => JSON.parse(JSON.stringify(await exportData({}, STATE)));
 const restore = data => importData(data, { shouldImportRules: false }, STATE);
 
 /** A collection with a grouped and an ungrouped tab */

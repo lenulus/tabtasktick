@@ -26,9 +26,14 @@ const __dirname = path.dirname(__filename);
 // Extension path (3 levels up from tests/e2e/fixtures/)
 const extensionPath = path.resolve(__dirname, '../../..');
 
-/** Starts a browser with the extension and a new, empty profile */
-async function startBrowser() {
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-chrome-'));
+/**
+ * Starts a browser with the extension
+ * @param {Object} [options]
+ * @param {string} [options.userDataDir] - Profile of an earlier browser. Default: a new, empty one
+ * @param {string[]} [options.args] - More arguments for Chrome
+ */
+export async function startBrowser({ userDataDir, args = [] } = {}) {
+  userDataDir ??= fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-chrome-'));
   const context = await chromium.launchPersistentContext(userDataDir, {
     headless: false, // Windows and focus only behave as for users with a real window
     args: [
@@ -36,6 +41,7 @@ async function startBrowser() {
       `--load-extension=${extensionPath}`,
       '--no-sandbox',
       '--disable-dev-shm-usage',
+      ...args,
     ],
     serviceWorkers: 'allow',
     viewport: { width: 1280, height: 720 },
@@ -64,11 +70,12 @@ async function getServiceWorker(context) {
   return context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
 }
 
-async function getExtensionId(context) {
+export async function getExtensionId(context) {
   return (await getServiceWorker(context)).url().split('/')[2];
 }
 
-async function stopBrowser({ context, userDataDir }) {
+/** Ends the browser and deletes its profile */
+export async function stopBrowser({ context, userDataDir }) {
   await context.close();
   try {
     fs.rmSync(userDataDir, { recursive: true, force: true });
