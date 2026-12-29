@@ -306,11 +306,11 @@ export async function executeSnoozeOperations({ operations, snoozeUntil, options
  * console.log(validation.errors); // ["No operations to execute"]
  */
 export async function validateOperations(operations) {
-  const errors = [];
-
   if (!operations || operations.length === 0) {
-    errors.push('No operations to execute');
+    return { valid: false, errors: ['No operations to execute'] };
   }
+
+  const errors = [];
 
   // Validate window operations
   for (const op of operations.filter(o => o.type === 'window')) {

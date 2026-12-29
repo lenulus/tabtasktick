@@ -1,4 +1,9 @@
 import { test, expect } from './fixtures/extension.js';
+import { startWebsite } from './fixtures/pages.js';
+
+let website;
+test.beforeAll(async () => { website = await startWebsite(); });
+test.afterAll(() => website.stop());
 
 test.describe('Side Panel - Tasks View', () => {
 
@@ -175,31 +180,29 @@ test.describe('Side Panel - Tasks View', () => {
     // Verify form fields
     await expect(page.locator('#collection-name')).toBeVisible();
     await expect(page.locator('#collection-description')).toBeVisible();
-    await expect(page.locator('#collection-icon')).toBeVisible();
+    await expect(page.locator('#icon-group [data-emoji-trigger]')).toBeVisible();
     await expect(page.locator('#collection-tags')).toBeVisible();
   });
 
-  test.skip('Create Collection captures tabs and folders from current window', async ({ page, context, extensionId }) => {
-    // NOTE: This test is skipped because CaptureWindowService is not implemented yet (Phase 6.1)
-    // Currently, Create Collection only creates empty collections
-    // This test will be enabled when Phase 6.1 is implemented
-    // Create a test page with multiple tabs
-    const testPage1 = await context.newPage();
-    await testPage1.goto('https://example.com');
-    await testPage1.waitForLoadState('domcontentloaded');
-
-    const testPage2 = await context.newPage();
-    await testPage2.goto('https://github.com');
-    await testPage2.waitForLoadState('domcontentloaded');
-
-    const testPage3 = await context.newPage();
-    await testPage3.goto('https://stackoverflow.com');
-    await testPage3.waitForLoadState('domcontentloaded');
+  test('Create Collection captures tabs and folders from current window', async ({ page, context, extensionId }) => {
+    // Three websites in the same window, two of them in a group
+    const pages = [];
+    for (const path of ['/one', '/two', '/three']) {
+      const websitePage = await context.newPage();
+      await websitePage.goto(website.base + path);
+      pages.push(websitePage);
+    }
 
     // Navigate to side panel
     await page.goto(`chrome-extension://${extensionId}/sidepanel/panel.html`);
     await page.waitForLoadState('domcontentloaded');
     await page.waitForTimeout(1000);
+    await page.evaluate(async urls => {
+      const { id: windowId } = await chrome.windows.getCurrent();
+      const tabs = (await chrome.tabs.query({ windowId })).filter(tab => urls.includes(tab.url));
+      const groupId = await chrome.tabs.group({ tabIds: tabs.map(tab => tab.id), createProperties: { windowId } });
+      await chrome.tabGroups.update(groupId, { title: 'Numbers' });
+    }, [`${website.base}/one`, `${website.base}/two`]);
 
     // Switch to Collections view
     await page.locator('#view-collections-btn').click();
@@ -212,86 +215,25 @@ test.describe('Side Panel - Tasks View', () => {
     // Fill in form
     await page.locator('#collection-name').fill('Test Collection from Window');
     await page.locator('#collection-description').fill('Captured from E2E test');
-    await page.locator('#collection-icon').fill('🧪');
 
     // Submit form
     const submitBtn = page.locator('#modal-container button[type="submit"]');
     await submitBtn.click();
-    await page.waitForTimeout(2000);
+    await expect(page.locator('#modal-container .modal')).not.toBeVisible();
 
-    // Check IndexedDB directly to verify tabs and folders were captured
-    const dbCheck = await page.evaluate(async () => {
-      const dbName = 'TabTaskTickDB';
-      const request = indexedDB.open(dbName);
-
-      return new Promise((resolve) => {
-        request.onsuccess = (event) => {
-          const db = event.target.result;
-
-          // Get collections
-          const collectionTx = db.transaction(['collections'], 'readonly');
-          const collectionStore = collectionTx.objectStore('collections');
-          const getCollections = collectionStore.getAll();
-
-          getCollections.onsuccess = () => {
-            const collections = getCollections.result;
-            const collection = collections.find(c => c.name === 'Test Collection from Window');
-
-            if (!collection) {
-              resolve({ success: false, error: 'Collection not found' });
-              return;
-            }
-
-            // Get folders for this collection
-            const folderTx = db.transaction(['folders'], 'readonly');
-            const folderStore = folderTx.objectStore('folders');
-            const getFolders = folderStore.getAll();
-
-            getFolders.onsuccess = () => {
-              const folders = getFolders.result.filter(f => f.collectionId === collection.id);
-
-              // Get tabs for these folders
-              const tabTx = db.transaction(['tabs'], 'readonly');
-              const tabStore = tabTx.objectStore('tabs');
-              const getTabs = tabStore.getAll();
-
-              getTabs.onsuccess = () => {
-                const folderIds = folders.map(f => f.id);
-                const tabs = getTabs.result.filter(t => folderIds.includes(t.folderId));
-
-                resolve({
-                  success: true,
-                  collection: { id: collection.id, name: collection.name },
-                  folderCount: folders.length,
-                  tabCount: tabs.length,
-                  tabs: tabs.map(t => ({ url: t.url, title: t.title }))
-                });
-              };
-            };
-          };
-        };
-
-        request.onerror = () => {
-          resolve({ success: false, error: 'Failed to open DB' });
-        };
-      });
+    // Verify what was stored
+    const { folders, tabs } = await page.evaluate(async () => {
+      const { getAllCollections, getCompleteCollection } = await import('../services/utils/storage-queries.js');
+      const { id } = (await getAllCollections()).find(c => c.name === 'Test Collection from Window');
+      const { folders, ungroupedTabs } = await getCompleteCollection(id);
+      return {
+        folders: folders.map(folder => ({ name: folder.name, urls: folder.tabs.map(tab => tab.url) })),
+        tabs: ungroupedTabs.map(tab => tab.url)
+      };
     });
+    expect(folders).toEqual([{ name: 'Numbers', urls: [`${website.base}/one`, `${website.base}/two`] }]);
+    expect(tabs).toContain(`${website.base}/three`);
 
-    console.log('Save Window DB check:', dbCheck);
-
-    // Verify tabs were captured
-    expect(dbCheck.success).toBe(true);
-    expect(dbCheck.tabCount).toBeGreaterThanOrEqual(3); // Should have at least the 3 test tabs
-
-    // Verify we captured the test pages
-    const capturedUrls = dbCheck.tabs.map(t => t.url);
-    expect(capturedUrls).toContain('https://example.com/');
-    expect(capturedUrls).toContain('https://github.com/');
-    expect(capturedUrls).toContain('https://stackoverflow.com/');
-
-    // Clean up test pages
-    await testPage1.close();
-    await testPage2.close();
-    await testPage3.close();
+    for (const websitePage of pages) await websitePage.close();
   });
 });

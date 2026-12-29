@@ -21,7 +21,7 @@
     "i18n:pseudo": "node scripts/i18n-pseudo.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.56.0",
+    "@playwright/test": "^1.63.0",
     "@types/chrome": "^0.0.254",
     "@ungap/structured-clone": "^1.3.0",
     "eslint": "^9.37.0",

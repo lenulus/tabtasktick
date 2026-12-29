@@ -146,6 +146,7 @@ npm install            # install dev dependencies
 npm run lint           # ESLint (incl. custom local rules)
 npm test               # unit tests (Jest)
 npm run test:coverage  # unit tests with coverage
+npx playwright install chromium   # once, for the end-to-end tests
 npm run test:e2e       # end-to-end tests (Playwright)
 ```
 

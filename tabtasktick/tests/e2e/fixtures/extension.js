@@ -1,7 +1,7 @@
 /**
  * Playwright fixtures for Chrome extension testing
  *
- * Provides utilities to load and test the TabMaster Pro extension
+ * Provides utilities to load and test the extension
  * in a real Chromium browser with actual Chrome APIs.
  *
  * Usage:
@@ -14,7 +14,7 @@
  * });
  */
 
-import { test as base, chromium } from '@playwright/test';
+import { test as base, chromium, expect } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
@@ -26,46 +26,84 @@ const __dirname = path.dirname(__filename);
 // Extension path (3 levels up from tests/e2e/fixtures/)
 const extensionPath = path.resolve(__dirname, '../../..');
 
+/** Starts a browser with the extension and a new, empty profile */
+async function startBrowser() {
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-chrome-'));
+  const context = await chromium.launchPersistentContext(userDataDir, {
+    headless: false, // Windows and focus only behave as for users with a real window
+    args: [
+      `--disable-extensions-except=${extensionPath}`,
+      `--load-extension=${extensionPath}`,
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+    ],
+    serviceWorkers: 'allow',
+    viewport: { width: 1280, height: 720 },
+    slowMo: Number(process.env.E2E_SLOW_MO) || 0, // Milliseconds per step, to watch a test
+  });
+  await waitForInstallation(context);
+  return { context, userDataDir };
+}
+
+/**
+ * Right after its installation the extension tidies up the database, for example collections
+ * whose window is gone. Data that a test stores before that would be tidied up as well.
+ */
+async function waitForInstallation(context) {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${await getExtensionId(context)}/test-page.html`);
+  await expect.poll(
+    () => page.evaluate(() => chrome.runtime.sendMessage({ action: 'checkProgressiveSyncInit' })),
+    { message: 'The extension has finished its installation', timeout: 15000 }
+  ).toMatchObject({ initialized: true });
+  await page.close();
+}
+
+/** The background of the extension, which is a service worker */
+async function getServiceWorker(context) {
+  return context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
+}
+
+async function getExtensionId(context) {
+  return (await getServiceWorker(context)).url().split('/')[2];
+}
+
+async function stopBrowser({ context, userDataDir }) {
+  await context.close();
+  try {
+    fs.rmSync(userDataDir, { recursive: true, force: true });
+  } catch (error) {
+    console.warn(`Failed to clean up temp directory ${userDataDir}:`, error);
+  }
+}
+
 /**
  * Extended test with extension-specific fixtures
  */
 export const test = base.extend({
   /**
-   * Shared browser context with worker scope
-   * All tests in a file share this context (and IndexedDB)
+   * The browser that runs at the moment, and the test file it was started for.
+   * Playwright uses one worker for several files, so a fixture of the worker alone would
+   * hand the data of one file on to the next.
    */
-  sharedContext: [async ({}, use) => {
-    // Create an ephemeral temporary user data directory for this test worker
-    // All tests in the file share this directory, then it's cleaned up
-    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-chrome-'));
-
-    // Launch persistent context with extension
-    const context = await chromium.launchPersistentContext(userDataDir, {
-      headless: false, // Extensions require headful mode
-      args: [
-        `--disable-extensions-except=${extensionPath}`,
-        `--load-extension=${extensionPath}`,
-        '--no-sandbox',
-        '--disable-dev-shm-usage',
-      ],
-      // Disable service worker timeout for debugging
-      serviceWorkers: 'allow',
-      // Add viewport
-      viewport: { width: 1280, height: 720 },
-      // Slow down by 100ms per operation for visibility
-      slowMo: 100,
-    });
-
-    await use(context);
-    await context.close();
-
-    // Clean up the ephemeral user data directory
-    try {
-      fs.rmSync(userDataDir, { recursive: true, force: true });
-    } catch (error) {
-      console.warn(`Failed to clean up temp directory ${userDataDir}:`, error);
-    }
+  browserOfFile: [async ({}, use) => {
+    const current = { file: null, browser: null };
+    await use(current);
+    if (current.browser) await stopBrowser(current.browser);
   }, { scope: 'worker' }],
+
+  /**
+   * Browser context that all tests in a file share, and with it the profile and IndexedDB
+   */
+  sharedContext: async ({ browserOfFile }, use, testInfo) => {
+    if (browserOfFile.file !== testInfo.file) {
+      if (browserOfFile.browser) await stopBrowser(browserOfFile.browser);
+      browserOfFile.browser = null;
+      browserOfFile.browser = await startBrowser();
+      browserOfFile.file = testInfo.file;
+    }
+    await use(browserOfFile.browser.context);
+  },
 
   /**
    * Use sharedContext as the default context
@@ -79,16 +117,7 @@ export const test = base.extend({
    * Automatically retrieves the loaded extension's ID
    */
   extensionId: async ({ sharedContext }, use) => {
-    // Background page for Manifest V3 is the service worker
-    let [serviceWorker] = sharedContext.serviceWorkers();
-
-    // Wait for service worker if not immediately available
-    if (!serviceWorker) {
-      serviceWorker = await sharedContext.waitForEvent('serviceworker');
-    }
-
-    const extensionId = serviceWorker.url().split('/')[2];
-    await use(extensionId);
+    await use(await getExtensionId(sharedContext));
   },
 
   /**
@@ -96,13 +125,7 @@ export const test = base.extend({
    * Provides access to the extension's background service worker
    */
   serviceWorkerPage: async ({ sharedContext }, use) => {
-    let [serviceWorker] = sharedContext.serviceWorkers();
-
-    if (!serviceWorker) {
-      serviceWorker = await sharedContext.waitForEvent('serviceworker');
-    }
-
-    await use(serviceWorker);
+    await use(await getServiceWorker(sharedContext));
   },
 
   /**
@@ -137,4 +160,4 @@ export const test = base.extend({
   },
 });
 
-export { expect } from '@playwright/test';
+export { expect };

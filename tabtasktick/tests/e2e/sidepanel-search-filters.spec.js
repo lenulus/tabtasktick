@@ -8,7 +8,6 @@ import { test, expect } from './fixtures/extension.js';
 
 /**
  * Helper to ensure we're on collections view
- * Prevents test pollution from previous tests that switched to tasks view
  */
 async function ensureCollectionsView(page) {
   const collectionsBtn = page.locator('#view-collections-btn');
@@ -31,343 +30,69 @@ async function ensureTasksView(page) {
   }
 }
 
-/**
- * Helper to verify test data exists in IndexedDB
- * Prevents tests from hanging when data is missing
- */
-async function verifyTestDataExists(page) {
-  const dataExists = await page.evaluate(async () => {
-    const dbName = 'TabTaskTickDB';
-    const request = indexedDB.open(dbName);
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
-    return new Promise((resolve) => {
-      request.onsuccess = (event) => {
-        const db = event.target.result;
-        const tx = db.transaction(['collections', 'tasks'], 'readonly');
-
-        const collectionsStore = tx.objectStore('collections');
-        const tasksStore = tx.objectStore('tasks');
-
-        const collectionsCount = collectionsStore.count();
-        const tasksCount = tasksStore.count();
-
-        Promise.all([
-          new Promise(r => { collectionsCount.onsuccess = () => r(collectionsCount.result); }),
-          new Promise(r => { tasksCount.onsuccess = () => r(tasksCount.result); })
-        ]).then(([collections, tasks]) => {
-          resolve({ collections, tasks });
-        });
-      };
-
-      request.onerror = () => resolve({ collections: 0, tasks: 0 });
-    });
+/** Replaces everything that is stored with 4 collections and 5 tasks. The page has to be one of the extension */
+async function seedTestData(page) {
+  const now = Date.now();
+  const collection = (id, name, description, icon, tags, windowId, created, lastAccessed) => ({
+    id, name, description, icon, tags, windowId,
+    isActive: windowId !== null,
+    createdAt: now - created,
+    metadata: { createdAt: now - created, lastAccessed: now - lastAccessed }
+  });
+  const task = (summary, notes, status, priority, collectionId, tags, created, dueIn) => ({
+    id: summary, summary, notes, status, priority, collectionId, tags,
+    tabIds: [],
+    comments: [],
+    createdAt: now - created,
+    dueDate: dueIn === null ? null : now + dueIn,
+    ...(status === 'fixed' && { completedAt: now - DAY })
   });
 
-  if (dataExists.collections === 0 && dataExists.tasks === 0) {
-    throw new Error(`Test data missing! Setup tests must run first. Found: ${dataExists.collections} collections, ${dataExists.tasks} tasks`);
-  }
-
-  return dataExists;
+  await page.evaluate(async ({ collections, tasks }) => {
+    const { clearAllData } = await import('./services/utils/db.js');
+    const { saveCollection, saveTask } = await import('./services/utils/storage-queries.js');
+    await clearAllData();
+    await chrome.storage.local.clear(); // Filters, sorting and the view that the panel was left on
+    for (const collection of collections) await saveCollection(collection);
+    for (const task of tasks) await saveTask(task);
+  }, {
+    collections: [
+      collection('alpha', 'Project Alpha', 'Backend API development', '📁', ['work', 'backend', 'urgent'], 1, 7 * DAY, HOUR),
+      collection('react', 'Learning React', 'React hooks and patterns', '📚', ['learning', 'frontend'], 2, 3 * DAY, HOUR / 2),
+      collection('tax', 'Tax Prep 2024', 'Tax documents and forms', '📋', ['personal', 'finance'], null, 30 * DAY, 10 * DAY),
+      collection('house', 'House Renovation', 'DIY and home improvement', '🏠', ['personal', 'home'], null, 60 * DAY, 20 * DAY)
+    ],
+    tasks: [
+      task('Fix auth bug', 'Users logged out after 5 min', 'active', 'high', 'alpha', ['bug'], 2 * DAY, DAY),
+      task('Write API docs', 'Document authentication endpoints', 'open', 'medium', 'alpha', ['docs'], DAY, 7 * DAY),
+      task('Study hooks patterns', 'useEffect, useState, useCallback', 'active', 'low', 'react', ['learning'], 3 * DAY, null),
+      task('Buy groceries', 'Milk, eggs, bread', 'open', 'critical', null, [], 0, 2 * HOUR),
+      task('Complete project review', 'Review all code changes', 'fixed', 'high', null, ['review'], 5 * DAY, null)
+    ]
+  });
 }
 
-// Store collection IDs created in setup for use in task tests
-let testCollectionIds = {};
+/** Shows the tasks as one list, without groups */
+async function showTasksUngrouped(page) {
+  await page.selectOption('#group-by-select', 'none');
+  await page.waitForSelector('.task-section.unified-list');
+}
 
 test.describe('Side Panel Search & Filters', () => {
-  test.beforeEach(async ({ page, extensionId }, testInfo) => {
-    // Navigate to the side panel
+  test.beforeEach(async ({ page, extensionId }) => {
+    await page.goto(`chrome-extension://${extensionId}/test-page.html`);
+    await seedTestData(page);
     await page.goto(`chrome-extension://${extensionId}/sidepanel/panel.html`);
-    await page.waitForLoadState('domcontentloaded');
-    await page.waitForTimeout(1000);
-
-    // Clear persisted filter state AND in-memory UI state to prevent test pollution
-    if (!testInfo.title.startsWith('setup:')) {
-      // Wait for panel controller to be available
-      await page.waitForFunction(() => window.panelController != null, { timeout: 5000 });
-
-      // DIAGNOSTIC: Log filter state BEFORE clearing
-      const filtersBefore = await page.evaluate(() => {
-        return {
-          collections: window.panelController?.searchFilter?.getCollectionsFilters(),
-          tasks: window.panelController?.searchFilter?.getTasksFilters()
-        };
-      });
-      console.log(`[${testInfo.title}] Filters BEFORE clear:`, JSON.stringify(filtersBefore, null, 2));
-
-      // CRITICAL: Must use async function and await storage.remove() to prevent race conditions
-      await page.evaluate(async () => {
-        // Clear storage persistence (properly awaited to ensure completion)
-        await chrome.storage.local.remove([
-          'tabtasktick.filters.collections',
-          'tabtasktick.filters.tasks',
-          'tabtasktick.tasks.groupBy',
-          'tabtasktick.tasks.sortBy',
-          'tabtasktick.tasks.sortDirection'
-        ]);
-
-        // Clear in-memory UI state by calling clear methods
-        // This is crucial - storage clear alone doesn't reset active UI filters
-        const panelController = window.panelController;
-        if (panelController) {
-          // Clear filters state
-          if (panelController.searchFilter) {
-            panelController.searchFilter.clearCollectionsFilters();
-            panelController.searchFilter.clearTasksFilters();
-          }
-
-          // Reset presentation controls to defaults (for consistent test state)
-          if (panelController.presentationControls) {
-            panelController.presentationControls.groupBy = 'collection';
-            panelController.presentationControls.sortBy = 'priority';
-            panelController.presentationControls.sortDirection = 'desc';
-            panelController.presentationControls.render();
-            // CRITICAL: Re-attach event listeners after render() destroys/recreates DOM
-            panelController.presentationControls.setupEventListeners();
-          }
-
-          // Trigger re-render with cleared state
-          panelController.applyFiltersAndRender();
-        }
-      });
-
-      await page.waitForTimeout(500); // Wait for re-render
-
-      // DIAGNOSTIC: Log filter state AFTER clearing
-      const filtersAfter = await page.evaluate(() => {
-        return {
-          collections: window.panelController?.searchFilter?.getCollectionsFilters(),
-          tasks: window.panelController?.searchFilter?.getTasksFilters()
-        };
-      });
-      console.log(`[${testInfo.title}] Filters AFTER clear:`, JSON.stringify(filtersAfter, null, 2));
-
-      // Verify data exists
-      const data = await verifyTestDataExists(page);
-      console.log(`[${testInfo.title}] Test data: ${data.collections} collections, ${data.tasks} tasks`);
-    }
+    await expect(page.locator('.collection-card')).toHaveCount(4);
   });
 
-  // Setup test - creates test data for all subsequent tests
-  test('setup: create test collections', async ({ page }) => {
-    // Create 4 test collections directly in IndexedDB with proper isActive property
-    // Returns the created collection IDs for use in task setup
-    const collectionIds = await page.evaluate(async () => {
-      const dbName = 'TabTaskTickDB';
-      const request = indexedDB.open(dbName);
-
-      return new Promise((resolve, reject) => {
-        request.onsuccess = (event) => {
-          const db = event.target.result;
-          const tx = db.transaction(['collections'], 'readwrite');
-          const store = tx.objectStore('collections');
-
-          // Generate UUIDs first so we can return them
-          const projectAlphaId = crypto.randomUUID();
-          const learningReactId = crypto.randomUUID();
-          const taxPrepId = crypto.randomUUID();
-          const houseRenovationId = crypto.randomUUID();
-
-          const collections = [
-            {
-              id: projectAlphaId,
-              name: 'Project Alpha',
-              description: 'Backend API development',
-              icon: '📁',
-              tags: ['work', 'backend', 'urgent'],
-              isActive: true,
-              windowId: 1,
-              createdAt: Date.now() - 7 * 24 * 60 * 60 * 1000,
-              metadata: {
-                createdAt: Date.now() - 7 * 24 * 60 * 60 * 1000,
-                lastAccessed: Date.now() - 1 * 60 * 60 * 1000
-              }
-            },
-            {
-              id: learningReactId,
-              name: 'Learning React',
-              description: 'React hooks and patterns',
-              icon: '📚',
-              tags: ['learning', 'frontend'],
-              isActive: true,
-              windowId: 2,
-              createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
-              metadata: {
-                createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
-                lastAccessed: Date.now() - 30 * 60 * 1000
-              }
-            },
-            {
-              id: taxPrepId,
-              name: 'Tax Prep 2024',
-              description: 'Tax documents and forms',
-              icon: '📋',
-              tags: ['personal', 'finance'],
-              isActive: false,
-              windowId: null,
-              createdAt: Date.now() - 30 * 24 * 60 * 60 * 1000,
-              metadata: {
-                createdAt: Date.now() - 30 * 24 * 60 * 60 * 1000,
-                lastAccessed: Date.now() - 10 * 24 * 60 * 60 * 1000
-              }
-            },
-            {
-              id: houseRenovationId,
-              name: 'House Renovation',
-              description: 'DIY and home improvement',
-              icon: '🏠',
-              tags: ['personal', 'home'],
-              isActive: false,
-              windowId: null,
-              createdAt: Date.now() - 60 * 24 * 60 * 60 * 1000,
-              metadata: {
-                createdAt: Date.now() - 60 * 24 * 60 * 60 * 1000,
-                lastAccessed: Date.now() - 20 * 24 * 60 * 60 * 1000
-              }
-            }
-          ];
-
-          let count = 0;
-          collections.forEach(collection => {
-            const req = store.add(collection);
-            req.onsuccess = () => count++;
-          });
-
-          tx.oncomplete = () => resolve({
-            projectAlpha: projectAlphaId,
-            learningReact: learningReactId,
-            taxPrep: taxPrepId,
-            houseRenovation: houseRenovationId
-          });
-          tx.onerror = () => reject(tx.error);
-        };
-
-        request.onerror = () => reject(request.error);
-      });
-    });
-
-    // Reload page to pick up new collections
-    await page.reload();
-    await page.waitForLoadState('domcontentloaded');
-    await page.waitForTimeout(1000);
-
-    // Store collection IDs for use in task setup
-    testCollectionIds = collectionIds;
-
-    // Verify all collections were created
-    const collectionCards = page.locator('.collection-card');
-    await expect(collectionCards).toHaveCount(4);
-  });
-
-  test('setup: create test tasks', async ({ page }) => {
-    // Create 5 test tasks directly in IndexedDB
-    // Link 2 tasks to Project Alpha, 1 to Learning React, 2 uncategorized
-    const created = await page.evaluate(async (collectionIds) => {
-      const dbName = 'TabTaskTickDB';
-      const request = indexedDB.open(dbName);
-
-      return new Promise((resolve, reject) => {
-        request.onsuccess = (event) => {
-          const db = event.target.result;
-          const tx = db.transaction(['tasks'], 'readwrite');
-          const store = tx.objectStore('tasks');
-
-          const tasks = [
-            {
-              id: crypto.randomUUID(),
-              summary: 'Fix auth bug',
-              notes: 'Users logged out after 5 min',
-              status: 'active',
-              priority: 'high',
-              collectionId: collectionIds.projectAlpha, // Linked to Project Alpha
-              tabIds: [],
-              tags: ['bug'],
-              comments: [],
-              createdAt: Date.now() - 2 * 24 * 60 * 60 * 1000,
-              dueDate: Date.now() + 1 * 24 * 60 * 60 * 1000
-            },
-            {
-              id: crypto.randomUUID(),
-              summary: 'Write API docs',
-              notes: 'Document authentication endpoints',
-              status: 'open',
-              priority: 'medium',
-              collectionId: collectionIds.projectAlpha, // Linked to Project Alpha
-              tabIds: [],
-              tags: ['docs'],
-              comments: [],
-              createdAt: Date.now() - 1 * 24 * 60 * 60 * 1000,
-              dueDate: Date.now() + 7 * 24 * 60 * 60 * 1000
-            },
-            {
-              id: crypto.randomUUID(),
-              summary: 'Study hooks patterns',
-              notes: 'useEffect, useState, useCallback',
-              status: 'active',
-              priority: 'low',
-              collectionId: collectionIds.learningReact, // Linked to Learning React
-              tabIds: [],
-              tags: ['learning'],
-              comments: [],
-              createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
-              dueDate: null
-            },
-            {
-              id: crypto.randomUUID(),
-              summary: 'Buy groceries',
-              notes: 'Milk, eggs, bread',
-              status: 'open',
-              priority: 'critical',
-              collectionId: null, // Uncategorized
-              tabIds: [],
-              tags: [],
-              comments: [],
-              createdAt: Date.now(),
-              dueDate: Date.now() + 2 * 60 * 60 * 1000
-            },
-            {
-              id: crypto.randomUUID(),
-              summary: 'Complete project review',
-              notes: 'Review all code changes',
-              status: 'fixed',
-              priority: 'high',
-              collectionId: null, // Uncategorized
-              tabIds: [],
-              tags: ['review'],
-              comments: [],
-              createdAt: Date.now() - 5 * 24 * 60 * 60 * 1000,
-              completedAt: Date.now() - 1 * 24 * 60 * 60 * 1000
-            }
-          ];
-
-          let count = 0;
-          tasks.forEach(task => {
-            const req = store.add(task);
-            req.onsuccess = () => count++;
-          });
-
-          tx.oncomplete = () => resolve(count);
-          tx.onerror = () => reject(tx.error);
-        };
-
-        request.onerror = () => reject(request.error);
-      });
-    }, testCollectionIds); // Pass collection IDs as argument
-
-    // Reload page to pick up new tasks
-    await page.reload();
-    await page.waitForLoadState('domcontentloaded');
-    await page.waitForTimeout(1000);
-
-    // Verify tasks were created by checking tasks view
-    await page.locator('#view-tasks-btn').click();
-    await page.waitForTimeout(500);
-
-    const taskCards = page.locator('.task-card');
-    await expect(taskCards).toHaveCount(5);
-
-    // Switch back to collections view for subsequent tests
-    await page.locator('#view-collections-btn').click();
-    await page.waitForTimeout(500);
+  test('shows all collections and tasks without a search or filters', async ({ page }) => {
+    await expect(page.locator('.collection-card')).toHaveCount(4);
+    await page.click('#view-tasks-btn');
+    await expect(page.locator('.task-card')).toHaveCount(5);
   });
 
   test.describe('Global Search', () => {
@@ -595,24 +320,12 @@ test.describe('Side Panel Search & Filters', () => {
       await page.click('#toggle-filters-btn');
       await page.waitForTimeout(100);
 
-      // CRITICAL: First ensure "All" state filter is active (clear any Active/Saved filter from previous tests)
-      const allBtn = page.locator('[data-filter="state"][data-value="all"]');
-      await allBtn.click();
-      await page.waitForTimeout(300); // Wait for filter to apply and UI to re-render
-
-      // Verify we now have all 4 collections showing
-      const collectionCards = page.locator('.collection-card');
-      await expect(collectionCards).toHaveCount(4);
-
-      // Select name sort
       await page.selectOption('[data-filter="sortBy"]', 'name');
-      await page.waitForTimeout(200);
 
-      // Should be alphabetically sorted (all 4 collections)
-      await expect(collectionCards.nth(0)).toContainText('House Renovation');
-      await expect(collectionCards.nth(1)).toContainText('Learning React');
-      await expect(collectionCards.nth(2)).toContainText('Project Alpha');
-      await expect(collectionCards.nth(3)).toContainText('Tax Prep 2024');
+      // Open collections come first, both parts are sorted
+      await expect(page.locator('.collection-card .collection-name')).toContainText([
+        'Learning React', 'Project Alpha', 'House Renovation', 'Tax Prep 2024'
+      ]);
     });
 
     test('should sort collections by created date', async ({ page }) => {
@@ -774,154 +487,29 @@ test.describe('Side Panel Search & Filters', () => {
     test('should sort tasks by due date', async ({ page }) => {
       await ensureTasksView(page);
 
-      // DIAGNOSTIC: Check if presentation controls container exists
-      const containerExists = await page.evaluate(() => {
-        const container = document.getElementById('presentation-controls');
-        return {
-          exists: !!container,
-          html: container ? container.outerHTML.substring(0, 500) : null,
-          hasDataReady: container ? container.getAttribute('data-ready') : null,
-          children: container ? container.children.length : 0
-        };
-      });
-      console.log('[should sort tasks by due date] Container state:', JSON.stringify(containerExists, null, 2));
-
-      // DIAGNOSTIC: Check if panelController and presentationControls exist
-      const controllerState = await page.evaluate(() => {
-        return {
-          hasPanelController: !!window.panelController,
-          hasPresentationControls: !!(window.panelController?.presentationControls),
-          groupBy: window.panelController?.presentationControls?.groupBy,
-          sortBy: window.panelController?.presentationControls?.sortBy
-        };
-      });
-      console.log('[should sort tasks by due date] Controller state:', JSON.stringify(controllerState, null, 2));
-
-      // CRITICAL: Wait for presentation controls to be fully initialized before interacting
-      await page.waitForSelector('#group-by-select', { state: 'visible', timeout: 10000 });
-
-      // DIAGNOSTIC: Count tasks before changing presentation controls
-      const beforeCount = await page.locator('.task-card').count();
-      console.log(`[should sort tasks by due date] Tasks visible BEFORE filters: ${beforeCount}`);
-
-      // DIAGNOSTIC: Check current groupBy value before change
-      const groupByBefore = await page.locator('#group-by-select').inputValue();
-      console.log(`[should sort tasks by due date] groupBy BEFORE: ${groupByBefore}`);
-
-      // IMPORTANT: Set groupBy='none' first to get flat list (global sort)
-      // Per design doc: Sort By only works globally when groupBy='none'
-      await page.selectOption('#group-by-select', 'none');
-
-      // Give it a moment for the change event to fire
-      await page.waitForTimeout(1000);
-
-      // DIAGNOSTIC: See what actually rendered after groupBy change
-      const afterGroupByChange = await page.evaluate(() => {
-        const sections = document.querySelectorAll('.task-section');
-        return {
-          sectionCount: sections.length,
-          sections: Array.from(sections).map(s => ({
-            classes: Array.from(s.classList),
-            hasUnifiedList: s.classList.contains('unified-list'),
-            html: s.outerHTML.substring(0, 300)
-          })),
-          groupByValue: document.getElementById('group-by-select')?.value,
-          taskCardCount: document.querySelectorAll('.task-card').length
-        };
-      });
-      console.log('[should sort tasks by due date] After groupBy=none:', JSON.stringify(afterGroupByChange, null, 2));
-
-      // CRITICAL: Wait for re-render to complete after groupBy change
-      // The change event triggers: onGroupByChange() → applyFiltersAndRender() → render()
-      // We need to wait for the unified-list class to appear (indicates flat list rendering)
-      await page.waitForSelector('.task-section.unified-list', { timeout: 5000 });
-
-      // Wait a bit more for any async operations to settle
-      await page.waitForTimeout(500);
-
-      // Now select due date sort using NEW presentation controls selector
+      await showTasksUngrouped(page);
       await page.selectOption('#sort-by-select', 'dueDate');
+      await page.click('#sort-direction-toggle'); // Soonest first
 
-      // Click sort direction toggle to change from desc to asc (soonest first)
-      await page.click('#sort-direction-toggle');
-
-      // Wait for re-render after sort change
-      await page.waitForTimeout(500);
-
-      // DIAGNOSTIC: Check if sortBy actually changed AND if callbacks exist
-      const sortByState = await page.evaluate(() => {
-        const pc = window.panelController?.presentationControls;
-        return {
-          dropdownValue: document.getElementById('sort-by-select')?.value,
-          controllerSortBy: pc?.sortBy,
-          controllerSortDirection: pc?.sortDirection,
-          hasOnGroupByChange: typeof pc?.onGroupByChange === 'function',
-          hasOnSortByChange: typeof pc?.onSortByChange === 'function',
-          hasOnSortDirectionChange: typeof pc?.onSortDirectionChange === 'function'
-        };
-      });
-      console.log('[should sort tasks by due date] SortBy state AFTER change:', JSON.stringify(sortByState, null, 2));
-
-      // DIAGNOSTIC: Count tasks after sort selection
-      const afterSortCount = await page.locator('.task-card').count();
-      console.log(`[should sort tasks by due date] Tasks visible AFTER sort: ${afterSortCount}`);
-
-      // DIAGNOSTIC: Log actual task order WITH DUE DATES
-      const taskOrder = await page.evaluate(() => {
-        // Get tasks from controller to see their due dates
-        const tasks = window.panelController?.tasksData || [];
-        const taskMap = {};
-        tasks.forEach(t => {
-          taskMap[t.summary] = t.dueDate;
-        });
-
-        const cards = document.querySelectorAll('.task-card');
-        return Array.from(cards).map((card, idx) => {
-          const summary = card.querySelector('.task-summary, .task-card-summary, h4, h3')?.textContent?.trim() || 'Unknown';
-          const dueDate = taskMap[summary];
-          const dueDateStr = dueDate ? new Date(dueDate).toLocaleString() : 'null';
-          return `[${idx}] ${summary} (due: ${dueDateStr})`;
-        });
-      });
-      console.log('[should sort tasks by due date] Actual task order:', taskOrder);
-
-      // Should be sorted by due date (soonest first, null last)
       const taskCards = page.locator('.task-card');
-
-      // Buy groceries (2 hours), Fix auth bug (tomorrow), Write API docs (next week), Study hooks (no date)
-      await expect(taskCards.nth(0)).toContainText('Buy groceries');
-      await expect(taskCards.nth(1)).toContainText('Fix auth bug');
+      await expect(taskCards.nth(0)).toContainText('Buy groceries'); // In 2 hours
+      await expect(taskCards.nth(1)).toContainText('Fix auth bug'); // Tomorrow
+      await expect(taskCards.nth(2)).toContainText('Write API docs'); // Next week
+      await expect(taskCards).toHaveCount(5); // The last two have no due date
     });
 
     test('should sort tasks by priority', async ({ page }) => {
       await ensureTasksView(page);
 
-      // CRITICAL: Wait for presentation controls to be fully initialized before interacting
-      // presentation-controls.js sets data-ready="true" after render() completes
-      await page.waitForSelector('#presentation-controls[data-ready="true"]', { timeout: 5000 });
-      await page.waitForSelector('#group-by-select', { state: 'visible', timeout: 5000 });
-
-      // IMPORTANT: Set groupBy='none' first to get flat list (global sort)
-      await page.selectOption('#group-by-select', 'none');
-
-      // Wait for the unified list class to appear (indicates flat list rendering)
-      await page.waitForSelector('.task-section.unified-list', { timeout: 5000 });
-
-      // Wait for async operations to settle
-      await page.waitForTimeout(500);
-
-      // Select priority sort using NEW presentation controls selector
+      await showTasksUngrouped(page);
       await page.selectOption('#sort-by-select', 'priority');
 
-      // Wait for re-render after sort change
-      await page.waitForTimeout(500);
-
-      // Should be sorted by priority (critical, high, medium, low)
       const taskCards = page.locator('.task-card');
-      await expect(taskCards.nth(0)).toContainText('Buy groceries'); // critical
-      // High priority tasks next
-      const highPriorityTasks = await taskCards.filter({ hasText: /Fix auth bug|Complete project review/ }).count();
-      expect(highPriorityTasks).toBeGreaterThan(0);
+      await expect(taskCards.nth(0)).toContainText('Buy groceries'); // Critical
+      await expect(taskCards.nth(1)).toContainText(/Fix auth bug|Complete project review/); // High
+      await expect(taskCards.nth(2)).toContainText(/Fix auth bug|Complete project review/);
+      await expect(taskCards.nth(3)).toContainText('Write API docs'); // Medium
+      await expect(taskCards.nth(4)).toContainText('Study hooks patterns'); // Low
     });
 
     test('should clear tasks filters', async ({ page }) => {
@@ -964,7 +552,7 @@ test.describe('Side Panel Search & Filters', () => {
 
       // Reload panel
       await page.goto(`chrome-extension://${extensionId}/sidepanel/panel.html`);
-      await page.waitForSelector('.panel-title');
+      await page.locator('.collection-card:visible, .task-card:visible').first().waitFor(); // Loaded
 
       // Open filters
       await page.click('#toggle-filters-btn');
@@ -996,7 +584,7 @@ test.describe('Side Panel Search & Filters', () => {
 
       // Reload panel
       await page.goto(`chrome-extension://${extensionId}/sidepanel/panel.html`);
-      await page.waitForSelector('.panel-title');
+      await page.locator('.collection-card:visible, .task-card:visible').first().waitFor(); // Loaded
 
       // Switch to tasks view
       await page.click('#view-tasks-btn');
@@ -1024,7 +612,7 @@ test.describe('Side Panel Search & Filters', () => {
 
       // Reload panel
       await page.goto(`chrome-extension://${extensionId}/sidepanel/panel.html`);
-      await page.waitForSelector('.panel-title');
+      await page.locator('.collection-card:visible, .task-card:visible').first().waitFor(); // Loaded
 
       // Filters should be hidden
       const filtersPanel = page.locator('#filters-panel');

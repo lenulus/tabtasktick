@@ -1112,15 +1112,19 @@ npm run test:coverage
 Key points:
 - Tests within a file **share the same browser context and IndexedDB**
 - Each test gets a **new page** but keeps the **same profile**
-- Tests run **sequentially** and can build on each other's state
+- Tests run **sequentially** and can build on each other's state. After a failure the rest of the file starts with an empty profile
 - Each test file gets a **fresh ephemeral Chrome profile** that's cleaned up after
+- Tests use local websites (`tests/e2e/fixtures/pages.js`), never the internet
 
 ```bash
 # Run all E2E tests
 npm run test:e2e
 
 # Run specific test file
-npx playwright test tests/e2e/sidepanel-tasks-view.spec.js --headed
+npx playwright test tests/e2e/sidepanel-tasks-view.spec.js
+
+# Watch it step by step
+E2E_SLOW_MO=250 npx playwright test tests/e2e/sidepanel-tasks-view.spec.js
 
 # Run with debug mode
 npx playwright test --debug

@@ -35,7 +35,14 @@ const openPaths = page => page.evaluate(async prefix => {
   return tabs.filter(tab => tab.url.startsWith(prefix)).map(tab => tab.url.slice(prefix.length)).sort();
 }, base);
 
-const openTab = (page, path) => page.evaluate(url => chrome.tabs.create({ url, active: false }), base + path);
+/** Opens a tab and waits until it has its address: before that, no rule and no test can find it */
+const openTab = (page, path) => page.evaluate(async url => {
+  const { id } = await chrome.tabs.create({ url, active: false });
+  const isFound = async () => (await chrome.tabs.get(id)).url !== '';
+  while (!await isFound().catch(() => true)) { // A rule may have closed it already
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+}, base + path);
 
 /** Stops the background service worker, as Chrome does when it is idle, and starts it again */
 async function restartWorker(page) {

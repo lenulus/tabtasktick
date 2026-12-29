@@ -66,8 +66,6 @@ test('IndexedDB index query works', async ({ testPage }) => {
   console.log('Step 4 (selectCollections):', step4);
   expect(step4.success).toBe(true);
 
-  console.log('Result:', result);
-  expect(result.success).toBe(true);
-  expect(result.count).toBe(1);
-  expect(result.names).toContain('Test Active Collection');
+  expect(step4.count).toBe(1);
+  expect(step4.names).toContain('Test Active Collection');
 });

@@ -21,11 +21,6 @@ test.beforeEach(async ({ testPage }) => {
 
 test.afterAll(() => website.stop());
 
-// The next test files use the same profile, and some of them expect it to be empty
-test.afterEach(async ({ testPage }) => {
-  await send(testPage, { action: 'clearAllData' });
-});
-
 const addTask = async (page, params) => (await send(page, { action: 'createTask', params: { summary: 'Task', ...params } })).task;
 const readTask = async (page, id) => (await send(page, { action: 'getTask', id })).task;
 const getTab = (page, id) => page.evaluate(tabId => chrome.tabs.get(tabId), id);
@@ -391,6 +386,29 @@ test.describe('All Tabs', () => {
     await expect(dashboard.locator('.tree-tab')).toHaveCount(0);
     expect(questions).toBe(1);
     await dashboard.click('#tabs .view-toggle-btn[data-view="grid"]');
+    await dashboard.close();
+  });
+
+  test('keeps what is typed into the search while the tabs load', async ({ testPage, context, extensionId }) => {
+    for (const path of ['/found', '/other']) await openTab(testPage, path);
+    const dashboard = await openDashboard(context, extensionId, 'overview');
+    await dashboard.evaluate(() => {
+      document.querySelector('.nav-item[data-view="tabs"]').click();
+      const search = document.getElementById('searchTabs');
+      search.value = '/found'; // Loading has started, and needs answers of the background to go on
+      search.dispatchEvent(new Event('input'));
+    });
+    await expect(card(dashboard, '/found')).toBeVisible();
+    await expect(dashboard.locator('.tab-card')).toHaveCount(1);
+    await expect(dashboard.locator('#searchTabs')).toHaveValue('/found');
+
+    // The same while the page is loaded again, but not when the user comes from another view
+    await reload(dashboard);
+    await expect(dashboard.locator('.tab-card')).toHaveCount(1);
+    await dashboard.click('.nav-item[data-view="overview"]');
+    await dashboard.click('.nav-item[data-view="tabs"]');
+    await expect(card(dashboard, '/other')).toBeVisible();
+    await expect(dashboard.locator('#searchTabs')).toHaveValue('');
     await dashboard.close();
   });
 

@@ -9,13 +9,12 @@
 import { test, expect } from './fixtures/extension.js';
 
 test.describe('IndexedDB - Phase 1 Validation', () => {
-  test('extension loads and creates database schema', async ({ serviceWorkerPage, extensionId }) => {
+  test('extension loads and creates database schema', async ({ testPage, extensionId }) => {
     // Verify extension loaded
     expect(extensionId).toBeTruthy();
     expect(extensionId).toMatch(/^[a-z]{32}$/); // Chrome extension ID format
 
-    // Execute code in service worker context to test db initialization
-    const dbCreated = await serviceWorkerPage.evaluate(async () => {
+    const dbCreated = await testPage.evaluate(async () => {
       // Import and initialize database
       const { initialize, getDBStats } = await import('./services/utils/db.js');
 
@@ -37,8 +36,8 @@ test.describe('IndexedDB - Phase 1 Validation', () => {
     expect(dbCreated.tasks).toBe(0);
   });
 
-  test('can save and retrieve collections', async ({ serviceWorkerPage }) => {
-    const result = await serviceWorkerPage.evaluate(async () => {
+  test('can save and retrieve collections', async ({ testPage }) => {
+    const result = await testPage.evaluate(async () => {
       const { saveCollection, getCollection, getAllCollections } =
         await import('./services/utils/storage-queries.js');
 
@@ -136,8 +135,8 @@ test.describe('IndexedDB - Phase 1 Validation', () => {
     expect(result.workTaggedIds).toEqual(['active_1']);
   });
 
-  test('can save and query tasks with indexes', async ({ serviceWorkerPage }) => {
-    const result = await serviceWorkerPage.evaluate(async () => {
+  test('can save and query tasks with indexes', async ({ testPage }) => {
+    const result = await testPage.evaluate(async () => {
       const { saveTask, getTasksByIndex } =
         await import('./services/utils/storage-queries.js');
       const { clearAllData } = await import('./services/utils/db.js');
@@ -209,8 +208,8 @@ test.describe('IndexedDB - Phase 1 Validation', () => {
     expect(result.urgentCount).toBe(1);
   });
 
-  test('cascade deletion works correctly', async ({ serviceWorkerPage }) => {
-    const result = await serviceWorkerPage.evaluate(async () => {
+  test('cascade deletion works correctly', async ({ testPage }) => {
+    const result = await testPage.evaluate(async () => {
       const {
         saveCollection,
         saveFolder,
@@ -219,6 +218,7 @@ test.describe('IndexedDB - Phase 1 Validation', () => {
         deleteCollection,
         getAllCollections,
         getFoldersByCollection,
+        getTab,
         getTasksByCollection
       } = await import('./services/utils/storage-queries.js');
       const { clearAllData } = await import('./services/utils/db.js');
@@ -245,6 +245,7 @@ test.describe('IndexedDB - Phase 1 Validation', () => {
 
       await saveTab({
         id: 'cascade_tab',
+        collectionId: 'cascade_col',
         folderId: 'cascade_folder',
         url: 'https://example.com',
         title: 'Example',
@@ -269,17 +270,20 @@ test.describe('IndexedDB - Phase 1 Validation', () => {
       // Verify cascade deletion
       const collections = await getAllCollections();
       const folders = await getFoldersByCollection('cascade_col');
+      const tab = await getTab('cascade_tab');
       const tasks = await getTasksByCollection('cascade_col');
 
       return {
         collectionsCount: collections.length,
         foldersCount: folders.length,
+        tab,
         tasksCount: tasks.length
       };
     });
 
     expect(result.collectionsCount).toBe(0);
     expect(result.foldersCount).toBe(0);
+    expect(result.tab).toBeFalsy();
     expect(result.tasksCount).toBe(0);
   });
 });

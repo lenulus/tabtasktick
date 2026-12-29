@@ -10,11 +10,6 @@ let website;
 test.beforeAll(async () => { website = await startWebsite(); });
 test.afterAll(() => website.stop());
 
-// The next test files use the same profile, and some of them expect it to be empty
-test.afterEach(async ({ testPage }) => {
-  await send(testPage, { action: 'clearAllData' });
-});
-
 test.beforeEach(async ({ testPage }) => {
   await send(testPage, { action: 'clearAllData' });
   await send(testPage, { action: 'updateRules', rules: [] });

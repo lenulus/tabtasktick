@@ -266,38 +266,23 @@ describe('db.js - IndexedDB Utilities', () => {
       expect(folder.collectionId).toBe('col_multi');
     });
 
-    test.skip('throws QuotaExceededError on quota issues - SKIPPED: cannot simulate quota errors in fake-indexeddb', async () => {
-      const db = await getDB();
-
-      // Create a promise that will test the error handling
-      const testPromise = new Promise(async (resolve, reject) => {
-        const tx = db.transaction(['collections'], 'readwrite');
-
-        // Set up transaction to simulate quota exceeded
-        const quotaError = new Error('Quota exceeded');
-        quotaError.name = 'QuotaExceededError';
-
-        // Manually trigger the error event
-        setTimeout(() => {
-          tx.error = quotaError;
-          if (tx.onerror) {
-            tx.onerror();
-          }
-        }, 10);
-
-        // Set up our withTransaction handlers on this transaction
-        tx.oncomplete = () => resolve('should not complete');
-        tx.onerror = () => {
-          if (tx.error && tx.error.name === 'QuotaExceededError') {
-            reject(new QuotaExceededError('IndexedDB quota exceeded. Try deleting old collections or archiving data.'));
-          } else {
-            reject(new Error('Wrong error type'));
-          }
-        };
+    // Chrome aborts the transaction if there is no space left. storage-full.spec.js checks that in Chrome
+    test('throws QuotaExceededError on quota issues', async () => {
+      const saving = withTransaction(['collections'], 'readwrite', async (tx) => {
+        await putInStore(tx.objectStore('collections'), { id: 'col_full', name: 'Full' });
+        tx._abort('QuotaExceededError'); // What fake-indexeddb does for its own errors
       });
 
-      await expect(testPromise).rejects.toThrow(QuotaExceededError);
-      await expect(testPromise).rejects.toThrow('IndexedDB quota exceeded');
+      await expect(saving).rejects.toThrow(QuotaExceededError);
+      await expect(saving).rejects.toThrow('IndexedDB quota exceeded');
+    });
+
+    test('says why a request failed', async () => {
+      const addTwice = withTransaction(['collections'], 'readwrite', async (tx) => {
+        tx.objectStore('collections').add({ id: 'col_twice' });
+        tx.objectStore('collections').add({ id: 'col_twice' });
+      });
+      await expect(addTwice).rejects.toThrow(/^Transaction error: .{10,}/);
     });
   });
 

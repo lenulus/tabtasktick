@@ -7,13 +7,9 @@
  * Solution from: https://github.com/dumbmatter/fakeIndexedDB/issues/88
  */
 
-// Use CommonJS for Jest environment compatibility
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
+import { TestEnvironment } from 'jest-environment-jsdom';
 
-const JSDOMEnvironment = require('jest-environment-jsdom').default;
-
-class JSDOMEnvironmentWithStructuredClone extends JSDOMEnvironment {
+class JSDOMEnvironmentWithStructuredClone extends TestEnvironment {
   constructor(...args) {
     super(...args);
 
