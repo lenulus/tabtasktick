@@ -1,20 +1,27 @@
 // History View Module
 // Handles the tab history timeline view
 
-import { getActivityIcon } from '../core/utils.js';
+import { showNotification } from '../core/shared-utils.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
+import { sendMessage } from '../../../services/utils/messages.js';
 
 export async function loadHistoryView() {
   // Set up event listeners (only once)
   setupHistoryEventListeners();
 
   // Get real activity log from background
-  const activities = await sendMessage({ action: 'getActivityLog' }) || [];
+  const allActivities = await sendMessage({ action: 'getActivityLog' }) || [];
+
+  // Only the chosen day, if there is one. The field holds a date such as "2030-05-17"
+  const chosenDay = document.getElementById('historyDate').value;
+  const dayStart = new Date(`${chosenDay}T00:00`);
+  const activities = chosenDay
+    ? allActivities.filter(activity => new Date(activity.timestamp).toDateString() === dayStart.toDateString())
+    : allActivities;
 
   // Group activities by date
   const groupedHistory = {};
-  const now = Date.now();
   const todayStart = new Date().setHours(0, 0, 0, 0);
   const yesterdayStart = todayStart - 86400000;
   const weekAgo = todayStart - 7 * 86400000;
@@ -31,7 +38,7 @@ export async function loadHistoryView() {
       dateKey = tPlural('dashboard_history_daysAgo', daysAgo);
     } else {
       const date = new Date(activity.timestamp);
-      dateKey = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      dateKey = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     }
     
     if (!groupedHistory[dateKey]) {
@@ -58,10 +65,10 @@ export async function loadHistoryView() {
   // Sort by most recent date first
   historyArray.sort((a, b) => b.sortKey - a.sortKey);
   
-  renderHistory(historyArray);
+  renderHistory(historyArray, Boolean(chosenDay));
 }
 
-function renderHistory(history) {
+function renderHistory(history, isFiltered) {
   const container = document.getElementById('historyContainer');
   container.innerHTML = '';
   
@@ -69,7 +76,7 @@ function renderHistory(history) {
     container.innerHTML = `
       <div class="empty-state">
         <h3>${t('dashboard_history_emptyTitle')}</h3>
-        <p>${t('dashboard_history_emptyText')}</p>
+        <p>${isFiltered ? t('dashboard_history_emptyDay') : t('dashboard_history_emptyText')}</p>
       </div>
     `;
     return;
@@ -95,15 +102,15 @@ function renderHistory(history) {
       
       historyItem.innerHTML = `
         <div class="history-icon" style="color: ${safeColor(item.color, '#666')};">
-          ${escapeHtml(getActivityIcon(item.icon || 'action'))}
+          ${escapeHtml(item.icon || '📌')}
         </div>
         <div class="history-content">
           <div class="history-action">
             ${escapeHtml(item.description)}
             ${badge}
           </div>
-          <div class="history-time">${new Date(item.timestamp).toLocaleTimeString('en-US', { 
-    hour: 'numeric', 
+          <div class="history-time">${new Date(item.timestamp).toLocaleTimeString(undefined, {
+    hour: 'numeric',
     minute: '2-digit'
   })}</div>
         </div>
@@ -123,10 +130,8 @@ let listenersInitialized = false;
 function setupHistoryEventListeners() {
   if (listenersInitialized) return;
 
-  const clearBtn = document.getElementById('clearHistory');
-  if (clearBtn) {
-    clearBtn.addEventListener('click', handleClearHistory);
-  }
+  document.getElementById('clearHistory').addEventListener('click', handleClearHistory);
+  document.getElementById('historyDate').addEventListener('change', loadHistoryView);
 
   listenersInitialized = true;
 }
@@ -137,26 +142,11 @@ async function handleClearHistory() {
   }
 
   try {
-    const response = await sendMessage({ action: 'clearActivityLog' });
-
-    if (response?.success) {
-      // Reload the history view to show empty state
-      await loadHistoryView();
-
-      // Show success notification if available
-      if (typeof showNotification === 'function') {
-        showNotification(t('dashboard_history_cleared'), 'success');
-      }
-    } else {
-      throw new Error('Failed to clear history');
-    }
+    await sendMessage({ action: 'clearActivityLog' });
+    await loadHistoryView();
+    showNotification(t('dashboard_history_cleared'), 'success');
   } catch (error) {
     console.error('Failed to clear history:', error);
     alert(t('dashboard_history_clearFailed'));
   }
-}
-
-// Helper function
-async function sendMessage(message) {
-  return chrome.runtime.sendMessage(message);
 }

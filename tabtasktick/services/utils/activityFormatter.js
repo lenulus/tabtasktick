@@ -58,6 +58,8 @@ function formatActionType(type) {
     'mute': 'activity_verb_mute',
     'unmute': 'activity_verb_unmute',
     'discard': 'activity_verb_discard',
+    'suspend': 'activity_verb_discard',
+    'move': 'activity_verb_move',
     'move_to_window': 'activity_verb_move'
   };
 

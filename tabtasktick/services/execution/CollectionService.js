@@ -180,8 +180,8 @@ export function buildCollection(params) {
     isActive: !!params.windowId, // Active if windowId provided
     settings: { ...DEFAULT_TRACKING_SETTINGS, ...params.settings },
     metadata: {
-      createdAt: now,
-      lastAccessed: now
+      createdAt: params.metadata?.createdAt ?? now,
+      lastAccessed: params.metadata?.lastAccessed ?? now
     }
   };
 }

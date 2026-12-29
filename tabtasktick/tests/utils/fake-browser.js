@@ -79,7 +79,7 @@ export function createFakeBrowser() {
 
   const chrome = {
     windows: {
-      async create({ url, state = 'normal', focused = true } = {}) {
+      async create({ url, tabId, state = 'normal', focused = true } = {}) {
         await later();
         const needsFocus = state === 'maximized' || state === 'fullscreen';
         if ((needsFocus && !focused) || (state === 'minimized' && focused)) {
@@ -92,7 +92,8 @@ export function createFakeBrowser() {
         const win = { id: nextId++, state, type: 'normal' };
         windows.set(win.id, win);
         if (focused) windows.forEach(other => { other.focused = other === win; });
-        urls.forEach((u, i) => addTab(win.id, { url: u, active: i === 0 }));
+        if (tabId === undefined) urls.forEach((u, i) => addTab(win.id, { url: u, active: i === 0 }));
+        else await chrome.tabs.move(tabId, { windowId: win.id, index: -1 });
         return { ...win, tabs: clone(tabsIn(win.id)) };
       },
       async update(id, changes) {
@@ -103,9 +104,9 @@ export function createFakeBrowser() {
         await later();
         return clone(getOr(windows, id, 'window'));
       },
-      async getAll() {
+      async getAll({ populate } = {}) {
         await later();
-        return clone([...windows.values()]);
+        return clone([...windows.values()].map(win => (populate ? { ...win, tabs: tabsIn(win.id) } : win)));
       },
       async getLastFocused() {
         await later();
@@ -134,9 +135,11 @@ export function createFakeBrowser() {
         await later();
         return clone(getOr(tabs, id, 'tab'));
       },
-      async query({ windowId } = {}) {
+      async query(filter = {}) {
         await later();
-        return clone(windowId === undefined ? [...windows.keys()].flatMap(tabsIn) : tabsIn(windowId));
+        const properties = Object.entries(filter)
+          .filter(([key]) => ['windowId', 'groupId', 'active', 'pinned', 'audible', 'discarded'].includes(key));
+        return clone([...windows.keys()].flatMap(tabsIn).filter(tab => properties.every(([key, value]) => (tab[key] ?? false) === value)));
       },
       async update(id, changes) {
         await later();

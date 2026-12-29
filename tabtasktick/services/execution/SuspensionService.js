@@ -60,6 +60,21 @@ const defaultOptions = {
 };
 
 /**
+ * Whether a tab would be suspended: it is not suspended yet, and not protected
+ *
+ * @param {chrome.tabs.Tab} tab
+ * @param {SuspendOptions} [options={}] - Protection options
+ * @returns {boolean}
+ */
+export function canSuspend(tab, options = {}) {
+  const { includePinned, includeActive, includeAudible } = { ...defaultOptions, ...options };
+  return !tab.discarded
+    && (includePinned || !tab.pinned)
+    && (includeActive || !tab.active)
+    && (includeAudible || !tab.audible);
+}
+
+/**
  * Suspends tabs using Chrome's discard API with configurable protections.
  *
  * Processes each tab ID sequentially, checking protections (pinned, active, audible) before
@@ -135,16 +150,7 @@ export async function suspendTabs(tabIds, options = {}) {
     try {
       const tab = await chrome.tabs.get(tabId);
 
-      // Check if the tab should be skipped based on options
-      if (tab.pinned && !finalOptions.includePinned) {
-        skipped.push(tabId);
-        continue;
-      }
-      if (tab.active && !finalOptions.includeActive) {
-        skipped.push(tabId);
-        continue;
-      }
-      if (tab.audible && !finalOptions.includeAudible) {
+      if (!canSuspend(tab, finalOptions)) {
         skipped.push(tabId);
         continue;
       }

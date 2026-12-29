@@ -11,13 +11,8 @@
  * through selectTabs filters or user selection in UI.
  *
  * Key features include window boundary respect (perWindow option prevents cross-window
- * grouping), group reuse (adds tabs to existing groups with matching names), focus
- * management (prevents unexpected window focus changes), and dry-run preview mode.
- *
- * The service handles complex Chrome API quirks around window focus during group operations.
- * Chrome's tab.group API has unintuitive behavior: creating or adding to groups in non-focused
- * windows can steal focus or move tabs unexpectedly. The service carefully manages window
- * focus, switching to target windows during operations and restoring original focus afterward.
+ * grouping), group reuse (adds tabs to existing groups with matching names), and dry-run
+ * preview mode.
  *
  * @module services/execution/groupTabs
  *
@@ -25,7 +20,7 @@
  * - Layer: Execution Service (Complex Operations)
  * - Dependencies: chrome.tabs.group API, chrome.tabGroups API, chrome.windows API
  * - Used By: Rules engine, dashboard bulk actions, popup quick actions
- * - Pattern: Plan-then-execute with focus management
+ * - Pattern: Plan-then-execute
  *
  * @example
  * // Group tabs by domain in current window
@@ -47,6 +42,7 @@
  */
 
 import { extractDomainForGrouping } from '../utils/domainUtils.js';
+import { DOMAIN_CATEGORIES, getCategoriesForDomain } from '../../lib/domain-categories.js';
 
 /**
  * Groups tabs by domain or custom name with configurable options.
@@ -73,14 +69,14 @@ import { extractDomainForGrouping } from '../utils/domainUtils.js';
  * The service implements a plan-then-execute pattern: it first analyzes which groups to create
  * or reuse, then executes the plan. The plan is returned in results for dry-run preview.
  *
- * Focus management is critical: Chrome's grouping API has quirks where operations in non-focused
- * windows can steal focus or move tabs unexpectedly. The service handles this by temporarily
- * switching focus to target windows during operations, then restoring original focus.
+ * Grouping never changes which window has the focus, so it can run while the user works elsewhere.
  *
  * @param {number[]} tabIds - Array of Chrome tab IDs to group
  * @param {Object} [options={}] - Grouping configuration options
  * @param {boolean} [options.byDomain=true] - Group tabs by their domain names
- * @param {string} [options.customName] - Custom group name (overrides byDomain if provided)
+ * @param {boolean} [options.byCategory=false] - Group tabs by the category of their website instead,
+ *   such as "Shopping". Websites without a category are left alone
+ * @param {string} [options.customName] - Custom group name (overrides both if provided)
  * @param {string} [options.scope='targeted'] - Scoping mode: 'global' | 'targeted' | 'per_window'
  * @param {number} [options.targetWindowId] - Target window ID (required for global/targeted scopes)
  * @param {boolean} [options.perWindow=true] - Legacy: Respect window boundaries (no cross-window grouping)
@@ -89,7 +85,6 @@ import { extractDomainForGrouping } from '../utils/domainUtils.js';
  * @param {boolean} [options.includePinned=false] - Include pinned tabs in grouping
  * @param {boolean} [options.collapsed=false] - Collapse groups after creation
  * @param {boolean} [options.dryRun=false] - Preview mode - returns plan without executing
- * @param {number} [options.callerWindowId] - Window ID to restore focus to (overrides auto-detection)
  *
  * @returns {Promise<GroupResult>} Result object with execution details and summary
  *
@@ -154,18 +149,11 @@ import { extractDomainForGrouping } from '../utils/domainUtils.js';
  * preview.plan.forEach(step => {
  *   console.log(`${step.action} "${step.groupName}" with ${step.tabIds.length} tabs`);
  * });
- *
- * @example
- * // Group with focus restoration
- * const currentWindow = await chrome.windows.getLastFocused();
- * const result = await groupTabs([123, 456], {
- *   byDomain: true,
- *   callerWindowId: currentWindow.id // Ensures focus returns here
- * });
  */
 export async function groupTabs(tabIds, options = {}) {
   const {
     byDomain = true,
+    byCategory = false,
     customName = null,
     scope = 'targeted',
     targetWindowId = null,
@@ -174,8 +162,7 @@ export async function groupTabs(tabIds, options = {}) {
     includeSingleIfExisting = true,
     includePinned = false,
     collapsed = false,
-    dryRun = false,
-    callerWindowId = null
+    dryRun = false
   } = options;
 
   if (!tabIds || tabIds.length === 0) {
@@ -227,12 +214,12 @@ export async function groupTabs(tabIds, options = {}) {
     if (scope === 'global') {
       return await handleGlobalScope(validTabs, targetWindowId, {
         byDomain,
+        byCategory,
         customName,
         minTabsPerGroup,
         includeSingleIfExisting,
         collapsed,
-        dryRun,
-        callerWindowId
+        dryRun
       });
     }
 
@@ -240,12 +227,12 @@ export async function groupTabs(tabIds, options = {}) {
     if (scope === 'per_window') {
       return await handlePerWindowScope(validTabs, {
         byDomain,
+        byCategory,
         customName,
         minTabsPerGroup,
         includeSingleIfExisting,
         collapsed,
-        dryRun,
-        callerWindowId
+        dryRun
       });
     }
 
@@ -298,19 +285,16 @@ export async function groupTabs(tabIds, options = {}) {
         );
         if (step) plan.push(step);
       }
-    } else if (byDomain) {
-      // Group tabs by their domains
-      const tabsByDomain = groupTabsByDomain(validTabs);
-
-      for (const [domain, domainTabs] of tabsByDomain) {
+    } else {
+      for (const [name, namedTabs] of groupTabsByName(validTabs, { byDomain, byCategory })) {
         if (perWindow) {
           // Further group by window (no window moving)
-          const tabsByWindow = groupTabsByWindow(domainTabs);
+          const tabsByWindow = groupTabsByWindow(namedTabs);
 
           for (const [windowId, windowTabs] of tabsByWindow) {
             const step = await planGroupCreation(
               windowTabs,
-              domain,
+              name,
               windowId,
               collapsed,
               false,
@@ -320,10 +304,10 @@ export async function groupTabs(tabIds, options = {}) {
             if (step) plan.push(step);
           }
         } else {
-          // Group all tabs of this domain together (may move windows)
+          // Group all tabs of this name together (may move windows)
           const step = await planGroupCreation(
-            domainTabs,
-            domain,
+            namedTabs,
+            name,
             null,
             collapsed,
             true,
@@ -338,7 +322,7 @@ export async function groupTabs(tabIds, options = {}) {
     // Execute plan (unless dry-run)
     if (!dryRun) {
       for (const step of plan) {
-        const result = await executeGroupStep(step, callerWindowId);
+        const result = await executeGroupStep(step);
         results.push(result);
       }
     }
@@ -349,7 +333,7 @@ export async function groupTabs(tabIds, options = {}) {
     }
 
     return {
-      success: true,
+      ...getOutcome(results),
       results,
       plan,
       summary: {
@@ -453,95 +437,43 @@ async function planGroupCreation(
 }
 
 /**
+ * Whether grouping worked: not if every step failed
+ * @private
+ */
+function getOutcome(results) {
+  const success = results.length === 0 || results.some(result => result.success);
+  return success ? { success } : { success, error: results[0].error };
+}
+
+/**
  * Execute a single grouping step
+ *
+ * The window is always named: without it, Chrome creates the group in the window that has the
+ * focus and moves the tabs there. Windows never need to be focused for grouping.
+ *
  * @private
  * @param {Object} step - The grouping step to execute
- * @param {number} callerWindowId - Window ID to restore focus to (overrides auto-detection)
  */
-async function executeGroupStep(step, callerWindowId = null) {
-  if (!step || step.tabIds.length === 0) {
-    return { success: false, error: 'No tabs to group' };
-  }
-
+async function executeGroupStep(step) {
   try {
-    let groupId;
-    let originalFocusedWindowId = callerWindowId; // Use provided caller window if available
-
-    // Verify all tabs are in the target window (they should be if perWindow=true)
-    // Only move tabs if explicitly allowed (perWindow=false means cross-window grouping is ok)
     if (step.allowWindowMove) {
-      const tabsToMove = [];
-      for (const tabId of step.tabIds) {
-        const tab = await chrome.tabs.get(tabId);
-        if (tab.windowId !== step.windowId) {
-          tabsToMove.push(tabId);
-        }
-      }
-
+      const tabs = await Promise.all(step.tabIds.map(id => chrome.tabs.get(id)));
+      const tabsToMove = tabs.filter(tab => tab.windowId !== step.windowId).map(tab => tab.id);
       if (tabsToMove.length > 0) {
-        await chrome.tabs.move(tabsToMove, {
-          windowId: step.windowId,
-          index: -1
-        });
+        await chrome.tabs.move(tabsToMove, { windowId: step.windowId, index: -1 });
       }
     }
 
+    let { groupId } = step;
     if (step.action === 'create') {
-      // Chrome moves tabs to the focused window when creating groups
-      // To maintain window isolation (perWindow=true), focus the target window first
-      if (!step.allowWindowMove && step.windowId) {
-        // Only detect focused window if caller didn't provide one
-        if (!originalFocusedWindowId) {
-          const windows = await chrome.windows.getAll();
-          const focusedWindow = windows.find(w => w.focused);
-          originalFocusedWindowId = focusedWindow?.id;
-        }
-
-        await chrome.windows.update(step.windowId, { focused: true });
-      }
-
-      // Create new group
-      groupId = await chrome.tabs.group({ tabIds: step.tabIds });
+      groupId = await chrome.tabs.group({ tabIds: step.tabIds, createProperties: { windowId: step.windowId } });
       await chrome.tabGroups.update(groupId, {
         title: step.groupName,
         color: step.color,
         collapsed: step.collapsed
       });
-
-      // Restore original focus
-      if (originalFocusedWindowId && originalFocusedWindowId !== step.windowId) {
-        await chrome.windows.update(originalFocusedWindowId, { focused: true });
-      }
-    } else if (step.action === 'reuse') {
-      // Add to existing group
-      groupId = step.groupId;
-
-      // CRITICAL: Must focus the group's window to prevent tab stealing
-      // Chrome will steal the entire group if we add tabs from a different focused window
-      const group = await chrome.tabGroups.get(groupId);
-
-      // Use provided callerWindowId, or detect focused window
-      if (!originalFocusedWindowId) {
-        const windows = await chrome.windows.getAll();
-        const focusedWindow = windows.find(w => w.focused);
-        originalFocusedWindowId = focusedWindow?.id;
-      }
-
-      const needsFocusSwitch = originalFocusedWindowId && originalFocusedWindowId !== group.windowId;
-
-      if (needsFocusSwitch) {
-        await chrome.windows.update(group.windowId, { focused: true });
-      }
-
-      await chrome.tabs.group({
-        tabIds: step.tabIds,
-        groupId: groupId
-      });
-
-      // Restore original focus
-      if (needsFocusSwitch && originalFocusedWindowId) {
-        await chrome.windows.update(originalFocusedWindowId, { focused: true });
-      }
+    } else {
+      await chrome.tabs.group({ tabIds: step.tabIds, groupId });
     }
 
     return {
@@ -568,12 +500,12 @@ async function executeGroupStep(step, callerWindowId = null) {
 async function handleGlobalScope(validTabs, targetWindowId, options) {
   const {
     byDomain,
+    byCategory,
     customName,
     minTabsPerGroup,
     includeSingleIfExisting,
     collapsed,
-    dryRun,
-    callerWindowId
+    dryRun
   } = options;
 
   const plan = [];
@@ -614,13 +546,13 @@ async function handleGlobalScope(validTabs, targetWindowId, options) {
   // Group the tabs in the target window
   const groupResult = await groupTabsInWindow(movedTabs, {
     byDomain,
+    byCategory,
     customName,
     windowId: targetWindowId,
     minTabsPerGroup,
     includeSingleIfExisting,
     collapsed,
     dryRun,
-    callerWindowId,
     perWindow: true // Within target window, respect window boundaries
   });
 
@@ -629,7 +561,7 @@ async function handleGlobalScope(validTabs, targetWindowId, options) {
   results.push(...(groupResult.results || []));
 
   return {
-    success: groupResult.success,
+    ...getOutcome(results),
     results,
     plan,
     summary: {
@@ -648,12 +580,12 @@ async function handleGlobalScope(validTabs, targetWindowId, options) {
 async function handlePerWindowScope(validTabs, options) {
   const {
     byDomain,
+    byCategory,
     customName,
     minTabsPerGroup,
     includeSingleIfExisting,
     collapsed,
-    dryRun,
-    callerWindowId
+    dryRun
   } = options;
 
   // Group tabs by window
@@ -668,13 +600,13 @@ async function handlePerWindowScope(validTabs, options) {
   for (const [windowId, windowTabs] of tabsByWindow) {
     const windowResult = await groupTabsInWindow(windowTabs, {
       byDomain,
+      byCategory,
       customName,
       windowId,
       minTabsPerGroup,
       includeSingleIfExisting,
       collapsed,
       dryRun,
-      callerWindowId,
       perWindow: true
     });
 
@@ -685,7 +617,7 @@ async function handlePerWindowScope(validTabs, options) {
   }
 
   return {
-    success: true,
+    ...getOutcome(allResults),
     results: allResults,
     plan: allPlans,
     summary: {
@@ -704,13 +636,13 @@ async function handlePerWindowScope(validTabs, options) {
 async function groupTabsInWindow(tabs, options) {
   const {
     byDomain,
+    byCategory,
     customName,
     windowId,
     minTabsPerGroup,
     includeSingleIfExisting,
     collapsed,
     dryRun,
-    callerWindowId,
     perWindow
   } = options;
 
@@ -729,14 +661,11 @@ async function groupTabsInWindow(tabs, options) {
       includeSingleIfExisting
     );
     if (step) plan.push(step);
-  } else if (byDomain) {
-    // Group tabs by their domains
-    const tabsByDomain = groupTabsByDomain(tabs);
-
-    for (const [domain, domainTabs] of tabsByDomain) {
+  } else {
+    for (const [name, namedTabs] of groupTabsByName(tabs, { byDomain, byCategory })) {
       const step = await planGroupCreation(
-        domainTabs,
-        domain,
+        namedTabs,
+        name,
         windowId,
         collapsed,
         !perWindow,
@@ -750,13 +679,13 @@ async function groupTabsInWindow(tabs, options) {
   // Execute plan (unless dry-run)
   if (!dryRun) {
     for (const step of plan) {
-      const result = await executeGroupStep(step, callerWindowId);
+      const result = await executeGroupStep(step);
       results.push(result);
     }
   }
 
   return {
-    success: true,
+    ...getOutcome(results),
     results,
     plan,
     summary: {
@@ -768,23 +697,23 @@ async function groupTabsInWindow(tabs, options) {
 }
 
 /**
- * Group tabs by their domain
+ * Map group names to the tabs that belong in them, by domain or by category
  * @private
  */
-function groupTabsByDomain(tabs) {
-  const domainMap = new Map();
+function groupTabsByName(tabs, { byDomain, byCategory }) {
+  const tabsByName = new Map();
 
   for (const tab of tabs) {
-    const domain = extractDomainForGrouping(tab.url);
-    if (domain) {
-      if (!domainMap.has(domain)) {
-        domainMap.set(domain, []);
-      }
-      domainMap.get(domain).push(tab);
-    }
+    const domain = (byDomain || byCategory) && extractDomainForGrouping(tab.url);
+    if (!domain) continue;
+
+    const name = byCategory ? DOMAIN_CATEGORIES[getCategoriesForDomain(domain)[0]]?.name : domain;
+    if (!name) continue;
+    if (!tabsByName.has(name)) tabsByName.set(name, []);
+    tabsByName.get(name).push(tab);
   }
 
-  return domainMap;
+  return tabsByName;
 }
 
 /**

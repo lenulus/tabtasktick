@@ -1,0 +1,171 @@
+/**
+ * The rule list and the rule editor of the dashboard change what the user changes, and nothing else.
+ */
+
+import { test, expect } from './fixtures/extension.js';
+import { send, openDashboard, startWebsite } from './fixtures/pages.js';
+
+let website;
+
+test.beforeAll(async () => { website = await startWebsite(); });
+test.afterAll(() => website.stop());
+
+// The next test files use the same profile, and some of them expect it to be empty
+test.afterEach(async ({ testPage }) => {
+  await send(testPage, { action: 'clearAllData' });
+});
+
+test.beforeEach(async ({ testPage }) => {
+  await send(testPage, { action: 'clearAllData' });
+  await send(testPage, { action: 'updateRules', rules: [] });
+});
+
+const readRules = page => send(page, { action: 'getRules' });
+const card = (page, name) => page.locator('.rule-card', { has: page.locator('h3', { hasText: name }) });
+const edit = (page, name) => card(page, name).locator('[data-action="edit"]').click();
+
+const createRule = (name, extra = {}) => ({
+  name,
+  enabled: false,
+  when: { all: [{ subject: 'url', operator: 'contains', value: '127.0.0.1' }] },
+  then: [{ type: 'pin' }],
+  trigger: { type: 'manual' },
+  ...extra
+});
+
+async function addRules(page, ...rules) {
+  for (const rule of rules) await send(page, { action: 'addRule', rule });
+}
+
+/** Saves the rule in the editor, which closes it */
+async function save(page) {
+  await page.click('#saveRuleBtn');
+  await expect(page.locator('#ruleModal')).toBeHidden();
+}
+
+test('saving a rule that was not changed leaves it as it was', async ({ testPage, context, extensionId }) => {
+  const rules = [
+    createRule('Minutes', {
+      description: 'My notes', flags: { includePinned: true },
+      when: { any: [{ subject: 'age', operator: 'gt', value: '30m' }, { none: [{ subject: 'title', operator: 'contains', value: 'say "hi" <b>' }] }] },
+      then: [{ type: 'snooze', until: '3d' }],
+      trigger: { type: 'repeat', repeat_every: '24h' }
+    }),
+    createRule('No type', { trigger: { repeat_every: '45m' } }),
+    createRule('Once', { trigger: { type: 'once', once_at: '2040-01-02T03:04:05.678Z' } }),
+    createRule('Not in the editor', { when: { all: [{ subject: 'url', operator: 'in', value: ['a', 'b'] }] } })
+  ];
+  await addRules(testPage, ...rules);
+  const before = await readRules(testPage);
+
+  const dashboard = await openDashboard(context, extensionId, 'rules');
+  for (const { name } of rules) {
+    await edit(dashboard, name);
+    await expect(dashboard.locator('#ruleName')).toHaveValue(name);
+    await save(dashboard);
+  }
+
+  const withoutTime = list => list.map(rule => ({ ...rule, updatedAt: 0 })).sort((a, b) => a.priority - b.priority);
+  expect(withoutTime(await readRules(testPage))).toEqual(withoutTime(before));
+  await dashboard.close();
+});
+
+test('a template can be installed, edited and saved without losing anything', async ({ testPage, context, extensionId }) => {
+  const dashboard = await openDashboard(context, extensionId, 'rules');
+  await dashboard.click('#addRuleDropdown');
+  await dashboard.locator('.sample-rule-item').first().click();
+  await expect(dashboard.locator('.rule-card')).toHaveCount(1);
+  const [before] = await readRules(testPage);
+
+  await dashboard.locator('.rule-card [data-action="edit"]').click();
+  await dashboard.fill('#ruleName', 'Renamed');
+  await save(dashboard);
+  await expect(card(dashboard, 'Renamed')).toBeVisible();
+
+  const [after] = await readRules(testPage);
+  expect({ ...after, updatedAt: 0, name: before.name }).toEqual({ ...before, updatedAt: 0 });
+  await dashboard.close();
+});
+
+test('a change that was made elsewhere stays when the dashboard changes something', async ({ testPage, context, extensionId }) => {
+  await addRules(testPage, createRule('First'), createRule('Second'), createRule('Third'));
+  const dashboard = await openDashboard(context, extensionId, 'rules');
+  await expect(dashboard.locator('.rule-card')).toHaveCount(3);
+
+  const rules = await readRules(testPage);
+  const second = rules.find(rule => rule.name === 'Second');
+  await send(testPage, { action: 'updateRule', ruleId: second.id, updates: { name: 'Changed elsewhere' } });
+  await send(testPage, { action: 'deleteRule', ruleId: rules.find(rule => rule.name === 'Third').id });
+  await card(dashboard, 'First').locator('.rule-switch').click();
+  await expect(dashboard.locator('.rule-card')).toHaveCount(2);
+
+  expect((await readRules(testPage)).map(({ name, enabled }) => ({ name, enabled }))).toEqual([
+    { name: 'First', enabled: true }, { name: 'Changed elsewhere', enabled: false }
+  ]);
+  await dashboard.close();
+});
+
+test('the order that rules are dragged into is kept', async ({ testPage, context, extensionId }) => {
+  await addRules(testPage, createRule('First'), createRule('Second'), createRule('Third'));
+  const dashboard = await openDashboard(context, extensionId, 'rules');
+  const names = dashboard.locator('.rule-card h3');
+  await expect(names).toHaveText(['First', 'Second', 'Third']);
+
+  await card(dashboard, 'Third').locator('.rule-drag-handle').hover();
+  await dashboard.mouse.down();
+  const target = await card(dashboard, 'First').boundingBox();
+  await dashboard.mouse.move(target.x + 30, target.y + 40, { steps: 5 });
+  await dashboard.mouse.move(target.x + 30, target.y + 4, { steps: 5 });
+  await dashboard.mouse.up();
+
+  await expect(names).toHaveText(['Third', 'First', 'Second']);
+  await expect.poll(async () => (await readRules(testPage)).sort((a, b) => a.priority - b.priority).map(rule => rule.name))
+    .toEqual(['Third', 'First', 'Second']);
+  await dashboard.reload();
+  await dashboard.click('.nav-item[data-view="rules"]');
+  await expect(names).toHaveText(['Third', 'First', 'Second']);
+  await dashboard.close();
+});
+
+test('"Move to window" moves the tabs to one new window', async ({ testPage, context, extensionId }) => {
+  const tabIds = await testPage.evaluate(async base => {
+    const tabs = [];
+    for (const n of [1, 2, 3]) tabs.push(await chrome.tabs.create({ url: `${base}/${n}`, active: false }));
+    await chrome.tabGroups.update(await chrome.tabs.group({ tabIds: tabs.slice(0, 2).map(tab => tab.id) }), { title: 'Pair' });
+    return tabs.map(tab => tab.id);
+  }, website.base);
+  const readTabs = () => testPage.evaluate(ids => Promise.all(ids.map(id => chrome.tabs.get(id))), tabIds);
+  await expect.poll(async () => (await readTabs()).every(tab => tab.status === 'complete')).toBe(true);
+  await addRules(testPage, createRule('Mover'));
+
+  const dashboard = await openDashboard(context, extensionId, 'rules');
+  await edit(dashboard, 'Mover');
+  await dashboard.click('#actionsContainer .remove-action');
+  await dashboard.click('#addActionBtn');
+  await expect(dashboard.locator('.action-modal')).toBeVisible();
+  await dashboard.keyboard.press('Escape'); // Closes the dialog on top, and not the editor
+  await expect(dashboard.locator('.action-modal')).toHaveCount(0);
+  await expect(dashboard.locator('#ruleModal')).toBeVisible();
+  await dashboard.click('#addActionBtn');
+  await dashboard.selectOption('#newActionType', 'move_to_window');
+  await dashboard.click('.add-action-confirm');
+  await save(dashboard);
+
+  const [{ id: ruleId, windowId }] = [{ ...(await readRules(testPage))[0], windowId: (await readTabs())[0].windowId }];
+  const countWindows = () => testPage.evaluate(async () => (await chrome.windows.getAll()).length);
+  const windowsBefore = await countWindows();
+  await card(dashboard, 'Mover').locator('[data-action="run"]').click();
+  await expect.poll(async () => new Set((await readTabs()).map(tab => tab.windowId)).has(windowId)).toBe(false);
+
+  const moved = await readTabs();
+  expect(new Set(moved.map(tab => tab.windowId)).size).toBe(1);
+  expect(moved[0].groupId).toBe(moved[1].groupId);
+  expect(moved.map(tab => tab.groupId === -1)).toEqual([false, false, true]);
+  expect(await countWindows()).toBe(windowsBefore + 1);
+
+  await send(testPage, { action: 'executeRule', ruleId }); // Once more: nothing left to move
+  expect(await countWindows()).toBe(windowsBefore + 1);
+  expect((await readTabs()).map(tab => tab.windowId)).toEqual(moved.map(tab => tab.windowId));
+  await testPage.evaluate(ids => chrome.tabs.remove(ids), tabIds);
+  await dashboard.close();
+});

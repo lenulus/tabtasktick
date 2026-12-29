@@ -4,6 +4,7 @@
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
+import { sendMessage } from '../../../services/utils/messages.js';
 
 // Track if event listeners are already set up
 let listenersInitialized = false;
@@ -104,7 +105,7 @@ function renderSnoozedTimeline(snoozedTabs) {
                 </div>
                 <div class="tab-actions">
                   <button class="btn-small wake-btn" data-tab-id="${escapeHtml(item.id)}">${t('dashboard_snoozed_wakeNow')}</button>
-                  <button class="btn-small delete-btn" data-tab-id="${escapeHtml(item.id)}" data-tab-url="${escapeHtml(item.url)}" title="${t('dashboard_snoozed_deleteTitle')}">${t('common_delete')}</button>
+                  <button class="btn-small delete-btn" data-tab-id="${escapeHtml(item.id)}" title="${t('dashboard_snoozed_deleteTitle')}">${t('common_delete')}</button>
                 </div>
               </div>
             `;
@@ -182,10 +183,9 @@ function getExactWakeTime(timestamp) {
   const now = new Date();
   
   // Format time
-  const timeOptions = { 
-    hour: 'numeric', 
-    minute: '2-digit',
-    hour12: true 
+  const timeOptions = {
+    hour: 'numeric',
+    minute: '2-digit'
   };
   
   // Check if it's today, tomorrow, or later
@@ -199,55 +199,31 @@ function getExactWakeTime(timestamp) {
   dayAfter.setDate(dayAfter.getDate() + 1);
   
   if (date < tomorrow) {
-    return t('dashboard_snoozed_wakeAtToday', date.toLocaleTimeString('en-US', timeOptions));
+    return t('dashboard_snoozed_wakeAtToday', date.toLocaleTimeString(undefined, timeOptions));
   } else if (date < dayAfter) {
-    return t('dashboard_snoozed_wakeAtTomorrow', date.toLocaleTimeString('en-US', timeOptions));
+    return t('dashboard_snoozed_wakeAtTomorrow', date.toLocaleTimeString(undefined, timeOptions));
   } else {
-    const dateOptions = { 
-      weekday: 'short', 
-      month: 'short', 
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    };
-    return date.toLocaleString('en-US', dateOptions);
+    return date.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...timeOptions });
   }
 }
 
-async function wakeTab(tabId) {
+/**
+ * Changes a snoozed tab or window and shows what is left
+ * @param {Object} message - Message for the background
+ * @param {string} failureKey - What to say if it does not work, with the reason
+ */
+async function changeSnoozed(message, failureKey) {
+  let failure = null;
   try {
-    console.log('Waking snoozed tab:', tabId);
-    const result = await sendMessage({ action: 'wakeSnoozedTab', tabId });
-    console.log('Wake result:', result);
-    if (result && result.success) {
-      // Reload the snoozed view
-      await loadSnoozedView();
-    } else {
-      console.error('Failed to wake tab:', result?.error || 'Unknown error');
-      alert(t('dashboard_snoozed_wakeTabFailed', result?.error || t('common_unknownError')));
-    }
+    await sendMessage(message);
   } catch (error) {
-    console.error('Failed to wake tab:', error);
-    alert(t('dashboard_snoozed_wakeTabFailed', error.message));
+    console.error(`${message.action} failed:`, error);
+    failure = error;
   }
-}
 
-async function deleteTab(tabId, tabUrl) {
-  try {
-    const result = await sendMessage({
-      action: 'deleteSnoozedTab',
-      tabId: tabId || tabUrl
-    });
-    if (result && result.success) {
-      // Reload the snoozed view
-      await loadSnoozedView();
-    } else {
-      console.error('Failed to delete tab:', result?.error || 'Unknown error');
-    }
-  } catch (error) {
-    console.error('Failed to delete tab:', error);
-  }
+  // Reload either way: a window that was restored in part keeps only the tabs that did not open
+  await loadSnoozedView();
+  if (failure) alert(t(failureKey, failure.message));
 }
 
 function setupSnoozedEventListeners() {
@@ -261,71 +237,29 @@ function setupSnoozedEventListeners() {
   // Event delegation for all buttons
   timeline.addEventListener('click', async (e) => {
     if (e.target.classList.contains('wake-btn')) {
-      const tabId = e.target.dataset.tabId;
-      if (tabId) {
-        await wakeTab(tabId);
-      }
+      await changeSnoozed(
+        { action: 'wakeSnoozedTab', tabId: e.target.dataset.tabId },
+        'dashboard_snoozed_wakeTabFailed'
+      );
     } else if (e.target.classList.contains('delete-btn')) {
-      const tabId = e.target.dataset.tabId;
-      const tabUrl = e.target.dataset.tabUrl;
       if (confirm(t('dashboard_snoozed_confirmDeleteTab'))) {
-        await deleteTab(tabId, tabUrl);
+        await changeSnoozed(
+          { action: 'deleteSnoozedTab', tabId: e.target.dataset.tabId },
+          'dashboard_snoozed_deleteTabFailed'
+        );
       }
     } else if (e.target.classList.contains('restore-window-btn')) {
-      const windowSnoozeId = e.target.dataset.windowSnoozeId;
-      if (windowSnoozeId) {
-        await restoreWindow(windowSnoozeId);
-      }
+      await changeSnoozed(
+        { action: 'restoreWindow', windowSnoozeId: e.target.dataset.windowSnoozeId },
+        'dashboard_snoozed_restoreWindowFailed'
+      );
     } else if (e.target.classList.contains('delete-window-btn')) {
-      const windowSnoozeId = e.target.dataset.windowSnoozeId;
-      if (windowSnoozeId && confirm(t('dashboard_snoozed_confirmDeleteWindow'))) {
-        await deleteWindow(windowSnoozeId);
+      if (confirm(t('dashboard_snoozed_confirmDeleteWindow'))) {
+        await changeSnoozed(
+          { action: 'deleteWindow', windowSnoozeId: e.target.dataset.windowSnoozeId },
+          'dashboard_snoozed_deleteWindowFailed'
+        );
       }
     }
   });
-}
-
-async function restoreWindow(windowSnoozeId) {
-  try {
-    console.log('Restoring snoozed window:', windowSnoozeId);
-    const result = await sendMessage({
-      action: 'restoreWindow',
-      windowSnoozeId
-    });
-    console.log('Restore result:', result);
-    // Reload either way: a partial restore leaves only the tabs that did not open
-    await loadSnoozedView();
-    if (!result?.success) {
-      console.error('Failed to restore window:', result?.error || 'Unknown error');
-      alert(t('dashboard_snoozed_restoreWindowFailed', result?.error || t('common_unknownError')));
-    }
-  } catch (error) {
-    console.error('Failed to restore window:', error);
-    alert(t('dashboard_snoozed_restoreWindowFailed', error.message));
-  }
-}
-
-async function deleteWindow(windowSnoozeId) {
-  try {
-    console.log('Deleting snoozed window:', windowSnoozeId);
-    const result = await sendMessage({
-      action: 'deleteWindow',
-      windowSnoozeId
-    });
-    if (result && result.success) {
-      // Reload the snoozed view
-      await loadSnoozedView();
-    } else {
-      console.error('Failed to delete window:', result?.error || 'Unknown error');
-      alert(t('dashboard_snoozed_deleteWindowFailed', result?.error || t('common_unknownError')));
-    }
-  } catch (error) {
-    console.error('Failed to delete window:', error);
-    alert(t('dashboard_snoozed_deleteWindowFailed', error.message));
-  }
-}
-
-// Helper function
-async function sendMessage(message) {
-  return chrome.runtime.sendMessage(message);
 }

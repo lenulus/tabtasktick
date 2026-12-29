@@ -2,6 +2,7 @@
 
 import { t, tPlural } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
+import { sendMessage } from '../services/utils/messages.js';
 import { showNotification } from './modules/core/shared-utils.js';
 
 let importedData = null;
@@ -114,16 +115,7 @@ async function handleExport() {
 
     showNotification(t('dashboard_backup_exporting', format.toUpperCase()), 'info');
 
-    const response = await chrome.runtime.sendMessage({
-      action: 'exportData',
-      options
-    });
-
-    if (response.error) {
-      throw new Error(response.error);
-    }
-
-    const data = response;
+    const data = await sendMessage({ action: 'exportData', options });
 
     // Determine file extension and MIME type
     let fileExtension, mimeType, content;
@@ -170,6 +162,9 @@ async function handleExport() {
       if (data.extensionData && data.extensionData.snoozedTabs) {
         summary.push(tPlural('dashboard_backup_summarySnoozed', data.extensionData.snoozedTabs.length));
       }
+      const { collections, tasks } = countCollectionsAndTasks(data.extensionData);
+      if (collections) summary.push(tPlural('dashboard_backup_summaryCollections', collections));
+      if (tasks) summary.push(tPlural('dashboard_backup_summaryTasks', tasks));
       showNotification(t('dashboard_backup_exportedSummary', summary.join(', ')), 'success');
     } else {
       showNotification(t('dashboard_backup_exportedFormat', format.toUpperCase()), 'success');
@@ -179,6 +174,14 @@ async function handleExport() {
     console.error('Failed to export data:', error);
     showNotification(t('dashboard_backup_exportFailed', error.message || t('common_unknownError')), 'error');
   }
+}
+
+/** Counts what a backup holds. Most tasks are stored in it with their collection */
+function countCollectionsAndTasks({ collections = [], tasks = [] } = {}) {
+  return {
+    collections: collections.length,
+    tasks: collections.reduce((count, collection) => count + (collection.tasks?.length ?? 0), tasks.length)
+  };
 }
 
 // Handle file selection for import
@@ -260,6 +263,9 @@ async function handleFileSelect(file) {
       if (data.extensionData) {
         if (data.extensionData.rules) items.push(tPlural('dashboard_backup_previewRules', data.extensionData.rules.length));
         if (data.extensionData.snoozedTabs) items.push(tPlural('dashboard_backup_previewSnoozed', data.extensionData.snoozedTabs.length));
+        const { collections, tasks } = countCollectionsAndTasks(data.extensionData);
+        if (collections) items.push(tPlural('dashboard_backup_summaryCollections', collections));
+        if (tasks) items.push(tPlural('dashboard_backup_summaryTasks', tasks));
       }
 
       items.forEach(item => {
@@ -338,8 +344,13 @@ async function handleImport() {
     if (imported.groups) summary.push(tPlural('dashboard_backup_summaryGroups', imported.groups));
     if (imported.rules) summary.push(tPlural('dashboard_backup_summaryRules', imported.rules));
     if (imported.snoozed) summary.push(tPlural('dashboard_backup_summarySnoozed', imported.snoozed));
+    if (imported.collections) summary.push(tPlural('dashboard_backup_summaryCollections', imported.collections));
+    if (imported.tasks) summary.push(tPlural('dashboard_backup_summaryTasks', imported.tasks));
 
-    if (result.success) {
+    if (result.success && result.errors.length > 0 && summary.length > 0) {
+      showNotification(t('dashboard_backup_importIncomplete', [summary.join(', '), result.errors.join('; ')]), 'error');
+      resetImport();
+    } else if (result.success && result.errors.length === 0) {
       if (summary.length > 0) {
         showNotification(t('dashboard_backup_importSuccess', summary.join(', ')), 'success');
       } else {
@@ -404,7 +415,7 @@ function _initScheduledBackups() {
 
 async function loadBackupConfiguration() {
   try {
-    const response = await chrome.runtime.sendMessage({
+    const response = await sendMessage({
       action: 'getScheduledExportConfig'
     });
 
@@ -475,13 +486,6 @@ function updateBackupTimeInput() {
   if (timeInput) timeInput.disabled = frequencySelect?.value === 'hourly';
 }
 
-async function enableScheduledBackups(config) {
-  const response = await chrome.runtime.sendMessage({ action: 'enableScheduledExports', config });
-  if (!response?.success) {
-    throw new Error(response?.error || 'No response from background');
-  }
-}
-
 async function handleToggleBackups(event) {
   const enabled = event.target.checked;
 
@@ -497,7 +501,7 @@ async function handleToggleBackups(event) {
     };
 
     if (enabled) {
-      await enableScheduledBackups(config);
+      await sendMessage({ action: 'enableScheduledExports', config });
 
       // Trigger immediate first backup
       const backupResult = await chrome.runtime.sendMessage({
@@ -511,7 +515,7 @@ async function handleToggleBackups(event) {
         showNotification(t('dashboard_backup_enabledFirstFailed', backupResult.error || t('common_unknownError')), 'error');
       }
     } else {
-      await chrome.runtime.sendMessage({
+      await sendMessage({
         action: 'disableScheduledExports'
       });
       showNotification(t('dashboard_backup_disabled'), 'success');
@@ -556,7 +560,7 @@ async function saveBackupConfiguration() {
       retention: 5 // Fixed at 5 backups
     };
 
-    await enableScheduledBackups(config);
+    await sendMessage({ action: 'enableScheduledExports', config });
 
     // Reload configuration to show the new next backup time
     await loadBackupConfiguration();
@@ -571,7 +575,7 @@ async function saveBackupConfiguration() {
 
 async function loadBackupHistory() {
   try {
-    const response = await chrome.runtime.sendMessage({
+    const response = await sendMessage({
       action: 'getBackupHistory'
     });
 

@@ -13,6 +13,7 @@ import {
 } from '../core/shared-utils.js';
 
 import modalService from '../core/modal-service.js';
+import { countLinkedTabs } from './tasks-base.js';
 
 import { EMOJI_CATEGORIES } from '../data/emoji-data.js';
 
@@ -30,6 +31,8 @@ import keyboardShortcuts from '../keyboard-shortcuts.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
+import { sendMessage } from '../../../services/utils/messages.js';
+import { suggestCollectionName } from '../../../services/execution/CaptureWindowService.js';
 
 // ============================================================================
 // Main Load Function
@@ -40,15 +43,9 @@ export async function loadCollectionsView() {
 
   try {
     // Get collections and tasks data via message passing
-    const collectionsResponse = await chrome.runtime.sendMessage({ action: 'getCollections' });
-    const tasksResponse = await chrome.runtime.sendMessage({ action: 'getTasks' });
-    const collections = collectionsResponse?.collections || [];
-    const tasks = tasksResponse?.tasks || [];
-
-    // Get windows for active state display
-    // THIN - delegate to background for window queries
-    const windowsResponse = await chrome.runtime.sendMessage({ action: 'getAllWindows' });
-    const windows = windowsResponse?.windows || [];
+    const { collections } = await sendMessage({ action: 'getCollections' });
+    const { tasks } = await sendMessage({ action: 'getTasks' });
+    const { windows } = await sendMessage({ action: 'getAllWindows' }); // To show which are open
     const windowMap = new Map(windows.map(w => [w.id, w]));
 
     // Store in state
@@ -56,24 +53,14 @@ export async function loadCollectionsView() {
     state.set('collectionTasks', tasks);
     state.set('windowMap', windowMap);
 
-    // Render the view
-    renderCollectionsView(collections, tasks, windowMap);
+    if (collections.length === 0) {
+      renderEmptyState('empty');
+    } else {
+      renderControls();
+      filterAndRenderCollections();
+    }
 
-    // Setup event listeners
     setupCollectionsEventListeners();
-
-    // Load sync status for active collections
-    loadSyncStatusForActiveCollections(collections);
-
-    // Phase 10: Setup keyboard shortcuts
-    setupCollectionsKeyboardShortcuts();
-
-    // Set focusable items for arrow key navigation
-    setTimeout(() => {
-      const collectionCards = document.querySelectorAll('.collection-card');
-      keyboardShortcuts.setFocusableItems(collectionCards);
-    }, 100);
-
   } catch (error) {
     console.error('Error loading collections:', error);
     showNotification(t('dashboard_collections_errorTitle'), 'error');
@@ -85,34 +72,15 @@ export async function loadCollectionsView() {
 // Rendering Functions
 // ============================================================================
 
-function renderCollectionsView(collections, tasks, windowMap) {
+/**
+ * Render the search, the filters and the buttons above the collections. They stay as they are
+ * when the collections are loaded again, so that the user can go on typing.
+ */
+function renderControls() {
   const container = document.getElementById('collectionsContainer');
-  if (!container) {
-    console.error('Collections container not found');
-    return;
-  }
+  if (!container || document.getElementById('collectionsContent')) return;
 
-  // Handle empty state
-  if (!collections || collections.length === 0) {
-    renderEmptyState('empty');
-    return;
-  }
-
-  // Group collections by state
-  const active = collections.filter(c => c.isActive);
-  const saved = collections.filter(c => !c.isActive && !c.metadata?.archived);
-  const archived = collections.filter(c => c.metadata?.archived);
-
-  // Count tasks per collection
-  const taskCounts = new Map();
-  tasks.forEach(task => {
-    if (task.collectionId) {
-      taskCounts.set(task.collectionId, (taskCounts.get(task.collectionId) || 0) + 1);
-    }
-  });
-
-  // Render sections
-  let html = `
+  container.innerHTML = `
     <div class="collections-header">
       <div class="collections-controls">
         <input type="text"
@@ -159,20 +127,58 @@ function renderCollectionsView(collections, tasks, windowMap) {
           </svg>
           ${t('dashboard_collections_exportAll')}
         </button>
-        <button class="btn btn-primary" id="importCollectionsBtn" title="${t('dashboard_collections_importTitle')}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-          </svg>
-          ${t('dashboard_collections_import')}
-        </button>
-        <input type="file" id="importFileInput" accept=".json" style="display: none;">
+        ${renderImportButton('btn-primary')}
       </div>
     </div>
 
-    <div class="collections-content" id="collectionsContent">
+    <div class="collections-content" id="collectionsContent"></div>
   `;
+
+  document.getElementById('searchCollections').addEventListener('input', debounce(filterAndRenderCollections, 300));
+  document.getElementById('filterCollections').addEventListener('change', filterAndRenderCollections);
+  document.getElementById('sortCollections').addEventListener('change', filterAndRenderCollections);
+  document.getElementById('exportAllCollections').addEventListener('click', handleExportAllCollections);
+  setupImport();
+
+  // View toggle (grid/list)
+  const viewToggles = container.querySelectorAll('.view-toggle-btn');
+  viewToggles.forEach(btn => {
+    btn.addEventListener('click', () => {
+      viewToggles.forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('collectionsContent').dataset.view = btn.dataset.view;
+    });
+  });
+}
+
+function renderCollections(collections, tasks, windowMap) {
+  const content = document.getElementById('collectionsContent');
+  if (!content) return;
+
+  if (collections.length === 0) {
+    content.innerHTML = `
+      <div class="empty-state">
+        <h3>${t('dashboard_tasks_noResultsTitle')}</h3>
+        <p>${t('dashboard_tasks_noResultsDescription')}</p>
+      </div>
+    `;
+    return;
+  }
+
+  // Group collections by state
+  const active = collections.filter(c => c.isActive);
+  const saved = collections.filter(c => !c.isActive && !c.metadata?.archived);
+  const archived = collections.filter(c => c.metadata?.archived);
+
+  // Count tasks per collection
+  const taskCounts = new Map();
+  tasks.forEach(task => {
+    if (task.collectionId) {
+      taskCounts.set(task.collectionId, (taskCounts.get(task.collectionId) || 0) + 1);
+    }
+  });
+
+  // Render sections
+  let html = '';
 
   // Render active collections
   if (active.length > 0) {
@@ -189,9 +195,7 @@ function renderCollectionsView(collections, tasks, windowMap) {
     html += renderCollectionSection('archived', t('dashboard_collections_sectionArchived'), archived, taskCounts, windowMap, false, true);
   }
 
-  html += '</div>'; // Close collections-content
-
-  container.innerHTML = html;
+  content.innerHTML = html;
 }
 
 function renderCollectionSection(sectionId, title, collections, taskCounts, windowMap, isActive, isCollapsed = false) {
@@ -382,6 +386,7 @@ function renderEmptyState(type, message = '') {
           </svg>
           ${t('dashboard_collections_saveCurrentWindow')}
         </button>
+        ${renderImportButton('btn-secondary')}
       </div>
     `;
   } else if (type === 'error') {
@@ -401,33 +406,51 @@ function renderEmptyState(type, message = '') {
 
   container.innerHTML = html;
 
-  // Add event listener for retry button (CSP-compliant)
-  const retryBtn = document.getElementById('retryLoadCollections');
-  if (retryBtn) {
-    retryBtn.addEventListener('click', () => window.location.reload());
-  }
+  document.getElementById('retryLoadCollections')?.addEventListener('click', () => window.location.reload());
+  document.getElementById('createFirstCollection')?.addEventListener('click', saveCurrentWindow);
+  setupImport();
+}
+
+function renderImportButton(style) {
+  return `
+    <button class="btn ${escapeHtml(style)}" id="importCollectionsBtn" title="${t('dashboard_collections_importTitle')}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="17 8 12 3 7 8"></polyline>
+        <line x1="12" y1="3" x2="12" y2="15"></line>
+      </svg>
+      ${t('dashboard_collections_import')}
+    </button>
+    <input type="file" id="importFileInput" accept=".json" style="display: none;">
+  `;
+}
+
+function setupImport() {
+  const fileInput = document.getElementById('importFileInput');
+  if (!fileInput) return;
+
+  document.getElementById('importCollectionsBtn').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const [file] = fileInput.files;
+    if (!file) return;
+    await handleImportCollections(file);
+    fileInput.value = ''; // The same file can be selected again
+  });
 }
 
 // ============================================================================
 // Event Listeners
 // ============================================================================
 
-// AbortController for persistent event listeners
-// Allows clean removal of listeners when view re-renders
-let listenerController = null;
+// The container stays when its content is replaced
+let listenersAttached = false;
 
 function setupCollectionsEventListeners() {
   const container = document.getElementById('collectionsContainer');
-  if (!container) return;
+  if (!container || listenersAttached) return;
+  listenersAttached = true;
 
-  // Clean up old listeners if they exist
-  if (listenerController) {
-    listenerController.abort();
-  }
-
-  // Create new controller for this set of listeners
-  listenerController = new AbortController();
-  const signal = listenerController.signal;
+  setupCollectionsKeyboardShortcuts();
 
   // Delegate all collection action buttons
   container.addEventListener('click', async (e) => {
@@ -441,7 +464,7 @@ function setupCollectionsEventListeners() {
     e.stopPropagation();
 
     await handleCollectionAction(action, collectionId);
-  }, { signal });
+  });
 
   // Section collapse/expand
   container.addEventListener('click', (e) => {
@@ -455,85 +478,7 @@ function setupCollectionsEventListeners() {
       header.classList.toggle('collapsed');
       content.classList.toggle('hidden');
     }
-  }, { signal });
-
-  // Search, filter, sort
-  const searchInput = document.getElementById('searchCollections');
-  if (searchInput) {
-    searchInput.addEventListener('input', debounce(() => {
-      filterAndRenderCollections();
-    }, 300));
-  }
-
-  const filterSelect = document.getElementById('filterCollections');
-  if (filterSelect) {
-    filterSelect.addEventListener('change', () => {
-      filterAndRenderCollections();
-    });
-  }
-
-  const sortSelect = document.getElementById('sortCollections');
-  if (sortSelect) {
-    sortSelect.addEventListener('change', () => {
-      filterAndRenderCollections();
-    });
-  }
-
-  // View toggle (grid/list)
-  const viewToggles = container.querySelectorAll('.view-toggle-btn');
-  viewToggles.forEach(btn => {
-    btn.addEventListener('click', () => {
-      viewToggles.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      const view = btn.dataset.view;
-      const contentContainer = document.querySelector('.collections-content');
-      if (contentContainer) {
-        contentContainer.dataset.view = view;
-      }
-    });
   });
-
-  // Create first collection button
-  const createBtn = document.getElementById('createFirstCollection');
-  if (createBtn) {
-    createBtn.addEventListener('click', async () => {
-      await handleCreateCollection();
-    });
-  }
-
-  // Export All Collections button
-  const exportAllBtn = document.getElementById('exportAllCollections');
-  if (exportAllBtn) {
-    exportAllBtn.addEventListener('click', async () => {
-      await handleExportAllCollections();
-    });
-  }
-
-  // Import Collections button
-  const importBtn = document.getElementById('importCollectionsBtn');
-  if (importBtn) {
-    importBtn.addEventListener('click', () => {
-      // Trigger file input click
-      const fileInput = document.getElementById('importFileInput');
-      if (fileInput) {
-        fileInput.click();
-      }
-    });
-  }
-
-  // Import file input change
-  const fileInput = document.getElementById('importFileInput');
-  if (fileInput) {
-    fileInput.addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        await handleImportCollections(file);
-        // Reset input so same file can be selected again
-        fileInput.value = '';
-      }
-    });
-  }
 }
 
 // ============================================================================
@@ -579,7 +524,7 @@ async function handleOpenCollection(collectionId) {
   try {
     showNotification(t('dashboard_collections_restoring'), 'info');
 
-    const result = await chrome.runtime.sendMessage({
+    const result = await sendMessage({
       action: 'restoreCollection',
       collectionId,
       createNewWindow: true
@@ -610,7 +555,7 @@ async function handleFocusWindow(collectionId) {
     }
 
     // THIN - delegate to WindowService via message passing
-    const result = await chrome.runtime.sendMessage({
+    const result = await sendMessage({
       action: 'focusWindow',
       windowId: collection.windowId
     });
@@ -641,7 +586,7 @@ async function handleCloseWindow(collectionId) {
     }
 
     // THIN - delegate to WindowService via message passing
-    const result = await chrome.runtime.sendMessage({
+    const result = await sendMessage({
       action: 'closeWindow',
       windowId: collection.windowId
     });
@@ -664,7 +609,7 @@ async function handleViewDetails(collectionId) {
     showNotification(t('dashboard_collections_loadingDetails'), 'info');
 
     // Get complete collection with all tabs, folders, and tasks
-    const response = await chrome.runtime.sendMessage({
+    const response = await sendMessage({
       action: 'getCompleteCollection',
       id: collectionId
     });
@@ -703,7 +648,7 @@ function showCollectionDetailsModal(collection) {
 }
 
 function renderCollectionDetails(collection) {
-  const createdDate = collection.createdAt ? new Date(collection.createdAt).toLocaleString() : t('dashboard_collections_unknown');
+  const createdDate = collection.metadata?.createdAt ? new Date(collection.metadata.createdAt).toLocaleString() : t('dashboard_collections_unknown');
   const lastAccessed = collection.metadata?.lastAccessed
     ? getTimeAgo(collection.metadata.lastAccessed)
     : t('dashboard_collections_never');
@@ -856,8 +801,8 @@ function renderCollectionDetails(collection) {
                       <span class="task-priority-badge" style="background: ${priorityColors[task.priority] || priorityColors.medium}">
                         ${escapeHtml(task.priority)}
                       </span>
-                      ${task.tabIds && task.tabIds.length > 0 ? `
-                        <span class="task-meta">${tPlural('dashboard_collections_taskTabCount', task.tabIds.length)}</span>
+                      ${countLinkedTabs(task) > 0 ? `
+                        <span class="task-meta">${escapeHtml(tPlural('dashboard_collections_taskTabCount', countLinkedTabs(task)))}</span>
                       ` : ''}
                     </div>
                   </div>
@@ -972,8 +917,9 @@ function showEditCollectionModal(collection) {
       }
     });
 
-    // Setup emoji picker after modal is created
+    // Setup the form after modal is created
     setupEmojiPicker();
+    setupEditSettingsHandlers();
   }
 
   // Populate modal with collection data
@@ -991,13 +937,10 @@ function showEditCollectionModal(collection) {
   };
   document.getElementById('editTrackingEnabled').checked = settings.trackingEnabled ?? true;
 
-  const syncDebounceSeconds = (settings.syncDebounceMs || 2000) / 1000;
+  const syncDebounceSeconds = (settings.syncDebounceMs ?? 2000) / 1000;
   document.getElementById('editSyncDebounce').value = syncDebounceSeconds;
   document.getElementById('editSyncDebounceValue').textContent = `${syncDebounceSeconds.toFixed(1)}s`;
-  document.getElementById('editSyncDebounce').disabled = !settings.trackingEnabled;
-
-  // Setup settings event listeners
-  setupEditSettingsHandlers();
+  document.getElementById('editSyncDebounce').disabled = settings.trackingEnabled === false;
 
   // Update emoji picker current emoji
   const currentEmoji = document.getElementById('currentEmoji');
@@ -1102,7 +1045,7 @@ async function handleSaveEditCollection() {
   };
 
   try {
-    const result = await chrome.runtime.sendMessage({
+    const result = await sendMessage({
       action: 'updateCollection',
       id: collectionId,
       updates
@@ -1135,7 +1078,7 @@ async function handleDeleteCollection(collectionId) {
       return;
     }
 
-    const result = await chrome.runtime.sendMessage({
+    const result = await sendMessage({
       action: 'deleteCollection',
       id: collectionId
     });
@@ -1152,21 +1095,19 @@ async function handleDeleteCollection(collectionId) {
   }
 }
 
-async function handleCreateCollection() {
+/**
+ * Save the window of the dashboard as a collection
+ */
+export async function saveCurrentWindow() {
   try {
-    // THIN - delegate to background for window queries
-    const windowResponse = await chrome.runtime.sendMessage({ action: 'getCurrentWindow' });
-    const currentWindow = windowResponse.window;
+    const tabs = await chrome.tabs.query({ currentWindow: true });
 
     showNotification(t('dashboard_collections_savingWindow'), 'info');
 
-    const result = await chrome.runtime.sendMessage({
+    const result = await sendMessage({
       action: 'captureWindow',
-      windowId: currentWindow.id,
-      metadata: {
-        name: `Window ${currentWindow.id}`,
-        description: 'Captured from dashboard'
-      }
+      windowId: tabs[0].windowId,
+      metadata: { name: suggestCollectionName(tabs) }
     });
 
     if (result.success) {
@@ -1301,7 +1242,7 @@ function filterAndRenderCollections() {
     case 'name':
       return a.name.localeCompare(b.name);
     case 'created':
-      return new Date(b.createdAt) - new Date(a.createdAt);
+      return (b.metadata?.createdAt || 0) - (a.metadata?.createdAt || 0);
     case 'tabCount':
       return (b.metadata?.tabCount || 0) - (a.metadata?.tabCount || 0);
     case 'lastAccessed':
@@ -1310,9 +1251,9 @@ function filterAndRenderCollections() {
     }
   });
 
-  renderCollectionsView(filtered, tasks, windowMap);
-  setupCollectionsEventListeners(); // Re-attach listeners
-  loadSyncStatusForActiveCollections(filtered); // Reload sync status
+  renderCollections(filtered, tasks, windowMap);
+  loadSyncStatusForActiveCollections(filtered);
+  keyboardShortcuts.setFocusableItems(document.querySelectorAll('#collectionsContent .collection-card'));
 }
 
 // ============================================================================
@@ -1327,7 +1268,7 @@ async function loadSyncStatusForActiveCollections(collections) {
 
   for (const collection of activeCollections) {
     try {
-      const response = await chrome.runtime.sendMessage({
+      const response = await sendMessage({
         action: 'getSyncStatus',
         collectionId: collection.id
       });
@@ -1382,155 +1323,39 @@ function formatSyncTimeAgo(timestamp) {
 // Keyboard Shortcuts (Phase 10)
 // ============================================================================
 
+const SHORTCUTS = { category: 'collections', context: 'collections' };
+
+/** Register a shortcut that changes the collection that has the focus */
+function onFocusedCollection(key, description, handler) {
+  keyboardShortcuts.register(key, () => {
+    const collectionId = keyboardShortcuts.getFocusedItem()?.dataset.collectionId;
+    if (collectionId) handler(collectionId);
+  }, { ...SHORTCUTS, description });
+}
+
 function setupCollectionsKeyboardShortcuts() {
-  // Create New Collection (n or c)
-  keyboardShortcuts.register('n', async () => {
-    await handleCreateCollection();
-  }, {
-    category: 'collections',
-    description: 'Create new collection',
-    context: 'collections'
-  });
+  keyboardShortcuts.register('n', saveCurrentWindow, { ...SHORTCUTS, description: t('dashboard_shortcut_newCollection') });
+  keyboardShortcuts.register('c', saveCurrentWindow, { ...SHORTCUTS, description: t('dashboard_shortcut_newCollection') });
 
-  keyboardShortcuts.register('c', async () => {
-    await handleCreateCollection();
-  }, {
-    category: 'collections',
-    description: 'Create new collection',
-    context: 'collections'
-  });
+  onFocusedCollection('e', t('dashboard_shortcut_editCollection'), handleEditCollection);
+  onFocusedCollection('d', t('dashboard_shortcut_deleteCollection'), handleDeleteCollection);
+  onFocusedCollection('o', t('dashboard_shortcut_openCollection'), handleOpenCollection);
+  onFocusedCollection('w', t('dashboard_shortcut_focusWindow'), handleFocusWindow);
+  onFocusedCollection('x', t('dashboard_shortcut_closeWindow'), handleCloseWindow);
+  onFocusedCollection('enter', t('dashboard_shortcut_viewCollection'), handleViewDetails);
 
-  // Edit Selected Collection (e)
-  keyboardShortcuts.register('e', () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const collectionId = focusedItem.dataset.collectionId;
-      if (collectionId) {
-        handleEditCollection(collectionId);
-      }
-    }
-  }, {
-    category: 'collections',
-    description: 'Edit selected collection',
-    context: 'collections'
-  });
-
-  // Delete Selected Collection (d)
-  keyboardShortcuts.register('d', () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const collectionId = focusedItem.dataset.collectionId;
-      if (collectionId) {
-        handleDeleteCollection(collectionId);
-      }
-    }
-  }, {
-    category: 'collections',
-    description: 'Delete selected collection',
-    context: 'collections'
-  });
-
-  // Open Selected Collection (o)
-  keyboardShortcuts.register('o', async () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const collectionId = focusedItem.dataset.collectionId;
-      if (collectionId) {
-        // Reuse shared handler to avoid duplication
-        await handleOpenCollection(collectionId);
-      }
-    }
-  }, {
-    category: 'collections',
-    description: 'Open selected collection',
-    context: 'collections'
-  });
-
-  // Focus Window (w) - for active collections
-  keyboardShortcuts.register('w', async () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const collectionId = focusedItem.dataset.collectionId;
-      if (collectionId) {
-        // Reuse shared handler to avoid duplication
-        await handleFocusWindow(collectionId);
-      }
-    }
-  }, {
-    category: 'collections',
-    description: 'Focus window (active collections)',
-    context: 'collections'
-  });
-
-  // Close Window (x) - for active collections
-  keyboardShortcuts.register('x', async () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const collectionId = focusedItem.dataset.collectionId;
-      if (collectionId) {
-        // Reuse shared handler to avoid duplication
-        await handleCloseWindow(collectionId);
-      }
-    }
-  }, {
-    category: 'collections',
-    description: 'Close window (active collections)',
-    context: 'collections'
-  });
-
-  // Arrow keys navigation
   keyboardShortcuts.register('arrowdown', (e) => {
     e.preventDefault();
     keyboardShortcuts.navigateFocusable('down');
-  }, {
-    category: 'collections',
-    description: 'Navigate down',
-    context: 'collections'
-  });
+  }, { ...SHORTCUTS, description: t('dashboard_shortcut_down') });
 
   keyboardShortcuts.register('arrowup', (e) => {
     e.preventDefault();
     keyboardShortcuts.navigateFocusable('up');
-  }, {
-    category: 'collections',
-    description: 'Navigate up',
-    context: 'collections'
-  });
+  }, { ...SHORTCUTS, description: t('dashboard_shortcut_up') });
 
-  // Enter - View details
-  keyboardShortcuts.register('enter', () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const collectionId = focusedItem.dataset.collectionId;
-      if (collectionId) {
-        handleViewDetails(collectionId);
-      }
-    }
-  }, {
-    category: 'collections',
-    description: 'View collection details',
-    context: 'collections'
-  });
-
-  // Space - Toggle collection selection
   keyboardShortcuts.register(' ', (e) => {
     e.preventDefault();
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const collectionId = focusedItem.dataset.collectionId;
-      if (collectionId) {
-        const checkbox = focusedItem.querySelector('input[type="checkbox"]');
-        if (checkbox) {
-          checkbox.checked = !checkbox.checked;
-          checkbox.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      }
-    }
-  }, {
-    category: 'collections',
-    description: 'Toggle collection selection',
-    context: 'collections'
-  });
-
-  console.log('Collections keyboard shortcuts registered');
+    keyboardShortcuts.getFocusedItem()?.querySelector('input[type="checkbox"]')?.click();
+  }, { ...SHORTCUTS, description: t('dashboard_shortcut_selectCollection') });
 }

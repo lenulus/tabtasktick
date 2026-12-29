@@ -64,8 +64,8 @@ import * as CollectionService from './CollectionService.js';
 import * as WindowService from './WindowService.js';
 import { saveCompleteCollection } from '../utils/storage-queries.js';
 import { compareWithWindow, getSavableUrl } from '../utils/collectionWindow.js';
-import { isSystemTab } from '../utils/windowCreation.js';
 import { suggestEmoji } from '../utils/emoji-suggestions.js';
+import { t } from '../utils/i18n.js';
 
 /**
  * Captures a browser window's complete state and creates a Collection.
@@ -232,77 +232,28 @@ export async function captureWindow(options) {
 }
 
 /**
- * Suggests a collection name based on tab URLs.
+ * Suggests a collection name: the website that most of the tabs show.
  *
- * Analyzes tab URLs to find the most common domain and suggests a name.
- * Falls back to "New Collection" if no clear pattern emerges.
- *
- * Strategy:
- * 1. Extract domains from all tabs
- * 2. Count domain frequencies
- * 3. Return most common domain (if >= 30% of tabs)
- * 4. Otherwise return "New Collection"
+ * Browser pages and blank tabs do not count.
  *
  * @param {Object[]} tabs - Array of Chrome tab objects
- * @returns {string} Suggested collection name
- *
- * @example
- * const tabs = [
- *   { url: 'https://github.com/user/repo1' },
- *   { url: 'https://github.com/user/repo2' },
- *   { url: 'https://stackoverflow.com/questions/123' }
- * ];
- * suggestCollectionName(tabs); // 'github.com'
- *
- * @example
- * const mixedTabs = [
- *   { url: 'https://a.com' },
- *   { url: 'https://b.com' },
- *   { url: 'https://c.com' }
- * ];
- * suggestCollectionName(mixedTabs); // 'New Collection'
+ * @returns {string} "Github" for tabs of github.com, "New Collection" (translated) without websites
  */
 export function suggestCollectionName(tabs) {
-  if (!tabs || tabs.length === 0) {
-    return 'New Collection';
-  }
-
-  // Count domain frequencies
-  const domainCounts = new Map();
-
-  for (const tab of tabs) {
-    if (!tab.url || isSystemTab(tab.url)) continue;
-
+  const counts = new Map();
+  for (const tab of tabs || []) {
+    if (!getSavableUrl(tab)) continue;
     try {
-      const url = new URL(tab.url);
-      const domain = url.hostname;
-      domainCounts.set(domain, (domainCounts.get(domain) || 0) + 1);
+      const domain = new URL(tab.url).hostname.replace(/^www\./, '');
+      if (domain) counts.set(domain, (counts.get(domain) || 0) + 1);
     } catch {
-      // Invalid URL, skip
-      continue;
+      // Not an address
     }
   }
 
-  if (domainCounts.size === 0) {
-    return 'New Collection';
-  }
+  const [topDomain] = [...counts].sort((a, b) => b[1] - a[1])[0] || [];
+  if (!topDomain) return t('sidepanel_panel_newCollectionName');
 
-  // Find most common domain
-  let maxDomain = null;
-  let maxCount = 0;
-
-  for (const [domain, count] of domainCounts) {
-    if (count > maxCount) {
-      maxDomain = domain;
-      maxCount = count;
-    }
-  }
-
-  // Only use domain if it represents >= 30% of tabs
-  const threshold = Math.max(2, Math.ceil(tabs.length * 0.3));
-  if (maxCount >= threshold) {
-    return maxDomain;
-  }
-
-  return 'New Collection';
+  const name = topDomain.split('.')[0];
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }

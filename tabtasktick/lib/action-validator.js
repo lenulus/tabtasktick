@@ -203,6 +203,29 @@ export function sortActionsByPriority(actions) {
 }
 
 /**
+ * Brings an action into the form that the rule editor writes. Rules from older versions and rules
+ * written as JSON use other names for the same things.
+ *
+ * @param {object} action - Such as `{ action: 'group', by: 'domain' }`
+ * @returns {object} The same action, such as `{ type: 'group', group_by: 'domain' }`
+ */
+export function normalizeAction(action) {
+  const { action: name, by, windowId, to, ...normalized } = action;
+  normalized.type ||= name;
+
+  if (normalized.type === 'group') {
+    normalized.group_by = by ?? normalized.group_by;
+    if (!normalized.group_by && !normalized.name) normalized.group_by = 'domain';
+    if (!normalized.group_by) delete normalized.group_by;
+  } else if (normalized.type === 'move' || normalized.type === 'move_to_window') {
+    const target = windowId ?? to ?? normalized.window_id;
+    normalized.window_id = target ?? (normalized.type === 'move_to_window' ? 'new' : undefined);
+    normalized.type = 'move_to_window';
+  }
+  return normalized;
+}
+
+/**
  * How long a snooze action snoozes, as a duration such as '3d'.
  *
  * Older versions of the rule editor saved this as `until`. If an action has both, `until` is what

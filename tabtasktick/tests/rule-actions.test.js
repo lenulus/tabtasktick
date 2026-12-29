@@ -1,0 +1,166 @@
+/**
+ * What rules do with the tabs that they match, in a browser with real windows and groups, and that
+ * a preview names exactly the tabs that would change.
+ */
+
+import { runRules, previewRule, executeActions } from '../lib/engine.v2.services.js';
+import { normalizeAction } from '../lib/action-validator.js';
+import { moveTabsToWindow } from '../services/execution/TabActionsService.js';
+import { getQuickOrganizePreview } from '../services/selection/selectQuickOrganize.js';
+import { selectTabs } from '../services/selection/selectTabs.js';
+import { createFakeBrowser } from './utils/fake-browser.js';
+
+let browser;
+
+beforeEach(() => {
+  browser = createFakeBrowser();
+  globalThis.chrome = browser.chrome;
+});
+
+const onSite = value => ({ all: [{ subject: 'url', operator: 'contains', value }] });
+const createRule = (then, when = onSite('.test')) => ({ id: 'r', name: 'My rule', enabled: true, when, then: [then].flat() });
+const run = async rule => (await runRules([rule], { chrome })).rules[0]?.actions ?? [];
+const preview = async rule => (await previewRule(rule, { chrome })).matches.map(tab => tab.id).sort();
+
+/** Previews a rule and runs it. The preview has to name the tabs that are changed */
+async function previewAndRun(rule) {
+  const expected = await preview(rule);
+  const actions = await run(rule);
+  expect([...new Set(actions.filter(action => action.success).map(action => action.tabId))].sort()).toEqual(expected);
+  return expected;
+}
+
+describe('"Move to window"', () => {
+  test('moves all tabs to one new window and keeps their group together', async () => {
+    browser.openWindow(['https://a.test/1', 'https://a.test/2', 'https://a.test/3', 'https://other.example/'],
+      { group: { title: 'Work', color: 'red' }, grouped: 2 });
+    const rule = createRule({ type: 'move_to_window', window_id: 'new' });
+
+    expect(await previewAndRun(rule)).toHaveLength(3);
+
+    expect(browser.view()).toMatchObject([
+      { urls: ['https://other.example/'], groups: [] },
+      { urls: ['https://a.test/1', 'https://a.test/2', 'https://a.test/3'], groups: [{ title: 'Work', color: 'red', size: 2 }] }
+    ]);
+  });
+
+  test('leaves the tabs in their window when the rule runs again, and adds new ones', async () => {
+    browser.openWindow(['https://a.test/1', 'https://other.example/']);
+    const rule = createRule({ type: 'move_to_window' });
+    await run(rule);
+    const windowIds = browser.view().map(window => window.id);
+
+    expect(await previewAndRun(rule)).toEqual([]);
+
+    await chrome.tabs.create({ windowId: windowIds[0], url: 'https://a.test/2' });
+    expect(await previewAndRun(rule)).toHaveLength(1);
+    expect(browser.view()).toMatchObject([
+      { id: windowIds[0], urls: ['https://other.example/'] },
+      { id: windowIds[1], urls: ['https://a.test/1', 'https://a.test/2'] }
+    ]);
+  });
+
+  test('moves tabs to the window that was used last', async () => {
+    browser.openWindow(['https://a.test/1', 'https://other.example/1']);
+    const { id } = browser.openWindow(['https://a.test/2', 'https://other.example/2'], { focused: true });
+
+    expect(await previewAndRun(createRule({ type: 'move_to_window', window_id: 'current' }))).toHaveLength(1);
+    expect(browser.view().find(window => window.id === id).urls)
+      .toEqual(['https://a.test/2', 'https://other.example/2', 'https://a.test/1']);
+  });
+
+  test('a user who asks for a new window gets one', async () => {
+    const { id, tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/2']);
+    const { moved, unchanged } = await moveTabsToWindow(tabIds, { windowId: 'new' });
+    expect({ moved, unchanged }).toEqual({ moved: tabIds, unchanged: [] });
+    expect(browser.view()).toHaveLength(1);
+    expect(browser.view()[0].id).not.toBe(id);
+  });
+});
+
+describe('"Group tabs"', () => {
+  test('by category uses the category of the website, and leaves unknown websites alone', async () => {
+    browser.openWindow(['https://amazon.com/1', 'https://www.ebay.com/2', 'https://unknown.example/', 'https://unknown.example/2', 'https://github.com/']);
+
+    expect(await previewAndRun(createRule({ type: 'group', group_by: 'category' }, onSite('https')))).toHaveLength(2);
+
+    expect(browser.view()[0].groups).toMatchObject([{ title: 'Shopping', size: 2 }]);
+  });
+
+  test('by window makes one group in each window, named after the rule, and finds it again', async () => {
+    const first = browser.openWindow(['https://a.test/1', 'https://b.test/1', 'https://other.example/']);
+    browser.openWindow(['https://a.test/2', 'https://b.test/2']);
+    const rule = createRule({ type: 'group', group_by: 'window' });
+
+    expect(await previewAndRun(rule)).toHaveLength(4);
+    expect(browser.view().map(({ groups }) => groups)).toMatchObject([[{ title: 'My rule', size: 2 }], [{ title: 'My rule', size: 2 }]]);
+
+    await chrome.tabs.create({ windowId: first.id, url: 'https://c.test/' });
+    expect(await previewAndRun(rule)).toHaveLength(1);
+    expect(browser.view()[0].groups).toMatchObject([{ title: 'My rule', size: 3 }]);
+  });
+
+  test('with a name puts everything into one group', async () => {
+    browser.openWindow(['https://a.test/', 'https://b.test/']);
+    await previewAndRun(createRule({ type: 'group', group_by: 'domain', name: 'Both' }));
+    expect(browser.view()[0].groups).toMatchObject([{ title: 'Both', size: 2 }]);
+  });
+
+  test('by something unknown fails instead of reporting success', async () => {
+    browser.openWindow(['https://a.test/1', 'https://a.test/2']);
+    expect(await previewAndRun(createRule({ action: 'group', by: 'mood' }))).toEqual([]);
+    expect(await run(createRule({ action: 'group', by: 'mood' }))).toMatchObject([
+      { success: false, error: 'Tabs cannot be grouped by "mood"' }, { success: false }
+    ]);
+  });
+});
+
+test('a preview of suspending leaves out the tabs that stay as they are', async () => {
+  const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/2', 'https://a.test/3']);
+  await chrome.tabs.update(tabIds[0], { active: true });
+  await chrome.tabs.update(tabIds[1], { pinned: true });
+  await chrome.tabs.update(tabIds[2], { active: false });
+  expect(await previewAndRun(createRule({ type: 'suspend' }))).toEqual([tabIds[2]]);
+});
+
+test('actions under older names are understood', () => {
+  expect(normalizeAction({ action: 'group', by: 'domain' })).toEqual({ type: 'group', group_by: 'domain' });
+  expect(normalizeAction({ action: 'group' })).toEqual({ type: 'group', group_by: 'domain' });
+  expect(normalizeAction({ type: 'group', name: 'Shopping' })).toEqual({ type: 'group', name: 'Shopping' });
+  expect(normalizeAction({ action: 'move', windowId: 5 })).toEqual({ type: 'move_to_window', window_id: 5 });
+  expect(normalizeAction({ type: 'move_to_window' })).toEqual({ type: 'move_to_window', window_id: 'new' });
+  expect(normalizeAction({ type: 'close' })).toEqual({ type: 'close' });
+});
+
+test('an action that fails for some tabs says so for these', async () => {
+  const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/2']);
+  const tabs = await chrome.tabs.query({});
+  await chrome.tabs.remove(tabIds[1]);
+  const results = await executeActions([{ action: 'pin' }], tabs, { chrome });
+  expect(results).toMatchObject([{ tabId: tabIds[0], success: true }, { tabId: tabIds[1], success: false }]);
+});
+
+describe('Quick Organize', () => {
+  test('counts what there is to do and changes nothing', async () => {
+    const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/1', 'https://b.test/', 'chrome://settings/', 'https://c.test/']);
+    const longAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    for (const id of tabIds) await chrome.tabs.update(id, { active: id === tabIds[4], pinned: false, audible: id === tabIds[2], discarded: false, lastAccessed: longAgo });
+    const before = browser.view();
+
+    expect(await getQuickOrganizePreview()).toEqual({
+      duplicates: 1,
+      domainGroups: 1,
+      inactiveTabIds: [tabIds[0], tabIds[1]], // b.test plays audio, c.test is active, and Chrome's own page could not be opened again
+      unusedTabs: 3
+    });
+    expect(browser.view()).toEqual(before);
+  });
+
+  test('selectTabs tells active tabs from others', async () => {
+    const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/2']);
+    await chrome.tabs.update(tabIds[0], { active: true });
+    await chrome.tabs.update(tabIds[1], { active: false });
+    expect((await selectTabs({ active: true })).map(tab => tab.id)).toEqual([tabIds[0]]);
+    expect((await selectTabs({ active: false })).map(tab => tab.id)).toEqual([tabIds[1]]);
+  });
+});

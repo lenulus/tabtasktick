@@ -4,6 +4,7 @@
  * with a fresh worker for every alarm as in real use, and look at the files that are saved.
  */
 
+import 'fake-indexeddb/auto';
 import { jest } from '@jest/globals';
 import { createFakeBrowser, urls } from './utils/fake-browser.js';
 
@@ -58,7 +59,7 @@ async function advance(ms) {
 }
 
 beforeEach(async () => {
-  jest.useFakeTimers({ now: local(2026, 0, 7, 14, 30), doNotFake: ['setTimeout', 'nextTick', 'queueMicrotask'] }); // A Wednesday
+  jest.useFakeTimers({ now: local(2026, 0, 7, 14, 30), doNotFake: ['setTimeout', 'setImmediate', 'nextTick', 'queueMicrotask'] }); // A Wednesday
   ['log', 'warn', 'error'].forEach(level => jest.spyOn(console, level).mockImplementation(() => {}));
   const { setTimeout } = global;
   jest.spyOn(global, 'setTimeout').mockImplementation(callback => setTimeout(callback, 0)); // No real waiting

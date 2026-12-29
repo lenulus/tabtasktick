@@ -3,53 +3,26 @@
  * they say, and save what the user entered.
  */
 
-import http from 'http';
 import { Buffer } from 'buffer';
 import { test, expect } from './fixtures/extension.js';
+import { send, openDashboard, openExtensionPage, startWebsite } from './fixtures/pages.js';
 
-let server;
+let website;
 let base;
 
 test.beforeAll(async () => {
-  server = http.createServer((request, response) => {
-    if (request.url === '/never-answers') return;
-    response.setHeader('content-type', 'text/html');
-    response.end(`<title>${request.url}</title>`);
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  base = `http://127.0.0.1:${server.address().port}`;
+  website = await startWebsite();
+  ({ base } = website);
 });
 
 test.beforeEach(async ({ testPage }) => {
   await send(testPage, { action: 'clearAllData' });
 });
 
-test.afterAll(() => {
-  server.closeAllConnections();
-  server.close();
-});
-
-async function send(page, message) {
-  const response = await page.evaluate(m => chrome.runtime.sendMessage(m), message);
-  expect(response.error).toBeUndefined();
-  return response;
-}
+test.afterAll(() => website.stop());
 
 const addTask = async (page, params) => (await send(page, { action: 'createTask', params: { summary: 'Task', ...params } })).task;
 const readTask = async (page, id) => (await send(page, { action: 'getTask', id })).task;
-
-async function openExtensionPage(context, extensionId, path) {
-  const page = await context.newPage();
-  await page.goto(`chrome-extension://${extensionId}/${path}`);
-  return page;
-}
-
-async function openDashboard(context, extensionId, view) {
-  const page = await openExtensionPage(context, extensionId, 'dashboard/dashboard.html');
-  await page.waitForLoadState('load');
-  await page.click(`.nav-item[data-view="${view}"]`);
-  return page;
-}
 
 /** Counts how often a page asks the background to do something */
 const countMessages = (page, action) => page.evaluate(name => {

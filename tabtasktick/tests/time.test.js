@@ -1,4 +1,4 @@
-import { parseDuration } from '../lib/utils/time.js';
+import { parseDuration, splitDuration } from '../lib/utils/time.js';
 
 describe('parseDuration', () => {
   describe('valid duration strings', () => {
@@ -19,6 +19,11 @@ describe('parseDuration', () => {
       expect(parseDuration('2d')).toBe(2 * 24 * 60 * 60 * 1000);
       expect(parseDuration('7d')).toBe(7 * 24 * 60 * 60 * 1000);
     });
+  });
+
+  test('parses decimals, which the number fields of the rule editor accept', () => {
+    expect(parseDuration('1.5h')).toBe(90 * 60 * 1000);
+    expect(parseDuration('0.5m')).toBe(30 * 1000);
   });
 
   describe('number pass-through', () => {
@@ -43,7 +48,8 @@ describe('parseDuration', () => {
       expect(parseDuration('d')).toBe(0);
       expect(parseDuration('1')).toBe(0);
       expect(parseDuration('1 h')).toBe(0); // space not allowed
-      expect(parseDuration('1.5h')).toBe(0); // decimals not supported
+      expect(parseDuration('.5h')).toBe(0);
+      expect(parseDuration('1.2.3h')).toBe(0);
     });
 
     test('returns 0 for non-string, non-number types', () => {
@@ -76,5 +82,19 @@ describe('parseDuration', () => {
       expect(parseDuration('4h')).toBe(4 * 60 * 60 * 1000);
       expect(parseDuration('1d')).toBe(24 * 60 * 60 * 1000);
     });
+  });
+});
+
+describe('splitDuration', () => {
+  test.each([
+    ['30m', 30, 'm'], ['24h', 24, 'h'], ['60m', 60, 'm'], ['7d', 7, 'd'], // As they were entered
+    ['1.5h', 90, 'm'], ['90s', 2, 'm'], ['10s', 1, 'm'],
+    [1800000, 30, 'm'], [7200000, 2, 'h'], [172800000, 2, 'd']
+  ])('%s', (duration, value, unit) => {
+    expect(splitDuration(duration)).toEqual({ value, unit });
+  });
+
+  test.each(['', 'soon', '0h', 0, null, undefined])('%s is no duration', duration => {
+    expect(splitDuration(duration)).toBeNull();
   });
 });

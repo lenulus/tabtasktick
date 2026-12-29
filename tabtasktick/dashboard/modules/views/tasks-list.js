@@ -5,17 +5,24 @@ import state from '../core/state.js';
 import { showNotification } from '../core/shared-utils.js';
 import {
   loadTasksData,
-  reloadTasksView,
-  sortTasks,
+  changeTask,
+  deleteTask,
+  openTaskTabs,
+  countLinkedTabs,
+  getPriorityLabel,
+  getStatusLabel,
+  showNewTaskModal,
   showTaskDetailModal,
   setupBulkActions,
   renderEmptyState,
   setupTasksKeyboardShortcuts
 } from './tasks-base.js';
 import keyboardShortcuts from '../keyboard-shortcuts.js';
+import { sortTasks } from '../../../services/selection/selectTasks.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { formatDueDate, isOverdue, toDateInputValue } from '../../../services/utils/dueDate.js';
+import { sendMessage } from '../../../services/utils/messages.js';
 
 // ============================================================================
 // Main Load Function
@@ -27,7 +34,8 @@ export async function loadListView() {
 
     // Apply sorting
     const { sortBy, sortDirection } = state.get('taskSortConfig') || {};
-    const sorted = sortBy ? sortTasks(tasks, sortBy, sortDirection) : tasks;
+    const collectionNames = new Map(collections.map(c => [c.id, c.name]));
+    const sorted = sortBy ? sortTasks(tasks, sortBy, sortDirection, { collectionNames }) : tasks;
 
     // Render the list
     renderListView(sorted, collections);
@@ -36,14 +44,8 @@ export async function loadListView() {
     setupListEventListeners();
     setupRowDragAndDrop();
 
-    // Phase 10: Setup keyboard shortcuts
-    setupTasksKeyboardShortcuts(keyboardShortcuts);
-
-    // Set focusable items for arrow key navigation
-    setTimeout(() => {
-      const taskRows = document.querySelectorAll('.task-row');
-      keyboardShortcuts.setFocusableItems(taskRows);
-    }, 100);
+    setupTasksKeyboardShortcuts();
+    keyboardShortcuts.setFocusableItems(document.querySelectorAll('.task-row'));
 
   } catch (error) {
     console.error('Error loading List view:', error);
@@ -63,8 +65,8 @@ function renderListView(tasks, collections) {
     return;
   }
 
-  if (!tasks || tasks.length === 0) {
-    container.innerHTML = renderEmptyState('empty');
+  if (tasks.length === 0) {
+    container.innerHTML = renderEmptyState((state.get('tasks') || []).length > 0 ? 'no-results' : 'empty');
     return;
   }
 
@@ -93,7 +95,7 @@ function renderListView(tasks, collections) {
               ${t('dashboard_tasks_colTask')}
               ${renderSortIndicator('alpha', sortConfig)}
             </th>
-            <th class="col-collection sortable" data-sort="collection">
+            <th class="col-collection sortable ${sortConfig.sortBy === 'collection' ? 'sorted' : ''}" data-sort="collection">
               ${t('dashboard_tasks_colCollection')}
               ${renderSortIndicator('collection', sortConfig)}
             </th>
@@ -112,8 +114,8 @@ function renderListView(tasks, collections) {
         <tbody class="tasks-list-body">
   `;
 
-  tasks.forEach((task, index) => {
-    html += renderListRow(task, collectionMap, index);
+  tasks.forEach(task => {
+    html += renderListRow(task, collectionMap);
   });
 
   html += `
@@ -137,7 +139,7 @@ function renderSortIndicator(columnSort, sortConfig) {
   return icon;
 }
 
-function renderListRow(task, collectionMap, index) {
+function renderListRow(task, collectionMap) {
   const collection = collectionMap.get(task.collectionId);
   const collectionName = collection
     ? `${collection.isActive ? '🟢 ' : ''}${escapeHtml(collection.name)}`
@@ -155,28 +157,12 @@ function renderListRow(task, collectionMap, index) {
 
   const priorityColor = priorityColors[task.priority] || priorityColors.medium;
 
-  const priorityLabels = {
-    critical: t('dashboard_tasks_priorityCritical'),
-    high: t('dashboard_tasks_priorityHigh'),
-    medium: t('dashboard_tasks_priorityMedium'),
-    low: t('dashboard_tasks_priorityLow')
-  };
-  const priorityLabel = priorityLabels[task.priority] || task.priority;
-
-  const statusLabels = {
-    open: t('dashboard_tasks_statusOpen'),
-    active: t('dashboard_tasks_statusActive'),
-    fixed: t('dashboard_tasks_statusFixed'),
-    abandoned: t('dashboard_tasks_statusAbandoned')
-  };
-  const statusLabel = statusLabels[task.status] || task.status;
+  const tabCount = countLinkedTabs(task);
 
   return `
     <tr class="task-row"
         data-task-id="${escapeHtml(task.id)}"
-        data-row-index="${escapeHtml(index)}"
-        draggable="true"
-        tabindex="0">
+        draggable="true">
       <td class="col-checkbox">
         <input type="checkbox"
                class="task-checkbox"
@@ -187,21 +173,19 @@ function renderListRow(task, collectionMap, index) {
       </td>
       <td class="col-task" data-field="summary">
         <span class="task-summary">${escapeHtml(task.summary)}</span>
-        ${task.tabIds && task.tabIds.length > 0
-    ? `<span class="tab-count-badge">${tPlural('dashboard_tasks_tabCount', task.tabIds.length)}</span>`
-    : ''}
+        ${tabCount > 0 ? `<span class="tab-count-badge">${escapeHtml(tPlural('dashboard_tasks_tabCount', tabCount))}</span>` : ''}
       </td>
       <td class="col-collection">
         ${collectionName}
       </td>
       <td class="col-priority" data-field="priority">
         <span class="priority-badge-small" style="background-color: ${priorityColor}">
-          ${escapeHtml(priorityLabel)}
+          ${escapeHtml(getPriorityLabel(task.priority))}
         </span>
       </td>
       <td class="col-status" data-field="status">
         <span class="status-badge-small">
-          ${escapeHtml(statusLabel)}
+          ${escapeHtml(getStatusLabel(task.status))}
         </span>
       </td>
       <td class="col-due-date ${dueDateClass}" data-field="dueDate">
@@ -292,27 +276,10 @@ function setupListEventListeners() {
     }
   });
 
-  // Keyboard navigation
-  container.addEventListener('keydown', (e) => {
-    handleKeyboardNavigation(e);
-  });
-
   // Handle "Create Your First Task" button
   container.addEventListener('click', (e) => {
     if (e.target.id === 'createFirstTask' || e.target.closest('#createFirstTask')) {
-      e.preventDefault();
-      const newTask = {
-        id: crypto.randomUUID(),
-        summary: '',
-        notes: '',
-        status: 'open',
-        priority: 'medium',
-        dueDate: null,
-        collectionId: null,
-        tags: [],
-        tabIds: []
-      };
-      showTaskDetailModal(newTask, state.get('collections') || []);
+      showNewTaskModal();
     }
   });
 }
@@ -324,7 +291,7 @@ function setupListEventListeners() {
 function handleColumnSort(sortBy) {
   const currentConfig = state.get('taskSortConfig') || {};
 
-  let sortDirection = 'asc';
+  let sortDirection = sortBy === 'priority' ? 'desc' : 'asc'; // The most important tasks first
   if (currentConfig.sortBy === sortBy) {
     // Toggle direction if clicking the same column
     sortDirection = currentConfig.sortDirection === 'asc' ? 'desc' : 'asc';
@@ -410,26 +377,9 @@ function handleInlineEdit(cell, field, taskId) {
       return;
     }
 
-    try {
-      const result = await chrome.runtime.sendMessage({
-        action: 'updateTask',
-        id: taskId,
-        updates: { [field]: newValue }
-      });
-
-      if (result.success) {
-        showNotification(t('dashboard_tasks_updated'), 'success');
-
-        reloadTasksView();
-      } else {
-        showNotification(t('dashboard_tasks_updateFailed'), 'error');
-        cell.innerHTML = originalContent;
-      }
-    } catch (error) {
-      console.error('Error updating task:', error);
-      showNotification(t('dashboard_tasks_updateFailed'), 'error');
-      cell.innerHTML = originalContent;
-    }
+    const isSaved = await changeTask(taskId, { [field]: newValue },
+      t('dashboard_tasks_updated'), t('dashboard_tasks_updateFailed'));
+    if (!isSaved) cell.innerHTML = originalContent;
   };
 
   input.addEventListener('blur', save);
@@ -444,51 +394,11 @@ function handleInlineEdit(cell, field, taskId) {
 }
 
 // ============================================================================
-// Keyboard Navigation
-// ============================================================================
-
-function handleKeyboardNavigation(e) {
-  const currentRow = document.activeElement.closest('.task-row');
-  if (!currentRow) return;
-
-  const currentIndex = parseInt(currentRow.dataset.rowIndex);
-  const rows = Array.from(document.querySelectorAll('.task-row'));
-
-  switch (e.key) {
-  case 'ArrowUp':
-    e.preventDefault();
-    if (currentIndex > 0) {
-      rows[currentIndex - 1].focus();
-    }
-    break;
-
-  case 'ArrowDown':
-    e.preventDefault();
-    if (currentIndex < rows.length - 1) {
-      rows[currentIndex + 1].focus();
-    }
-    break;
-
-  case 'Enter':
-    e.preventDefault();
-    const taskId = currentRow.dataset.taskId;
-    const tasks = state.get('tasks') || [];
-    const collections = state.get('collections') || [];
-    const task = tasks.find(t => t.id === taskId);
-
-    if (task) {
-      showTaskDetailModal(task, collections);
-    }
-    break;
-  }
-}
-
-// ============================================================================
 // Drag and Drop for Reordering
 // ============================================================================
 
 let draggedRow = null;
-let draggedTaskId = null;
+let isMoved = false;
 
 function setupRowDragAndDrop() {
   const rows = document.querySelectorAll('.task-row');
@@ -502,53 +412,54 @@ function setupRowDragAndDrop() {
 }
 
 function handleRowDragStart(e) {
-  draggedRow = e.target;
-  draggedTaskId = e.target.dataset.taskId;
+  draggedRow = e.currentTarget;
+  isMoved = false;
 
-  e.target.classList.add('dragging');
+  draggedRow.classList.add('dragging');
   e.dataTransfer.effectAllowed = 'move';
 }
 
 function handleRowDragOver(e) {
-  if (e.preventDefault) {
-    e.preventDefault();
-  }
-
+  if (!draggedRow) return; // Something else is dragged, such as a file
+  e.preventDefault();
   e.dataTransfer.dropEffect = 'move';
 
-  const targetRow = e.target.closest('.task-row');
-  if (!targetRow || targetRow === draggedRow) return;
+  const targetRow = e.currentTarget;
+  if (targetRow === draggedRow) return;
 
-  // Visual feedback - insert placeholder
-  const tbody = targetRow.parentNode;
+  // The row moves along while it is dragged
   const rect = targetRow.getBoundingClientRect();
-  const midpoint = rect.top + rect.height / 2;
-
-  if (e.clientY < midpoint) {
-    tbody.insertBefore(draggedRow, targetRow);
-  } else {
-    tbody.insertBefore(draggedRow, targetRow.nextSibling);
-  }
-
-  return false;
+  const isAbove = e.clientY < rect.top + rect.height / 2;
+  targetRow.parentNode.insertBefore(draggedRow, isAbove ? targetRow : targetRow.nextSibling);
+  isMoved = true;
 }
 
 function handleRowDrop(e) {
-  if (e.stopPropagation) {
-    e.stopPropagation();
-  }
-
-  return false;
+  e.preventDefault();
+  e.stopPropagation();
 }
 
-function handleRowDragEnd(e) {
-  e.target.classList.remove('dragging');
-
-  // Note: Position updates would be saved here via message passing
-  // For now, just visual reordering (persistence deferred)
-
+async function handleRowDragEnd(e) {
+  draggedRow.classList.remove('dragging');
   draggedRow = null;
-  draggedTaskId = null;
+  if (!isMoved) return;
+
+  if (e.dataTransfer.dropEffect === 'none') { // Cancelled, or dropped elsewhere
+    loadListView();
+    return;
+  }
+
+  // The order that is shown now replaces the one by column
+  const taskIds = [...document.querySelectorAll('.task-row')].map(row => row.dataset.taskId);
+  state.set('taskSortConfig', {});
+
+  try {
+    await sendMessage({ action: 'reorderTasks', taskIds });
+  } catch (error) {
+    console.error('Failed to save the order of the tasks:', error);
+    showNotification(t('dashboard_tasks_reorderFailed'), 'error');
+  }
+  loadListView();
 }
 
 // ============================================================================
@@ -564,47 +475,20 @@ async function handleRowAction(action, taskId) {
     return;
   }
 
-  try {
-    switch (action) {
-    case 'edit':
-      showTaskDetailModal(task, state.get('collections') || []);
-      break;
+  switch (action) {
+  case 'edit':
+    showTaskDetailModal(task, state.get('collections') || []);
+    break;
 
-    case 'delete':
-      if (!confirm(t('dashboard_tasks_deleteConfirm', task.summary))) return;
+  case 'delete':
+    await deleteTask(taskId, task.summary);
+    break;
 
-      const result = await chrome.runtime.sendMessage({
-        action: 'deleteTask',
-        id: taskId
-      });
+  case 'open-tabs':
+    await openTaskTabs(task);
+    break;
 
-      if (result.success) {
-        showNotification(t('dashboard_tasks_deleted'), 'success');
-
-        reloadTasksView();
-      } else {
-        showNotification(t('dashboard_tasks_deleteFailed'), 'error');
-      }
-      break;
-
-    case 'open-tabs':
-      const openResult = await chrome.runtime.sendMessage({
-        action: 'openTaskTabs',
-        taskId
-      });
-
-      if (openResult.success) {
-        showNotification(tPlural('dashboard_tasks_openedTabs', openResult.opened || 0), 'success');
-      } else {
-        showNotification(t('dashboard_tasks_openTabsFailed'), 'error');
-      }
-      break;
-
-    default:
-      console.warn('Unknown action:', action);
-    }
-  } catch (error) {
-    console.error('Error handling row action:', error);
-    showNotification(t('dashboard_tasks_actionFailed'), 'error');
+  default:
+    console.warn('Unknown action:', action);
   }
 }

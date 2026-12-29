@@ -150,6 +150,7 @@ const tabs = await selectTabs({
 - A condition is answered with yes, no or unknown. Only "yes" matches, and NOT or a NONE group never turns "unknown" into a match
 - "Unknown" covers blank values, invalid regexes, unknown subjects, tabs whose page has not loaded, and group names of ungrouped tabs
 - The editor uses the same check (`findConditionProblem`) to refuse conditions that could never match
+- `simplifyConditions` rewrites older names and forms of conditions into the current ones, without changing what matches. The editor shows the result; conditions that it has no fields for are shown as text and saved as they are
 
 **When to Use**: To add or change a condition subject or operator. Add it here first, then its label in `lib/conditions-builder.js`; a test checks that both sides agree
 
@@ -165,7 +166,24 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 **Dependencies**: None (pure functions)
 
-**Exports**: CONDITION_SUBJECTS, matchesConditions, usesSubject, findConditionProblem
+**Exports**: CONDITION_SUBJECTS, matchesConditions, usesSubject, findConditionProblem, simplifyConditions, isGroup
+
+---
+
+#### selectTasks.js and TaskService.js
+
+**Purpose**: Select and sort tasks; create and change them
+
+**Rules**:
+- Sort with `sortTasks(tasks, sortBy, sortOrder, { collectionNames })`. It knows that "critical" is above "high", and puts tasks without a value last
+- `reorderTasks(taskIds)` stores the order into which the user has dragged the tasks that are shown. Tasks that a filter hides keep their places. Sorting by `'position'` shows this order
+- `completedAt` is set when a task is completed and removed when it is opened again
+
+---
+
+#### selectQuickOrganize.js
+
+**Purpose**: What "Quick Organize" on the overview would do: copies, groups by domain, inactive tabs, tabs to suspend. Changes nothing (`getQuickOrganizePreview`)
 
 ---
 
@@ -207,8 +225,8 @@ const { operations, summary } = await detectSnoozeOperations(selectedTabIds);
 **Key Features**:
 - Batch processing with graceful error handling
 - Partial success support (some tabs may fail, others succeed)
-- Group preservation during tab moves
-- Window focus management (prevents unexpected focus changes)
+- Group preservation during tab moves. Moving never changes which window has the focus
+- `moveTabsToWindow` takes a window ID, `'new'` or `'current'`. With `reuseWindow: true`, `'new'` uses the window that already has only these tabs, so that a rule does not open one window after another. With `dryRun: true` it only says what would move
 
 **When to Use**: For basic tab manipulation that forms building blocks for higher-level features
 
@@ -292,32 +310,6 @@ await WindowService.deduplicateWindow(123, 'oldest');
 
 ---
 
-#### TabActionsService.js
-
-**Purpose**: Basic tab operations - close, pin, mute, move
-
-**Key Features**:
-- Batch processing with graceful error handling
-- Partial success support (some tabs may fail, others succeed)
-- Group preservation during tab moves
-- Window focus management (prevents unexpected focus changes)
-
-**When to Use**: For basic tab manipulation that forms building blocks for higher-level features
-
-**Example**:
-```javascript
-import * as TabActionsService from './services/execution/TabActionsService.js';
-
-const result = await TabActionsService.closeTabs([123, 456, 789]);
-console.log(`Closed ${result.closed.length}, errors: ${result.errors.length}`);
-```
-
-**Dependencies**: chrome.tabs, chrome.tabGroups, chrome.windows
-
-**Exports**: closeTabs, pinTabs, unpinTabs, muteTabs, unmuteTabs, moveTabsToWindow
-
----
-
 #### SuspensionService.js
 
 **Purpose**: Tab memory suspension using chrome.tabs.discard
@@ -326,6 +318,7 @@ console.log(`Closed ${result.closed.length}, errors: ${result.errors.length}`);
 - Configurable protection filters (pinned/active/audible)
 - Tab stays visible in strip, reloads on click
 - Batch suspension with skip/error tracking
+- `canSuspend(tab, options)` says whether a tab would be suspended, for previews and counts
 
 **When to Use**: To free memory by suspending unused tabs
 
@@ -344,21 +337,21 @@ console.log(`Suspended: ${result.suspended.length}, Skipped: ${result.skipped.le
 
 **Dependencies**: chrome.tabs
 
-**Exports**: suspendTabs
+**Exports**: suspendTabs, canSuspend
 
 ---
 
 #### groupTabs.js
 
-**Purpose**: Tab grouping with domain-based or custom naming
+**Purpose**: Tab grouping by domain, by website category, or under a name
 
 **Key Features**:
-- Domain-based grouping (automatic organization)
+- Domain-based grouping (automatic organization), or by category (`byCategory: true`, websites without a category stay as they are)
 - Custom name grouping (manual organization)
 - Window boundary respect (perWindow option)
 - Group reuse (adds to existing groups with matching names)
 - Plan-then-execute pattern (supports dry-run preview)
-- Complex focus management (prevents Chrome API quirks)
+- Never changes which window has the focus: `chrome.tabs.group` with `createProperties: { windowId }` does not need it
 
 **When to Use**: For organizing tabs into Chrome's native tab groups
 
@@ -542,6 +535,7 @@ console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs
 **When to Use**: `captureWindow` and `restoreCollection` for saving and opening, followed by `trackCollection`. Call `refreshSettings` after changing a collection's settings, and `untrackCollection` before deleting it
 
 **Rules for changing this code**:
+- Every place that saves a window as a collection gets the default name from `suggestCollectionName`
 - Change a collection together with its tabs or folders only through `changeCompleteCollection` (in `storage-queries.js`), and its own record through `changeCollection`. Reading, waiting and then saving loses what was changed in between
 - Bind and unbind through `WindowService`, not `CollectionService`
 
@@ -628,6 +622,17 @@ label.classList.toggle('overdue', isOverdue(task.dueDate));
 
 ---
 
+#### messages.js, duration.js and dashboard/modules/core
+
+**Rules for the pages of the extension**:
+- Send messages to the background with `sendMessage` (`services/utils/messages.js`). It throws if the background reports an error; `chrome.runtime.sendMessage` returns `{ error }` like a success. Show the success message after it, and report a caught error to the user
+- Show durations with `formatDuration(ms)` (`services/utils/duration.js`), in the language of the user
+- Show dialogs of the dashboard with `openDialog(element, onDismiss)` and hide them with `closeDialog(element)` (`core/dialog.js`). They handle Escape, the focus, the Tab key and the ARIA roles, also for a dialog on top of another. Page shortcuts do not run while `isDialogOpen()`
+- Change which tabs are selected through `handleTabSelection`, `setTabsSelected`, `selectAllTabs` and `clearSelection` (`core/shared-utils.js`), never through the checkboxes
+- Register shortcuts in `keyboard-shortcuts.js` with a translated description. The help dialog lists what is registered
+
+---
+
 #### snoozeFormatters.js
 
 **Purpose**: UI text formatting for snooze operations
@@ -689,6 +694,8 @@ await inTurn(() => runSecondRule()); // Starts when the first has ended
 
 The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule-once:<id>`, `rule-immediate:<id>`) are derived from them.
 
+- **A page never sends all rules to change one.** Its copy may be outdated and would undo what the popup or a rule has changed since. Send `updateRule`, `patchRules` (`updates: [{ id, enabled }, …]` for several rules) or `deleteRule`. `updateRules` replaces everything
+- `getTrigger(rule)` says when a rule runs, also for older rules whose trigger has no `type`. `normalizeAction(action)` (`lib/action-validator.js`) does the same for older names of actions
 - **Never write `rules` to storage directly in the background.** Use `changeRules(rules => newRules)` in `background-integrated.js`: it stores them, brings the alarms in line and switches off "once" rules whose time has been used. Return new objects; the scheduler compares old and new rules
 - Saving rules never runs a rule, unless it was just switched on (repeat) or given a time that has passed (once). Pass `{ runStarted: false }` if not even those may run, as for imports
 - Every time of a "once" rule is used at most once. A time missed while Chrome was closed is made up for at the next start
@@ -708,6 +715,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Snooze windows | `WindowService` → via `executeSnoozeOperations` |
 | Suspend tabs (free memory) | `SuspensionService` |
 | Group tabs | `groupTabs` |
+| Sort tasks, or store their order | `sortTasks` (in `selectTasks`), `reorderTasks` (in `TaskService`) |
 | Remove duplicates | `DeduplicationOrchestrator` |
 | Export/import session | `ExportImportService` |
 | Schedule auto-backups | `ScheduledExportService` |
@@ -719,6 +727,9 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Insert a value into HTML | `escapeHtml` / `safeColor` (in `html.js`) |
 | Show the icon of a page | `getFaviconUrl` (in `favicon.js`) |
 | Show, edit or compare a due date | `dueDate` |
+| Send a message to the background | `sendMessage` (in `messages.js`) |
+| Show a duration | `formatDuration` (in `duration.js`) |
+| Show a dialog on the dashboard | `openDialog` (in `core/dialog.js`) |
 | Delete all stored data | `clearAllData` message → `ClearDataService` |
 | Change rules in the background | `changeRules` (in `background-integrated.js`) |
 | Run async tasks one at a time | `serialQueue` |

@@ -14,6 +14,84 @@
   "cmd_closeDuplicates": {
     "message": "Doppelte Tabs schließen"
   },
+  "menu_snoozeTab": {
+    "message": "Tab schlummern"
+  },
+  "menu_for1Hour": {
+    "message": "1 Stunde"
+  },
+  "menu_for3Hours": {
+    "message": "3 Stunden"
+  },
+  "menu_untilTomorrow": {
+    "message": "Bis morgen"
+  },
+  "menu_createRuleForDomain": {
+    "message": "Regel für diese Domain erstellen"
+  },
+  "menu_createRuleForUrl": {
+    "message": "Regel für diese URL erstellen"
+  },
+  "menu_ruleName": {
+    "message": "Regel für $address$",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "menu_backupTabs": {
+    "message": "Tabs sichern"
+  },
+  "menu_backupWindow": {
+    "message": "Aktuelles Fenster sichern"
+  },
+  "menu_backupAllWindows": {
+    "message": "Alle Fenster sichern"
+  },
+  "menu_removeDuplicates": {
+    "message": "Duplikate im Fenster entfernen"
+  },
+  "menu_createTaskForTab": {
+    "message": "Aufgabe für Tab erstellen"
+  },
+  "menu_saveWindow": {
+    "message": "Fenster als Sammlung speichern"
+  },
+  "menu_openSidePanel": {
+    "message": "Seitenleiste öffnen"
+  },
+  "menu_windowSaved": {
+    "message": "Fenster gespeichert"
+  },
+  "menu_windowSavedAs_one": {
+    "message": "$count$ Tab als Sammlung „$name$“ gespeichert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowSavedAs_other": {
+    "message": "$count$ Tabs als Sammlung „$name$“ gespeichert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowNotSaved": {
+    "message": "Fenster nicht gespeichert"
+  },
+  "menu_windowWithoutPages": {
+    "message": "Dieses Fenster hat keine Webseiten, die gespeichert werden können."
+  },
   "common_cancel": {
     "message": "Abbrechen"
   },
@@ -377,6 +455,22 @@
       }
     }
   },
+  "popup_notify_extendedGroups_one": {
+    "message": "Tabs zu $count$ Gruppe hinzugefügt",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_extendedGroups_other": {
+    "message": "Tabs zu $count$ Gruppen hinzugefügt",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_noTabsToGroup": {
     "message": "Keine Tabs zum Gruppieren"
   },
@@ -557,9 +651,6 @@
       }
     }
   },
-  "popup_notify_wakeTabFailed": {
-    "message": "Tab konnte nicht aufgeweckt werden"
-  },
   "popup_notify_snoozedTabDeleted": {
     "message": "Schlummernder Tab gelöscht"
   },
@@ -570,9 +661,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteTabFailed": {
-    "message": "Tab konnte nicht gelöscht werden"
   },
   "popup_notify_windowRestored": {
     "message": "Fenster wiederhergestellt"
@@ -585,9 +673,6 @@
       }
     }
   },
-  "popup_notify_restoreWindowFailed": {
-    "message": "Fenster konnte nicht wiederhergestellt werden"
-  },
   "popup_notify_snoozedWindowDeleted": {
     "message": "Schlummerndes Fenster gelöscht"
   },
@@ -598,9 +683,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteWindowFailed": {
-    "message": "Fenster konnte nicht gelöscht werden"
   },
   "popup_notify_debugCopied": {
     "message": "Debug-Informationen in die Zwischenablage kopiert"
@@ -2760,26 +2842,17 @@
   "dashboard_overview_statTotalTabsTitle": {
     "message": "Alle Tabs anzeigen"
   },
-  "dashboard_overview_statTabsChange": {
-    "message": "+0 heute"
-  },
   "dashboard_overview_statTabGroups": {
     "message": "Tab-Gruppen"
   },
   "dashboard_overview_statTabGroupsTitle": {
     "message": "Tab-Gruppen anzeigen"
   },
-  "dashboard_overview_statGroupsInfo": {
-    "message": "0 eingeklappt"
-  },
   "dashboard_overview_statSnoozed": {
     "message": "Schlummernd"
   },
   "dashboard_overview_statSnoozedTitle": {
     "message": "Schlummernde Tabs anzeigen"
-  },
-  "dashboard_overview_statNextWake": {
-    "message": "Nächste in --"
   },
   "dashboard_overview_statDuplicates": {
     "message": "Duplikate"
@@ -2956,8 +3029,19 @@
   "dashboard_tabs_selectAllInGroup": {
     "message": "Alle Tabs in der Gruppe auswählen"
   },
+  "dashboard_tabs_selectTab": {
+    "message": "Tab auswählen"
+  },
   "dashboard_tabs_renameGroupTitle": {
     "message": "Gruppe umbenennen"
+  },
+  "dashboard_tabs_renameGroupFailed": {
+    "message": "Die Gruppe konnte nicht umbenannt werden: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_tabs_closeGroupTitle": {
     "message": "Gruppe schließen"
@@ -3893,6 +3977,9 @@
   "dashboard_tasks_updateFailed": {
     "message": "Aufgabe konnte nicht aktualisiert werden"
   },
+  "dashboard_tasks_reorderFailed": {
+    "message": "Die Reihenfolge der Aufgaben konnte nicht gespeichert werden"
+  },
   "dashboard_tasks_deleteConfirm": {
     "message": "Aufgabe \"$summary$\" löschen?",
     "placeholders": {
@@ -4098,9 +4185,6 @@
   "dashboard_tasks_toastCreate": {
     "message": "Neue Aufgabe erstellen (n)"
   },
-  "dashboard_tasks_deleteConfirmGeneric": {
-    "message": "Möchten Sie diese Aufgabe wirklich löschen?"
-  },
   "dashboard_tasks_updatePriorityFailed": {
     "message": "Priorität konnte nicht aktualisiert werden"
   },
@@ -4120,12 +4204,6 @@
       }
     }
   },
-  "dashboard_tasks_openedTabsForTask": {
-    "message": "Tabs für Aufgabe geöffnet"
-  },
-  "dashboard_tasks_openTabsActionFailed": {
-    "message": "Tabs konnten nicht geöffnet werden"
-  },
   "dashboard_tasks_noTabsForTask": {
     "message": "Keine Tabs mit dieser Aufgabe verknüpft"
   },
@@ -4136,9 +4214,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_modal_confirmTitle": {
-    "message": "Aktion bestätigen"
   },
   "dashboard_modal_proceed": {
     "message": "Fortfahren"
@@ -4163,10 +4238,15 @@
       }
     }
   },
-  "dashboard_organize_groupDomains": {
-    "message": "Tabs nach Domain gruppieren"
+  "dashboard_organize_groupCount_one": {
+    "message": "($count$ Gruppe)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "dashboard_organize_groupCount": {
+  "dashboard_organize_groupCount_other": {
     "message": "($count$ Gruppen)",
     "placeholders": {
       "count": {
@@ -4174,10 +4254,15 @@
       }
     }
   },
-  "dashboard_organize_snoozeInactive": {
-    "message": "Inaktive Tabs schlummern"
+  "dashboard_organize_tabCount_one": {
+    "message": "($count$ Tab)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "dashboard_organize_inactiveCount": {
+  "dashboard_organize_tabCount_other": {
     "message": "($count$ Tabs)",
     "placeholders": {
       "count": {
@@ -4185,13 +4270,30 @@
       }
     }
   },
-  "dashboard_organize_suspendHeavy": {
-    "message": "Speicherintensive Tabs aussetzen"
+  "dashboard_organize_groupDomains": {
+    "message": "Tabs nach Domain gruppieren"
   },
-  "dashboard_organize_heavyCount": {
-    "message": "($count$ Tabs)",
+  "dashboard_organize_snoozeInactive": {
+    "message": "Tabs in Schlummer versetzen, die 7 Tage nicht benutzt wurden (sie kommen in einer Woche zurück)"
+  },
+  "dashboard_organize_suspendUnused": {
+    "message": "Nicht benutzte Tabs anhalten, um Speicher freizugeben"
+  },
+  "dashboard_organize_nothing": {
+    "message": "Es gab nichts aufzuräumen"
+  },
+  "dashboard_organize_done": {
+    "message": "Fertig: $actions$",
     "placeholders": {
-      "count": {
+      "actions": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_failed": {
+    "message": "Es konnte nicht alles aufgeräumt werden: $error$",
+    "placeholders": {
+      "error": {
         "content": "$1"
       }
     }
@@ -4307,23 +4409,6 @@
   "dashboard_tabState_loaded": {
     "message": "Geladen"
   },
-  "dashboard_notify_savingWindow": {
-    "message": "Aktuelles Fenster wird gespeichert..."
-  },
-  "dashboard_notify_collectionCreated": {
-    "message": "Sammlung erstellt!"
-  },
-  "dashboard_notify_collectionFailed": {
-    "message": "Sammlung konnte nicht erstellt werden"
-  },
-  "dashboard_notify_closedTabs": {
-    "message": "$count$ Tabs geschlossen",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_notify_groupCreated": {
     "message": "Gruppe \"$name$\" mit $count$ Tabs erstellt",
     "placeholders": {
@@ -4331,17 +4416,6 @@
         "content": "$1"
       },
       "count": {
-        "content": "$2"
-      }
-    }
-  },
-  "dashboard_notify_actionFailed": {
-    "message": "Fehler bei Aktion $action$ für Tabs: $error$",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "error": {
         "content": "$2"
       }
     }
@@ -4402,6 +4476,84 @@
   "dashboard_notify_moveTabsFailed": {
     "message": "Tabs konnten nicht verschoben werden"
   },
+  "dashboard_notify_moveSelectedFailed": {
+    "message": "Die Tabs konnten nicht verschoben werden: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closeTabsFailed": {
+    "message": "Die Tabs konnten nicht geschlossen werden: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_groupTabsFailed": {
+    "message": "Die Tabs konnten nicht gruppiert werden: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_one": {
+    "message": "$count$ Tab geschlossen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_other": {
+    "message": "$count$ Tabs geschlossen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_one": {
+    "message": "$done$. Bei $count$ Tab hat es nicht funktioniert.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_other": {
+    "message": "$done$. Bei $count$ Tabs hat es nicht funktioniert.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_one": {
+    "message": "$count$ Tab schließen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_other": {
+    "message": "$count$ Tabs schließen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_notify_wakeAllSuccess": {
     "message": "Alle schlummernden Tabs wurden wiederhergestellt"
   },
@@ -4416,25 +4568,6 @@
     "placeholders": {
       "count": {
         "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionTitle": {
-    "message": "$action$ bestätigen",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionMessage": {
-    "message": "Möchten Sie wirklich $count$ Tabs $action$? Diese Aktion kann nicht rückgängig gemacht werden.",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "count": {
-        "content": "$2"
       }
     }
   },
@@ -4565,6 +4698,119 @@
   "dashboard_help_catGeneral": {
     "message": "Allgemein"
   },
+  "dashboard_shortcut_goTo": {
+    "message": "Gehe zu: $view$",
+    "placeholders": {
+      "view": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_openSettings": {
+    "message": "Einstellungen öffnen"
+  },
+  "dashboard_shortcut_showHelp": {
+    "message": "Diese Liste anzeigen"
+  },
+  "dashboard_shortcut_focusSearch": {
+    "message": "Zum Suchfeld springen"
+  },
+  "dashboard_shortcut_clear": {
+    "message": "Suche oder Auswahl aufheben"
+  },
+  "dashboard_shortcut_down": {
+    "message": "Nach unten"
+  },
+  "dashboard_shortcut_up": {
+    "message": "Nach oben"
+  },
+  "dashboard_shortcut_downSelect": {
+    "message": "Nach unten (mit Umschalttaste: auch auswählen)"
+  },
+  "dashboard_shortcut_upSelect": {
+    "message": "Nach oben (mit Umschalttaste: auch auswählen)"
+  },
+  "dashboard_shortcut_nextTab": {
+    "message": "Nächster Tab"
+  },
+  "dashboard_shortcut_previousTab": {
+    "message": "Vorheriger Tab"
+  },
+  "dashboard_shortcut_goToTab": {
+    "message": "Zum Tab wechseln oder Fenster bzw. Gruppe auf- und zuklappen"
+  },
+  "dashboard_shortcut_selectTab": {
+    "message": "Tab, Fenster oder Gruppe auswählen"
+  },
+  "dashboard_shortcut_selectAllTabs": {
+    "message": "Alle Tabs auswählen"
+  },
+  "dashboard_shortcut_newTask": {
+    "message": "Aufgabe erstellen"
+  },
+  "dashboard_shortcut_editTask": {
+    "message": "Aufgabe bearbeiten"
+  },
+  "dashboard_shortcut_openTask": {
+    "message": "Details der Aufgabe anzeigen"
+  },
+  "dashboard_shortcut_deleteTask": {
+    "message": "Aufgabe löschen"
+  },
+  "dashboard_shortcut_openTaskTabs": {
+    "message": "Tabs der Aufgabe öffnen"
+  },
+  "dashboard_shortcut_setPriority": {
+    "message": "Priorität festlegen: $priority$",
+    "placeholders": {
+      "priority": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_nextStatus": {
+    "message": "Nächster Status: $statuses$",
+    "placeholders": {
+      "statuses": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_filterStatus": {
+    "message": "Nur Aufgaben mit diesem Status anzeigen: $status$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_selectTask": {
+    "message": "Aufgabe auswählen"
+  },
+  "dashboard_shortcut_newCollection": {
+    "message": "Dieses Fenster als Sammlung speichern"
+  },
+  "dashboard_shortcut_editCollection": {
+    "message": "Sammlung bearbeiten"
+  },
+  "dashboard_shortcut_deleteCollection": {
+    "message": "Sammlung löschen"
+  },
+  "dashboard_shortcut_openCollection": {
+    "message": "Sammlung öffnen"
+  },
+  "dashboard_shortcut_focusWindow": {
+    "message": "Zum Fenster der Sammlung wechseln"
+  },
+  "dashboard_shortcut_closeWindow": {
+    "message": "Fenster der Sammlung schließen"
+  },
+  "dashboard_shortcut_viewCollection": {
+    "message": "Details der Sammlung anzeigen"
+  },
+  "dashboard_shortcut_selectCollection": {
+    "message": "Sammlung auswählen"
+  },
   "dashboard_shortcuts_tooltip": {
     "message": "Eingabetaste zum Öffnen • Leertaste zum Auswählen"
   },
@@ -4674,6 +4920,38 @@
   },
   "dashboard_backup_summaryGroups_other": {
     "message": "$count$ Gruppen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_one": {
+    "message": "$count$ Sammlung",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_other": {
+    "message": "$count$ Sammlungen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_one": {
+    "message": "$count$ Aufgabe",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_other": {
+    "message": "$count$ Aufgaben",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -4910,6 +5188,17 @@
       }
     }
   },
+  "dashboard_backup_importIncomplete": {
+    "message": "Wiederhergestellt: $summary$. Nicht alles konnte wiederhergestellt werden: $error$",
+    "placeholders": {
+      "summary": {
+        "content": "$1"
+      },
+      "error": {
+        "content": "$2"
+      }
+    }
+  },
   "dashboard_backup_importNoItems": {
     "message": "Import abgeschlossen, aber keine Elemente wurden importiert"
   },
@@ -5071,16 +5360,48 @@
       }
     }
   },
-  "dashboard_overview_nextInHours": {
-    "message": "Nächste in $hours$ Std.",
+  "dashboard_overview_noneScheduled": {
+    "message": "Keine geplant"
+  },
+  "dashboard_overview_openedToday_one": {
+    "message": "$count$ heute geöffnet",
     "placeholders": {
-      "hours": {
+      "count": {
         "content": "$1"
       }
     }
   },
-  "dashboard_overview_noneScheduled": {
-    "message": "Keine geplant"
+  "dashboard_overview_openedToday_other": {
+    "message": "$count$ heute geöffnet",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_one": {
+    "message": "$count$ eingeklappt",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_other": {
+    "message": "$count$ eingeklappt",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_nextIn": {
+    "message": "Nächste in $duration$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_overview_clickToCleanup": {
     "message": "Zum Bereinigen klicken"
@@ -5137,6 +5458,12 @@
   "dashboard_history_emptyText": {
     "message": "Ihre Tab-Verwaltungsaktivitäten erscheinen hier, während Sie TabMaster Pro verwenden"
   },
+  "dashboard_history_emptyDay": {
+    "message": "An diesem Tag wurde nichts aufgezeichnet"
+  },
+  "dashboard_history_dateLabel": {
+    "message": "Einen Tag anzeigen"
+  },
   "dashboard_history_badgeAuto": {
     "message": "Auto"
   },
@@ -5174,6 +5501,9 @@
   "dashboard_groups_ungroupFailed": {
     "message": "Gruppierung der Tabs konnte nicht aufgehoben werden"
   },
+  "dashboard_groups_closeFailed": {
+    "message": "Die Gruppe konnte nicht geschlossen werden"
+  },
   "dashboard_groups_emptyTitle": {
     "message": "Keine Tab-Gruppen"
   },
@@ -5185,6 +5515,9 @@
   },
   "dashboard_groups_untitled": {
     "message": "Unbenannte Gruppe"
+  },
+  "dashboard_groups_showTabs": {
+    "message": "Tabs dieser Gruppe ein- oder ausblenden"
   },
   "dashboard_groups_tabCount_one": {
     "message": "$count$ Tab",
@@ -5306,6 +5639,14 @@
       }
     }
   },
+  "dashboard_snoozed_deleteTabFailed": {
+    "message": "Tab konnte nicht gelöscht werden: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_snoozed_confirmDeleteTab": {
     "message": "Diesen schlummernden Tab löschen?"
   },
@@ -5379,9 +5720,6 @@
   "dashboard_rules_runsImmediate": {
     "message": "Bei Tab-Ereignissen (sofort)"
   },
-  "dashboard_rules_runsOnCreate": {
-    "message": "Wenn Tabs erstellt werden"
-  },
   "dashboard_rules_interval_minutes_one": {
     "message": "$count$ Minute",
     "placeholders": {
@@ -5424,22 +5762,6 @@
   },
   "dashboard_rules_interval_days_other": {
     "message": "$count$ Tage",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_one": {
-    "message": "$count$ Sekunde",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_other": {
-    "message": "$count$ Sekunden",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -5783,6 +6105,9 @@
   "dashboard_rules_action_unmute": {
     "message": "Stummschaltung der Tabs aufheben"
   },
+  "dashboard_rules_action_suspend": {
+    "message": "Tabs aussetzen"
+  },
   "dashboard_rules_actionNoActions": {
     "message": "Keine Aktionen"
   },
@@ -5860,11 +6185,16 @@
   "dashboard_rules_deleted": {
     "message": "Regel gelöscht"
   },
+  "dashboard_rules_changeFailed": {
+    "message": "Die Änderung wurde nicht gespeichert: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_purged": {
     "message": "Alle Regeln wurden gelöscht"
-  },
-  "dashboard_rules_purgeFailed": {
-    "message": "Regeln konnten nicht gelöscht werden"
   },
   "dashboard_rules_allEnabled": {
     "message": "Alle Regeln aktiviert"
@@ -5980,20 +6310,6 @@
   "dashboard_rules_addAction": {
     "message": "Aktion hinzufügen"
   },
-  "dashboard_rules_noMoreActions": {
-    "message": "Es können keine weiteren Aktionen hinzugefügt werden. Die aktuellen Aktionen sind nicht mit zusätzlichen Aktionen kompatibel."
-  },
-  "dashboard_rules_closeNotCombinableNote": {
-    "message": "$note$ Die Aktion \"Schließen\" kann nicht mit anderen Aktionen kombiniert werden.",
-    "placeholders": {
-      "note": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_noteLabel": {
-    "message": "Hinweis:"
-  },
   "dashboard_rules_actionType": {
     "message": "Aktionstyp:"
   },
@@ -6002,6 +6318,12 @@
   },
   "dashboard_rules_enterName": {
     "message": "Bitte geben Sie einen Regelnamen ein"
+  },
+  "dashboard_rules_enterInterval": {
+    "message": "Bitte geben Sie an, wie oft die Regel ausgeführt werden soll"
+  },
+  "dashboard_rules_enterTime": {
+    "message": "Bitte geben Sie Datum und Uhrzeit für die Ausführung der Regel an"
   },
   "dashboard_rules_conditionsNotInit": {
     "message": "Bedingungen nicht ordnungsgemäß initialisiert"
@@ -6067,6 +6389,22 @@
   },
   "dashboard_rules_previewNoMatch": {
     "message": "Regelvorschau: Keine passenden Tabs gefunden"
+  },
+  "dashboard_rules_previewUnchanged_one": {
+    "message": "Regelvorschau: $count$ Tab passt, würde aber nicht geändert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_previewUnchanged_other": {
+    "message": "Regelvorschau: $count$ Tabs passen, aber keiner würde geändert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_rules_testFailed": {
     "message": "Regeltest fehlgeschlagen: $error$",
@@ -6147,22 +6485,6 @@
   },
   "dashboard_rules_executeRule": {
     "message": "Regel ausführen"
-  },
-  "dashboard_rules_ruleExecutedActions": {
-    "message": "Regel ausgeführt: $count$ Aktionen durchgeführt",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_executeFailed": {
-    "message": "Regel konnte nicht ausgeführt werden: $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
   },
 
   "reviewPrompt_step1_question": { "message": "Gefällt dir TabTaskTick?" },

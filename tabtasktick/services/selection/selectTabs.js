@@ -143,6 +143,7 @@ export async function selectTabs(filters = {}) {
     currentWindow = false,
     grouped = null,
     pinned = null,
+    active = null,
     domain = null,
     url = null,
     maxAge = null,
@@ -163,6 +164,7 @@ export async function selectTabs(filters = {}) {
   if (windowId !== null) query.windowId = windowId;
   if (currentWindow) query.currentWindow = true;
   if (pinned !== null) query.pinned = pinned;
+  if (active !== null) query.active = active;
   if (audible !== null) query.audible = audible;
   if (muted !== null) query.muted = muted;
   if (discarded !== null) query.discarded = discarded;
@@ -461,6 +463,7 @@ export function matchesFilter(tab, filters = {}) {
     windowId = null,
     grouped = null,
     pinned = null,
+    active = null,
     domain = null,
     url = null,
     maxAge = null,
@@ -487,6 +490,9 @@ export function matchesFilter(tab, filters = {}) {
 
   // Check pinned status
   if (pinned !== null && tab.pinned !== pinned) return false;
+
+  // Check active status
+  if (active !== null && tab.active !== active) return false;
 
   // Check audible status
   if (audible !== null && tab.audible !== audible) return false;

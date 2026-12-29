@@ -2,7 +2,8 @@
 // Provides a visual interface for building complex logical conditions
 
 import { DOMAIN_CATEGORIES } from './domain-categories.js';
-import { CONDITION_SUBJECTS, findConditionProblem } from '../services/selection/ruleConditions.js';
+import { CONDITION_SUBJECTS, findConditionProblem, isGroup, simplifyConditions } from '../services/selection/ruleConditions.js';
+import { parseDuration, splitDuration } from './utils/time.js';
 import { escapeHtml } from '../services/utils/html.js';
 
 export class ConditionsBuilder {
@@ -25,20 +26,12 @@ export class ConditionsBuilder {
   }
 
   normalizeConditions(conditions) {
-    // Ensure conditions have a root junction
     if (!conditions || typeof conditions !== 'object') {
       return { all: [] };
     }
-    
-    const junctions = ['all', 'any', 'none'];
-    const hasJunction = junctions.some(j => j in conditions);
-    
-    if (!hasJunction) {
-      // Wrap single condition in 'all'
-      return { all: [conditions] };
-    }
-    
-    return conditions;
+
+    const simplified = simplifyConditions(conditions);
+    return isGroup(simplified) ? simplified : { all: [simplified] };
   }
 
   getAvailableSubjects() {
@@ -153,7 +146,7 @@ export class ConditionsBuilder {
     const conditionsContainer = group.querySelector('.group-conditions');
     
     items.forEach(item => {
-      if (this.isCondition(item)) {
+      if (!isGroup(item)) {
         conditionsContainer.appendChild(this.createConditionRow(item));
       } else {
         // Nested group
@@ -173,16 +166,41 @@ export class ConditionsBuilder {
     return group;
   }
 
-  isCondition(item) {
-    // Check if item is an object and has a 'subject' property
-    // Also handle string conditions from old format
-    if (!item || typeof item !== 'object') {
-      return false;
+  /**
+   * Whether the fields of a row can show a condition as it is. Rules that were imported can have
+   * others, such as `status eq loading`.
+   */
+  canEdit(condition) {
+    const type = this.subjects.find(s => s.value === condition?.subject)?.type;
+    if (!type || !this.getOperatorsForType(type).some(op => op.value === condition.operator)) return false;
+
+    const { value } = condition;
+    if (value === undefined || value === null || value === '') return true;
+    if (type === 'boolean') return typeof value === 'boolean';
+    if (type === 'duration') {
+      const fields = splitDuration(value);
+      return fields !== null && parseDuration(`${fields.value}${fields.unit}`) === parseDuration(value);
     }
-    return 'subject' in item;
+    if (type === 'origin') return ['user', 'link', 'redirect', 'typed', 'bookmark'].includes(value);
+    if (type === 'category') return [value].flat().every(category => Object.hasOwn(DOMAIN_CATEGORIES, category));
+    return ['string', 'number'].includes(typeof value);
+  }
+
+  /** A condition that can be kept or removed, but not changed */
+  createFixedRow(condition) {
+    const row = document.createElement('div');
+    row.className = 'condition-row';
+    row.fixedCondition = condition;
+    row.innerHTML = `
+      <code class="condition-fixed" title="This condition cannot be edited here">${escapeHtml(this.conditionToText(condition))}</code>
+      <button class="btn-icon remove-condition" title="Remove condition">×</button>
+    `;
+    return row;
   }
 
   createConditionRow(condition) {
+    if (!this.canEdit(condition)) return this.createFixedRow(condition);
+
     const row = document.createElement('div');
     row.className = 'condition-row';
     
@@ -238,7 +256,7 @@ export class ConditionsBuilder {
         `;
       
     case 'category':
-      const categories = Array.isArray(value) ? value : [];
+      const categories = [value ?? []].flat();
       // Generate options dynamically from DOMAIN_CATEGORIES
       const categoryOptions = Object.keys(DOMAIN_CATEGORIES)
         .sort()
@@ -275,16 +293,7 @@ export class ConditionsBuilder {
   }
 
   parseDuration(value) {
-    if (!value || typeof value !== 'string') {
-      return { value: 1, unit: 'h' };
-    }
-    
-    const match = value.match(/^(\d+)([mhd])$/);
-    if (match) {
-      return { value: parseInt(match[1]), unit: match[2] };
-    }
-    
-    return { value: 1, unit: 'h' };
+    return splitDuration(value) || { value: 1, unit: 'h' };
   }
 
   formatDuration(value, unit) {
@@ -439,7 +448,7 @@ export class ConditionsBuilder {
     const conditionsContainer = groupElement.querySelector('.group-conditions');
     for (const child of conditionsContainer.children) {
       if (child.classList.contains('condition-row')) {
-        const condition = this.parseCondition(child);
+        const condition = child.fixedCondition ?? this.parseCondition(child);
         if (condition) conditions.push(condition);
       } else if (child.classList.contains('condition-group')) {
         const nestedGroup = this.parseGroup(child);
@@ -492,7 +501,7 @@ export class ConditionsBuilder {
       return Array.from(select.selectedOptions).map(opt => opt.value);
       
     case 'number':
-      const number = parseInt(rowElement.querySelector('.value-number').value);
+      const number = rowElement.querySelector('.value-number').valueAsNumber;
       return Number.isNaN(number) ? null : number;
       
     default:
@@ -526,8 +535,8 @@ export class ConditionsBuilder {
     const junctionText = junction.toUpperCase();
     const parts = [];
     
-    items.forEach((item, index) => {
-      if (this.isCondition(item)) {
+    items.forEach(item => {
+      if (!isGroup(item)) {
         parts.push(this.conditionToText(item));
       } else {
         // Nested group
@@ -544,6 +553,8 @@ export class ConditionsBuilder {
   }
 
   conditionToText(condition) {
+    if (typeof condition?.subject !== 'string') return JSON.stringify(condition);
+
     const subject = this.subjects.find(s => s.value === condition.subject);
     const subjectLabel = subject?.label || condition.subject;
     
@@ -594,9 +605,9 @@ export class ConditionsBuilder {
     }
     
     for (const item of items) {
-      const validation = this.isCondition(item)
-        ? this.validateCondition(item)
-        : this.validateConditions(item);
+      const validation = isGroup(item)
+        ? this.validateConditions(item)
+        : this.validateCondition(item);
       if (!validation.valid) return validation;
     }
     

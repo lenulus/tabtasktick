@@ -5,9 +5,12 @@ import state from '../core/state.js';
 import { showNotification } from '../core/shared-utils.js';
 import {
   loadTasksData,
+  openTaskTabs,
+  countLinkedTabs,
+  getStatusLabel,
+  showNewTaskModal,
   showTaskDetailModal,
   renderPriorityBadge,
-  renderStatusBadge,
   renderDueDate,
   renderEmptyState,
   setupTasksKeyboardShortcuts
@@ -15,14 +18,14 @@ import {
 import keyboardShortcuts from '../keyboard-shortcuts.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
+import { sendMessage } from '../../../services/utils/messages.js';
 
-// Kanban columns (titleKey resolved via t() at render time so the label follows
-// the active UI language)
+// Kanban columns, one for each status
 const KANBAN_COLUMNS = [
-  { id: 'open', titleKey: 'dashboard_tasks_statusOpen', color: '#667eea' },
-  { id: 'active', titleKey: 'dashboard_tasks_statusActive', color: '#4facfe' },
-  { id: 'fixed', titleKey: 'dashboard_tasks_statusFixed', color: '#43e97b' },
-  { id: 'abandoned', titleKey: 'dashboard_tasks_statusAbandoned', color: '#999' }
+  { id: 'open', color: '#667eea' },
+  { id: 'active', color: '#4facfe' },
+  { id: 'fixed', color: '#43e97b' },
+  { id: 'abandoned', color: '#999' }
 ];
 
 // ============================================================================
@@ -42,14 +45,8 @@ export async function loadKanbanView() {
     // Setup event listeners
     setupKanbanEventListeners();
 
-    // Phase 10: Setup keyboard shortcuts
-    setupTasksKeyboardShortcuts(keyboardShortcuts);
-
-    // Set focusable items for arrow key navigation
-    setTimeout(() => {
-      const taskCards = document.querySelectorAll('.kanban-task-card');
-      keyboardShortcuts.setFocusableItems(taskCards);
-    }, 100);
+    setupTasksKeyboardShortcuts();
+    keyboardShortcuts.setFocusableItems(document.querySelectorAll('.kanban-card'));
 
   } catch (error) {
     console.error('Error loading Kanban view:', error);
@@ -80,7 +77,7 @@ function renderKanbanBoard(tasks, collections) {
 
   KANBAN_COLUMNS.forEach(column => {
     const columnTasks = tasksByStatus[column.id] || [];
-    const columnTitle = t(column.titleKey);
+    const columnTitle = getStatusLabel(column.id);
 
     html += `
       <div class="kanban-column" data-status="${escapeHtml(column.id)}">
@@ -123,10 +120,13 @@ function renderKanbanCard(task, collections) {
     : '';
 
   const dueDateHtml = renderDueDate(task.dueDate);
+  const tabCount = countLinkedTabs(task);
 
   return `
     <div class="kanban-card"
          data-task-id="${escapeHtml(task.id)}"
+         role="group"
+         aria-label="${escapeHtml(task.summary)}"
          draggable="true">
       <div class="kanban-card-header">
         ${renderPriorityBadge(task.priority)}
@@ -138,9 +138,7 @@ function renderKanbanCard(task, collections) {
       </div>
       <div class="kanban-card-footer">
         ${dueDateHtml}
-        ${task.tabIds && task.tabIds.length > 0
-    ? `<span class="tab-count">${tPlural('dashboard_tasks_tabCount', task.tabIds.length)}</span>`
-    : ''}
+        ${tabCount > 0 ? `<span class="tab-count">${escapeHtml(tPlural('dashboard_tasks_tabCount', tabCount))}</span>` : ''}
       </div>
       <div class="kanban-card-actions">
         <button class="btn-icon" data-action="edit" data-task-id="${escapeHtml(task.id)}" title="${t('dashboard_tasks_actionEdit')}">
@@ -264,6 +262,10 @@ async function handleDrop(e) {
 
   const newStatus = column.dataset.status;
 
+  // The end of dragging clears these while the change is being saved
+  const taskId = draggedTaskId;
+  const previousStatus = originalStatus;
+
   // Don't do anything if dropped in the same column
   if (newStatus === originalStatus) {
     return false;
@@ -277,29 +279,12 @@ async function handleDrop(e) {
 
   try {
     // Update the task status via backend
-    const result = await chrome.runtime.sendMessage({
-      action: 'updateTask',
-      id: draggedTaskId,
-      updates: { status: newStatus }
-    });
-
-    if (result.success) {
-      const statusLabels = {
-        open: t('dashboard_tasks_statusOpen'),
-        active: t('dashboard_tasks_statusActive'),
-        fixed: t('dashboard_tasks_statusFixed'),
-        abandoned: t('dashboard_tasks_statusAbandoned')
-      };
-      showNotification(t('dashboard_tasks_movedTo', statusLabels[newStatus] || newStatus), 'success');
-    } else {
-      // Rollback on error
-      await rollbackCardMove(draggedTaskId, originalStatus);
-      showNotification(t('dashboard_tasks_statusUpdateFailed'), 'error');
-    }
+    await sendMessage({ action: 'updateTask', id: taskId, updates: { status: newStatus } });
+    state.set('tasks', (state.get('tasks') || []).map(task => (task.id === taskId ? { ...task, status: newStatus } : task)));
+    showNotification(t('dashboard_tasks_movedTo', getStatusLabel(newStatus)), 'success');
   } catch (error) {
     console.error('Error updating task status:', error);
-    // Rollback on error
-    await rollbackCardMove(draggedTaskId, originalStatus);
+    rollbackCardMove(taskId, previousStatus);
     showNotification(t('dashboard_tasks_statusUpdateFailed'), 'error');
   }
 
@@ -320,13 +305,7 @@ function updateColumnCounts() {
     // Show/hide empty state
     const emptyState = content.querySelector('.kanban-empty-state');
     if (count === 0 && !emptyState) {
-      const statusLabels = {
-        open: t('dashboard_tasks_statusOpen'),
-        active: t('dashboard_tasks_statusActive'),
-        fixed: t('dashboard_tasks_statusFixed'),
-        abandoned: t('dashboard_tasks_statusAbandoned')
-      };
-      const statusLabel = (statusLabels[status] || status).toLowerCase();
+      const statusLabel = getStatusLabel(status).toLowerCase();
       content.innerHTML = `
         <div class="kanban-empty-state">
           <p>${escapeHtml(t('dashboard_tasks_columnEmpty', statusLabel))}</p>
@@ -338,7 +317,7 @@ function updateColumnCounts() {
   });
 }
 
-async function rollbackCardMove(taskId, originalStatus) {
+function rollbackCardMove(taskId, originalStatus) {
   console.log('Rolling back card move to:', originalStatus);
 
   // Find the card
@@ -402,19 +381,7 @@ function setupKanbanEventListeners() {
   // Handle "Create Your First Task" button
   container.addEventListener('click', (e) => {
     if (e.target.id === 'createFirstTask' || e.target.closest('#createFirstTask')) {
-      e.preventDefault();
-      const newTask = {
-        id: crypto.randomUUID(),
-        summary: '',
-        notes: '',
-        status: 'open',
-        priority: 'medium',
-        dueDate: null,
-        collectionId: null,
-        tags: [],
-        tabIds: []
-      };
-      showTaskDetailModal(newTask, state.get('collections') || []);
+      showNewTaskModal();
     }
   });
 }
@@ -428,39 +395,16 @@ async function handleKanbanAction(action, taskId) {
     return;
   }
 
-  try {
-    switch (action) {
-    case 'edit':
-      showTaskDetailModal(task, state.get('collections') || []);
-      break;
+  switch (action) {
+  case 'edit':
+    showTaskDetailModal(task, state.get('collections') || []);
+    break;
 
-    case 'open-tabs':
-      await handleOpenTaskTabs(taskId);
-      break;
+  case 'open-tabs':
+    await openTaskTabs(task);
+    break;
 
-    default:
-      console.warn('Unknown action:', action);
-    }
-  } catch (error) {
-    console.error('Error handling Kanban action:', error);
-    showNotification(t('dashboard_tasks_actionFailed'), 'error');
-  }
-}
-
-async function handleOpenTaskTabs(taskId) {
-  try {
-    const result = await chrome.runtime.sendMessage({
-      action: 'openTaskTabs',
-      taskId
-    });
-
-    if (result.success) {
-      showNotification(tPlural('dashboard_tasks_openedTabs', result.opened || 0), 'success');
-    } else {
-      showNotification(t('dashboard_tasks_openTabsFailed'), 'error');
-    }
-  } catch (error) {
-    console.error('Error opening task tabs:', error);
-    showNotification(t('dashboard_tasks_openTabsFailed'), 'error');
+  default:
+    console.warn('Unknown action:', action);
   }
 }

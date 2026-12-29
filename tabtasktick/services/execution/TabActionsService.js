@@ -13,7 +13,7 @@
  * to Chrome restrictions on system tabs).
  *
  * The moveTabsToWindow function is more complex than the others - it preserves tab group
- * membership across window moves, handles window focus management, and can create new
+ * membership across window moves, never changes the window focus, and can create new
  * windows on demand. This complexity is necessary because Chrome's tab groups cannot span
  * windows, requiring capture and recreation of group metadata.
  *
@@ -223,23 +223,25 @@ export async function unmuteTabs(tabIds) {
 /**
  * Moves tabs to a different window with optional group preservation.
  *
- * The most complex operation in this service. Handles window creation, group metadata
- * preservation (Chrome groups can't span windows), and window focus management. The
- * function captures group information before moving, moves tabs to target window, then
- * recreates groups with original titles/colors.
+ * The most complex operation in this service. Handles window creation and group metadata
+ * preservation (Chrome groups can't span windows). The function captures group information
+ * before moving, moves tabs to target window, then recreates groups with original titles/colors.
  *
- * CRITICAL: Preserves exact window focus behavior - stores original focused window,
- * switches focus to target window for operations, then restores original focus. This
- * prevents unexpected focus changes that confuse users.
+ * The focus never changes: windows are created without it, and moving and grouping tabs needs none.
  *
  * @param {Array<number>} tabIds - Tab IDs to move
  * @param {object} [options={}] - Move configuration
- * @param {string|number} options.windowId - Target window ID or 'new' for new window
+ * @param {string|number} options.windowId - Target window ID, 'new' for a new window or 'current' for
+ *   the one that was used last
+ * @param {boolean} [options.reuseWindow=false] - With 'new': use a window in which all tabs are
+ *   among tabIds, if there is one. For rules, which would open another window with every run
+ * @param {boolean} [options.dryRun=false] - Only find out which tabs would move
  * @param {boolean} [options.preserveGroup=true] - Preserve tab group membership
  *
  * @returns {Promise<object>} Result with moved tabs and details
  * @returns {boolean} return.success - True if any tabs moved
  * @returns {Array<number>} return.moved - Successfully moved tab IDs
+ * @returns {Array<number>} return.unchanged - Tabs that are in the target window already
  * @returns {Array<object>} return.errors - Errors with details
  * @returns {object} return.details - Operation details
  * @returns {number} return.details.windowId - Target window ID
@@ -259,126 +261,95 @@ export async function unmuteTabs(tabIds) {
  * console.log(`Created new window ${result.details.windowId}`);
  */
 export async function moveTabsToWindow(tabIds, options = {}) {
-  const { windowId, preserveGroup = true } = options;
+  const { windowId, preserveGroup = true, reuseWindow = false, dryRun = false } = options;
 
-  const results = {
-    success: true,
-    moved: [],
-    errors: [],
-    details: {
-      windowId,
-      newWindow: windowId === 'new',
-      regrouped: false
-    }
-  };
-
-  // Validate windowId parameter
   if (!windowId) {
     return {
       success: false,
       moved: [],
+      unchanged: [],
       errors: [{ error: 'Move action requires windowId parameter' }],
       details: {}
     };
   }
 
-  // Process each tab
+  const moved = [];
+  const unchanged = [];
+  const errors = [];
+  const groups = new Map(); // Group that the tabs were in → { title, color, tabIds }
+  let targetWindowId = await findTargetWindow(windowId, tabIds, reuseWindow);
+  const newWindow = targetWindowId === null;
+
   for (const tabId of tabIds) {
     try {
-      // Get tab details
       const tab = await chrome.tabs.get(tabId);
 
-      // Store original group info before moving
-      const originalGroupId = tab.groupId;
-      let groupTitle = null;
-      let groupColor = null;
-
-      if (originalGroupId && originalGroupId !== -1 && preserveGroup) {
-        try {
-          const group = await chrome.tabGroups.get(originalGroupId);
-          groupTitle = group.title;
-          groupColor = group.color;
-        } catch (e) {
-          // Group might not exist anymore
-        }
+      // A tab that is there already stays where it is, in its group
+      if (tab.windowId !== undefined && tab.windowId === targetWindowId) {
+        unchanged.push(tabId);
+        continue;
       }
-
-      // Handle "new" window creation
-      if (windowId === 'new') {
-        // Store original focused window (service workers can't use getCurrent)
-        const currentWindow = await chrome.windows.getLastFocused();
-        const originalFocusedWindowId = currentWindow.id;
-
-        const newWindow = await chrome.windows.create({
-          tabId: tab.id,
-          focused: false
-        });
-
-        // Re-group if needed
-        if (groupTitle && preserveGroup) {
-          // Focus the new window to create group correctly
-          await chrome.windows.update(newWindow.id, { focused: true });
-
-          const newGroupId = await chrome.tabs.group({
-            tabIds: [tab.id]
-          });
-          await chrome.tabGroups.update(newGroupId, {
-            title: groupTitle,
-            color: groupColor
-          });
-
-          // Restore original focus
-          await chrome.windows.update(originalFocusedWindowId, { focused: true });
-
-          results.details.regrouped = true;
-        }
-
-        results.moved.push(tabId);
-        results.details.windowId = newWindow.id;
+      if (dryRun) {
+        moved.push(tabId);
         continue;
       }
 
-      // Move to existing window
-      await chrome.tabs.move(tab.id, {
-        windowId: parseInt(windowId),
-        index: -1
-      });
-
-      // Re-group if needed
-      if (groupTitle && preserveGroup) {
-        // Store original focused window (service workers can't use getCurrent)
-        const currentWindow = await chrome.windows.getLastFocused();
-        const originalFocusedWindowId = currentWindow.id;
-
-        // CRITICAL: Focus the target window first, otherwise Chrome creates group in focused window
-        await chrome.windows.update(parseInt(windowId), { focused: true });
-
-        const newGroupId = await chrome.tabs.group({
-          tabIds: [tab.id]
-        });
-        await chrome.tabGroups.update(newGroupId, {
-          title: groupTitle,
-          color: groupColor
-        });
-
-        // Restore original focus
-        await chrome.windows.update(originalFocusedWindowId, { focused: true });
-
-        results.details.regrouped = true;
+      // The group disappears with its last tab, so look it up before moving
+      if (preserveGroup && tab.groupId > 0 && !groups.has(tab.groupId)) {
+        const group = await chrome.tabGroups.get(tab.groupId).catch(() => null);
+        if (group) groups.set(tab.groupId, { title: group.title, color: group.color, tabIds: [] });
       }
 
-      results.moved.push(tabId);
+      if (targetWindowId === null) {
+        const newWindow = await chrome.windows.create({ tabId, focused: false });
+        targetWindowId = newWindow.id;
+      } else {
+        await chrome.tabs.move(tabId, { windowId: targetWindowId, index: -1 });
+      }
+
+      groups.get(tab.groupId)?.tabIds.push(tabId);
+      moved.push(tabId);
     } catch (error) {
-      results.errors.push({
-        tabId,
-        error: error.message
-      });
+      errors.push({ tabId, error: error.message });
     }
   }
 
-  results.success = results.moved.length > 0 || tabIds.length === 0;
+  let regrouped = false;
+  for (const { title, color, tabIds } of groups.values()) {
+    if (tabIds.length === 0) continue;
+    try {
+      const groupId = await chrome.tabs.group({ tabIds, createProperties: { windowId: targetWindowId } });
+      await chrome.tabGroups.update(groupId, { title, color });
+      regrouped = true;
+    } catch (error) {
+      errors.push({ error: error.message }); // The tabs have moved, but are not grouped
+    }
+  }
 
-  return results;
+  return {
+    success: moved.length > 0 || unchanged.length > 0 || tabIds.length === 0,
+    moved,
+    unchanged,
+    errors,
+    details: { windowId: targetWindowId ?? windowId, newWindow, regrouped }
+  };
+}
+
+/**
+ * @private
+ * @returns {Promise<number|null>} ID of the window to move the tabs to, or null for a new one
+ */
+async function findTargetWindow(windowId, tabIds, reuseWindow) {
+  if (windowId === 'current') {
+    return (await chrome.windows.getLastFocused({ windowTypes: ['normal'] })).id;
+  }
+  if (windowId !== 'new') return parseInt(windowId);
+  if (!reuseWindow) return null;
+
+  const windows = await chrome.windows.getAll({ populate: true, windowTypes: ['normal'] });
+  const ownWindows = windows.filter(({ tabs }) => tabs.every(tab => tabIds.includes(tab.id)));
+  ownWindows.sort((a, b) => b.tabs.length - a.tabs.length);
+  return ownWindows[0]?.id ?? null;
 }
 
 /**

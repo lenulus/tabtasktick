@@ -6,6 +6,7 @@
  */
 
 import { t } from '../../services/utils/i18n.js';
+import { isDialogOpen } from './core/dialog.js';
 
 class KeyboardShortcutsManager {
   constructor() {
@@ -13,9 +14,8 @@ class KeyboardShortcutsManager {
     this.sequenceBuffer = [];
     this.sequenceTimeout = null;
     this.sequenceTimeoutMs = 1000; // 1 second for sequence completion
-    this.enabled = true;
-    this.focusedItemIndex = -1;
     this.focusableItems = [];
+    this.lastFocused = null; // { view, key, index } of the item that had the focus last
 
     // Initialize
     this.setupGlobalListener();
@@ -51,39 +51,8 @@ class KeyboardShortcutsManager {
       isSequence: key.includes('>')
     };
 
-    this.shortcuts.set(key.toLowerCase(), shortcut);
-  }
-
-  /**
-   * Unregister a keyboard shortcut
-   * @param {string} key - Key to unregister
-   */
-  unregister(key) {
-    this.shortcuts.delete(key.toLowerCase());
-  }
-
-  /**
-   * Check if a shortcut is registered
-   * @param {string} key - Key to check
-   * @returns {boolean}
-   */
-  isRegistered(key) {
-    return this.shortcuts.has(key.toLowerCase());
-  }
-
-  /**
-   * Get all shortcuts by category
-   * @param {string} category - Category to filter by
-   * @returns {Array} Array of shortcuts
-   */
-  getShortcutsByCategory(category) {
-    const shortcuts = [];
-    for (const [key, shortcut] of this.shortcuts) {
-      if (shortcut.category === category) {
-        shortcuts.push({ key, ...shortcut });
-      }
-    }
-    return shortcuts;
+    // Views use the same keys for different things
+    this.shortcuts.set(`${context || ''}:${shortcut.key}`, shortcut);
   }
 
   /**
@@ -91,11 +60,7 @@ class KeyboardShortcutsManager {
    * @returns {Array} Array of all shortcuts
    */
   getAllShortcuts() {
-    const shortcuts = [];
-    for (const [key, shortcut] of this.shortcuts) {
-      shortcuts.push({ key, ...shortcut });
-    }
-    return shortcuts;
+    return [...this.shortcuts.values()];
   }
 
   /**
@@ -103,6 +68,11 @@ class KeyboardShortcutsManager {
    */
   setupGlobalListener() {
     document.addEventListener('keydown', (e) => this.handleKeyDown(e));
+    document.addEventListener('focusin', () => this.updateFocusRing());
+    document.addEventListener('focusout', () => this.clearFocusRing());
+    document.addEventListener('pointerdown', () => {
+      this.lastFocused = null; // From here on, the mouse decides what has the focus
+    });
   }
 
   /**
@@ -110,32 +80,27 @@ class KeyboardShortcutsManager {
    * @param {KeyboardEvent} e - Keyboard event
    */
   handleKeyDown(e) {
-    if (!this.enabled) return;
-
     // Check if we should ignore this event
     if (this.shouldIgnoreEvent(e)) return;
 
     const key = e.key.toLowerCase();
-    const hasCtrl = e.ctrlKey;
-    const hasMeta = e.metaKey;
-    const hasShift = e.shiftKey;
-    const hasAlt = e.altKey;
+    const hasModifier = e.ctrlKey || e.metaKey || e.altKey;
 
     // Handle sequence shortcuts (e.g., 'g>c' for go to collections)
-    if (this.sequenceBuffer.length > 0) {
+    if (this.sequenceBuffer.length > 0 && !hasModifier) {
       this.handleSequence(key, e);
       return;
     }
 
     // Check for sequence start
-    if (this.isSequenceStart(key)) {
+    if (!hasModifier && this.isSequenceStart(key)) {
       this.startSequence(key);
       e.preventDefault();
       return;
     }
 
     // Check for direct shortcuts
-    const shortcut = this.findMatchingShortcut(key, hasCtrl, hasMeta, hasShift, hasAlt);
+    const shortcut = this.findMatchingShortcut(key, e);
     if (shortcut) {
       e.preventDefault();
       shortcut.handler(e);
@@ -143,27 +108,22 @@ class KeyboardShortcutsManager {
   }
 
   /**
-   * Check if event should be ignored (typing in input, modal open, etc.)
+   * Check if event should be ignored (typing in input, dialog open, etc.)
    * @param {KeyboardEvent} e - Keyboard event
    * @returns {boolean}
    */
   shouldIgnoreEvent(e) {
-    const target = e.target;
-    const tagName = target.tagName.toLowerCase();
+    if (e.isComposing || isDialogOpen()) return true;
+    if (e.key === 'Escape') return false;
 
-    // Ignore if typing in input or textarea
-    if (tagName === 'input' || tagName === 'textarea' || target.isContentEditable) {
-      // Except for Escape key (always allow)
-      return e.key !== 'Escape';
-    }
-
-    // Ignore if modal is open (except for shortcuts that work in modals)
-    const modalOpen = document.querySelector('.modal.show') !== null;
-    if (modalOpen && e.key !== 'Escape') {
+    const { target } = e;
+    if (target.isContentEditable
+      || target.matches('textarea, select, input:not([type="checkbox"]):not([type="radio"])')) {
       return true;
     }
 
-    return false;
+    // These keys operate the button, link or checkbox that has the focus
+    return (e.key === 'Enter' || e.key === ' ') && target.closest('a[href], button, input, [role="button"]') !== null;
   }
 
   /**
@@ -172,13 +132,7 @@ class KeyboardShortcutsManager {
    * @returns {boolean}
    */
   isSequenceStart(key) {
-    // Check if any registered shortcut starts with this key
-    for (const [shortcutKey] of this.shortcuts) {
-      if (shortcutKey.includes('>') && shortcutKey.startsWith(key + '>')) {
-        return true;
-      }
-    }
-    return false;
+    return this.getAllShortcuts().some(shortcut => shortcut.key.startsWith(`${key}>`));
   }
 
   /**
@@ -209,7 +163,7 @@ class KeyboardShortcutsManager {
     const sequenceKey = this.sequenceBuffer.join('>');
 
     // Check if this completes a sequence
-    const shortcut = this.shortcuts.get(sequenceKey);
+    const shortcut = this.shortcuts.get(`:${sequenceKey}`);
     if (shortcut) {
       e.preventDefault();
       shortcut.handler(e);
@@ -219,11 +173,7 @@ class KeyboardShortcutsManager {
     }
 
     // Check if this could be part of a longer sequence
-    const couldBeLonger = Array.from(this.shortcuts.keys()).some(
-      k => k.startsWith(sequenceKey + '>')
-    );
-
-    if (!couldBeLonger) {
+    if (!this.isSequenceStart(sequenceKey)) {
       // Not a valid sequence, clear buffer
       this.sequenceBuffer = [];
       clearTimeout(this.sequenceTimeout);
@@ -232,36 +182,24 @@ class KeyboardShortcutsManager {
 
   /**
    * Find a matching shortcut
+   *
+   * Ctrl, Cmd and Alt have to match exactly: Ctrl+C is copying, not the shortcut "c".
+   *
    * @param {string} key - Key pressed
-   * @param {boolean} hasCtrl - Ctrl key pressed
-   * @param {boolean} hasMeta - Meta key pressed
-   * @param {boolean} hasShift - Shift key pressed
-   * @param {boolean} hasAlt - Alt key pressed
-   * @returns {Object|null} Matching shortcut or null
+   * @param {KeyboardEvent} e - Keyboard event, for the modifiers
+   * @returns {Object|undefined} Matching shortcut
    */
-  findMatchingShortcut(key, hasCtrl, hasMeta, hasShift, hasAlt) {
+  findMatchingShortcut(key, e) {
     const currentView = this.getCurrentView();
 
-    for (const [shortcutKey, shortcut] of this.shortcuts) {
-      // Skip sequence shortcuts
-      if (shortcut.isSequence) continue;
-
-      // Check if key matches
-      if (shortcut.key !== key) continue;
-
-      // Check modifiers
-      if (shortcut.requireCtrl && !hasCtrl) continue;
-      if (shortcut.requireMeta && !hasMeta) continue;
-      if (shortcut.requireShift && !hasShift) continue;
-      if (shortcut.requireAlt && !hasAlt) continue;
-
-      // Check context (view-specific shortcuts)
-      if (shortcut.context && shortcut.context !== currentView) continue;
-
-      return shortcut;
-    }
-
-    return null;
+    return this.getAllShortcuts().find(shortcut =>
+      !shortcut.isSequence
+      && shortcut.key === key
+      && shortcut.requireCtrl === e.ctrlKey
+      && shortcut.requireMeta === e.metaKey
+      && shortcut.requireAlt === e.altKey
+      && (!shortcut.requireShift || e.shiftKey)
+      && (!shortcut.context || shortcut.context === currentView));
   }
 
   /**
@@ -274,64 +212,39 @@ class KeyboardShortcutsManager {
   }
 
   /**
-   * Enable keyboard shortcuts
-   */
-  enable() {
-    this.enabled = true;
-  }
-
-  /**
-   * Disable keyboard shortcuts
-   */
-  disable() {
-    this.enabled = false;
-  }
-
-  /**
-   * Clear all shortcuts
-   */
-  clear() {
-    this.shortcuts.clear();
-  }
-
-  /**
-   * Navigate focusable items with arrow keys
+   * Move the focus through the items with the arrow keys
    * @param {string} direction - 'up' or 'down'
+   * @param {number} [step=1] - How many items to go, for example the length of a row
    */
-  navigateFocusable(direction) {
-    if (this.focusableItems.length === 0) return;
-
-    if (direction === 'down') {
-      this.focusedItemIndex = Math.min(
-        this.focusedItemIndex + 1,
-        this.focusableItems.length - 1
-      );
-    } else if (direction === 'up') {
-      this.focusedItemIndex = Math.max(this.focusedItemIndex - 1, 0);
-    }
-
-    this.updateFocusRing();
+  navigateFocusable(direction, step = 1) {
+    const items = this.focusableItems.filter(item => item.offsetParent !== null); // Not in collapsed sections
+    const index = items.indexOf(this.getFocusedItem());
+    const target = index === -1 ? 0 : index + (direction === 'down' ? step : -step);
+    const next = Math.max(0, Math.min(target, items.length - 1));
+    items[next]?.focus();
   }
 
   /**
-   * Update focus ring on current focused item
+   * Show the focus ring on the item that has the focus, if it got there with the keyboard
    */
   updateFocusRing() {
-    // Remove focus from all items
+    this.clearFocusRing();
+
+    const item = this.getFocusedItem();
+    if (!item) return;
+
+    this.lastFocused = { view: this.getCurrentView(), key: getItemKey(item), index: this.focusableItems.indexOf(item) };
+    if (item.matches(':focus-visible')) {
+      item.classList.add('keyboard-focused');
+      this.addTooltip(item);
+    }
+  }
+
+  clearFocusRing() {
     this.focusableItems.forEach(item => {
       item.classList.remove('keyboard-focused');
       this.removeTooltip(item);
     });
-
-    // Add focus to current item
-    if (this.focusedItemIndex >= 0 && this.focusedItemIndex < this.focusableItems.length) {
-      const item = this.focusableItems[this.focusedItemIndex];
-      item.classList.add('keyboard-focused');
-      item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-
-      // Add tooltip hint
-      this.addTooltip(item);
-    }
   }
 
   /**
@@ -339,8 +252,8 @@ class KeyboardShortcutsManager {
    * @param {Element} item - DOM element to add tooltip to
    */
   addTooltip(item) {
-    // Don't add tooltip if one already exists
-    if (item.querySelector('.keyboard-tooltip')) return;
+    // It explains how to select, which not all items allow
+    if (!item.querySelector('input[type="checkbox"]')) return;
 
     const tooltip = document.createElement('div');
     tooltip.className = 'keyboard-tooltip';
@@ -361,33 +274,32 @@ class KeyboardShortcutsManager {
   }
 
   /**
-   * Set focusable items for arrow key navigation
-   * @param {Array} items - Array of DOM elements
+   * Set the items that the arrow keys go through, which Tab reaches as well.
+   *
+   * When a view is loaded again, the item that had the focus gets it back.
+   *
+   * @param {Iterable<HTMLElement>} items - Rows or cards, with the ID of what they show in their dataset
    */
   setFocusableItems(items) {
     this.focusableItems = Array.from(items);
-    this.focusedItemIndex = -1;
+    this.focusableItems.forEach(item => {
+      item.tabIndex = 0;
+    });
+
+    if (this.lastFocused?.view === this.getCurrentView() && document.activeElement === document.body) {
+      const { key, index } = this.lastFocused;
+      const item = this.focusableItems.find(item => getItemKey(item) === key)
+        || this.focusableItems[Math.min(index, this.focusableItems.length - 1)]; // It has been deleted
+      item?.focus({ preventScroll: true });
+    }
   }
 
   /**
-   * Get currently focused item
-   * @returns {Element|null}
+   * Get the item that has the focus, or contains the element that has it
+   * @returns {HTMLElement|null}
    */
   getFocusedItem() {
-    if (this.focusedItemIndex >= 0 && this.focusedItemIndex < this.focusableItems.length) {
-      return this.focusableItems[this.focusedItemIndex];
-    }
-    return null;
-  }
-
-  /**
-   * Clear focused item
-   */
-  clearFocus() {
-    this.focusableItems.forEach(item => {
-      item.classList.remove('keyboard-focused');
-    });
-    this.focusedItemIndex = -1;
+    return this.focusableItems.find(item => item.contains(document.activeElement)) || null;
   }
 
   /**
@@ -422,9 +334,13 @@ class KeyboardShortcutsManager {
   }
 }
 
+function getItemKey(item) {
+  const { taskId, collectionId, tabId, section } = item.dataset;
+  return taskId || collectionId || tabId || section;
+}
+
 // Create global instance
 const keyboardShortcuts = new KeyboardShortcutsManager();
 
 // Export
 export default keyboardShortcuts;
-export { KeyboardShortcutsManager };

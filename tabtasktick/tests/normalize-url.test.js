@@ -1,6 +1,7 @@
-import { normalizeUrl } from '../dashboard/modules/core/utils.js';
+import { normalizeUrlForDuplicates as normalizeUrl } from '../services/selection/selectTabs.js';
 
-describe('normalizeUrl', () => {
+// How the Duplicates filter of the dashboard and all other places compare addresses
+describe('normalizeUrlForDuplicates', () => {
   test('removes query parameters', () => {
     expect(normalizeUrl('https://example.com/page?param1=value1&param2=value2'))
       .toBe('https://example.com/page');

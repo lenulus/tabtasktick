@@ -14,6 +14,7 @@ import { getSharedFiltersInstance } from './tasks-filters-shared.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { formatDueDate, isOverdue, toDateInputValue } from '../../../services/utils/dueDate.js';
+import { sendMessage } from '../../../services/utils/messages.js';
 
 // Import view modules statically (no dynamic imports in Chrome extensions)
 import { loadKanbanView } from './tasks-kanban.js';
@@ -30,12 +31,12 @@ import { loadListView } from './tasks-list.js';
 export async function loadTasksData() {
   try {
     const [tasksResponse, collectionsResponse] = await Promise.all([
-      chrome.runtime.sendMessage({ action: 'getTasks' }),
-      chrome.runtime.sendMessage({ action: 'getCollections' })
+      sendMessage({ action: 'getTasks', filters: { sortBy: 'position' } }), // The order that the user has set
+      sendMessage({ action: 'getCollections' })
     ]);
 
-    const tasks = tasksResponse?.tasks || [];
-    const collections = collectionsResponse?.collections || [];
+    const { tasks } = tasksResponse;
+    const { collections } = collectionsResponse;
 
     state.set('tasks', tasks);
     state.set('collections', collections);
@@ -125,43 +126,96 @@ function filterTasks(tasks, filters) {
 }
 
 // ============================================================================
-// Task Sorting
+// Task Actions
 // ============================================================================
 
-export function sortTasks(tasks, sortBy, sortDirection = 'asc') {
-  const sorted = [...tasks];
+/** Shows the dialog for a new task */
+export function showNewTaskModal() {
+  showTaskDetailModal({ id: crypto.randomUUID() }, state.get('collections') || []);
+}
 
-  sorted.sort((a, b) => {
-    let comparison = 0;
+/**
+ * Changes a task and loads the view again
+ * @param {string} id
+ * @param {Object} updates
+ * @param {string} successMessage
+ * @param {string} failureMessage
+ * @returns {Promise<boolean>} Whether it was changed
+ */
+export async function changeTask(id, updates, successMessage, failureMessage) {
+  try {
+    await sendMessage({ action: 'updateTask', id, updates });
+  } catch (error) {
+    console.error('Failed to update task:', error);
+    showNotification(failureMessage, 'error');
+    return false;
+  }
 
-    switch (sortBy) {
-    case 'priority':
-      const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
-      comparison = (priorityOrder[a.priority] || 2) - (priorityOrder[b.priority] || 2);
-      break;
+  showNotification(successMessage, 'success');
+  reloadTasksView();
+  return true;
+}
 
-    case 'dueDate':
-      const aDate = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
-      const bDate = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-      comparison = aDate - bDate;
-      break;
+/**
+ * Deletes a task after asking the user
+ * @returns {Promise<boolean>} Whether it was deleted
+ */
+export async function deleteTask(id, summary) {
+  if (!confirm(t('dashboard_tasks_deleteConfirm', summary))) return false;
 
-    case 'created':
-      comparison = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      break;
+  try {
+    await sendMessage({ action: 'deleteTask', id });
+  } catch (error) {
+    console.error('Failed to delete task:', error);
+    showNotification(t('dashboard_tasks_deleteFailed'), 'error');
+    return false;
+  }
 
-    case 'alpha':
-      comparison = a.summary.localeCompare(b.summary);
-      break;
+  showNotification(t('dashboard_tasks_deleted'), 'success');
+  reloadTasksView();
+  return true;
+}
 
-    default:
-      comparison = 0;
-    }
+/** Opens the pages that are linked to a task */
+export async function openTaskTabs(task) {
+  if (countLinkedTabs(task) === 0) {
+    showNotification(t('dashboard_tasks_noTabsForTask'), 'info');
+    return;
+  }
 
-    return sortDirection === 'desc' ? -comparison : comparison;
-  });
+  try {
+    const { tabsOpened } = await sendMessage({ action: 'openTaskTabs', taskId: task.id });
+    if (tabsOpened === 0) throw new Error('None of the tabs could be opened');
+    showNotification(tPlural('dashboard_tasks_openedTabs', tabsOpened), 'success');
+  } catch (error) {
+    console.error('Failed to open the tabs of a task:', error);
+    showNotification(t('dashboard_tasks_openTabsFailed'), 'error');
+  }
+}
 
-  return sorted;
+/** Number of pages that are linked to a task. Tasks of older versions link to tabs of their collection */
+export function countLinkedTabs(task) {
+  return task.tabReferences?.length || task.tabIds?.length || 0;
+}
+
+export function getStatusLabel(status) {
+  const labels = {
+    open: t('dashboard_tasks_statusOpen'),
+    active: t('dashboard_tasks_statusActive'),
+    fixed: t('dashboard_tasks_statusFixed'),
+    abandoned: t('dashboard_tasks_statusAbandoned')
+  };
+  return labels[status] || status;
+}
+
+export function getPriorityLabel(priority) {
+  const labels = {
+    critical: t('dashboard_tasks_priorityCritical'),
+    high: t('dashboard_tasks_priorityHigh'),
+    medium: t('dashboard_tasks_priorityMedium'),
+    low: t('dashboard_tasks_priorityLow')
+  };
+  return labels[priority] || priority;
 }
 
 // ============================================================================
@@ -244,6 +298,9 @@ export function showTaskDetailModal(task, collections) {
     });
   }
 
+  // A new task cannot be deleted
+  document.getElementById('deleteTaskBtn').style.display = task.createdAt ? '' : 'none';
+
   // Populate modal with task data
   document.getElementById('taskDetailId').value = task.id;
   document.getElementById('taskDetailSummary').value = task.summary || '';
@@ -298,52 +355,23 @@ async function handleSaveTaskDetail() {
     tags
   };
 
-  // Check if this is a new task or an update
-  const tasks = state.get('tasks') || [];
-  const existingTask = tasks.find(task => task.id === taskId);
-  const isNewTask = !existingTask;
+  const isNewTask = !(state.get('tasks') || []).some(task => task.id === taskId);
+
+  if (!isNewTask) {
+    if (await changeTask(taskId, taskData, t('dashboard_tasks_updated'), t('dashboard_tasks_updateFailed'))) {
+      hideTaskDetailModal();
+    }
+    return;
+  }
 
   try {
-    let result;
-
-    if (isNewTask) {
-      // Create new task
-      result = await chrome.runtime.sendMessage({
-        action: 'createTask',
-        params: {
-          id: taskId,
-          ...taskData,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        }
-      });
-
-      if (result.success) {
-        showNotification(t('dashboard_tasks_created'), 'success');
-      }
-    } else {
-      // Update existing task
-      result = await chrome.runtime.sendMessage({
-        action: 'updateTask',
-        id: taskId,
-        updates: taskData
-      });
-
-      if (result.success) {
-        showNotification(t('dashboard_tasks_updated'), 'success');
-      }
-    }
-
-    if (result.success) {
-      hideTaskDetailModal();
-
-      reloadTasksView();
-    } else {
-      showNotification(t(isNewTask ? 'dashboard_tasks_createFailed' : 'dashboard_tasks_updateFailed'), 'error');
-    }
+    await sendMessage({ action: 'createTask', params: taskData });
+    showNotification(t('dashboard_tasks_created'), 'success');
+    hideTaskDetailModal();
+    reloadTasksView();
   } catch (error) {
-    console.error(`Error ${isNewTask ? 'creating' : 'updating'} task:`, error);
-    showNotification(t(isNewTask ? 'dashboard_tasks_createFailed' : 'dashboard_tasks_updateFailed'), 'error');
+    console.error('Error creating task:', error);
+    showNotification(t('dashboard_tasks_createFailed'), 'error');
   }
 }
 
@@ -351,28 +379,7 @@ async function handleDeleteTask() {
   const taskId = document.getElementById('taskDetailId').value;
   const summary = document.getElementById('taskDetailSummary').value;
 
-  if (!confirm(t('dashboard_tasks_deleteConfirm', summary))) {
-    return;
-  }
-
-  try {
-    const result = await chrome.runtime.sendMessage({
-      action: 'deleteTask',
-      id: taskId
-    });
-
-    if (result.success) {
-      showNotification(t('dashboard_tasks_deleted'), 'success');
-      hideTaskDetailModal();
-
-      reloadTasksView();
-    } else {
-      showNotification(t('dashboard_tasks_deleteFailed'), 'error');
-    }
-  } catch (error) {
-    console.error('Error deleting task:', error);
-    showNotification(t('dashboard_tasks_deleteFailed'), 'error');
-  }
+  if (await deleteTask(taskId, summary)) hideTaskDetailModal();
 }
 
 // ============================================================================
@@ -387,8 +394,7 @@ export function setupBulkActions(container) {
   const selectAll = checked => {
     container.querySelector('#selectAllTasks').checked = checked;
     container.querySelectorAll('.task-checkbox').forEach(checkbox => {
-      checkbox.checked = checked;
-      checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+      setSelected(checkbox, checked);
     });
   };
 
@@ -496,11 +502,11 @@ async function sendForEachTask(taskIds, createMessage) {
 
   for (const taskId of taskIds) {
     const message = createMessage(taskId);
-    const result = await chrome.runtime.sendMessage(message);
-    if (result?.success) {
+    try {
+      await sendMessage(message);
       done++;
-    } else {
-      console.error(`${message.action} failed for task ${taskId}:`, result?.error);
+    } catch (error) {
+      console.error(`${message.action} failed for task ${taskId}:`, error);
     }
   }
 
@@ -522,39 +528,8 @@ export function renderPriorityBadge(priority) {
   const color = priorityColors[priority] || priorityColors.medium;
   const emoji = priority === 'critical' || priority === 'high' ? '🔴' : '⚪';
 
-  const priorityLabels = {
-    critical: t('dashboard_tasks_priorityCritical'),
-    high: t('dashboard_tasks_priorityHigh'),
-    medium: t('dashboard_tasks_priorityMedium'),
-    low: t('dashboard_tasks_priorityLow')
-  };
-  const label = priorityLabels[priority] || priorityLabels.medium;
-
   return `<span class="priority-badge" style="background-color: ${color}; color: white;">
-    ${emoji} ${label}
-  </span>`;
-}
-
-export function renderStatusBadge(status) {
-  const statusColors = {
-    open: '#667eea',
-    active: '#4facfe',
-    fixed: '#43e97b',
-    abandoned: '#999'
-  };
-
-  const color = statusColors[status] || statusColors.open;
-
-  const statusLabels = {
-    open: t('dashboard_tasks_statusOpen'),
-    active: t('dashboard_tasks_statusActive'),
-    fixed: t('dashboard_tasks_statusFixed'),
-    abandoned: t('dashboard_tasks_statusAbandoned')
-  };
-  const label = statusLabels[status] || statusLabels.open;
-
-  return `<span class="status-badge" style="background-color: ${color}; color: white;">
-    ${label}
+    ${emoji} ${escapeHtml(getPriorityLabel(priority))}
   </span>`;
 }
 
@@ -630,313 +605,62 @@ export function renderEmptyState(type, message = '') {
 // Keyboard Shortcuts (Phase 10)
 // ============================================================================
 
-export function setupTasksKeyboardShortcuts(keyboardShortcuts) {
-  // Create New Task (n or c)
-  keyboardShortcuts.register('n', async () => {
-    const collections = state.get('collections') || [];
-    const newTask = {
-      id: crypto.randomUUID(),
-      summary: '',
-      notes: '',
-      status: 'open',
-      priority: 'medium',
-      dueDate: null,
-      collectionId: null,
-      tags: [],
-      tabIds: []
-    };
-    showTaskDetailModal(newTask, collections);
-    keyboardShortcuts.showShortcutToast(t('dashboard_tasks_toastCreate'));
-  }, {
-    category: 'tasks',
-    description: 'Create new task',
-    context: 'tasks'
-  });
+/** Task of the row or card that has the focus */
+function getFocusedTask() {
+  const id = keyboardShortcuts.getFocusedItem()?.dataset.taskId;
+  return (state.get('tasks') || []).find(task => task.id === id);
+}
 
-  keyboardShortcuts.register('c', async () => {
-    const collections = state.get('collections') || [];
-    const newTask = {
-      id: crypto.randomUUID(),
-      summary: '',
-      notes: '',
-      status: 'open',
-      priority: 'medium',
-      dueDate: null,
-      collectionId: null,
-      tags: [],
-      tabIds: []
-    };
-    showTaskDetailModal(newTask, collections);
-  }, {
-    category: 'tasks',
-    description: 'Create new task',
-    context: 'tasks'
-  });
+let shortcutsRegistered = false;
 
-  // Edit Selected Task (e)
-  keyboardShortcuts.register('e', () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const taskId = focusedItem.dataset.taskId;
-      if (taskId) {
-        const tasks = state.get('tasks') || [];
-        const collections = state.get('collections') || [];
-        const task = tasks.find(t => t.id === taskId);
-        if (task) {
-          showTaskDetailModal(task, collections);
-        }
-      }
-    }
-  }, {
-    category: 'tasks',
-    description: 'Edit selected task',
-    context: 'tasks'
-  });
+export function setupTasksKeyboardShortcuts() {
+  if (shortcutsRegistered) return;
+  shortcutsRegistered = true;
 
-  // Delete Selected Task (d)
-  keyboardShortcuts.register('d', async () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const taskId = focusedItem.dataset.taskId;
-      if (taskId) {
-        if (confirm(t('dashboard_tasks_deleteConfirmGeneric'))) {
-          try {
-            await chrome.runtime.sendMessage({
-              action: 'deleteTask',
-              taskId
-            });
-            showNotification(t('dashboard_tasks_deleted'), 'success');
-            reloadTasksView();
-          } catch (error) {
-            console.error('Failed to delete task:', error);
-            showNotification(t('dashboard_tasks_deleteFailed'), 'error');
-          }
-        }
-      }
-    }
-  }, {
-    category: 'tasks',
-    description: 'Delete selected task',
-    context: 'tasks'
-  });
-
-  // Set Priority (1-4)
-  const priorities = ['low', 'medium', 'high', 'critical'];
-  priorities.forEach((priority, index) => {
-    keyboardShortcuts.register((index + 1).toString(), async () => {
-      const focusedItem = keyboardShortcuts.getFocusedItem();
-      if (focusedItem) {
-        const taskId = focusedItem.dataset.taskId;
-        if (taskId) {
-          try {
-            await chrome.runtime.sendMessage({
-              action: 'updateTask',
-              id: taskId,
-              updates: { priority }
-            });
-            const priorityLabels = {
-              low: t('dashboard_tasks_priorityLow'),
-              medium: t('dashboard_tasks_priorityMedium'),
-              high: t('dashboard_tasks_priorityHigh'),
-              critical: t('dashboard_tasks_priorityCritical')
-            };
-            showNotification(t('dashboard_tasks_prioritySet', priorityLabels[priority] || priority), 'success');
-            reloadTasksView();
-          } catch (error) {
-            console.error('Failed to update priority:', error);
-            showNotification(t('dashboard_tasks_updatePriorityFailed'), 'error');
-          }
-        }
-      }
-    }, {
-      category: 'tasks',
-      description: `Set priority to ${priority}`,
-      context: 'tasks'
+  const register = (key, description, handler) => {
+    keyboardShortcuts.register(key, handler, { category: 'tasks', description, context: 'tasks' });
+  };
+  const registerForTask = (key, description, handler) => {
+    register(key, description, () => {
+      const task = getFocusedTask();
+      if (task) handler(task);
     });
+  };
+
+  register('n', t('dashboard_shortcut_newTask'), () => {
+    showNewTaskModal();
+    keyboardShortcuts.showShortcutToast(t('dashboard_tasks_toastCreate'));
+  });
+  register('c', t('dashboard_shortcut_newTask'), showNewTaskModal);
+
+  const showDetails = task => showTaskDetailModal(task, state.get('collections') || []);
+  registerForTask('e', t('dashboard_shortcut_editTask'), showDetails);
+  registerForTask('enter', t('dashboard_shortcut_openTask'), showDetails);
+  registerForTask('d', t('dashboard_shortcut_deleteTask'), task => deleteTask(task.id, task.summary));
+  registerForTask('t', t('dashboard_shortcut_openTaskTabs'), openTaskTabs);
+
+  ['low', 'medium', 'high', 'critical'].forEach((priority, index) => {
+    registerForTask(String(index + 1), t('dashboard_shortcut_setPriority', getPriorityLabel(priority)), task => changeTask(task.id, { priority },
+      t('dashboard_tasks_prioritySet', getPriorityLabel(priority)), t('dashboard_tasks_updatePriorityFailed')));
   });
 
-  // Cycle Status (s)
-  keyboardShortcuts.register('s', async () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const taskId = focusedItem.dataset.taskId;
-      if (taskId) {
-        const tasks = state.get('tasks') || [];
-        const task = tasks.find(tk => tk.id === taskId);
-        if (task) {
-          const statusCycle = ['open', 'active', 'fixed'];
-          const currentIndex = statusCycle.indexOf(task.status);
-          const nextStatus = statusCycle[(currentIndex + 1) % statusCycle.length];
-
-          try {
-            await chrome.runtime.sendMessage({
-              action: 'updateTask',
-              id: taskId,
-              updates: { status: nextStatus }
-            });
-            const statusLabels = {
-              open: t('dashboard_tasks_statusOpen'),
-              active: t('dashboard_tasks_statusActive'),
-              fixed: t('dashboard_tasks_statusFixed'),
-              abandoned: t('dashboard_tasks_statusAbandoned')
-            };
-            showNotification(t('dashboard_tasks_statusChanged', statusLabels[nextStatus] || nextStatus), 'success');
-            reloadTasksView();
-          } catch (error) {
-            console.error('Failed to update status:', error);
-            showNotification(t('dashboard_tasks_statusUpdateFailed'), 'error');
-          }
-        }
-      }
-    }
-  }, {
-    category: 'tasks',
-    description: 'Cycle status (open → active → fixed)',
-    context: 'tasks'
+  const statusCycle = ['open', 'active', 'fixed'];
+  registerForTask('s', t('dashboard_shortcut_nextStatus', statusCycle.map(getStatusLabel).join(' → ')), task => {
+    const status = statusCycle[(statusCycle.indexOf(task.status) + 1) % statusCycle.length];
+    changeTask(task.id, { status },
+      t('dashboard_tasks_statusChanged', getStatusLabel(status)), t('dashboard_tasks_statusUpdateFailed'));
   });
 
-  // Enter - Open detail modal
-  keyboardShortcuts.register('enter', () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const taskId = focusedItem.dataset.taskId;
-      if (taskId) {
-        const tasks = state.get('tasks') || [];
-        const collections = state.get('collections') || [];
-        const task = tasks.find(t => t.id === taskId);
-        if (task) {
-          showTaskDetailModal(task, collections);
-        }
-      }
-    }
-  }, {
-    category: 'tasks',
-    description: 'Open task detail',
-    context: 'tasks'
-  });
+  for (const [key, status] of [['o', 'open'], ['a', 'active'], ['f', 'fixed']]) {
+    register(key, t('dashboard_shortcut_filterStatus', getStatusLabel(status)), () => applyTaskStatusFilter(status));
+  }
 
-  // Open tabs for selected task (t)
-  keyboardShortcuts.register('t', async () => {
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const taskId = focusedItem.dataset.taskId;
-      if (taskId) {
-        const tasks = state.get('tasks') || [];
-        const task = tasks.find(tk => tk.id === taskId);
-        if (task && task.tabIds && task.tabIds.length > 0) {
-          try {
-            // Focus the tabs associated with this task
-            // THIN - delegate to TabActionsService via message passing
-            for (const tabId of task.tabIds) {
-              try {
-                const result = await chrome.runtime.sendMessage({
-                  action: 'focusTab',
-                  tabId: tabId
-                });
-                if (result.success) {
-                  break; // Focus first valid tab
-                }
-              } catch (e) {
-                console.warn(`Tab ${tabId} not found`);
-              }
-            }
-            showNotification(t('dashboard_tasks_openedTabsForTask'), 'success');
-          } catch (error) {
-            console.error('Failed to open tabs:', error);
-            showNotification(t('dashboard_tasks_openTabsActionFailed'), 'error');
-          }
-        } else {
-          showNotification(t('dashboard_tasks_noTabsForTask'), 'info');
-        }
-      }
-    }
-  }, {
-    category: 'tasks',
-    description: 'Open tabs for selected task',
-    context: 'tasks'
+  register(' ', t('dashboard_shortcut_selectTask'), () => {
+    const checkbox = keyboardShortcuts.getFocusedItem()?.querySelector('input[type="checkbox"]');
+    if (checkbox) setSelected(checkbox, !checkbox.checked);
   });
-
-  // Filter by status: Open (o)
-  keyboardShortcuts.register('o', () => {
-    applyTaskStatusFilter('open');
-  }, {
-    category: 'tasks',
-    description: 'Filter by status: Open',
-    context: 'tasks'
-  });
-
-  // Filter by status: Active (a) - only when not conflicting with global navigation
-  // Since 'a' is used in 'g+a', we need to check if we're in a sequence
-  keyboardShortcuts.register('a', () => {
-    applyTaskStatusFilter('active');
-  }, {
-    category: 'tasks',
-    description: 'Filter by status: Active',
-    context: 'tasks'
-  });
-
-  // Filter by status: Fixed (f)
-  keyboardShortcuts.register('f', () => {
-    applyTaskStatusFilter('fixed');
-  }, {
-    category: 'tasks',
-    description: 'Filter by status: Fixed',
-    context: 'tasks'
-  });
-
-  // Space - Toggle task selection
-  keyboardShortcuts.register(' ', (e) => {
-    e.preventDefault();
-    const focusedItem = keyboardShortcuts.getFocusedItem();
-    if (focusedItem) {
-      const taskId = focusedItem.dataset.taskId;
-      if (taskId) {
-        const checkbox = focusedItem.querySelector('input[type="checkbox"]');
-        if (checkbox) {
-          checkbox.checked = !checkbox.checked;
-          checkbox.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      }
-    }
-  }, {
-    category: 'tasks',
-    description: 'Toggle task selection',
-    context: 'tasks'
-  });
-
-  // Shift+ArrowDown - Multi-select down
-  keyboardShortcuts.register('arrowdown', (e) => {
-    if (e.shiftKey) {
-      e.preventDefault();
-      multiSelectTask('down');
-    } else {
-      e.preventDefault();
-      keyboardShortcuts.navigateFocusable('down');
-    }
-  }, {
-    category: 'tasks',
-    description: 'Navigate down (Shift to multi-select)',
-    context: 'tasks',
-    requireShift: false // Handle shift manually
-  });
-
-  // Shift+ArrowUp - Multi-select up
-  keyboardShortcuts.register('arrowup', (e) => {
-    if (e.shiftKey) {
-      e.preventDefault();
-      multiSelectTask('up');
-    } else {
-      e.preventDefault();
-      keyboardShortcuts.navigateFocusable('up');
-    }
-  }, {
-    category: 'tasks',
-    description: 'Navigate up (Shift to multi-select)',
-    context: 'tasks',
-    requireShift: false // Handle shift manually
-  });
-
-  console.log('Tasks keyboard shortcuts registered');
+  register('arrowdown', t('dashboard_shortcut_downSelect'), e => navigateTasks('down', e.shiftKey));
+  register('arrowup', t('dashboard_shortcut_upSelect'), e => navigateTasks('up', e.shiftKey));
 }
 
 // Helper function to apply task status filter
@@ -944,40 +668,22 @@ function applyTaskStatusFilter(status) {
   const filters = getSharedFiltersInstance();
   filters.setFilters({ ...filters.getFilters(), status: [status] }); // Also loads the view again
 
-  const statusLabels = {
-    open: t('dashboard_tasks_statusOpen'),
-    active: t('dashboard_tasks_statusActive'),
-    fixed: t('dashboard_tasks_statusFixed'),
-    abandoned: t('dashboard_tasks_statusAbandoned')
-  };
-  showNotification(t('dashboard_tasks_filteringByStatus', statusLabels[status] || status), 'info');
+  showNotification(t('dashboard_tasks_filteringByStatus', getStatusLabel(status)), 'info');
 }
 
-// Helper function for multi-select
-function multiSelectTask(direction) {
-  const focusedItem = keyboardShortcuts.getFocusedItem();
+/** Moves the focus to the next or previous task. With Shift, both that one and the current one are selected */
+function navigateTasks(direction, select) {
+  const selectFocused = () => {
+    const checkbox = keyboardShortcuts.getFocusedItem()?.querySelector('input[type="checkbox"]');
+    if (checkbox) setSelected(checkbox, true);
+  };
 
-  if (focusedItem) {
-    // Select current item
-    const currentCheckbox = focusedItem.querySelector('input[type="checkbox"]');
-    if (currentCheckbox && !currentCheckbox.checked) {
-      currentCheckbox.checked = true;
-      currentCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  }
-
-  // Navigate to next/previous
+  if (select) selectFocused();
   keyboardShortcuts.navigateFocusable(direction);
+  if (select) selectFocused();
+}
 
-  // Select new focused item
-  setTimeout(() => {
-    const newFocusedItem = keyboardShortcuts.getFocusedItem();
-    if (newFocusedItem) {
-      const newCheckbox = newFocusedItem.querySelector('input[type="checkbox"]');
-      if (newCheckbox && !newCheckbox.checked) {
-        newCheckbox.checked = true;
-        newCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    }
-  }, 50);
+function setSelected(checkbox, checked) {
+  checkbox.checked = checked;
+  checkbox.dispatchEvent(new Event('change', { bubbles: true }));
 }

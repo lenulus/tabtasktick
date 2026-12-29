@@ -16,8 +16,13 @@ import { escapeHtml, safeColor } from '../services/utils/html.js';
 // Import shared utilities
 import {
   clearSelection,
+  selectAllTabs,
   showNotification
 } from './modules/core/shared-utils.js';
+import { openDialog, closeDialog } from './modules/core/dialog.js';
+import { sendMessage } from '../services/utils/messages.js';
+import { formatActionCounts } from '../services/utils/activityFormatter.js';
+import { formatDuration } from '../services/utils/duration.js';
 
 // Window name service for consistent window name handling
 import { getWindowNames } from '../services/utils/WindowNameService.js';
@@ -27,12 +32,14 @@ import keyboardShortcuts from './modules/keyboard-shortcuts.js';
 import helpModal from './modules/help-modal.js';
 
 // Tasks view modules
-import { showTaskDetailModal, reloadTasksView } from './modules/views/tasks-base.js';
+import { showNewTaskModal, reloadTasksView } from './modules/views/tasks-base.js';
 
 // Import view modules
 import {
   loadTabsView,
-  filterTabs
+  filterTabs,
+  setTabsViewMode,
+  setupTabsKeyboardShortcuts
 } from './modules/views/tabs.js';
 import { loadOverviewData, cleanupCharts } from './modules/views/overview.js';
 import {
@@ -42,7 +49,7 @@ import {
 import { loadGroupsView, groupTabsByDomain, ungroupAllTabs } from './modules/views/groups.js';
 import { loadSnoozedView } from './modules/views/snoozed.js';
 import { loadHistoryView } from './modules/views/history.js';
-import { loadCollectionsView } from './modules/views/collections.js';
+import { loadCollectionsView, saveCurrentWindow } from './modules/views/collections.js';
 
 // ============================================================================
 // State Management
@@ -81,8 +88,10 @@ window.addEventListener('load', async () => {
   // Phase 10: Initialize keyboard shortcuts
   setupKeyboardShortcuts();
 
-  // Refresh data periodically
-  setInterval(refreshData, 30000); // Every 30 seconds
+  // Refresh data every 30 seconds, but not while a name is edited in the view
+  setInterval(() => {
+    if (!document.activeElement?.isContentEditable) refreshData();
+  }, 30000);
   
   // Handle window resize with debouncing
   let resizeTimeout;
@@ -155,7 +164,8 @@ function setupNavigation() {
   // Setup stat card navigation (overview page deep links)
   const statCards = document.querySelectorAll('.stat-card-link');
   statCards.forEach(card => {
-    card.addEventListener('click', () => {
+    card.addEventListener('click', (e) => {
+      e.preventDefault();
       const navigate = card.dataset.navigate;
       if (!navigate) return;
       // Special case: "duplicates" navigates to tabs view with duplicates filter
@@ -253,55 +263,6 @@ function switchView(view, filter = null) {
 }
 
 // ============================================================================
-// Overview View
-// ============================================================================
-
-
-
-
-
-// ============================================================================
-// Tabs View
-// ============================================================================
-
-// Tabs view functions are now imported from modules/views/tabs.js
-
-
-// ============================================================================
-// Window Management
-// ============================================================================
-
-
-
-function selectAllTabs() {
-  const allTabCards = document.querySelectorAll('.tab-card');
-  
-  allTabCards.forEach(card => {
-    const tabId = parseInt(card.dataset.tabId);
-    const checkbox = card.querySelector('.tab-checkbox');
-    
-    state.selectedTabs.add(tabId);
-    card.classList.add('selected');
-    checkbox.checked = true;
-  });
-  
-  updateBulkToolbar();
-}
-
-function updateBulkToolbar() {
-  const toolbar = document.getElementById('bulkToolbar');
-  const count = state.selectedTabs.size;
-  
-  if (count > 0) {
-    toolbar.hidden = false;
-    document.getElementById('selectedCount').textContent = count;
-    
-  } else {
-    toolbar.hidden = true;
-  }
-}
-
-// ============================================================================
 // Event Listeners
 // ============================================================================
 
@@ -329,27 +290,10 @@ function setupEventListeners() {
   document.getElementById('sortTabs')?.addEventListener('change', filterTabs);
   
   // View toggle
-  document.querySelectorAll('.view-toggle-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      // Update active state
-      document.querySelectorAll('.view-toggle-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      
-      // Show/hide views
-      const view = btn.dataset.view;
-      document.querySelectorAll('.view-content').forEach(content => {
-        content.style.display = content.dataset.view === view ? 'block' : 'none';
-      });
-      
-      // Save preference
-      localStorage.setItem('tabsViewMode', view);
-      
-      // Re-render with current filters
-      filterTabs();
-    });
+  document.querySelectorAll('#tabs .view-toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => setTabsViewMode(btn.dataset.view));
   });
-  
-  
+
   // Ungroup all
   document.getElementById('ungroupAll')?.addEventListener('click', ungroupAllTabs);
   
@@ -381,66 +325,11 @@ function setupEventListeners() {
     btn.addEventListener('click', () => executeBulkAction(btn.dataset.action));
   });
   
-  // Confirmation modal
-  document.getElementById('confirmCancel')?.addEventListener('click', () => {
-    document.getElementById('confirmModal').classList.remove('show');
-  });
-  
-  // Keyboard shortcuts
-  document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'a' && state.get('currentView') === 'tabs') {
-      e.preventDefault();
-      selectAllTabs();
-    }
-    if (e.key === 'Escape' && state.selectedTabs.size > 0) {
-      clearSelection();
-    }
-  });
-
   // Collections view - Save Current Window button
-  document.getElementById('saveCurrentWindow')?.addEventListener('click', async () => {
-    const currentWindow = await chrome.windows.getCurrent();
-    showNotification(t('dashboard_notify_savingWindow'), 'info');
-
-    try {
-      const result = await chrome.runtime.sendMessage({
-        action: 'captureWindow',
-        windowId: currentWindow.id,
-        metadata: {
-          name: `Window ${currentWindow.id}`,
-          description: 'Captured from dashboard'
-        }
-      });
-
-      if (result.success) {
-        showNotification(t('dashboard_notify_collectionCreated'), 'success');
-        loadCollectionsView(); // Refresh
-      } else {
-        showNotification(t('dashboard_notify_collectionFailed'), 'error');
-      }
-    } catch (error) {
-      console.error('Error creating collection:', error);
-      showNotification(t('dashboard_notify_collectionFailed'), 'error');
-    }
-  });
+  document.getElementById('saveCurrentWindow')?.addEventListener('click', saveCurrentWindow);
 
   // Tasks view - Create New Task button
-  document.getElementById('createNewTask')?.addEventListener('click', async () => {
-    // This will be handled by the task detail modal from tasks-base.js
-    const collections = state.get('collections') || [];
-    const newTask = {
-      id: crypto.randomUUID(),
-      summary: '',
-      notes: '',
-      status: 'open',
-      priority: 'medium',
-      dueDate: null,
-      collectionId: null,
-      tags: [],
-      tabIds: []
-    };
-    showTaskDetailModal(newTask, collections);
-  });
+  document.getElementById('createNewTask')?.addEventListener('click', showNewTaskModal);
 
   setupTasksViewToggle();
 }
@@ -496,108 +385,82 @@ function setupTasksViewToggle() {
 // Modal Functions
 // ============================================================================
 
-function openQuickOrganize() {
+async function openQuickOrganize() {
   const modal = document.getElementById('quickOrganizeModal');
-  modal.classList.add('show');
-  
-  // Analyze current tabs
-  analyzeTabs();
+  modal.querySelectorAll('.option-count').forEach(count => {
+    count.textContent = '';
+  });
+  openDialog(modal, closeQuickOrganizeModal);
+
+  try {
+    const { duplicates, domainGroups, inactiveTabIds, unusedTabs } = await sendMessage({ action: 'getQuickOrganizePreview' });
+    document.getElementById('dupeCount').textContent = t('dashboard_organize_dupeCount', String(duplicates));
+    document.getElementById('domainGroupCount').textContent = tPlural('dashboard_organize_groupCount', domainGroups);
+    document.getElementById('inactiveCount').textContent = tPlural('dashboard_organize_tabCount', inactiveTabIds.length);
+    document.getElementById('unusedCount').textContent = tPlural('dashboard_organize_tabCount', unusedTabs);
+  } catch (error) {
+    console.error('Failed to count what can be organized:', error);
+  }
 }
 
 function closeQuickOrganizeModal() {
-  document.getElementById('quickOrganizeModal').classList.remove('show');
-}
-
-async function analyzeTabs() {
-  const stats = await sendMessage({ action: 'getStatistics' });
-  
-  document.getElementById('dupeCount').textContent = t('dashboard_organize_dupeCount', [String(stats.duplicates)]);
-  document.getElementById('domainGroupCount').textContent = t('dashboard_organize_groupCount', ['3']); // Would calculate
-  document.getElementById('inactiveCount').textContent = t('dashboard_organize_inactiveCount', ['8']); // Would calculate
-  document.getElementById('heavyCount').textContent = t('dashboard_organize_heavyCount', ['2']); // Would calculate
+  closeDialog(document.getElementById('quickOrganizeModal'));
 }
 
 async function executeQuickOrganize() {
-  const closeDupes = document.getElementById('orgCloseDupes').checked;
-  const groupDomains = document.getElementById('orgGroupDomains').checked;
-  const snoozeInactive = document.getElementById('orgSnoozeInactive').checked;
-  const suspendHeavy = document.getElementById('orgSuspendHeavy').checked;
-  
-  if (closeDupes) {
-    await sendMessage({ action: 'closeDuplicates' });
-  }
-  
-  if (groupDomains) {
-    // Get current window ID to restore focus after grouping
-    const currentWindow = await chrome.windows.getCurrent();
-    await sendMessage({
-      action: 'groupByDomain',
-      callerWindowId: currentWindow.id
-    });
-  }
-  
-  // Would implement other actions
-  
+  const isChecked = id => document.getElementById(id).checked;
+  const counts = {}; // Tabs per action
   closeQuickOrganizeModal();
-  refreshData();
-}
-
-
-async function executeBulkAction(action) {
-  console.log('executeBulkAction called with action:', action);
-  // Get the actual Set from state
-  const selectedTabs = state.get('selectedTabs');
-  const selectedIds = Array.from(selectedTabs);
-  const count = selectedIds.length;
-  console.log('Selected IDs:', selectedIds, 'Count:', count);
-  
-  if (count === 0) return;
-  
-  // Check if confirmation needed (only for close action)
-  if (count > 10 && action === 'close') {
-    const confirmed = await showConfirmDialog(action, count);
-    if (!confirmed) return;
-  }
-  
-  // Show progress for large operations
-  if (count > 50) {
-    showProgressIndicator(t('dashboard_progress_processingTabs', [String(count)]));
-  }
 
   try {
-    switch(action) {
-    case 'close':
-      await closeTabs(selectedIds);
-      showNotification(t('dashboard_notify_closedTabs', [String(count)]), 'success');
-      break;
-        
-    case 'snooze':
-      await showSnoozeDialog(selectedIds);
-      break;
-        
-    case 'group':
-      await groupTabs(selectedIds);
-      break;
+    if (isChecked('orgCloseDupes')) {
+      counts['close-duplicates'] = await sendMessage({ action: 'closeDuplicates' });
+    }
+    if (isChecked('orgSnoozeInactive')) {
+      const { inactiveTabIds } = await sendMessage({ action: 'getQuickOrganizePreview' }); // Without closed duplicates
+      if (inactiveTabIds.length > 0) {
+        await sendMessage({ action: 'snoozeTabs', tabIds: inactiveTabIds, minutes: 7 * 24 * 60, reason: 'quick_organize' });
+        counts.snooze = inactiveTabIds.length;
+      }
+    }
+    if (isChecked('orgGroupDomains')) {
+      const { results } = await sendMessage({ action: 'groupByDomain', scope: 'per_window' });
+      counts.group = results.reduce((sum, step) => sum + (step.success ? step.tabCount : 0), 0);
+    }
+    if (isChecked('orgSuspendUnused')) {
+      counts.suspend = (await sendMessage({ action: 'suspendInactiveTabs' })).suspended;
+    }
 
-    case 'move':
-      await showMoveToWindowDialog(selectedIds);
-      // Don't clear selection or refresh here - dialog handles it
-      return;
+    const done = Object.fromEntries(Object.entries(counts).filter(([, count]) => count > 0));
+    if (Object.keys(done).length > 0) {
+      showNotification(t('dashboard_organize_done', formatActionCounts(done)), 'success');
+    } else {
+      showNotification(t('dashboard_organize_nothing'), 'info');
     }
-    
-    // Clear selection after success (except for move which handles its own)
-    clearSelection();
-    
-    // Refresh the view
-    if (action !== 'snooze' && action !== 'move') { // Snooze and move have their own dialogs
-      await loadTabsView();
-    }
-    
   } catch (error) {
-    console.error(`Failed to ${action} tabs:`, error);
-    showNotification(t('dashboard_notify_actionFailed', [action, error.message]), 'error');
-  } finally {
-    hideProgressIndicator();
+    console.error('Quick Organize failed:', error);
+    showNotification(t('dashboard_organize_failed', error.message), 'error');
+  }
+  await refreshData();
+}
+
+async function executeBulkAction(action) {
+  const tabIds = [...state.get('selectedTabs')];
+  if (tabIds.length === 0) return;
+
+  switch (action) {
+  case 'close':
+    await closeTabs(tabIds);
+    break;
+  case 'snooze':
+    await showSnoozeDialog(tabIds);
+    break;
+  case 'group':
+    await groupTabs(tabIds);
+    break;
+  case 'move':
+    await showMoveToWindowDialog(tabIds);
+    break;
   }
 }
 
@@ -605,47 +468,49 @@ async function executeBulkAction(action) {
 // Tab Management Functions
 // ============================================================================
 
+/**
+ * Has the background change the selected tabs, and tells what was done and what was not
+ *
+ * @param {Object} message - Message to the background, with the `tabIds`
+ * @param {Function} describeDone - Gets the reply and returns the text for the tabs that were changed
+ * @param {string} failureKey - Key of the text for when nothing was changed, with the reason as its placeholder
+ */
+async function changeSelectedTabs(message, describeDone, failureKey) {
+  if (message.tabIds.length > 50) {
+    showProgressIndicator(t('dashboard_progress_processingTabs', [String(message.tabIds.length)]));
+  }
+
+  try {
+    const result = await sendMessage(message);
+    if (result.failed > 0) {
+      showNotification(tPlural('dashboard_notify_partlyDone', result.failed, describeDone(result)), 'warning');
+    } else {
+      showNotification(describeDone(result), 'success');
+    }
+    clearSelection();
+  } catch (error) {
+    console.error(`${message.action} failed:`, error);
+    showNotification(t(failureKey, error.message), 'error');
+  } finally {
+    hideProgressIndicator();
+  }
+  await loadTabsView();
+}
+
 async function closeTabs(tabIds) {
-  // Route through background → engine for single source of truth
-  await chrome.runtime.sendMessage({
-    action: 'closeTabs',
-    tabIds: tabIds
-  });
+  if (tabIds.length > 10 && !await askToConfirm(tPlural('dashboard_confirm_closeTitle', tabIds.length))) return;
+
+  await changeSelectedTabs({ action: 'closeTabs', tabIds },
+    ({ count }) => tPlural('dashboard_notify_closedTabs', count), 'dashboard_notify_closeTabsFailed');
 }
 
 async function groupTabs(tabIds) {
-  if (tabIds.length === 0) return;
+  const name = prompt(t('dashboard_prompt_groupName'));
+  if (name === null) return; // Cancelled
 
-  // Prompt for group name
-  const name = await promptGroupName();
-
-  // Get current window ID to restore focus after grouping
-  const currentWindow = await chrome.windows.getCurrent();
-
-  const groupName = name || t('dashboard_group_untitled');
-
-  // Route through background → engine for single source of truth
-  await chrome.runtime.sendMessage({
-    action: 'groupTabs',
-    tabIds: tabIds,
-    groupName: groupName,
-    color: 'blue',
-    callerWindowId: currentWindow.id
-  });
-
-  showNotification(t('dashboard_notify_groupCreated', [groupName, String(tabIds.length)]), 'success');
-}
-
-async function moveToWindow(tabIds, targetWindowId) {
-  // Route through background → engine for single source of truth
-  const result = await chrome.runtime.sendMessage({
-    action: 'moveToWindow',
-    tabIds: tabIds,
-    targetWindowId: targetWindowId
-  });
-
-  // Return the window ID (either new or existing)
-  return result?.windowId || targetWindowId;
+  const groupName = name.trim() || t('dashboard_group_untitled');
+  await changeSelectedTabs({ action: 'groupTabs', tabIds, groupName },
+    ({ count }) => t('dashboard_notify_groupCreated', [groupName, String(count)]), 'dashboard_notify_groupTabsFailed');
 }
 
 async function showMoveToWindowDialog(tabIds) {
@@ -721,10 +586,13 @@ async function showMoveToWindowDialog(tabIds) {
   
   // Add event listeners
   const dialog = document.getElementById('moveWindowDialog');
-  const closeBtn = dialog.querySelector('.modal-close');
-  
-  closeBtn.addEventListener('click', () => dialog.remove());
-  
+  const close = () => {
+    closeDialog(dialog);
+    dialog.remove();
+  };
+  openDialog(dialog, close);
+  dialog.querySelector('.modal-close').addEventListener('click', close);
+
   // Add hover effect for non-disabled buttons
   dialog.querySelectorAll('.window-option:not([disabled])').forEach(btn => {
     btn.addEventListener('mouseenter', () => {
@@ -741,40 +609,21 @@ async function showMoveToWindowDialog(tabIds) {
   dialog.querySelectorAll('.window-option:not([disabled])').forEach(btn => {
     btn.addEventListener('click', async () => {
       const targetWindowId = btn.dataset.windowId === 'new' ? 'new' : parseInt(btn.dataset.windowId);
-      
-      try {
-        const movedToId = await moveToWindow(tabIds, targetWindowId);
-        const windowName = targetWindowId === 'new' ? t('dashboard_moveDialog_newWindow') :
-          (windowInfo?.windowNameMap?.get(movedToId) ||
-                           windowNames[movedToId] ||
-                           t('dashboard_moveDialog_windowName', [String(movedToId)]));
+      close();
 
-        showNotification(t('dashboard_notify_movedTabs', [tPlural('dashboard_count_tabs', tabIds.length), windowName]), 'success');
-        clearSelection();
-        await loadTabsView();
-      } catch (error) {
-        console.error('Failed to move tabs:', error);
-        showNotification(t('dashboard_notify_moveTabsFailed'), 'error');
-      }
-      
-      dialog.remove();
+      await changeSelectedTabs({ action: 'moveToWindow', tabIds, targetWindowId }, ({ count }) => {
+        const windowName = targetWindowId === 'new' ? t('dashboard_moveDialog_newWindow') :
+          (windowInfo?.windowNameMap?.get(targetWindowId) ||
+                           windowNames[targetWindowId] ||
+                           t('dashboard_moveDialog_windowName', [String(targetWindowId)]));
+        return t('dashboard_notify_movedTabs', [tPlural('dashboard_count_tabs', count), windowName]);
+      }, 'dashboard_notify_moveSelectedFailed');
     });
   });
-  
-  // Handle escape key
-  const handleEscape = (e) => {
-    if (e.key === 'Escape') {
-      dialog.remove();
-      document.removeEventListener('keydown', handleEscape);
-    }
-  };
-  document.addEventListener('keydown', handleEscape);
-  
+
   // Handle clicking outside
   dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) {
-      dialog.remove();
-    }
+    if (e.target === dialog) close();
   });
 }
 
@@ -830,14 +679,14 @@ async function showSnoozeDialog(tabIds) {
         });
 
         if (result.success) {
-          const minutes = Math.floor((timestamp - Date.now()) / 60000);
+          const duration = formatDuration(timestamp - Date.now());
           const { windowCount, individualTabCount, totalTabs } = summary;
 
           let message;
           if (windowCount > 0 && individualTabCount === 0) {
-            message = t('dashboard_notify_snoozedWindows', [tPlural('dashboard_count_windows', windowCount), getReadableDuration(minutes)]);
+            message = t('dashboard_notify_snoozedWindows', [tPlural('dashboard_count_windows', windowCount), duration]);
           } else {
-            message = t('dashboard_notify_snoozedTabs', [tPlural('dashboard_count_tabs', totalTabs), getReadableDuration(minutes)]);
+            message = t('dashboard_notify_snoozedTabs', [tPlural('dashboard_count_tabs', totalTabs), duration]);
           }
 
           showNotification(message, 'success');
@@ -863,63 +712,36 @@ async function showSnoozeDialog(tabIds) {
   }
 }
 
-function getReadableDuration(minutes) {
-  const hours = Math.floor(minutes / 60);
-  const days = Math.floor(hours / 24);
-
-  if (days > 0) return tPlural('common_days', days);
-  if (hours > 0) return tPlural('common_hours', hours);
-  return tPlural('common_minutes', minutes);
-}
-
 // ============================================================================
 // Dialog Functions
 // ============================================================================
 
-function showConfirmDialog(action, count) {
+/**
+ * Asks the user before something is done
+ * @param {string} title - What will be done, as a question
+ * @returns {Promise<boolean>} Whether they agreed
+ */
+function askToConfirm(title) {
+  const modal = document.getElementById('confirmModal');
+  document.getElementById('confirmTitle').textContent = title;
+
   return new Promise((resolve) => {
-    const modal = document.getElementById('confirmModal');
-    const title = document.getElementById('confirmTitle');
-    const message = document.getElementById('confirmMessage');
-    const proceedBtn = document.getElementById('confirmProceed');
-    
-    title.textContent = t('dashboard_confirm_actionTitle', [action]);
-    message.textContent = t('dashboard_confirm_actionMessage', [action, String(count)]);
-    
-    const handleProceed = () => {
-      modal.classList.remove('show');
-      proceedBtn.removeEventListener('click', handleProceed);
-      resolve(true);
+    const answer = (isConfirmed) => {
+      closeDialog(modal);
+      resolve(isConfirmed);
     };
-    
-    const handleCancel = () => {
-      modal.classList.remove('show');
-      resolve(false);
+    document.getElementById('confirmProceed').onclick = () => answer(true);
+    document.getElementById('confirmCancel').onclick = () => answer(false);
+    modal.onclick = (e) => {
+      if (e.target === modal) answer(false);
     };
-    
-    proceedBtn.addEventListener('click', handleProceed, { once: true });
-    document.getElementById('confirmCancel').addEventListener('click', handleCancel, { once: true });
-    
-    // Handle clicking outside the modal
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        handleCancel();
-      }
-    }, { once: true });
-    
-    modal.classList.add('show');
+    openDialog(modal, () => answer(false));
   });
 }
-
-
 
 // ============================================================================
 // Helper Functions
 // ============================================================================
-
-async function sendMessage(message) {
-  return chrome.runtime.sendMessage(message);
-}
 
 async function refreshData() {
   const view = state.get('currentView') || 'overview';
@@ -945,13 +767,6 @@ async function refreshData() {
   }
 }
 
-async function promptGroupName() {
-  return new Promise((resolve) => {
-    const name = prompt(t('dashboard_prompt_groupName'));
-    resolve(name);
-  });
-}
-
 function showProgressIndicator(message) {
   document.getElementById('progressText').textContent = message;
   document.getElementById('progressOverlay').style.display = 'flex';
@@ -963,8 +778,12 @@ function hideProgressIndicator() {
 
 async function wakeAllSnoozed() {
   try {
-    await sendMessage({ action: 'wakeAllSnoozed' });
-    showNotification(t('dashboard_notify_wakeAllSuccess'), 'success');
+    const { failedCount } = await sendMessage({ action: 'wakeAllSnoozed' });
+    if (failedCount > 0) {
+      showNotification(tPlural('popup_notify_stillSnoozed', failedCount), 'warning');
+    } else {
+      showNotification(t('dashboard_notify_wakeAllSuccess'), 'success');
+    }
     await refreshData();
   } catch (error) {
     console.error('Failed to wake snoozed tabs:', error);
@@ -982,28 +801,28 @@ function setupKeyboardShortcuts() {
     navigateToView('collections');
   }, {
     category: 'navigation',
-    description: 'Go to Collections view'
+    description: t('dashboard_shortcut_goTo', t('dashboard_nav_collections'))
   });
 
   keyboardShortcuts.register('g>t', () => {
     navigateToView('tasks');
   }, {
     category: 'navigation',
-    description: 'Go to Tasks view'
+    description: t('dashboard_shortcut_goTo', t('dashboard_nav_tasks'))
   });
 
   keyboardShortcuts.register('g>a', () => {
     navigateToView('tabs');
   }, {
     category: 'navigation',
-    description: 'Go to All Tabs view'
+    description: t('dashboard_shortcut_goTo', t('dashboard_nav_allTabs'))
   });
 
   keyboardShortcuts.register('g>s', () => {
     chrome.runtime.openOptionsPage();
   }, {
     category: 'navigation',
-    description: 'Go to Settings'
+    description: t('dashboard_shortcut_openSettings')
   });
 
   // Help Modal
@@ -1011,25 +830,25 @@ function setupKeyboardShortcuts() {
     helpModal.show();
   }, {
     category: 'general',
-    description: 'Show keyboard shortcuts help',
+    description: t('dashboard_shortcut_showHelp'),
     requireShift: true
   });
 
   // Search Focus
   keyboardShortcuts.register('/', () => {
-    const searchInput = document.querySelector('.search-input:not([style*="display: none"])');
+    const searchInput = document.querySelector('.view.active .search-input');
     if (searchInput) {
       searchInput.focus();
     }
   }, {
     category: 'general',
-    description: 'Focus search box'
+    description: t('dashboard_shortcut_focusSearch')
   });
 
   // Escape - Clear search, deselect items, close modals
   keyboardShortcuts.register('escape', () => {
     // Clear search
-    const searchInput = document.querySelector('.search-input:not([style*="display: none"])');
+    const searchInput = document.querySelector('.view.active .search-input');
     if (searchInput && searchInput.value) {
       searchInput.value = '';
       searchInput.dispatchEvent(new Event('input'));
@@ -1043,18 +862,14 @@ function setupKeyboardShortcuts() {
       return;
     }
 
-    // Close modals
-    const modal = document.querySelector('.modal.show');
-    if (modal) {
-      modal.classList.remove('show');
-    }
-
     // Clear keyboard focus
-    keyboardShortcuts.clearFocus();
+    document.activeElement.blur();
   }, {
     category: 'general',
-    description: 'Clear search / Deselect / Close modal'
+    description: t('dashboard_shortcut_clear')
   });
+
+  setupTabsKeyboardShortcuts();
 
   console.log('Keyboard shortcuts initialized');
 }

@@ -5,6 +5,34 @@
   "cmd_quickSnooze": { "message": "Quick snooze current tab" },
   "cmd_groupByDomain": { "message": "Group all tabs by domain" },
   "cmd_closeDuplicates": { "message": "Close duplicate tabs" },
+  "menu_snoozeTab": { "message": "Snooze Tab" },
+  "menu_for1Hour": { "message": "For 1 hour" },
+  "menu_for3Hours": { "message": "For 3 hours" },
+  "menu_untilTomorrow": { "message": "Until tomorrow" },
+  "menu_createRuleForDomain": { "message": "Create Rule for this Domain" },
+  "menu_createRuleForUrl": { "message": "Create Rule for this URL" },
+  "menu_ruleName": {
+    "message": "Rule for $address$",
+    "placeholders": { "address": { "content": "$1" } }
+  },
+  "menu_backupTabs": { "message": "Backup Tabs" },
+  "menu_backupWindow": { "message": "Backup Current Window" },
+  "menu_backupAllWindows": { "message": "Backup All Windows" },
+  "menu_removeDuplicates": { "message": "Remove Duplicates in Window" },
+  "menu_createTaskForTab": { "message": "Create Task for Tab" },
+  "menu_saveWindow": { "message": "Save Window as Collection" },
+  "menu_openSidePanel": { "message": "Open Side Panel" },
+  "menu_windowSaved": { "message": "Window Saved" },
+  "menu_windowSavedAs_one": {
+    "message": "Saved $count$ tab as the collection \"$name$\"",
+    "placeholders": { "count": { "content": "$1" }, "name": { "content": "$2" } }
+  },
+  "menu_windowSavedAs_other": {
+    "message": "Saved $count$ tabs as the collection \"$name$\"",
+    "placeholders": { "count": { "content": "$1" }, "name": { "content": "$2" } }
+  },
+  "menu_windowNotSaved": { "message": "Window Not Saved" },
+  "menu_windowWithoutPages": { "message": "This window has no web pages to save." },
 
   "common_cancel": { "message": "Cancel" },
   "common_save": { "message": "Save" },
@@ -182,6 +210,14 @@
     "message": "Created $count$ groups",
     "placeholders": { "count": { "content": "$1" } }
   },
+  "popup_notify_extendedGroups_one": {
+    "message": "Added tabs to $count$ group",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "popup_notify_extendedGroups_other": {
+    "message": "Added tabs to $count$ groups",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "popup_notify_noTabsToGroup": { "message": "No tabs to group" },
   "popup_notify_groupTabsFailed": { "message": "Failed to group tabs" },
   "popup_notify_tabsSnoozed_one": {
@@ -256,25 +292,21 @@
     "message": "Failed to wake tab: $error$",
     "placeholders": { "error": { "content": "$1" } }
   },
-  "popup_notify_wakeTabFailed": { "message": "Failed to wake tab" },
   "popup_notify_snoozedTabDeleted": { "message": "Snoozed tab deleted" },
   "popup_notify_deleteTabFailedDetail": {
     "message": "Failed to delete tab: $error$",
     "placeholders": { "error": { "content": "$1" } }
   },
-  "popup_notify_deleteTabFailed": { "message": "Failed to delete tab" },
   "popup_notify_windowRestored": { "message": "Window restored" },
   "popup_notify_restoreWindowFailedDetail": {
     "message": "Failed to restore window: $error$",
     "placeholders": { "error": { "content": "$1" } }
   },
-  "popup_notify_restoreWindowFailed": { "message": "Failed to restore window" },
   "popup_notify_snoozedWindowDeleted": { "message": "Snoozed window deleted" },
   "popup_notify_deleteWindowFailedDetail": {
     "message": "Failed to delete window: $error$",
     "placeholders": { "error": { "content": "$1" } }
   },
-  "popup_notify_deleteWindowFailed": { "message": "Failed to delete window" },
   "popup_notify_debugCopied": { "message": "Debug info copied to clipboard" },
   "popup_notify_debugFailed": { "message": "Failed to copy debug info" },
   "popup_notify_testPanelFailedDetail": {
@@ -1114,13 +1146,10 @@
   "dashboard_overview_refresh": { "message": "Refresh" },
   "dashboard_overview_statTotalTabs": { "message": "Total Tabs" },
   "dashboard_overview_statTotalTabsTitle": { "message": "View all tabs" },
-  "dashboard_overview_statTabsChange": { "message": "+0 today" },
   "dashboard_overview_statTabGroups": { "message": "Tab Groups" },
   "dashboard_overview_statTabGroupsTitle": { "message": "View tab groups" },
-  "dashboard_overview_statGroupsInfo": { "message": "0 collapsed" },
   "dashboard_overview_statSnoozed": { "message": "Snoozed" },
   "dashboard_overview_statSnoozedTitle": { "message": "View snoozed tabs" },
-  "dashboard_overview_statNextWake": { "message": "Next in --" },
   "dashboard_overview_statDuplicates": { "message": "Duplicates" },
   "dashboard_overview_statDuplicatesTitle": { "message": "View duplicate tabs" },
   "dashboard_overview_statDuplicatesInfo": { "message": "Click to clean up" },
@@ -1171,7 +1200,12 @@
   "dashboard_tabs_selectAllInWindow": { "message": "Select all tabs in window" },
   "dashboard_tabs_closeWindowTitle": { "message": "Close window" },
   "dashboard_tabs_selectAllInGroup": { "message": "Select all tabs in group" },
+  "dashboard_tabs_selectTab": { "message": "Select tab" },
   "dashboard_tabs_renameGroupTitle": { "message": "Rename group" },
+  "dashboard_tabs_renameGroupFailed": {
+    "message": "Could not rename the group: $error$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
   "dashboard_tabs_closeGroupTitle": { "message": "Close group" },
   "dashboard_tabs_windowTabCount_one": { "message": "$count$ tab", "placeholders": { "count": { "content": "$1" } } },
   "dashboard_tabs_windowTabCount_other": { "message": "$count$ tabs", "placeholders": { "count": { "content": "$1" } } },
@@ -1439,6 +1473,7 @@
   "dashboard_tasks_updated": { "message": "Task updated" },
   "dashboard_tasks_createFailed": { "message": "Failed to create task" },
   "dashboard_tasks_updateFailed": { "message": "Failed to update task" },
+  "dashboard_tasks_reorderFailed": { "message": "Failed to save the order of the tasks" },
   "dashboard_tasks_deleteConfirm": {
     "message": "Delete task \"$summary$\"?",
     "placeholders": { "summary": { "content": "$1" } }
@@ -1524,7 +1559,6 @@
   },
   "dashboard_tasks_statusUpdateFailed": { "message": "Failed to update task status" },
   "dashboard_tasks_toastCreate": { "message": "Create new task (n)" },
-  "dashboard_tasks_deleteConfirmGeneric": { "message": "Are you sure you want to delete this task?" },
   "dashboard_tasks_updatePriorityFailed": { "message": "Failed to update priority" },
   "dashboard_tasks_prioritySet": {
     "message": "Priority set to $priority$",
@@ -1534,15 +1568,12 @@
     "message": "Status changed to $status$",
     "placeholders": { "status": { "content": "$1" } }
   },
-  "dashboard_tasks_openedTabsForTask": { "message": "Opened tabs for task" },
-  "dashboard_tasks_openTabsActionFailed": { "message": "Failed to open tabs" },
   "dashboard_tasks_noTabsForTask": { "message": "No tabs associated with this task" },
   "dashboard_tasks_filteringByStatus": {
     "message": "Filtering by status: $status$",
     "placeholders": { "status": { "content": "$1" } }
   },
 
-  "dashboard_modal_confirmTitle": { "message": "Confirm Action" },
   "dashboard_modal_proceed": { "message": "Proceed" },
   "dashboard_modal_processing": { "message": "Processing..." },
   "dashboard_modal_confirmMessage": { "message": "Are you sure you want to proceed?" },
@@ -1553,20 +1584,33 @@
     "message": "($count$ found)",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "dashboard_organize_groupDomains": { "message": "Group tabs by domain" },
-  "dashboard_organize_groupCount": {
+  "dashboard_organize_groupCount_one": {
+    "message": "($count$ group)",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_organize_groupCount_other": {
     "message": "($count$ groups)",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "dashboard_organize_snoozeInactive": { "message": "Snooze inactive tabs" },
-  "dashboard_organize_inactiveCount": {
+  "dashboard_organize_tabCount_one": {
+    "message": "($count$ tab)",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_organize_tabCount_other": {
     "message": "($count$ tabs)",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "dashboard_organize_suspendHeavy": { "message": "Suspend memory-heavy tabs" },
-  "dashboard_organize_heavyCount": {
-    "message": "($count$ tabs)",
-    "placeholders": { "count": { "content": "$1" } }
+  "dashboard_organize_groupDomains": { "message": "Group tabs by domain" },
+  "dashboard_organize_snoozeInactive": { "message": "Snooze tabs you have not used for 7 days (they come back in a week)" },
+  "dashboard_organize_suspendUnused": { "message": "Suspend tabs that are not in use, to free memory" },
+  "dashboard_organize_nothing": { "message": "There was nothing to organize" },
+  "dashboard_organize_done": {
+    "message": "Done: $actions$",
+    "placeholders": { "actions": { "content": "$1" } }
+  },
+  "dashboard_organize_failed": {
+    "message": "Not everything could be organized: $error$",
+    "placeholders": { "error": { "content": "$1" } }
   },
   "dashboard_organize_organizeNow": { "message": "Organize Now" },
 
@@ -1614,20 +1658,9 @@
   "dashboard_tabState_pinned": { "message": "📌 Pinned" },
   "dashboard_tabState_loaded": { "message": "Loaded" },
 
-  "dashboard_notify_savingWindow": { "message": "Saving current window..." },
-  "dashboard_notify_collectionCreated": { "message": "Collection created!" },
-  "dashboard_notify_collectionFailed": { "message": "Failed to create collection" },
-  "dashboard_notify_closedTabs": {
-    "message": "Closed $count$ tabs",
-    "placeholders": { "count": { "content": "$1" } }
-  },
   "dashboard_notify_groupCreated": {
     "message": "Created group \"$name$\" with $count$ tabs",
     "placeholders": { "name": { "content": "$1" }, "count": { "content": "$2" } }
-  },
-  "dashboard_notify_actionFailed": {
-    "message": "Failed to $action$ tabs: $error$",
-    "placeholders": { "action": { "content": "$1" }, "error": { "content": "$2" } }
   },
   "dashboard_notify_noTabsToSnooze": { "message": "No tabs to snooze" },
   "dashboard_notify_snoozeUnavailable": { "message": "Snooze feature is not available" },
@@ -1650,6 +1683,42 @@
     "placeholders": { "tabs": { "content": "$1" }, "window": { "content": "$2" } }
   },
   "dashboard_notify_moveTabsFailed": { "message": "Failed to move tabs" },
+  "dashboard_notify_moveSelectedFailed": {
+    "message": "Could not move the tabs: $error$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "dashboard_notify_closeTabsFailed": {
+    "message": "Could not close the tabs: $error$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "dashboard_notify_groupTabsFailed": {
+    "message": "Could not group the tabs: $error$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "dashboard_notify_closedTabs_one": {
+    "message": "Closed $count$ tab",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_notify_closedTabs_other": {
+    "message": "Closed $count$ tabs",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_notify_partlyDone_one": {
+    "message": "$done$. It did not work for $count$ tab.",
+    "placeholders": { "count": { "content": "$1" }, "done": { "content": "$2" } }
+  },
+  "dashboard_notify_partlyDone_other": {
+    "message": "$done$. It did not work for $count$ tabs.",
+    "placeholders": { "count": { "content": "$1" }, "done": { "content": "$2" } }
+  },
+  "dashboard_confirm_closeTitle_one": {
+    "message": "Close $count$ tab?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_confirm_closeTitle_other": {
+    "message": "Close $count$ tabs?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "dashboard_notify_wakeAllSuccess": { "message": "All snoozed tabs have been restored" },
   "dashboard_notify_wakeAllFailed": { "message": "Failed to wake snoozed tabs" },
   "dashboard_notify_windowNamesSaved": { "message": "Window names saved" },
@@ -1657,14 +1726,6 @@
   "dashboard_progress_processingTabs": {
     "message": "Processing $count$ tabs...",
     "placeholders": { "count": { "content": "$1" } }
-  },
-  "dashboard_confirm_actionTitle": {
-    "message": "Confirm $action$",
-    "placeholders": { "action": { "content": "$1" } }
-  },
-  "dashboard_confirm_actionMessage": {
-    "message": "Are you sure you want to $action$ $count$ tabs? This action cannot be undone.",
-    "placeholders": { "action": { "content": "$1" }, "count": { "content": "$2" } }
   },
   "dashboard_prompt_groupName": { "message": "Enter a name for the group:" },
   "dashboard_group_untitled": { "message": "Untitled" },
@@ -1724,6 +1785,49 @@
   "dashboard_help_catTasks": { "message": "Tasks" },
   "dashboard_help_catCollections": { "message": "Collections" },
   "dashboard_help_catGeneral": { "message": "General" },
+  "dashboard_shortcut_goTo": {
+    "message": "Go to: $view$",
+    "placeholders": { "view": { "content": "$1" } }
+  },
+  "dashboard_shortcut_openSettings": { "message": "Open the settings" },
+  "dashboard_shortcut_showHelp": { "message": "Show this list" },
+  "dashboard_shortcut_focusSearch": { "message": "Go to the search box" },
+  "dashboard_shortcut_clear": { "message": "Clear the search or the selection" },
+  "dashboard_shortcut_down": { "message": "Move down" },
+  "dashboard_shortcut_up": { "message": "Move up" },
+  "dashboard_shortcut_downSelect": { "message": "Move down (with Shift: also select)" },
+  "dashboard_shortcut_upSelect": { "message": "Move up (with Shift: also select)" },
+  "dashboard_shortcut_nextTab": { "message": "Next tab" },
+  "dashboard_shortcut_previousTab": { "message": "Previous tab" },
+  "dashboard_shortcut_goToTab": { "message": "Go to the tab, or open and close a window or group" },
+  "dashboard_shortcut_selectTab": { "message": "Select the tab, window or group" },
+  "dashboard_shortcut_selectAllTabs": { "message": "Select all tabs" },
+  "dashboard_shortcut_newTask": { "message": "Create a task" },
+  "dashboard_shortcut_editTask": { "message": "Edit the task" },
+  "dashboard_shortcut_openTask": { "message": "Show the details of the task" },
+  "dashboard_shortcut_deleteTask": { "message": "Delete the task" },
+  "dashboard_shortcut_openTaskTabs": { "message": "Open the tabs of the task" },
+  "dashboard_shortcut_setPriority": {
+    "message": "Set the priority to: $priority$",
+    "placeholders": { "priority": { "content": "$1" } }
+  },
+  "dashboard_shortcut_nextStatus": {
+    "message": "Next status: $statuses$",
+    "placeholders": { "statuses": { "content": "$1" } }
+  },
+  "dashboard_shortcut_filterStatus": {
+    "message": "Only show tasks with the status: $status$",
+    "placeholders": { "status": { "content": "$1" } }
+  },
+  "dashboard_shortcut_selectTask": { "message": "Select the task" },
+  "dashboard_shortcut_newCollection": { "message": "Save this window as a collection" },
+  "dashboard_shortcut_editCollection": { "message": "Edit the collection" },
+  "dashboard_shortcut_deleteCollection": { "message": "Delete the collection" },
+  "dashboard_shortcut_openCollection": { "message": "Open the collection" },
+  "dashboard_shortcut_focusWindow": { "message": "Go to the window of the collection" },
+  "dashboard_shortcut_closeWindow": { "message": "Close the window of the collection" },
+  "dashboard_shortcut_viewCollection": { "message": "Show the details of the collection" },
+  "dashboard_shortcut_selectCollection": { "message": "Select the collection" },
 
   "dashboard_shortcuts_tooltip": { "message": "Press Enter to open • Space to select" },
 
@@ -1781,6 +1885,22 @@
   },
   "dashboard_backup_summaryGroups_other": {
     "message": "$count$ groups",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_backup_summaryCollections_one": {
+    "message": "$count$ collection",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_backup_summaryCollections_other": {
+    "message": "$count$ collections",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_backup_summaryTasks_one": {
+    "message": "$count$ task",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_backup_summaryTasks_other": {
+    "message": "$count$ tasks",
     "placeholders": { "count": { "content": "$1" } }
   },
   "dashboard_backup_selectJsonFile": { "message": "Please select a JSON file" },
@@ -1889,6 +2009,10 @@
     "message": "$count$ tabs could not be opened. Restored: $summary$",
     "placeholders": { "count": { "content": "$1" }, "summary": { "content": "$2" } }
   },
+  "dashboard_backup_importIncomplete": {
+    "message": "Restored: $summary$. Not everything could be restored: $error$",
+    "placeholders": { "summary": { "content": "$1" }, "error": { "content": "$2" } }
+  },
   "dashboard_backup_importNoItems": { "message": "Import completed but no items were imported" },
   "dashboard_backup_importFailed": {
     "message": "Import failed: $error$",
@@ -1957,11 +2081,27 @@
     "message": "$count$ collapsed",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "dashboard_overview_nextInHours": {
-    "message": "Next in $hours$h",
-    "placeholders": { "hours": { "content": "$1" } }
-  },
   "dashboard_overview_noneScheduled": { "message": "None scheduled" },
+  "dashboard_overview_openedToday_one": {
+    "message": "$count$ opened today",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_overview_openedToday_other": {
+    "message": "$count$ opened today",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_overview_groupsCollapsed_one": {
+    "message": "$count$ collapsed",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_overview_groupsCollapsed_other": {
+    "message": "$count$ collapsed",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_overview_nextIn": {
+    "message": "Next in $duration$",
+    "placeholders": { "duration": { "content": "$1" } }
+  },
   "dashboard_overview_clickToCleanup": { "message": "Click to clean up" },
   "dashboard_overview_noneFound": { "message": "None found" },
   "dashboard_overview_chartTabsOpened": { "message": "Tabs Opened" },
@@ -1984,6 +2124,8 @@
   },
   "dashboard_history_emptyTitle": { "message": "No tab history" },
   "dashboard_history_emptyText": { "message": "Your tab management activity will appear here as you use TabMaster Pro" },
+  "dashboard_history_emptyDay": { "message": "Nothing was recorded on this day" },
+  "dashboard_history_dateLabel": { "message": "Show one day" },
   "dashboard_history_badgeAuto": { "message": "Auto" },
   "dashboard_history_badgeRule": { "message": "Rule" },
   "dashboard_history_confirmClear": { "message": "Are you sure you want to clear all history? This cannot be undone." },
@@ -2000,10 +2142,12 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "dashboard_groups_ungroupFailed": { "message": "Failed to ungroup tabs" },
+  "dashboard_groups_closeFailed": { "message": "Failed to close the group" },
   "dashboard_groups_emptyTitle": { "message": "No tab groups" },
   "dashboard_groups_emptyText": { "message": "Create groups to organize your tabs better" },
   "dashboard_groups_groupByDomainBtn": { "message": "Group by Domain" },
   "dashboard_groups_untitled": { "message": "Untitled Group" },
+  "dashboard_groups_showTabs": { "message": "Show or hide the tabs of this group" },
   "dashboard_groups_tabCount_one": {
     "message": "$count$ tab",
     "placeholders": { "count": { "content": "$1" } }
@@ -2056,6 +2200,10 @@
     "message": "Failed to wake tab: $error$",
     "placeholders": { "error": { "content": "$1" } }
   },
+  "dashboard_snoozed_deleteTabFailed": {
+    "message": "Failed to delete tab: $error$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
   "dashboard_snoozed_confirmDeleteTab": { "message": "Delete this snoozed tab?" },
   "dashboard_snoozed_confirmDeleteWindow": { "message": "Delete all tabs in this snoozed window?" },
   "dashboard_snoozed_restoreWindowFailed": {
@@ -2088,7 +2236,6 @@
     "placeholders": { "datetime": { "content": "$1" } }
   },
   "dashboard_rules_runsImmediate": { "message": "On tab events (immediate)" },
-  "dashboard_rules_runsOnCreate": { "message": "When tabs are created" },
 
   "dashboard_rules_interval_minutes_one": { "message": "$count$ minute", "placeholders": { "count": { "content": "$1" } } },
   "dashboard_rules_interval_minutes_other": { "message": "$count$ minutes", "placeholders": { "count": { "content": "$1" } } },
@@ -2096,8 +2243,6 @@
   "dashboard_rules_interval_hours_other": { "message": "$count$ hours", "placeholders": { "count": { "content": "$1" } } },
   "dashboard_rules_interval_days_one": { "message": "$count$ day", "placeholders": { "count": { "content": "$1" } } },
   "dashboard_rules_interval_days_other": { "message": "$count$ days", "placeholders": { "count": { "content": "$1" } } },
-  "dashboard_rules_interval_seconds_one": { "message": "$count$ second", "placeholders": { "count": { "content": "$1" } } },
-  "dashboard_rules_interval_seconds_other": { "message": "$count$ seconds", "placeholders": { "count": { "content": "$1" } } },
 
   "dashboard_rules_nextIn_days_one": { "message": "in $count$ day", "placeholders": { "count": { "content": "$1" } } },
   "dashboard_rules_nextIn_days_other": { "message": "in $count$ days", "placeholders": { "count": { "content": "$1" } } },
@@ -2217,6 +2362,7 @@
   "dashboard_rules_action_unpin": { "message": "Unpin tabs" },
   "dashboard_rules_action_mute": { "message": "Mute tabs" },
   "dashboard_rules_action_unmute": { "message": "Unmute tabs" },
+  "dashboard_rules_action_suspend": { "message": "Suspend tabs" },
   "dashboard_rules_actionNoActions": { "message": "No actions" },
   "dashboard_rules_actionUnknown": { "message": "Unknown action" },
   "dashboard_rules_actionKeep": {
@@ -2253,8 +2399,11 @@
   "dashboard_rules_confirmPurge": { "message": "Are you sure you want to delete ALL rules? This action cannot be undone." },
   "dashboard_rules_templateInstalled": { "message": "Rule template installed successfully" },
   "dashboard_rules_deleted": { "message": "Rule deleted" },
+  "dashboard_rules_changeFailed": {
+    "message": "The change was not saved: $error$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
   "dashboard_rules_purged": { "message": "All rules have been purged" },
-  "dashboard_rules_purgeFailed": { "message": "Failed to purge rules" },
   "dashboard_rules_allEnabled": { "message": "All rules enabled" },
   "dashboard_rules_allDisabled": { "message": "All rules disabled" },
   "dashboard_rules_updated": { "message": "Rule updated successfully" },
@@ -2299,16 +2448,12 @@
   "dashboard_rules_triggerSeconds": { "message": "seconds" },
 
   "dashboard_rules_addAction": { "message": "Add Action" },
-  "dashboard_rules_noMoreActions": { "message": "No more actions can be added. Current actions are not compatible with additional actions." },
-  "dashboard_rules_closeNotCombinableNote": {
-    "message": "$note$ Close action cannot be combined with other actions.",
-    "placeholders": { "note": { "content": "$1" } }
-  },
-  "dashboard_rules_noteLabel": { "message": "Note:" },
   "dashboard_rules_actionType": { "message": "Action Type:" },
   "dashboard_rules_onlyCompatible": { "message": "Only showing actions compatible with existing actions." },
 
   "dashboard_rules_enterName": { "message": "Please enter a rule name" },
+  "dashboard_rules_enterInterval": { "message": "Please enter how often the rule should run" },
+  "dashboard_rules_enterTime": { "message": "Please enter the date and time at which the rule should run" },
   "dashboard_rules_conditionsNotInit": { "message": "Conditions not properly initialized" },
   "dashboard_rules_invalidConditions": {
     "message": "Invalid conditions: $error$",
@@ -2341,6 +2486,14 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "dashboard_rules_previewNoMatch": { "message": "Rule preview: No matching tabs found" },
+  "dashboard_rules_previewUnchanged_one": {
+    "message": "Rule preview: $count$ tab matches, but it would not be changed",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_previewUnchanged_other": {
+    "message": "Rule preview: $count$ tabs match, but none would be changed",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "dashboard_rules_testFailed": {
     "message": "Rule test failed: $error$",
     "placeholders": { "error": { "content": "$1" } }
@@ -2378,14 +2531,6 @@
   "dashboard_rules_untitled": { "message": "Untitled" },
   "dashboard_rules_duplicateTag": { "message": "[DUPLICATE]" },
   "dashboard_rules_executeRule": { "message": "Execute Rule" },
-  "dashboard_rules_ruleExecutedActions": {
-    "message": "Rule executed: $count$ actions performed",
-    "placeholders": { "count": { "content": "$1" } }
-  },
-  "dashboard_rules_executeFailed": {
-    "message": "Failed to execute rule: $error$",
-    "placeholders": { "error": { "content": "$1" } }
-  },
 
   "reviewPrompt_step1_question": { "message": "Enjoying TabTaskTick?" },
   "reviewPrompt_step1_question_afterDefer": { "message": "Still enjoying TabTaskTick?" },

@@ -14,6 +14,95 @@
   "cmd_closeDuplicates": {
     "message": "Cerrar pestañas duplicadas"
   },
+  "menu_snoozeTab": {
+    "message": "Posponer pestaña"
+  },
+  "menu_for1Hour": {
+    "message": "Durante 1 hora"
+  },
+  "menu_for3Hours": {
+    "message": "Durante 3 horas"
+  },
+  "menu_untilTomorrow": {
+    "message": "Hasta mañana"
+  },
+  "menu_createRuleForDomain": {
+    "message": "Crear regla para este dominio"
+  },
+  "menu_createRuleForUrl": {
+    "message": "Crear regla para esta URL"
+  },
+  "menu_ruleName": {
+    "message": "Regla para $address$",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "menu_backupTabs": {
+    "message": "Respaldar pestañas"
+  },
+  "menu_backupWindow": {
+    "message": "Respaldar ventana actual"
+  },
+  "menu_backupAllWindows": {
+    "message": "Respaldar todas las ventanas"
+  },
+  "menu_removeDuplicates": {
+    "message": "Eliminar duplicadas en la ventana"
+  },
+  "menu_createTaskForTab": {
+    "message": "Crear tarea para la pestaña"
+  },
+  "menu_saveWindow": {
+    "message": "Guardar ventana como colección"
+  },
+  "menu_openSidePanel": {
+    "message": "Abrir panel lateral"
+  },
+  "menu_windowSaved": {
+    "message": "Ventana guardada"
+  },
+  "menu_windowSavedAs_one": {
+    "message": "Se guardó $count$ pestaña como la colección \"$name$\"",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowSavedAs_many": {
+    "message": "Se guardaron $count$ pestañas como la colección \"$name$\"",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowSavedAs_other": {
+    "message": "Se guardaron $count$ pestañas como la colección \"$name$\"",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "menu_windowNotSaved": {
+    "message": "Ventana no guardada"
+  },
+  "menu_windowWithoutPages": {
+    "message": "Esta ventana no tiene páginas web que guardar."
+  },
   "common_cancel": {
     "message": "Cancelar"
   },
@@ -583,9 +672,6 @@
       }
     }
   },
-  "popup_notify_wakeTabFailed": {
-    "message": "No se pudo reactivar la pestaña"
-  },
   "popup_notify_snoozedTabDeleted": {
     "message": "Pestaña pospuesta eliminada"
   },
@@ -596,9 +682,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteTabFailed": {
-    "message": "No se pudo eliminar la pestaña"
   },
   "popup_notify_windowRestored": {
     "message": "Ventana restaurada"
@@ -611,9 +694,6 @@
       }
     }
   },
-  "popup_notify_restoreWindowFailed": {
-    "message": "No se pudo restaurar la ventana"
-  },
   "popup_notify_snoozedWindowDeleted": {
     "message": "Ventana pospuesta eliminada"
   },
@@ -624,9 +704,6 @@
         "content": "$1"
       }
     }
-  },
-  "popup_notify_deleteWindowFailed": {
-    "message": "No se pudo eliminar la ventana"
   },
   "popup_notify_debugCopied": {
     "message": "Información de depuración copiada al portapapeles"
@@ -2786,26 +2863,17 @@
   "dashboard_overview_statTotalTabsTitle": {
     "message": "Ver todas las pestañas"
   },
-  "dashboard_overview_statTabsChange": {
-    "message": "+0 hoy"
-  },
   "dashboard_overview_statTabGroups": {
     "message": "Grupos de pestañas"
   },
   "dashboard_overview_statTabGroupsTitle": {
     "message": "Ver grupos de pestañas"
   },
-  "dashboard_overview_statGroupsInfo": {
-    "message": "0 contraídos"
-  },
   "dashboard_overview_statSnoozed": {
     "message": "Pospuestas"
   },
   "dashboard_overview_statSnoozedTitle": {
     "message": "Ver pestañas pospuestas"
-  },
-  "dashboard_overview_statNextWake": {
-    "message": "Próxima en --"
   },
   "dashboard_overview_statDuplicates": {
     "message": "Duplicadas"
@@ -2982,8 +3050,19 @@
   "dashboard_tabs_selectAllInGroup": {
     "message": "Seleccionar todas las pestañas del grupo"
   },
+  "dashboard_tabs_selectTab": {
+    "message": "Seleccionar pestaña"
+  },
   "dashboard_tabs_renameGroupTitle": {
     "message": "Renombrar grupo"
+  },
+  "dashboard_tabs_renameGroupFailed": {
+    "message": "No se pudo cambiar el nombre del grupo: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_tabs_closeGroupTitle": {
     "message": "Cerrar grupo"
@@ -3919,6 +3998,9 @@
   "dashboard_tasks_updateFailed": {
     "message": "No se pudo actualizar la tarea"
   },
+  "dashboard_tasks_reorderFailed": {
+    "message": "No se pudo guardar el orden de las tareas"
+  },
   "dashboard_tasks_deleteConfirm": {
     "message": "¿Eliminar la tarea \"$summary$\"?",
     "placeholders": {
@@ -4124,9 +4206,6 @@
   "dashboard_tasks_toastCreate": {
     "message": "Crear nueva tarea (n)"
   },
-  "dashboard_tasks_deleteConfirmGeneric": {
-    "message": "¿Seguro que quieres eliminar esta tarea?"
-  },
   "dashboard_tasks_updatePriorityFailed": {
     "message": "No se pudo actualizar la prioridad"
   },
@@ -4146,12 +4225,6 @@
       }
     }
   },
-  "dashboard_tasks_openedTabsForTask": {
-    "message": "Pestañas abiertas para la tarea"
-  },
-  "dashboard_tasks_openTabsActionFailed": {
-    "message": "No se pudieron abrir las pestañas"
-  },
   "dashboard_tasks_noTabsForTask": {
     "message": "No hay pestañas asociadas a esta tarea"
   },
@@ -4162,9 +4235,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_modal_confirmTitle": {
-    "message": "Confirmar acción"
   },
   "dashboard_modal_proceed": {
     "message": "Continuar"
@@ -4189,10 +4259,15 @@
       }
     }
   },
-  "dashboard_organize_groupDomains": {
-    "message": "Agrupar pestañas por dominio"
+  "dashboard_organize_groupCount_one": {
+    "message": "($count$ grupo)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "dashboard_organize_groupCount": {
+  "dashboard_organize_groupCount_many": {
     "message": "($count$ grupos)",
     "placeholders": {
       "count": {
@@ -4200,10 +4275,23 @@
       }
     }
   },
-  "dashboard_organize_snoozeInactive": {
-    "message": "Posponer pestañas inactivas"
+  "dashboard_organize_groupCount_other": {
+    "message": "($count$ grupos)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
-  "dashboard_organize_inactiveCount": {
+  "dashboard_organize_tabCount_one": {
+    "message": "($count$ pestaña)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_tabCount_many": {
     "message": "($count$ pestañas)",
     "placeholders": {
       "count": {
@@ -4211,13 +4299,38 @@
       }
     }
   },
-  "dashboard_organize_suspendHeavy": {
-    "message": "Suspender pestañas que consumen mucha memoria"
-  },
-  "dashboard_organize_heavyCount": {
+  "dashboard_organize_tabCount_other": {
     "message": "($count$ pestañas)",
     "placeholders": {
       "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_groupDomains": {
+    "message": "Agrupar pestañas por dominio"
+  },
+  "dashboard_organize_snoozeInactive": {
+    "message": "Posponer las pestañas que no has usado en 7 días (vuelven en una semana)"
+  },
+  "dashboard_organize_suspendUnused": {
+    "message": "Suspender las pestañas que no están en uso para liberar memoria"
+  },
+  "dashboard_organize_nothing": {
+    "message": "No había nada que organizar"
+  },
+  "dashboard_organize_done": {
+    "message": "Listo: $actions$",
+    "placeholders": {
+      "actions": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_organize_failed": {
+    "message": "No se pudo organizar todo: $error$",
+    "placeholders": {
+      "error": {
         "content": "$1"
       }
     }
@@ -4333,23 +4446,6 @@
   "dashboard_tabState_loaded": {
     "message": "Cargada"
   },
-  "dashboard_notify_savingWindow": {
-    "message": "Guardando ventana actual..."
-  },
-  "dashboard_notify_collectionCreated": {
-    "message": "¡Colección creada!"
-  },
-  "dashboard_notify_collectionFailed": {
-    "message": "No se pudo crear la colección"
-  },
-  "dashboard_notify_closedTabs": {
-    "message": "Se cerraron $count$ pestañas",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_notify_groupCreated": {
     "message": "Se creó el grupo \"$name$\" con $count$ pestañas",
     "placeholders": {
@@ -4357,17 +4453,6 @@
         "content": "$1"
       },
       "count": {
-        "content": "$2"
-      }
-    }
-  },
-  "dashboard_notify_actionFailed": {
-    "message": "No se pudieron $action$ las pestañas: $error$",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "error": {
         "content": "$2"
       }
     }
@@ -4428,6 +4513,111 @@
   "dashboard_notify_moveTabsFailed": {
     "message": "No se pudieron mover las pestañas"
   },
+  "dashboard_notify_moveSelectedFailed": {
+    "message": "No se pudieron mover las pestañas: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closeTabsFailed": {
+    "message": "No se pudieron cerrar las pestañas: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_groupTabsFailed": {
+    "message": "No se pudieron agrupar las pestañas: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_one": {
+    "message": "$count$ pestaña cerrada",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_many": {
+    "message": "$count$ pestañas cerradas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_closedTabs_other": {
+    "message": "$count$ pestañas cerradas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_one": {
+    "message": "$done$. No funcionó con $count$ pestaña.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_many": {
+    "message": "$done$. No funcionó con $count$ pestañas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_notify_partlyDone_other": {
+    "message": "$done$. No funcionó con $count$ pestañas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "done": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_one": {
+    "message": "¿Cerrar $count$ pestaña?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_many": {
+    "message": "¿Cerrar $count$ pestañas?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_confirm_closeTitle_other": {
+    "message": "¿Cerrar $count$ pestañas?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_notify_wakeAllSuccess": {
     "message": "Todas las pestañas pospuestas se han restaurado"
   },
@@ -4442,25 +4632,6 @@
     "placeholders": {
       "count": {
         "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionTitle": {
-    "message": "Confirmar $action$",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_confirm_actionMessage": {
-    "message": "¿Seguro que quieres $action$ $count$ pestañas? Esta acción no se puede deshacer.",
-    "placeholders": {
-      "action": {
-        "content": "$1"
-      },
-      "count": {
-        "content": "$2"
       }
     }
   },
@@ -4590,6 +4761,119 @@
   },
   "dashboard_help_catGeneral": {
     "message": "General"
+  },
+  "dashboard_shortcut_goTo": {
+    "message": "Ir a: $view$",
+    "placeholders": {
+      "view": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_openSettings": {
+    "message": "Abrir la configuración"
+  },
+  "dashboard_shortcut_showHelp": {
+    "message": "Mostrar esta lista"
+  },
+  "dashboard_shortcut_focusSearch": {
+    "message": "Ir al cuadro de búsqueda"
+  },
+  "dashboard_shortcut_clear": {
+    "message": "Borrar la búsqueda o la selección"
+  },
+  "dashboard_shortcut_down": {
+    "message": "Bajar"
+  },
+  "dashboard_shortcut_up": {
+    "message": "Subir"
+  },
+  "dashboard_shortcut_downSelect": {
+    "message": "Bajar (con Mayús: también seleccionar)"
+  },
+  "dashboard_shortcut_upSelect": {
+    "message": "Subir (con Mayús: también seleccionar)"
+  },
+  "dashboard_shortcut_nextTab": {
+    "message": "Pestaña siguiente"
+  },
+  "dashboard_shortcut_previousTab": {
+    "message": "Pestaña anterior"
+  },
+  "dashboard_shortcut_goToTab": {
+    "message": "Ir a la pestaña, o abrir y cerrar una ventana o un grupo"
+  },
+  "dashboard_shortcut_selectTab": {
+    "message": "Seleccionar la pestaña, la ventana o el grupo"
+  },
+  "dashboard_shortcut_selectAllTabs": {
+    "message": "Seleccionar todas las pestañas"
+  },
+  "dashboard_shortcut_newTask": {
+    "message": "Crear una tarea"
+  },
+  "dashboard_shortcut_editTask": {
+    "message": "Editar la tarea"
+  },
+  "dashboard_shortcut_openTask": {
+    "message": "Mostrar los detalles de la tarea"
+  },
+  "dashboard_shortcut_deleteTask": {
+    "message": "Eliminar la tarea"
+  },
+  "dashboard_shortcut_openTaskTabs": {
+    "message": "Abrir las pestañas de la tarea"
+  },
+  "dashboard_shortcut_setPriority": {
+    "message": "Fijar la prioridad: $priority$",
+    "placeholders": {
+      "priority": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_nextStatus": {
+    "message": "Estado siguiente: $statuses$",
+    "placeholders": {
+      "statuses": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_filterStatus": {
+    "message": "Mostrar solo las tareas con el estado: $status$",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_shortcut_selectTask": {
+    "message": "Seleccionar la tarea"
+  },
+  "dashboard_shortcut_newCollection": {
+    "message": "Guardar esta ventana como colección"
+  },
+  "dashboard_shortcut_editCollection": {
+    "message": "Editar la colección"
+  },
+  "dashboard_shortcut_deleteCollection": {
+    "message": "Eliminar la colección"
+  },
+  "dashboard_shortcut_openCollection": {
+    "message": "Abrir la colección"
+  },
+  "dashboard_shortcut_focusWindow": {
+    "message": "Ir a la ventana de la colección"
+  },
+  "dashboard_shortcut_closeWindow": {
+    "message": "Cerrar la ventana de la colección"
+  },
+  "dashboard_shortcut_viewCollection": {
+    "message": "Mostrar los detalles de la colección"
+  },
+  "dashboard_shortcut_selectCollection": {
+    "message": "Seleccionar la colección"
   },
   "dashboard_shortcuts_tooltip": {
     "message": "Pulsa Intro para abrir • Espacio para seleccionar"
@@ -4955,6 +5239,17 @@
       }
     }
   },
+  "dashboard_backup_importIncomplete": {
+    "message": "Restaurado: $summary$. No se pudo restaurar todo: $error$",
+    "placeholders": {
+      "summary": {
+        "content": "$1"
+      },
+      "error": {
+        "content": "$2"
+      }
+    }
+  },
   "dashboard_backup_importNoItems": {
     "message": "Importación completada, pero no se importó ningún elemento"
   },
@@ -5116,16 +5411,64 @@
       }
     }
   },
-  "dashboard_overview_nextInHours": {
-    "message": "Próxima en $hours$ h",
+  "dashboard_overview_noneScheduled": {
+    "message": "Ninguna programada"
+  },
+  "dashboard_overview_openedToday_one": {
+    "message": "$count$ abierta hoy",
     "placeholders": {
-      "hours": {
+      "count": {
         "content": "$1"
       }
     }
   },
-  "dashboard_overview_noneScheduled": {
-    "message": "Ninguna programada"
+  "dashboard_overview_openedToday_many": {
+    "message": "$count$ abiertas hoy",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_openedToday_other": {
+    "message": "$count$ abiertas hoy",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_one": {
+    "message": "$count$ contraído",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_many": {
+    "message": "$count$ contraídos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_groupsCollapsed_other": {
+    "message": "$count$ contraídos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_overview_nextIn": {
+    "message": "Próxima en $duration$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_overview_clickToCleanup": {
     "message": "Haz clic para limpiar"
@@ -5182,6 +5525,12 @@
   "dashboard_history_emptyText": {
     "message": "Tu actividad de gestión de pestañas aparecerá aquí a medida que uses TabMaster Pro"
   },
+  "dashboard_history_emptyDay": {
+    "message": "No se registró nada en este día"
+  },
+  "dashboard_history_dateLabel": {
+    "message": "Mostrar un día"
+  },
   "dashboard_history_badgeAuto": {
     "message": "Auto"
   },
@@ -5219,6 +5568,9 @@
   "dashboard_groups_ungroupFailed": {
     "message": "No se pudieron desagrupar las pestañas"
   },
+  "dashboard_groups_closeFailed": {
+    "message": "No se pudo cerrar el grupo"
+  },
   "dashboard_groups_emptyTitle": {
     "message": "No hay grupos de pestañas"
   },
@@ -5230,6 +5582,9 @@
   },
   "dashboard_groups_untitled": {
     "message": "Grupo sin título"
+  },
+  "dashboard_groups_showTabs": {
+    "message": "Mostrar u ocultar las pestañas de este grupo"
   },
   "dashboard_groups_tabCount_one": {
     "message": "$count$ pestaña",
@@ -5351,6 +5706,14 @@
       }
     }
   },
+  "dashboard_snoozed_deleteTabFailed": {
+    "message": "No se pudo eliminar la pestaña: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_snoozed_confirmDeleteTab": {
     "message": "¿Eliminar esta pestaña pospuesta?"
   },
@@ -5424,9 +5787,6 @@
   "dashboard_rules_runsImmediate": {
     "message": "En eventos de pestaña (inmediato)"
   },
-  "dashboard_rules_runsOnCreate": {
-    "message": "Al crear pestañas"
-  },
   "dashboard_rules_interval_minutes_one": {
     "message": "$count$ minuto",
     "placeholders": {
@@ -5469,22 +5829,6 @@
   },
   "dashboard_rules_interval_days_other": {
     "message": "$count$ días",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_one": {
-    "message": "$count$ segundo",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_other": {
-    "message": "$count$ segundos",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -5828,6 +6172,9 @@
   "dashboard_rules_action_unmute": {
     "message": "Reactivar el sonido de las pestañas"
   },
+  "dashboard_rules_action_suspend": {
+    "message": "Suspender pestañas"
+  },
   "dashboard_rules_actionNoActions": {
     "message": "Sin acciones"
   },
@@ -5905,11 +6252,16 @@
   "dashboard_rules_deleted": {
     "message": "Regla eliminada"
   },
+  "dashboard_rules_changeFailed": {
+    "message": "El cambio no se guardó: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_purged": {
     "message": "Se han purgado todas las reglas"
-  },
-  "dashboard_rules_purgeFailed": {
-    "message": "No se pudieron purgar las reglas"
   },
   "dashboard_rules_allEnabled": {
     "message": "Todas las reglas activadas"
@@ -6025,20 +6377,6 @@
   "dashboard_rules_addAction": {
     "message": "Añadir acción"
   },
-  "dashboard_rules_noMoreActions": {
-    "message": "No se pueden añadir más acciones. Las acciones actuales no son compatibles con acciones adicionales."
-  },
-  "dashboard_rules_closeNotCombinableNote": {
-    "message": "$note$ La acción de cerrar no se puede combinar con otras acciones.",
-    "placeholders": {
-      "note": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_noteLabel": {
-    "message": "Nota:"
-  },
   "dashboard_rules_actionType": {
     "message": "Tipo de acción:"
   },
@@ -6047,6 +6385,12 @@
   },
   "dashboard_rules_enterName": {
     "message": "Introduce un nombre para la regla"
+  },
+  "dashboard_rules_enterInterval": {
+    "message": "Indica con qué frecuencia debe ejecutarse la regla"
+  },
+  "dashboard_rules_enterTime": {
+    "message": "Indica la fecha y la hora en que debe ejecutarse la regla"
   },
   "dashboard_rules_conditionsNotInit": {
     "message": "Las condiciones no se inicializaron correctamente"
@@ -6112,6 +6456,30 @@
   },
   "dashboard_rules_previewNoMatch": {
     "message": "Vista previa de la regla: No se encontraron pestañas coincidentes"
+  },
+  "dashboard_rules_previewUnchanged_one": {
+    "message": "Vista previa: $count$ pestaña coincide, pero no cambiaría",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_previewUnchanged_many": {
+    "message": "Vista previa: $count$ pestañas coinciden, pero ninguna cambiaría",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_previewUnchanged_other": {
+    "message": "Vista previa: $count$ pestañas coinciden, pero ninguna cambiaría",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_rules_testFailed": {
     "message": "Falló la prueba de la regla: $error$",
@@ -6193,22 +6561,6 @@
   "dashboard_rules_executeRule": {
     "message": "Ejecutar regla"
   },
-  "dashboard_rules_ruleExecutedActions": {
-    "message": "Regla ejecutada: $count$ acciones realizadas",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_executeFailed": {
-    "message": "No se pudo ejecutar la regla: $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
-  },
   "snooze_title_tabs_many": {
     "message": "Posponer $count$ pestañas",
     "placeholders": {
@@ -6244,6 +6596,30 @@
   },
   "popup_notify_createdGroups_many": {
     "message": "Se crearon $count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_extendedGroups_one": {
+    "message": "Pestañas añadidas a $count$ grupo",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_extendedGroups_many": {
+    "message": "Pestañas añadidas a $count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_notify_extendedGroups_other": {
+    "message": "Pestañas añadidas a $count$ grupos",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6607,6 +6983,54 @@
       }
     }
   },
+  "dashboard_backup_summaryCollections_one": {
+    "message": "$count$ colección",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_many": {
+    "message": "$count$ colecciones",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryCollections_other": {
+    "message": "$count$ colecciones",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_one": {
+    "message": "$count$ tarea",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_many": {
+    "message": "$count$ tareas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_summaryTasks_other": {
+    "message": "$count$ tareas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_previewTabs_many": {
     "message": "$count$ pestañas",
     "placeholders": {
@@ -6745,14 +7169,6 @@
   },
   "dashboard_rules_interval_days_many": {
     "message": "$count$ días",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_interval_seconds_many": {
-    "message": "$count$ segundos",
     "placeholders": {
       "count": {
         "content": "$1"

@@ -21,7 +21,7 @@
  * - Pattern: Shared utility for DRY principle
  */
 
-import { getCompleteCollection, getTasksByCollection } from './storage-queries.js';
+import { getAllCollections, getAllTasks, getCompleteCollection, getTab } from './storage-queries.js';
 
 /**
  * Build export data for a single collection.
@@ -34,7 +34,8 @@ import { getCompleteCollection, getTasksByCollection } from './storage-queries.j
  * @param {Object} [options] - Export options
  * @param {boolean} [options.includeTasks=true] - Include tasks in export
  * @param {boolean} [options.includeSettings=true] - Include collection settings
- * @param {boolean} [options.includeMetadata=false] - Include timestamps
+ * @param {boolean} [options.includeMetadata=false] - Include timestamps, and the order that the
+ *   user has given the tasks
  *
  * @returns {Promise<Object>} Export data structure
  * @returns {string} return.name - Collection name
@@ -133,39 +134,73 @@ export async function buildCollectionExport(collectionId, options = {}) {
     const tasks = collection.tasks || [];
 
     if (tasks.length > 0) {
-      exportData.tasks = tasks.map(task => {
-        const taskExport = {
-          summary: task.summary,
-          notes: task.notes,
-          status: task.status,
-          priority: task.priority,
-          dueDate: task.dueDate,
-          tags: task.tags || [],
-          comments: task.comments || []
-        };
-
-        // Convert tab IDs to folder/tab indices for portability
-        if (task.tabIds && task.tabIds.length > 0) {
-          taskExport.tabReferences = convertTabIdsToReferences(
-            task.tabIds,
-            folders
-          );
-        } else {
-          taskExport.tabReferences = [];
-        }
-
-        // Include metadata if requested
-        if (opts.includeMetadata) {
-          taskExport.createdAt = task.createdAt;
-          taskExport.completedAt = task.completedAt;
-        }
-
-        return taskExport;
-      });
+      exportData.tasks = tasks.map(task => ({
+        ...describeTask(task, opts.includeMetadata),
+        // Tab IDs are different after an import, so tabs are named by their place in the file
+        tabReferences: convertTabIdsToReferences(task.tabIds || [], folders, ungroupedTabs)
+      }));
     }
   }
 
   return exportData;
+}
+
+/**
+ * Build export data for the tasks that belong to no collection.
+ *
+ * For full backups. The tabs of a task are exported as pages with address and title: there is no
+ * collection in the file that they could be found in.
+ *
+ * @returns {Promise<Object[]>} Tasks with timestamps
+ */
+export async function buildUncategorizedTasksExport() {
+  const collectionIds = new Set((await getAllCollections()).map(collection => collection.id));
+  const tasks = (await getAllTasks()).filter(task => !collectionIds.has(task.collectionId));
+  const exports = [];
+
+  for (const task of tasks) {
+    const taskExport = describeTask(task, true);
+
+    if (taskExport.tabSnapshots.length === 0) {
+      const tabs = await Promise.all((task.tabIds || []).map(getTab));
+      taskExport.tabSnapshots = tabs.filter(Boolean).map(({ url, title }) => ({ url, title }));
+    }
+
+    exports.push(taskExport);
+  }
+
+  return exports;
+}
+
+/**
+ * Everything about a task except its place in a collection.
+ *
+ * `tabSnapshots` are the linked pages (`tabReferences` of the stored task, see tab-snapshot.js).
+ * In the file, the name `tabReferences` was already taken by the links to tabs of the collection.
+ *
+ * @private
+ * @param {Object} task - Stored task
+ * @param {boolean} includeMetadata - Include timestamps and position
+ * @returns {Object} Export data
+ */
+function describeTask(task, includeMetadata) {
+  return {
+    summary: task.summary,
+    notes: task.notes,
+    status: task.status,
+    priority: task.priority,
+    dueDate: task.dueDate,
+    tags: task.tags || [],
+    comments: task.comments || [],
+    // Without the id of the open tab, which belongs to another page after a restart
+    tabSnapshots: (task.tabReferences || []).map(({ url, title, favIconUrl, associatedAt }) =>
+      ({ url, title, favIconUrl, associatedAt })),
+    ...(includeMetadata && {
+      createdAt: task.createdAt,
+      completedAt: task.completedAt,
+      position: task.position
+    })
+  };
 }
 
 /**
@@ -177,18 +212,13 @@ export async function buildCollectionExport(collectionId, options = {}) {
  * @param {string[]} collectionIds - Array of collection IDs
  * @param {Object} [options] - Export options (same as buildCollectionExport)
  * @returns {Promise<Object[]>} Array of export data structures
+ * @throws {Error} If one of them cannot be read: a file that lacks it would look complete
  */
 export async function buildMultipleCollectionExports(collectionIds, options = {}) {
   const exports = [];
 
   for (const collectionId of collectionIds) {
-    try {
-      const exportData = await buildCollectionExport(collectionId, options);
-      exports.push(exportData);
-    } catch (error) {
-      console.error(`Failed to export collection ${collectionId}:`, error);
-      // Continue with other collections
-    }
+    exports.push(await buildCollectionExport(collectionId, options));
   }
 
   return exports;
@@ -204,7 +234,9 @@ export async function buildMultipleCollectionExports(collectionIds, options = {}
  *
  * @param {string[]} tabIds - Array of tab IDs
  * @param {Object[]} folders - Folders with tabs (already loaded)
- * @returns {Object[]} Array of {folderIndex, tabIndex, url, title} references
+ * @param {Object[]} [ungroupedTabs] - Tabs in no folder (already loaded)
+ * @returns {Object[]} Array of {folderIndex, tabIndex, url, title} references. folderIndex is
+ *   null for a tab in no folder
  *
  * @example
  * // Input: ['tab_123', 'tab_456']
@@ -213,29 +245,13 @@ export async function buildMultipleCollectionExports(collectionIds, options = {}
  * //   {folderIndex: 1, tabIndex: 0, url: 'https://b.com', title: 'Page B'}
  * // ]
  */
-export function convertTabIdsToReferences(tabIds, folders) {
-  const references = [];
+export function convertTabIdsToReferences(tabIds, folders, ungroupedTabs = []) {
+  const places = new Map();
+  const addPlaces = (tabs, folderIndex) => (tabs || []).forEach((tab, tabIndex) =>
+    places.set(tab.id, { folderIndex, tabIndex, url: tab.url, title: tab.title }));
 
-  for (const tabId of tabIds) {
-    // Find folder and tab index
-    for (let folderIndex = 0; folderIndex < folders.length; folderIndex++) {
-      const folder = folders[folderIndex];
-      const tabIndex = folder.tabs?.findIndex(t => t.id === tabId);
+  folders.forEach((folder, folderIndex) => addPlaces(folder.tabs, folderIndex));
+  addPlaces(ungroupedTabs, null);
 
-      if (tabIndex !== undefined && tabIndex !== -1) {
-        const tab = folder.tabs[tabIndex];
-
-        // Include fallback identifiers for recovery
-        references.push({
-          folderIndex,
-          tabIndex,
-          url: tab.url,
-          title: tab.title
-        });
-        break;
-      }
-    }
-  }
-
-  return references;
+  return tabIds.filter(tabId => places.has(tabId)).map(tabId => places.get(tabId));
 }

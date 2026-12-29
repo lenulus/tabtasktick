@@ -16,12 +16,14 @@ import { CollectionDetailView } from './collection-detail.js';
 import { TasksView } from './tasks-view.js';
 import { SearchFilter } from './search-filter.js';
 import { PresentationControls } from './presentation-controls.js';
+import { suggestCollectionName } from '../services/execution/CaptureWindowService.js';
 import { suggestEmoji } from '../services/utils/emoji-suggestions.js';
 import {
   importCollections as importCollectionsService,
   formatImportSuccessMessage,
   formatImportErrorMessage
 } from '../services/utils/collection-import-export-ui.js';
+import { sortTasks } from '../services/selection/selectTasks.js';
 import { getCurrentTabSnapshot } from '../services/utils/tab-snapshot.js';
 import { TabChipRenderer } from './components/tab-chip-renderer.js';
 import { consumePendingAction } from '../services/execution/SidePanelNavigationService.js';
@@ -30,6 +32,7 @@ import { t, localizeDocument } from '../services/utils/i18n.js';
 // Console capture for logging
 import { initConsoleCapture } from '../services/utils/console-capture.js';
 import { escapeHtml } from '../services/utils/html.js';
+import { sendMessage } from '../services/utils/messages.js';
 initConsoleCapture();
 
 class SidePanelController {
@@ -402,7 +405,7 @@ class SidePanelController {
       const tabGroups = await chrome.tabGroups.query({ windowId: currentWindow.id });
 
       // Suggest name from top domain
-      const suggestedName = this.suggestCollectionName(tabs);
+      const suggestedName = suggestCollectionName(tabs);
 
       // Show save window modal
       this.showSaveWindowModal(suggestedName, tabs.length, tabGroups.length);
@@ -410,39 +413,6 @@ class SidePanelController {
       console.error('Failed to save window:', error);
       notifications.error(t('sidepanel_panel_saveWindowFailed'));
     }
-  }
-
-  /**
-   * Suggest collection name from top domain
-   */
-  suggestCollectionName(tabs) {
-    if (!tabs || tabs.length === 0) {
-      return t('sidepanel_panel_newCollectionName');
-    }
-
-    // Count domains
-    const domainCounts = {};
-    for (const tab of tabs) {
-      try {
-        const url = new URL(tab.url);
-        const domain = url.hostname.replace(/^www\./, '');
-        domainCounts[domain] = (domainCounts[domain] || 0) + 1;
-      } catch (e) {
-        // Skip invalid URLs
-      }
-    }
-
-    // Find top domain
-    const topDomain = Object.entries(domainCounts)
-      .sort((a, b) => b[1] - a[1])[0]?.[0];
-
-    if (topDomain) {
-      // Capitalize first letter of domain name
-      const name = topDomain.split('.')[0];
-      return name.charAt(0).toUpperCase() + name.slice(1);
-    }
-
-    return t('sidepanel_panel_newCollectionName');
   }
 
   /**
@@ -1028,7 +998,7 @@ class SidePanelController {
     if (this.presentationControls) {
       const sortBy = this.presentationControls.getSortBy();
       const sortDirection = this.presentationControls.getSortDirection();
-      filtered = this.sortTasks(filtered, sortBy, sortDirection);
+      filtered = sortTasks(filtered, sortBy === 'created' ? 'createdAt' : sortBy, sortDirection);
     }
 
     return filtered;
@@ -1061,60 +1031,6 @@ class SidePanelController {
         const bName = (b.name || '').toLowerCase();
         return aName.localeCompare(bName); // Ascending
       });
-
-    default:
-      return sorted;
-    }
-  }
-
-  /**
-   * Sort tasks by criteria with direction support
-   * @param {Array} tasks - Tasks to sort
-   * @param {string} sortBy - 'priority'|'dueDate'|'created'|'alpha'
-   * @param {string} sortDirection - 'asc'|'desc'
-   */
-  sortTasks(tasks, sortBy, sortDirection = 'desc') {
-    const sorted = [...tasks];
-
-    switch (sortBy) {
-    case 'dueDate':
-      sorted.sort((a, b) => {
-        // Tasks with no due date go to the end
-        if (!a.dueDate && !b.dueDate) return 0;
-        if (!a.dueDate) return 1;
-        if (!b.dueDate) return -1;
-        return a.dueDate - b.dueDate; // Natural: earliest first
-      });
-      // Reverse if descending
-      return sortDirection === 'desc' ? sorted.reverse() : sorted;
-
-    case 'priority':
-      const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
-      sorted.sort((a, b) => {
-        const aPriority = priorityOrder[a.priority] ?? 999;
-        const bPriority = priorityOrder[b.priority] ?? 999;
-        return aPriority - bPriority; // Natural: critical first
-      });
-      // Reverse if ascending
-      return sortDirection === 'asc' ? sorted.reverse() : sorted;
-
-    case 'created':
-      sorted.sort((a, b) => {
-        const aTime = a.createdAt || 0;
-        const bTime = b.createdAt || 0;
-        return aTime - bTime; // Natural: oldest first
-      });
-      // Reverse if descending (newest first)
-      return sortDirection === 'desc' ? sorted.reverse() : sorted;
-
-    case 'alpha':
-      sorted.sort((a, b) => {
-        const aName = (a.summary || '').toLowerCase();
-        const bName = (b.summary || '').toLowerCase();
-        return aName.localeCompare(bName); // Natural: A → Z
-      });
-      // Reverse if descending (Z → A)
-      return sortDirection === 'desc' ? sorted.reverse() : sorted;
 
     default:
       return sorted;
@@ -1301,17 +1217,7 @@ class SidePanelController {
    * Send message to background
    */
   async sendMessage(action, params) {
-    return new Promise((resolve, reject) => {
-      chrome.runtime.sendMessage({ action, ...params }, (response) => {
-        if (chrome.runtime.lastError) {
-          reject(new Error(chrome.runtime.lastError.message));
-        } else if (response?.error) {
-          reject(new Error(response.error));
-        } else {
-          resolve(response);
-        }
-      });
-    });
+    return sendMessage({ action, ...params });
   }
 
   /**

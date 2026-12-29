@@ -11,6 +11,8 @@
  */
 
 import { escapeHtml } from '../../../services/utils/html.js';
+import { t } from '../../../services/utils/i18n.js';
+import { openDialog, closeDialog } from './dialog.js';
 
 class ModalService {
   constructor() {
@@ -25,12 +27,11 @@ class ModalService {
    * @param {string} [config.size='md'] - Modal size: 'sm', 'md', 'lg'
    * @param {string} config.body - Modal body as HTML, in which the caller has escaped all values
    * @param {string} [config.footer] - Optional modal footer, as HTML like the body
-   * @param {Function} [config.onClose] - Optional callback when modal closes
    * @param {Object} [config.events] - Optional event handlers map
    * @returns {HTMLElement} The created modal element
    */
   create(config) {
-    const { id, title, size = 'md', body, footer, onClose, events = {} } = config;
+    const { id, title, size = 'md', body, footer, events = {} } = config;
 
     // Return existing modal if already created
     if (this.modals.has(id)) {
@@ -38,8 +39,8 @@ class ModalService {
     }
 
     const modal = this.buildModal({ id, title, size, body, footer });
-    this.modals.set(id, { element: modal, onClose, events });
-    this.attachEventListeners(modal, id, onClose, events);
+    this.modals.set(id, { element: modal, events });
+    this.attachEventListeners(modal, id, events);
 
     return modal;
   }
@@ -56,7 +57,7 @@ class ModalService {
       <div class="modal-content modal-${escapeHtml(size)}">
         <div class="modal-header">
           <h3>${escapeHtml(title)}</h3>
-          <button class="close-btn" data-modal-close="${escapeHtml(id)}">&times;</button>
+          <button class="close-btn" data-modal-close="${escapeHtml(id)}" aria-label="${t('common_close')}">&times;</button>
         </div>
         <div class="modal-body">
           ${bodyHtml}
@@ -73,22 +74,16 @@ class ModalService {
    * Attach event listeners to modal
    * @private
    */
-  attachEventListeners(modal, id, onClose, events) {
+  attachEventListeners(modal, id, events) {
     // Close button
     const closeBtn = modal.querySelector(`[data-modal-close="${id}"]`);
     if (closeBtn) {
-      closeBtn.addEventListener('click', () => {
-        this.hide(id);
-        if (onClose) onClose();
-      });
+      closeBtn.addEventListener('click', () => this.hide(id));
     }
 
     // Backdrop click
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        this.hide(id);
-        if (onClose) onClose();
-      }
+      if (e.target === modal) this.hide(id);
     });
 
     // Custom event handlers
@@ -107,7 +102,7 @@ class ModalService {
   show(id) {
     const modalData = this.modals.get(id);
     if (modalData) {
-      modalData.element.style.display = 'flex';
+      openDialog(modalData.element, () => this.hide(id));
     }
   }
 
@@ -118,7 +113,7 @@ class ModalService {
   hide(id) {
     const modalData = this.modals.get(id);
     if (modalData) {
-      modalData.element.style.display = 'none';
+      closeDialog(modalData.element);
     }
   }
 

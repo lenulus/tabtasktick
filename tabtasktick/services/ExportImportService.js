@@ -66,7 +66,7 @@ import { closeTabs } from './execution/TabActionsService.js';
 import { createWindowWithTabsAndGroups, isSystemTab } from './utils/windowCreation.js';
 import { getAllCollections } from './utils/storage-queries.js';
 import * as CollectionImportService from './execution/CollectionImportService.js';
-import { buildCollectionExport } from './utils/collectionExportBuilder.js';
+import { buildMultipleCollectionExports, buildUncategorizedTasksExport } from './utils/collectionExportBuilder.js';
 import {
   getWindowNamesAndSignatures,
   setWindowNamesAndSignatures,
@@ -280,38 +280,19 @@ async function buildJSONExport(tabs, windows, groups, options, state, tabTimeDat
 
   // Include collections and tasks (from IndexedDB)
   if (options.includeCollections !== false) {
-    try {
-      const allCollections = await getAllCollections();
-      const collectionsWithData = [];
-
-      for (const collection of allCollections) {
-        try {
-          // Use shared builder for consistent export format
-          const collectionExport = await buildCollectionExport(collection.id, {
-            includeTasks: true,
-            includeSettings: true,
-            includeMetadata: true // Include timestamps in full backups
-          });
-
-          collectionsWithData.push(collectionExport);
-        } catch (error) {
-          console.warn(`Failed to export collection ${collection.id}:`, error);
-          // Continue with other collections
-        }
-      }
-
-      exportData.extensionData.collections = collectionsWithData;
-    } catch (error) {
-      console.error('Failed to export collections:', error);
-      // Don't fail entire export if collections fail
-      exportData.extensionData.collections = [];
-    }
+    // An error ends the export: a backup without collections must not look like a complete one
+    const collectionIds = (await getAllCollections()).map(collection => collection.id);
+    exportData.extensionData.collections = await buildMultipleCollectionExports(collectionIds, {
+      includeTasks: true,
+      includeSettings: true,
+      includeMetadata: true // Include timestamps in full backups
+    });
+    exportData.extensionData.tasks = await buildUncategorizedTasksExport();
   }
 
   return exportData;
 }
 
-// Removed convertTabIdsToReferences - now using shared implementation from collectionExportBuilder.js
 
 function buildCSVExport(tabs, groups, tabTimeData) {
   const headers = ['Window', 'Group', 'Position', 'Title', 'URL', 'Domain', 'Pinned', 'Active', 'Created', 'Last Accessed'];
@@ -786,7 +767,7 @@ async function importSnoozedTabs(snoozedTabs) {
  * @returns {number} return.imported.rules - Number of rules imported
  * @returns {number} return.imported.snoozed - Number of snoozed tabs restored
  * @returns {number} [return.imported.collections] - Number of collections imported (if shouldImportCollections=true)
- * @returns {number} [return.imported.collectionTasks] - Number of collection tasks imported (if shouldImportCollections=true)
+ * @returns {number} [return.imported.tasks] - Number of tasks imported (if shouldImportCollections=true)
  * @returns {Object} return.failed - Counts of items that could not be imported
  * @returns {number} return.failed.tabs - Tabs that should have opened but did not. Browser pages
  *   such as chrome:// are not counted; they are listed in warnings.
@@ -894,13 +875,15 @@ export async function importData(data, options = {}, state, changeRules) {
     }
 
     // Import collections and tasks if present in export data
-    if (options.shouldImportCollections !== false && data.extensionData && data.extensionData.collections && data.extensionData.collections.length > 0) {
+    const { collections = [], tasks = [] } = data.extensionData || {};
+    if (shouldImportCollections && (collections.length > 0 || tasks.length > 0)) {
       try {
         // Build import doc in CollectionImportService format
         const collectionsImportDoc = {
           version: '1.1',
           exportedAt: Date.now(),
-          collections: data.extensionData.collections
+          collections,
+          tasks
         };
 
         // Use CollectionImportService to import collections
@@ -911,7 +894,7 @@ export async function importData(data, options = {}, state, changeRules) {
         });
 
         result.imported.collections = collectionsResult.stats.collectionsImported;
-        result.imported.collectionTasks = collectionsResult.stats.tasksImported;
+        result.imported.tasks = collectionsResult.stats.tasksImported;
 
         // Add any errors from collection import
         if (collectionsResult.errors.length > 0) {

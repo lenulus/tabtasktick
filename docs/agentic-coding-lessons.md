@@ -254,12 +254,12 @@ export function normalizeUrlForDuplicates(url) {
 **Execution Services** (*How* to act on selected tabs):
 - Take tab IDs and perform operations
 - No selection logic, only execution
-- Handle Chrome API quirks (window focus, group reuse, etc.)
+- Handle Chrome API quirks (window boundaries, group reuse, etc.)
 
 ```javascript
 // services/execution/groupTabs.js
 export async function groupTabs(tabIds, options = {}) {
-  const { byDomain, customName, callerWindowId } = options;
+  const { byDomain, customName } = options;
 
   // Get full tab objects
   const tabs = await Promise.all(
@@ -269,9 +269,9 @@ export async function groupTabs(tabIds, options = {}) {
   // Group by domain or custom name
   const groups = byDomain ? groupByDomain(tabs) : { [customName]: tabs };
 
-  // Execute grouping (with window focus management)
+  // Execute grouping, one window at a time
   for (const [name, groupTabs] of Object.entries(groups)) {
-    await createOrReuseGroup(groupTabs, name, callerWindowId);
+    await createOrReuseGroup(groupTabs, name);
   }
 }
 ```
