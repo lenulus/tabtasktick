@@ -18,6 +18,7 @@ import {
 } from '../services/utils/collection-import-export-ui.js';
 import { handleCollectionOpened, handleCollectionClosed } from '../services/execution/CollectionFilterService.js';
 import { t } from '../services/utils/i18n.js';
+import { escapeHtml } from '../services/utils/html.js';
 
 export class CollectionsView {
   constructor(controller) {
@@ -111,9 +112,9 @@ export class CollectionsView {
    */
   renderCollectionCard(collection) {
     const icon = collection.icon || '📁';
-    const name = this.escapeHtml(collection.name || t('sidepanel_collections_untitled'));
+    const name = escapeHtml(collection.name || t('sidepanel_collections_untitled'));
     const description = collection.description
-      ? this.escapeHtml(collection.description)
+      ? escapeHtml(collection.description)
       : '';
 
     // Check individual collection's active status
@@ -128,13 +129,13 @@ export class CollectionsView {
 
     // Window info for active collections
     const windowInfo = isActive && collection.windowId
-      ? `<span class="window-badge">${this.escapeHtml(t('sidepanel_collections_windowBadge', String(collection.windowId)))}</span>`
+      ? `<span class="window-badge">${escapeHtml(t('sidepanel_collections_windowBadge', String(collection.windowId)))}</span>`
       : '';
 
     return `
-      <div class="collection-card" data-collection-id="${collection.id}">
+      <div class="collection-card" data-collection-id="${escapeHtml(collection.id)}">
         <div class="collection-header">
-          <div class="collection-icon">${icon}</div>
+          <div class="collection-icon">${escapeHtml(icon)}</div>
           <div class="collection-info">
             <div class="collection-title">
               ${isActive ? '<span class="active-indicator">🟢</span>' : ''}
@@ -146,15 +147,15 @@ export class CollectionsView {
         </div>
 
         <div class="collection-meta">
-          <span class="meta-item" title="${this.escapeHtml(t('sidepanel_collections_metaTabs'))}">
+          <span class="meta-item" title="${escapeHtml(t('sidepanel_collections_metaTabs'))}">
             <span class="meta-icon">📄</span>
-            <span class="meta-value">${tabCount}</span>
+            <span class="meta-value">${escapeHtml(tabCount)}</span>
           </span>
-          <span class="meta-item" title="${this.escapeHtml(t('sidepanel_collections_metaFolders'))}">
+          <span class="meta-item" title="${escapeHtml(t('sidepanel_collections_metaFolders'))}">
             <span class="meta-icon">📂</span>
-            <span class="meta-value">${folderCount}</span>
+            <span class="meta-value">${escapeHtml(folderCount)}</span>
           </span>
-          <span class="meta-item meta-time" title="${this.escapeHtml(t('sidepanel_collections_metaLastAccessed'))}">
+          <span class="meta-item meta-time" title="${escapeHtml(t('sidepanel_collections_metaLastAccessed'))}">
             <span class="meta-icon">🕒</span>
             <span class="meta-value">${lastAccessed}</span>
           </span>
@@ -163,9 +164,9 @@ export class CollectionsView {
         ${collection.tags && collection.tags.length > 0 ? `
           <div class="collection-tags">
             ${collection.tags.slice(0, 3).map(tag =>
-    `<span class="tag">${this.escapeHtml(tag)}</span>`
+    `<span class="tag">${escapeHtml(tag)}</span>`
   ).join('')}
-            ${collection.tags.length > 3 ? `<span class="tag-more">${this.escapeHtml(t('sidepanel_collections_moreTags', String(collection.tags.length - 3)))}</span>` : ''}
+            ${collection.tags.length > 3 ? `<span class="tag-more">${escapeHtml(t('sidepanel_collections_moreTags', String(collection.tags.length - 3)))}</span>` : ''}
           </div>
         ` : ''}
 
@@ -193,7 +194,7 @@ export class CollectionsView {
           <button class="btn btn-danger btn-sm action-delete" data-action="delete">
             ${t('sidepanel_collections_delete')}
           </button>
-          <button class="btn btn-secondary btn-sm action-export" data-action="export" title="${this.escapeHtml(t('sidepanel_collections_exportTitle'))}">
+          <button class="btn btn-secondary btn-sm action-export" data-action="export" title="${escapeHtml(t('sidepanel_collections_exportTitle'))}">
             ${t('sidepanel_collections_export')}
           </button>
         </div>
@@ -456,7 +457,7 @@ export class CollectionsView {
       modal.open({
         title: t('sidepanel_collections_deleteTitle'),
         content: `
-          <p>${this.escapeHtml(t('sidepanel_collections_deleteConfirmQuestion', collection.name))}</p>
+          <p>${escapeHtml(t('sidepanel_collections_deleteConfirmQuestion', collection.name))}</p>
           ${warningText}
           <p>${t('sidepanel_collections_deleteWillDelete')}</p>
           <ul>
@@ -500,7 +501,7 @@ export class CollectionsView {
           type="text"
           id="edit-name"
           name="name"
-          value="${this.escapeHtml(collection.name || '')}"
+          value="${escapeHtml(collection.name || '')}"
           required
           class="form-input"
         >
@@ -513,7 +514,7 @@ export class CollectionsView {
           name="description"
           class="form-textarea"
           rows="3"
-        >${this.escapeHtml(collection.description || '')}</textarea>
+        >${escapeHtml(collection.description || '')}</textarea>
       </div>
 
       <div class="form-group" id="icon-group">
@@ -526,9 +527,9 @@ export class CollectionsView {
           type="text"
           id="edit-tags"
           name="tags"
-          value="${collection.tags ? collection.tags.join(', ') : ''}"
+          value="${escapeHtml(collection.tags ? collection.tags.join(', ') : '')}"
           class="form-input"
-          placeholder="${this.escapeHtml(t('sidepanel_collections_tagsPlaceholder'))}"
+          placeholder="${escapeHtml(t('sidepanel_collections_tagsPlaceholder'))}"
         >
       </div>
     `;
@@ -618,14 +619,5 @@ export class CollectionsView {
     if (days < 7) return t('sidepanel_time_daysAgo', String(days));
     if (days < 30) return t('sidepanel_time_weeksAgo', String(Math.floor(days / 7)));
     return t('sidepanel_time_monthsAgo', String(Math.floor(days / 30)));
-  }
-
-  /**
-   * Escape HTML to prevent XSS
-   */
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
 }

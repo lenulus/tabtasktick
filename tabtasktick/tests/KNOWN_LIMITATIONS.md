@@ -27,18 +27,7 @@ Library bug in fake-indexeddb v6.2.3:
 
 The critical limitation has been RESOLVED by implementing Playwright E2E tests with real Chrome IndexedDB.
 
-**Root Issue Fixed:**
-- Missing `web_accessible_resources` in manifest.json prevented ES module imports in extension pages
-- Added to manifest.json:
-  ```json
-  "web_accessible_resources": [
-    {
-      "resources": ["services/*/*.js", "test-page.html"],
-      "matches": ["<all_urls>"],
-      "extension_ids": ["*"]
-    }
-  ]
-  ```
+The tests need no `web_accessible_resources` in manifest.json: an extension's own pages can always import its modules. Do not add any. They would let every website see that the extension is installed.
 
 **E2E Test Coverage:**
 - `/tests/e2e/selectCollections.spec.js` - 15 tests with real IndexedDB

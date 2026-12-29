@@ -6,6 +6,7 @@
 
 import keyboardShortcuts from './keyboard-shortcuts.js';
 import { t } from '../../services/utils/i18n.js';
+import { escapeHtml } from '../../services/utils/html.js';
 
 class KeyboardShortcutsHelpModal {
   constructor() {
@@ -269,7 +270,7 @@ class KeyboardShortcutsHelpModal {
 
     return `
       <div class="shortcuts-category">
-        <h4 class="category-title">${categoryTitle}</h4>
+        <h4 class="category-title">${escapeHtml(categoryTitle)}</h4>
         <div class="shortcuts-list">
           ${shortcutsHtml}
         </div>
@@ -285,7 +286,7 @@ class KeyboardShortcutsHelpModal {
   renderShortcut(shortcut) {
     const keys = this.formatShortcutKeys(shortcut.key, shortcut);
     const description = shortcut.description || t('dashboard_help_noDescription');
-    const context = shortcut.context ? ` <span class="shortcut-context">(${shortcut.context})</span>` : '';
+    const context = shortcut.context ? ` <span class="shortcut-context">(${escapeHtml(shortcut.context)})</span>` : '';
 
     return `
       <div class="shortcut-item">
@@ -293,7 +294,7 @@ class KeyboardShortcutsHelpModal {
           ${keys}
         </div>
         <div class="shortcut-description">
-          ${description}${context}
+          ${escapeHtml(description)}${context}
         </div>
       </div>
     `;
@@ -333,7 +334,7 @@ class KeyboardShortcutsHelpModal {
       if (part === 'then') {
         return `<span class="key-separator">${t('dashboard_help_sequenceThen')}</span>`;
       }
-      return `<kbd class="keyboard-key">${part}</kbd>`;
+      return `<kbd class="keyboard-key">${escapeHtml(part)}</kbd>`;
     }).join(' ');
   }
 

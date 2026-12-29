@@ -6,6 +6,7 @@
  */
 
 import { t, tPlural, localizeDocument } from '../../services/utils/i18n.js';
+import { escapeHtml } from '../../services/utils/html.js';
 
 class CollectionSelectorController {
   constructor() {
@@ -391,15 +392,9 @@ class CollectionSelectorController {
     const container = document.getElementById('collections-list');
     container.innerHTML = `
       <div class="empty-state">
-        <p style="color: var(--error-color);">${this.escapeHtml(message)}</p>
+        <p style="color: var(--error-color);">${escapeHtml(message)}</p>
       </div>
     `;
-  }
-
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
 }
 

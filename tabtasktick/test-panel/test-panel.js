@@ -1,6 +1,7 @@
 // Test Panel - Side panel UI for test runner
 
 import { TestMode } from '../lib/test-mode/test-mode.js';
+import { escapeHtml } from '../services/utils/html.js';
 
 // Global state
 let testMode = null;
@@ -344,12 +345,12 @@ async function loadScenarios() {
       const checkboxId = `scenario-${scenario.name.replace(/[^a-z0-9]/gi, '-')}`;
 
       scenarioDiv.innerHTML = `
-        <input type="checkbox" id="${checkboxId}" class="scenario-checkbox">
-        <label for="${checkboxId}">
-          <span class="scenario-name">${formatScenarioName(scenario.name)}</span>
+        <input type="checkbox" id="${escapeHtml(checkboxId)}" class="scenario-checkbox">
+        <label for="${escapeHtml(checkboxId)}">
+          <span class="scenario-name">${escapeHtml(formatScenarioName(scenario.name))}</span>
           <span class="scenario-status"></span>
         </label>
-        <div class="scenario-description">${scenario.description}</div>
+        <div class="scenario-description">${escapeHtml(scenario.description)}</div>
       `;
 
       elements.scenarioList.appendChild(scenarioDiv);
@@ -401,15 +402,15 @@ function displayResults(results) {
   elements.resultsSummary.innerHTML = `
     <div class="summary-stat">
       <span class="summary-label">Total</span>
-      <span class="summary-value">${summary.total}</span>
+      <span class="summary-value">${escapeHtml(summary.total)}</span>
     </div>
     <div class="summary-stat">
       <span class="summary-label">Passed</span>
-      <span class="summary-value success">${summary.passed}</span>
+      <span class="summary-value success">${escapeHtml(summary.passed)}</span>
     </div>
     <div class="summary-stat">
       <span class="summary-label">Failed</span>
-      <span class="summary-value error">${summary.failed}</span>
+      <span class="summary-value error">${escapeHtml(summary.failed)}</span>
     </div>
     ${performance ? `
     <div class="summary-stat">
@@ -430,15 +431,15 @@ function displayResults(results) {
       const failedSteps = scenario.steps.filter(s => s.status === 'failed');
       if (failedSteps.length > 0) {
         errorDetails = failedSteps.map(step => 
-          `<div class="result-error">${step.action}: ${step.error || 'Unknown error'}</div>`
+          `<div class="result-error">${escapeHtml(step.action)}: ${escapeHtml(step.error || 'Unknown error')}</div>`
         ).join('');
       }
     }
     
     resultItem.innerHTML = `
       <div class="result-header">
-        <span class="result-name">${formatScenarioName(scenario.name)}</span>
-        <span class="result-duration">${scenario.duration}ms</span>
+        <span class="result-name">${escapeHtml(formatScenarioName(scenario.name))}</span>
+        <span class="result-duration">${escapeHtml(scenario.duration)}ms</span>
       </div>
       ${errorDetails}
     `;
@@ -488,7 +489,7 @@ function log(message, level = 'info') {
 function displayLog(entry) {
   const logEntry = document.createElement('div');
   logEntry.className = `log-entry ${entry.level}`;
-  logEntry.innerHTML = `<span class="log-timestamp">[${entry.timestamp}]</span>${entry.message}`;
+  logEntry.innerHTML = `<span class="log-timestamp">[${escapeHtml(entry.timestamp)}]</span>${escapeHtml(entry.message)}`;
   
   elements.logContent.appendChild(logEntry);
   elements.logContent.scrollTop = elements.logContent.scrollHeight;

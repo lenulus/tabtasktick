@@ -1,10 +1,7 @@
 // Tasks Base Module
 // Shared infrastructure for Kanban and List views
 
-import {
-  escapeHtml,
-  getTimeAgo
-} from '../core/utils.js';
+import { getTimeAgo } from '../core/utils.js';
 
 import state from '../core/state.js';
 
@@ -16,6 +13,7 @@ import modalService from '../core/modal-service.js';
 import keyboardShortcuts from '../keyboard-shortcuts.js';
 
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { escapeHtml } from '../../../services/utils/html.js';
 
 // Import view modules statically (no dynamic imports in Chrome extensions)
 import { loadKanbanView } from './tasks-kanban.js';
@@ -557,7 +555,7 @@ export function renderDueDate(dueDate) {
   const isOverdue = due < now;
 
   return `<span class="due-date ${isOverdue ? 'overdue' : ''}">
-    ${isOverdue ? '⚠️ ' : ''}${getTimeAgo(due.getTime())}
+    ${isOverdue ? '⚠️ ' : ''}${escapeHtml(getTimeAgo(due.getTime()))}
   </span>`;
 }
 

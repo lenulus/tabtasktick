@@ -1261,7 +1261,7 @@
     "message": "Limpar todos os dados"
   },
   "options_clearData_desc": {
-    "message": "Remover todos os dados da extensão, incluindo abas adiadas, regras e configurações"
+    "message": "Remover todos os dados da extensão, incluindo coleções, tarefas, abas adiadas, regras e configurações"
   },
   "options_clearData_btn": {
     "message": "Limpar todos os dados"
@@ -1330,7 +1330,7 @@
     "message": "Falha ao limpar histórico"
   },
   "options_confirm_clearData": {
-    "message": "Tem certeza de que deseja limpar todos os dados? Isso não pode ser desfeito."
+    "message": "Tem certeza de que deseja limpar todos os dados? Suas coleções, tarefas e abas adiadas também serão excluídas. Isso não pode ser desfeito."
   },
   "options_notify_dataCleared": {
     "message": "Todos os dados foram limpos com sucesso"
@@ -2555,9 +2555,6 @@
   },
   "sidepanel_tabchip_closed": {
     "message": "Fechada"
-  },
-  "sidepanel_tabchip_removeLabel": {
-    "message": "Remover referência de aba"
   },
   "sidepanel_tabchip_removeAssociation": {
     "message": "Remover associação de aba"

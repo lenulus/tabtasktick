@@ -11,6 +11,7 @@
 
 import { debounce } from '../dashboard/modules/core/utils.js';
 import { t } from '../services/utils/i18n.js';
+import { escapeHtml } from '../services/utils/html.js';
 
 export class SearchFilter {
   constructor() {
@@ -133,10 +134,10 @@ export class SearchFilter {
                   <input
                     type="checkbox"
                     data-filter="tags"
-                    value="${this.escapeHtml(tag)}"
+                    value="${escapeHtml(tag)}"
                     ${this.collectionsFilters.tags.includes(tag) ? 'checked' : ''}
                   >
-                  <span>${this.escapeHtml(tag)}</span>
+                  <span>${escapeHtml(tag)}</span>
                 </label>
               `).join('')}
             </div>
@@ -206,7 +207,7 @@ export class SearchFilter {
                   value="${status}"
                   ${this.tasksFilters.status.includes(status) ? 'checked' : ''}
                 >
-                <span>${this.escapeHtml(statusLabels[status])}</span>
+                <span>${escapeHtml(statusLabels[status])}</span>
               </label>
             `).join('')}
           </div>
@@ -223,7 +224,7 @@ export class SearchFilter {
                   value="${priority}"
                   ${this.tasksFilters.priority.includes(priority) ? 'checked' : ''}
                 >
-                <span>${this.escapeHtml(priorityLabels[priority])}</span>
+                <span>${escapeHtml(priorityLabels[priority])}</span>
               </label>
             `).join('')}
           </div>
@@ -247,10 +248,10 @@ export class SearchFilter {
                   <input
                     type="checkbox"
                     data-filter="collection"
-                    value="${c.id}"
+                    value="${escapeHtml(c.id)}"
                     ${this.tasksFilters.collectionId.includes(c.id) ? 'checked' : ''}
                   >
-                  <span>${this.escapeHtml(c.name || t('sidepanel_filters_unnamed'))}</span>
+                  <span>${escapeHtml(c.name || t('sidepanel_filters_unnamed'))}</span>
                 </label>
               `).join('')}
             </div>
@@ -553,14 +554,5 @@ export class SearchFilter {
    */
   getTasksFilters() {
     return { ...this.tasksFilters };
-  }
-
-  /**
-   * Escape HTML for safe insertion
-   */
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
 }

@@ -10,6 +10,8 @@
  * - Deterministic: Same config → same modal structure
  */
 
+import { escapeHtml } from '../../../services/utils/html.js';
+
 class ModalService {
   constructor() {
     this.modals = new Map();
@@ -19,10 +21,10 @@ class ModalService {
    * Create a modal with the specified configuration
    * @param {Object} config - Modal configuration
    * @param {string} config.id - Unique modal identifier
-   * @param {string} config.title - Modal title
+   * @param {string} config.title - Modal title, as plain text
    * @param {string} [config.size='md'] - Modal size: 'sm', 'md', 'lg'
-   * @param {string} config.body - Modal body HTML content
-   * @param {string} [config.footer] - Optional modal footer HTML
+   * @param {string} config.body - Modal body as HTML, in which the caller has escaped all values
+   * @param {string} [config.footer] - Optional modal footer, as HTML like the body
    * @param {Function} [config.onClose] - Optional callback when modal closes
    * @param {Object} [config.events] - Optional event handlers map
    * @returns {HTMLElement} The created modal element
@@ -46,20 +48,20 @@ class ModalService {
    * Build modal DOM structure
    * @private
    */
-  buildModal({ id, title, size, body, footer }) {
+  buildModal({ id, title, size, body: bodyHtml, footer: footerHtml }) {
     const modal = document.createElement('div');
     modal.id = id;
     modal.className = 'modal';
     modal.innerHTML = `
-      <div class="modal-content modal-${size}">
+      <div class="modal-content modal-${escapeHtml(size)}">
         <div class="modal-header">
-          <h3>${title}</h3>
-          <button class="close-btn" data-modal-close="${id}">&times;</button>
+          <h3>${escapeHtml(title)}</h3>
+          <button class="close-btn" data-modal-close="${escapeHtml(id)}">&times;</button>
         </div>
         <div class="modal-body">
-          ${body}
+          ${bodyHtml}
         </div>
-        ${footer ? `<div class="modal-footer">${footer}</div>` : ''}
+        ${footerHtml ? `<div class="modal-footer">${footerHtml}</div>` : ''}
       </div>
     `;
 

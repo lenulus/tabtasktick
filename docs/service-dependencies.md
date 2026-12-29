@@ -238,6 +238,8 @@ graph TB
 | **snoozeFormatters** | Utility | None (pure functions) | UI surfaces (popup, dashboard) |
 | **listeners** (safeAsyncListener) | Utility | None | Background event handlers (alarms, tabs, windows, storage) |
 | **serialQueue** | Utility | None | Background (running and changing rules) |
+| **html** | Utility | None | All pages (inserting values into HTML) |
+| **favicon** | Utility | chrome.runtime | All pages (icons of web pages) |
 | **SidePanelNavigationService** | Utility | chrome.storage | popup (setPendingAction), sidepanel (consumePendingAction) |
 | **selectTabs** | Selection | chrome.tabs, ruleConditions | All orchestrators, rules engine |
 | **ruleConditions** | Selection | None (pure) | selectTabs, rule editor (`lib/conditions-builder.js`) |
@@ -251,6 +253,7 @@ graph TB
 | **executeSnoozeOperations** | Orchestrator | WindowService, SnoozeService | Background handlers, UI |
 | **WindowService** | Orchestrator | SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick) | executeSnoozeOperations, context menus |
 | **ScheduledExportService** | Orchestrator | ExportImportService, chrome.alarms, chrome.storage, chrome.downloads | Background alarm handlers |
+| **ClearDataService** | Orchestrator | SnoozeService, ProgressiveSyncService, WindowService, db, chrome.alarms, chrome.storage | Background message handler |
 
 ### TabTaskTick Services
 
@@ -518,6 +521,7 @@ These services orchestrate multiple other services:
 3. **executeSnoozeOperations** → WindowService, SnoozeService
 4. **WindowService** → SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick)
 5. **ScheduledExportService** → ExportImportService
+6. **ClearDataService** → SnoozeService, ProgressiveSyncService, WindowService
 
 **Benefit**: Clear separation of orchestration from execution.
 

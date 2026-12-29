@@ -12,12 +12,8 @@
     "contextMenus",
     "downloads",
     "notifications",
-    "windows",
-    "activeTab",
-    "sidePanel"
-  ],
-  "host_permissions": [
-    "<all_urls>"
+    "sidePanel",
+    "favicon"
   ],
   "background": {
     "service_worker": "background-integrated.js",
@@ -67,15 +63,5 @@
   },
   "side_panel": {
     "default_path": "sidepanel/panel.html"
-  },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "services/*/*.js",
-        "test-page.html"
-      ],
-      "matches": ["<all_urls>"],
-      "extension_ids": ["*"]
-    }
-  ]
+  }
 }

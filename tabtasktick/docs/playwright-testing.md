@@ -164,24 +164,13 @@ export default {
 
 - **Error**: ES modules fail to import silently, page crashes
 - **Symptom**: `Target page, context or browser has been closed`
-- **Cause**: Missing `web_accessible_resources` in manifest.json
-- **Solution**: Add to manifest.json:
-  ```json
-  "web_accessible_resources": [
-    {
-      "resources": ["services/*/*.js", "test-page.html"],
-      "matches": ["<all_urls>"],
-      "extension_ids": ["*"]
-    }
-  ]
-  ```
+- **Cause**: A module that is imported, directly or by another module, does not exist or does not export what is imported
 
-Chrome extensions require explicit `web_accessible_resources` declaration for ES modules to be importable from extension pages. Without this, module imports silently fail and crash the page with no console errors.
+An extension's own pages can always import its modules. Earlier versions of this guide asked for `web_accessible_resources` in manifest.json, but the tests do not need them, and they would let every website see that the extension is installed. `tests/e2e/security-privacy.spec.js` checks that there are none.
 
 **Debugging Strategy:**
 1. If testPage crashes, check browser console for module errors
-2. Verify manifest.json has `web_accessible_resources`
-3. Test imports work with minimal reproduction (see `test-detailed-debug.spec.js`)
+2. Test imports work with minimal reproduction (see `test-detailed-debug.spec.js`)
 
 ### Tests Timeout
 

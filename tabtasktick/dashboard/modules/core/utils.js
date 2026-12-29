@@ -161,45 +161,6 @@ export function generateWindowColor(index, total) {
 }
 
 /**
- * Get favicon URL for a tab
- * @param {Object} tab - Chrome tab object
- * @returns {string} Favicon URL
- */
-export function getFaviconUrl(tab) {
-  // Use the tab's favicon if available
-  if (tab.favIconUrl) {
-    return tab.favIconUrl;
-  }
-
-  // Otherwise generate one from the URL
-  try {
-    const u = new URL(tab.url);
-    // Chrome internal pages - use appropriate icons
-    if (u.protocol === 'chrome:') {
-      if (u.hostname === 'newtab') {
-        return '../icons/chrome-newtab-16.png';
-      }
-      if (u.hostname === 'extensions') {
-        return '../icons/chrome-extensions-16.png';
-      }
-      // Generic Chrome icon for other chrome:// pages
-      return '../icons/chrome-logo-16.png';
-    }
-    if (u.protocol === 'chrome-extension:') {
-      // Use this extension's own icon for its pages
-      if (u.hostname === chrome.runtime.id) {
-        return '../icons/icon-16.png';
-      }
-      // Use puzzle piece for other extensions
-      return '../icons/chrome-extensions-16.png';
-    }
-    return `chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(tab.url)}&size=16`;
-  } catch (e) {
-    return '../icons/icon-16.png';
-  }
-}
-
-/**
  * Get color for domain (consistent color per domain)
  * @param {string} domain - Domain name
  * @returns {string} Color string
@@ -213,17 +174,6 @@ export function getColorForDomain(domain) {
   
   const colors = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
   return colors[Math.abs(hash) % colors.length];
-}
-
-/**
- * Escape HTML to prevent XSS
- * @param {string} text - Text to escape
- * @returns {string} Escaped text
- */
-export function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
 }
 
 /**

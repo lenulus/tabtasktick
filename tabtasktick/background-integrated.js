@@ -19,6 +19,7 @@ import { executeSnoozeOperations } from './services/execution/executeSnoozeOpera
 
 // Phase 8.4: Import ScheduledExportService for automatic backups
 import * as ScheduledExportService from './services/execution/ScheduledExportService.js';
+import * as ClearDataService from './services/execution/ClearDataService.js';
 
 // Import activity formatter for detailed rule execution messages
 import { formatRuleActivityMessage } from './services/utils/activityFormatter.js';
@@ -129,27 +130,32 @@ function buildContextForEngine(tabs, windows) {
 // State Management
 // ============================================================================
 
-const state = {
-  rules: [],
-  tabGroups: new Map(),
-  activityLog: [], // Track recent activities
-  testEngine: 'v1', // Track which engine to use for tests
-  settings: {
-    skipPinnedByDefault: true, // Safe default: protect pinned tabs
-    autoCloseEnabled: true,
-    autoGroupEnabled: true,
-    duplicateDetection: true,
-    maxTabsWarning: 100,
-    defaultSnoozeMinutes: 120,
-    memoryThreshold: 80, // percentage
-  },
-  statistics: {
-    tabsClosed: 0,
-    tabsSnoozed: 0,
-    tabsGrouped: 0,
-    duplicatesRemoved: 0,
-  }
-};
+/** What is known before anything has been loaded, and again after all data was deleted */
+function createInitialState() {
+  return {
+    rules: [],
+    tabGroups: new Map(),
+    activityLog: [], // Track recent activities
+    testEngine: 'v1', // Track which engine to use for tests
+    settings: {
+      skipPinnedByDefault: true, // Safe default: protect pinned tabs
+      autoCloseEnabled: true,
+      autoGroupEnabled: true,
+      duplicateDetection: true,
+      maxTabsWarning: 100,
+      defaultSnoozeMinutes: 120,
+      memoryThreshold: 80, // percentage
+    },
+    statistics: {
+      tabsClosed: 0,
+      tabsSnoozed: 0,
+      tabsGrouped: 0,
+      duplicatesRemoved: 0,
+    }
+  };
+}
+
+const state = createInitialState();
 
 // ============================================================================
 // Rules Engine 2.0 Integration
@@ -218,6 +224,14 @@ async function saveRules(rules) {
 /** Rebuild the schedules from the rules as they are, without starting anything new */
 function syncRuleSchedules() {
   return changeRules(rules => rules, { runStarted: false });
+}
+
+/** Delete everything that is stored, and go on as if the extension had just been installed */
+async function clearAllData() {
+  await changeRules(() => []); // Also ends all schedules
+  await ClearDataService.clearAllData();
+  Object.assign(state, createInitialState());
+  consoleLogs.length = 0;
 }
 
 /** Read the rules again, in case a page has written them to storage itself */
@@ -1200,6 +1214,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({ success: true });
         break;
           
+      case 'clearAllData':
+        await clearAllData();
+        sendResponse({ success: true });
+        // Open side panels load their collections and tasks again
+        chrome.runtime.sendMessage({ action: 'collection.deleted' }).catch(() => {});
+        break;
+
         // Statistics
       case 'getStatistics':
         const stats = await getStatistics();

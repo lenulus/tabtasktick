@@ -176,12 +176,11 @@ if [ -f "$OUTPUT_FILE" ]; then
 fi
 
 # Create zip with only necessary extension files
+# Developer tools stay out: test-panel/, lib/test-mode/ and debug-sync.*
 echo "Creating extension package..."
 zip -r "$OUTPUT_FILE" \
     manifest.json \
     background-integrated.js \
-    debug-sync.html \
-    debug-sync.js \
     popup/ \
     sidepanel/ \
     dashboard/ \
@@ -190,11 +189,11 @@ zip -r "$OUTPUT_FILE" \
     services/ \
     lib/ \
     components/ \
-    test-panel/ \
     _locales/ \
     -x "*.DS_Store" \
     -x "*/.DS_Store" \
     -x "*/tests/*" \
+    -x "lib/test-mode/*" \
     -x "dashboard/test-*.html" \
     -x "dashboard/verify-*.html" \
     -x "dashboard/package.json" \

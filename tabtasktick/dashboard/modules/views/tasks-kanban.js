@@ -1,7 +1,6 @@
 // Tasks Kanban View Module
 // Kanban board with drag-and-drop status changes
 
-import { escapeHtml } from '../core/utils.js';
 import state from '../core/state.js';
 import { showNotification } from '../core/shared-utils.js';
 import {
@@ -17,6 +16,7 @@ import {
 import keyboardShortcuts from '../keyboard-shortcuts.js';
 import { getSharedFiltersInstance } from './tasks-filters-shared.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 
 // Kanban columns (titleKey resolved via t() at render time so the label follows
 // the active UI language)
@@ -111,18 +111,18 @@ function renderKanbanBoard(tasks, collections) {
     const columnTitle = t(column.titleKey);
 
     html += `
-      <div class="kanban-column" data-status="${column.id}">
-        <div class="kanban-column-header" style="background-color: ${column.color}">
-          <h3>${columnTitle}</h3>
+      <div class="kanban-column" data-status="${escapeHtml(column.id)}">
+        <div class="kanban-column-header" style="background-color: ${safeColor(column.color, '#999')}">
+          <h3>${escapeHtml(columnTitle)}</h3>
           <span class="kanban-column-count">${columnTasks.length}</span>
         </div>
-        <div class="kanban-column-content" data-status="${column.id}">
+        <div class="kanban-column-content" data-status="${escapeHtml(column.id)}">
     `;
 
     if (columnTasks.length === 0) {
       html += `
         <div class="kanban-empty-state">
-          <p>${t('dashboard_tasks_columnEmpty', columnTitle.toLowerCase())}</p>
+          <p>${escapeHtml(t('dashboard_tasks_columnEmpty', columnTitle.toLowerCase()))}</p>
         </div>
       `;
     } else {
@@ -154,7 +154,7 @@ function renderKanbanCard(task, collections) {
 
   return `
     <div class="kanban-card"
-         data-task-id="${task.id}"
+         data-task-id="${escapeHtml(task.id)}"
          draggable="true">
       <div class="kanban-card-header">
         ${renderPriorityBadge(task.priority)}
@@ -171,13 +171,13 @@ function renderKanbanCard(task, collections) {
     : ''}
       </div>
       <div class="kanban-card-actions">
-        <button class="btn-icon" data-action="edit" data-task-id="${task.id}" title="${t('dashboard_tasks_actionEdit')}">
+        <button class="btn-icon" data-action="edit" data-task-id="${escapeHtml(task.id)}" title="${t('dashboard_tasks_actionEdit')}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
           </svg>
         </button>
-        <button class="btn-icon" data-action="open-tabs" data-task-id="${task.id}" title="${t('dashboard_tasks_actionOpenTabs')}">
+        <button class="btn-icon" data-action="open-tabs" data-task-id="${escapeHtml(task.id)}" title="${t('dashboard_tasks_actionOpenTabs')}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
             <polyline points="15 3 21 3 21 9"></polyline>
@@ -357,7 +357,7 @@ function updateColumnCounts() {
       const statusLabel = (statusLabels[status] || status).toLowerCase();
       content.innerHTML = `
         <div class="kanban-empty-state">
-          <p>${t('dashboard_tasks_columnEmpty', statusLabel)}</p>
+          <p>${escapeHtml(t('dashboard_tasks_columnEmpty', statusLabel))}</p>
         </div>
       `;
     } else if (count > 0 && emptyState) {

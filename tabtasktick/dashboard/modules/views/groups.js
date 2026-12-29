@@ -2,8 +2,9 @@
 // Handles the tab groups management view
 
 import { showNotification } from '../core/shared-utils.js';
-import { getFaviconUrl } from '../core/utils.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { escapeHtml } from '../../../services/utils/html.js';
+import { getFaviconUrl } from '../../../services/utils/favicon.js';
 
 // Store UI collapsed state for groups
 const collapsedGroups = new Set();
@@ -92,18 +93,18 @@ export function renderGroups(groups) {
     const isUICollapsed = collapsedGroups.has(group.id);
 
     card.innerHTML = `
-      <div class="group-header" data-group-id="${group.id}">
+      <div class="group-header" data-group-id="${escapeHtml(group.id)}">
         <div class="group-title">
-          <h3>${group.title || t('dashboard_groups_untitled')}</h3>
+          <h3>${escapeHtml(group.title || t('dashboard_groups_untitled'))}</h3>
           <span class="group-count">${tPlural('dashboard_groups_tabCount', group.tabs.length)}</span>
         </div>
         <div class="group-actions">
-          <button class="group-action-btn" data-action="collapse" data-group-id="${group.id}">
+          <button class="group-action-btn" data-action="collapse" data-group-id="${escapeHtml(group.id)}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="transform: ${isUICollapsed ? 'rotate(-90deg)' : ''}">
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </button>
-          <button class="group-action-btn" data-action="close" data-group-id="${group.id}">
+          <button class="group-action-btn" data-action="close" data-group-id="${escapeHtml(group.id)}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -112,15 +113,12 @@ export function renderGroups(groups) {
         </div>
       </div>
       <div class="group-tabs ${isUICollapsed ? 'collapsed' : ''}">
-        ${group.tabs.map(tab => {
-    const favIconUrl = getFaviconUrl(tab);
-    return `
+        ${group.tabs.map(tab => `
           <div class="group-tab-card">
-            <img src="${favIconUrl}" class="group-tab-favicon" data-fallback="../icons/icon-16.png">
-            <div class="group-tab-title">${tab.title}</div>
+            <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="group-tab-favicon">
+            <div class="group-tab-title">${escapeHtml(tab.title)}</div>
           </div>
-        `;
-  }).join('')}
+        `).join('')}
       </div>
     `;
     
@@ -177,15 +175,6 @@ export function renderGroups(groups) {
     } else if (action === 'close') {
       closeGroup(groupId);
     }
-  });
-  
-  // Handle favicon errors silently
-  container.querySelectorAll('.group-tab-favicon').forEach(img => {
-    img.addEventListener('error', function(e) {
-      // Prevent error from bubbling up and logging to console
-      e.preventDefault();
-      this.src = this.dataset.fallback || '../icons/icon-16.png';
-    }, true);
   });
 }
 

@@ -14,13 +14,8 @@
 import { notifications } from './components/notification.js';
 import { modal } from './components/modal.js';
 import { TabChipRenderer } from './components/tab-chip-renderer.js';
-import {
-  getCurrentTabSnapshot,
-  isTabOpen,
-  formatTabTitle,
-  getFallbackFavicon
-} from '../services/utils/tab-snapshot.js';
 import { t, tPlural } from '../services/utils/i18n.js';
+import { escapeHtml } from '../services/utils/html.js';
 
 export class TasksView {
   constructor(controller) {
@@ -282,9 +277,9 @@ export class TasksView {
     const activeIndicator = isActive ? '<span class="active-indicator">🟢</span>' : '';
 
     return `
-      <section class="task-section" data-section-id="${sectionId}">
+      <section class="task-section" data-section-id="${escapeHtml(sectionId)}">
         <h2 class="section-header">
-          <span class="section-title">${sectionTitle}${activeIndicator}</span>
+          <span class="section-title">${escapeHtml(sectionTitle)}${activeIndicator}</span>
           <span class="section-count">${tasks.length}</span>
         </h2>
         <div class="tasks-list">
@@ -327,23 +322,23 @@ export class TasksView {
     const collectionBadge = isUncategorized ? '' : this.renderCollectionBadge(task.collectionId);
     // Phase 11: Use new tabReferences field, fallback to old tabIds
     const tabRefs = task.tabReferences || [];
-    const tabReferenceBadge = TabChipRenderer.renderTabReferenceBadge(tabRefs, task.id, this.escapeHtml.bind(this));
+    const tabReferenceBadge = TabChipRenderer.renderTabReferenceBadge(tabRefs, task.id);
 
     const actionButtons = isCompleted
       ? `
-          <button class="btn btn-link task-action" data-action="view-collection" data-collection-id="${task.collectionId || ''}" ${!task.collectionId ? 'disabled' : ''}>${t('sidepanel_tasks_viewCollection')}</button>
-          <button class="btn btn-danger task-action" data-action="delete" data-task-id="${task.id}">${t('sidepanel_tasks_delete')}</button>
+          <button class="btn btn-link task-action" data-action="view-collection" data-collection-id="${escapeHtml(task.collectionId || '')}" ${!task.collectionId ? 'disabled' : ''}>${t('sidepanel_tasks_viewCollection')}</button>
+          <button class="btn btn-danger task-action" data-action="delete" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_delete')}</button>
         `
       : `
-          <button class="btn btn-primary task-action" data-action="open-tabs" data-task-id="${task.id}">${t('sidepanel_tasks_openTabs')}</button>
-          <button class="btn btn-secondary task-action" data-action="mark-fixed" data-task-id="${task.id}">${t('sidepanel_tasks_markFixed')}</button>
-          <button class="btn btn-link task-action" data-action="edit" data-task-id="${task.id}">${t('sidepanel_tasks_edit')}</button>
-          ${task.collectionId ? `<button class="btn btn-link task-action" data-action="view-collection" data-collection-id="${task.collectionId}">${t('sidepanel_tasks_viewCollection')}</button>` : ''}
-          <button class="btn btn-danger task-action" data-action="delete" data-task-id="${task.id}">${t('sidepanel_tasks_delete')}</button>
+          <button class="btn btn-primary task-action" data-action="open-tabs" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_openTabs')}</button>
+          <button class="btn btn-secondary task-action" data-action="mark-fixed" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_markFixed')}</button>
+          <button class="btn btn-link task-action" data-action="edit" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_edit')}</button>
+          ${task.collectionId ? `<button class="btn btn-link task-action" data-action="view-collection" data-collection-id="${escapeHtml(task.collectionId)}">${t('sidepanel_tasks_viewCollection')}</button>` : ''}
+          <button class="btn btn-danger task-action" data-action="delete" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_delete')}</button>
         `;
 
     return `
-      <div class="task-card ${priorityClass}" data-task-id="${task.id}">
+      <div class="task-card ${priorityClass}" data-task-id="${escapeHtml(task.id)}">
         <div class="task-header">
           <div class="task-meta">
             ${priorityIcon}
@@ -353,7 +348,7 @@ export class TasksView {
           ${dueDateHtml}
         </div>
         <div class="task-body">
-          <h3 class="task-summary">${this.escapeHtml(task.summary)}</h3>
+          <h3 class="task-summary">${escapeHtml(task.summary)}</h3>
           ${tabReferenceBadge}
         </div>
         <div class="task-actions">
@@ -397,7 +392,7 @@ export class TasksView {
       abandoned: t('sidepanel_tasks_statusAbandoned')
     };
     const label = statusLabels[status] || statusLabels.open;
-    return `<span class="status-badge status-${status}">${this.escapeHtml(label)}</span>`;
+    return `<span class="status-badge status-${escapeHtml(status)}">${escapeHtml(label)}</span>`;
   }
 
   /**
@@ -420,7 +415,7 @@ export class TasksView {
 
     return `
       <div class="task-due-date ${isOverdue ? 'overdue' : ''}">
-        ${this.escapeHtml(dueText)}
+        ${escapeHtml(dueText)}
       </div>
     `;
   }
@@ -438,35 +433,9 @@ export class TasksView {
     const activeIndicator = isActive ? ' 🟢' : '';
 
     return `
-      <span class="collection-badge" data-collection-id="${collectionId}">
-        ${this.escapeHtml(collection.name || t('sidepanel_tasks_unnamed'))}${activeIndicator}
+      <span class="collection-badge" data-collection-id="${escapeHtml(collectionId)}">
+        ${escapeHtml(collection.name || t('sidepanel_tasks_unnamed'))}${activeIndicator}
       </span>
-    `;
-  }
-
-  /**
-   * Render tab references
-   */
-  /**
-   * Render tab reference badge for task cards (Phase 11)
-   * Clickable badge that opens associated tabs
-   */
-  renderTabReferenceBadge(tabReferences, taskId) {
-    if (!tabReferences || tabReferences.length === 0) {
-      return '';
-    }
-
-    const tabCount = tabReferences.length;
-    const firstRef = tabReferences[0];
-    const favicon = firstRef.favIconUrl || getFallbackFavicon(firstRef.url);
-    const badgeTitle = tPlural('sidepanel_tasks_openTabsBadgeTitle', tabCount);
-    const countLabel = tPlural('sidepanel_tasks_openTabsBadge', tabCount);
-
-    return `
-      <button class="tab-reference-badge" data-action="open-tabs" data-task-id="${taskId}" title="${this.escapeHtml(badgeTitle)}">
-        <img class="favicon" src="${this.escapeHtml(favicon)}" width="12" height="12" alt="" onerror="this.src='chrome://favicon/'">
-        <span class="tab-count">${this.escapeHtml(countLabel)}</span>
-      </button>
     `;
   }
 
@@ -668,7 +637,7 @@ export class TasksView {
         title: t('sidepanel_tasks_deleteTitle'),
         content: `
           <p>${t('sidepanel_tasks_deleteQuestion')}</p>
-          <p class="task-summary-preview"><strong>"${this.escapeHtml(task.summary)}"</strong></p>
+          <p class="task-summary-preview"><strong>"${escapeHtml(task.summary)}"</strong></p>
           ${collectionInfo}
           <p class="danger-text">${t('sidepanel_collections_actionUndone')}</p>
         `,
@@ -701,17 +670,14 @@ export class TasksView {
     // Build collection options
     const collectionOptions = this.collections
       ? this.collections.map(c => `
-          <option value="${c.id}" ${task.collectionId === c.id ? 'selected' : ''}>
-            ${this.escapeHtml(c.name)}
+          <option value="${escapeHtml(c.id)}" ${task.collectionId === c.id ? 'selected' : ''}>
+            ${escapeHtml(c.name)}
           </option>
         `).join('')
       : '';
 
     // Phase 11: Render existing tab references or empty state
-    const tabReferencesHtml = await TabChipRenderer.renderTabReferences(
-      task.tabReferences || [],
-      this.escapeHtml.bind(this)
-    );
+    const tabReferencesHtml = await TabChipRenderer.renderTabReferences(task.tabReferences || []);
 
     const formHtml = `
       <form id="edit-task-form" class="modal-form">
@@ -722,7 +688,7 @@ export class TasksView {
             id="task-summary"
             name="summary"
             class="form-control"
-            value="${this.escapeHtml(task.summary)}"
+            value="${escapeHtml(task.summary)}"
             required
             maxlength="255"
           >
@@ -744,7 +710,7 @@ export class TasksView {
             name="notes"
             class="form-control"
             rows="4"
-          >${this.escapeHtml(task.notes || '')}</textarea>
+          >${escapeHtml(task.notes || '')}</textarea>
         </div>
 
         <div class="form-group">
@@ -795,7 +761,7 @@ export class TasksView {
             id="task-tags"
             name="tags"
             class="form-control"
-            value="${(task.tags || []).join(', ')}"
+            value="${escapeHtml((task.tags || []).join(', '))}"
           >
         </div>
 
@@ -829,7 +795,6 @@ export class TasksView {
       TabChipRenderer.setupTabChipHandlers(
         '#tab-chip-container',
         task.tabReferences || [],
-        this.escapeHtml.bind(this),
         { multipleMode: true } // Multiple tabs allowed in edit modal
       );
     });
@@ -917,137 +882,5 @@ export class TasksView {
     setTimeout(() => {
       this.controller.collectionDetailView?.showCollectionDetail(collectionId);
     }, 100);
-  }
-
-  /**
-   * Escape HTML to prevent XSS
-   */
-  escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  // Phase 11: Tab chip rendering moved to TabChipRenderer component
-  // See: /sidepanel/components/tab-chip-renderer.js
-  // The following methods are DEPRECATED and should be removed:
-  // - renderTabReferences()
-  // - renderTabChip()
-  // - renderEmptyTabState()
-  // - setupTabChipHandlers()
-  // - renderTabReferenceBadge()
-
-  /**
-   * @deprecated Use TabChipRenderer.renderTabReferences() instead
-   * Render tab references HTML (for edit modal)
-   * Phase 11: Tab-Task Association
-   */
-  async renderTabReferences(tabReferences) {
-    if (!tabReferences || tabReferences.length === 0) {
-      return this.renderEmptyTabState();
-    }
-
-    // Check which tabs are still open
-    const referencesWithStatus = await Promise.all(
-      tabReferences.map(async (ref) => ({
-        ...ref,
-        isOpen: await isTabOpen(ref.chromeTabId)
-      }))
-    );
-
-    return referencesWithStatus.map(ref => this.renderTabChip(ref)).join('');
-  }
-
-  /**
-   * Render single tab chip
-   * Phase 11: Tab-Task Association
-   */
-  renderTabChip(tabRef) {
-    const favicon = tabRef.favIconUrl || getFallbackFavicon(tabRef.url);
-    const title = formatTabTitle(tabRef.title || tabRef.url, 35);
-    const isActive = tabRef.isOpen !== false; // Assume open if not checked
-
-    return `
-      <div class="tab-chip ${isActive ? 'active' : 'inactive'}" data-tab-ref='${JSON.stringify(tabRef).replace(/'/g, '&#39;')}'>
-        <img class="favicon" src="${this.escapeHtml(favicon)}" width="16" height="16" alt="" onerror="this.src='chrome://favicon/'">
-        <span class="tab-title">${this.escapeHtml(title)}</span>
-        ${!isActive ? `<span class="status-badge">${t('sidepanel_tabchip_closed')}</span>` : ''}
-        <button class="remove-btn" aria-label="${this.escapeHtml(t('sidepanel_tabchip_removeLabel'))}" title="${this.escapeHtml(t('sidepanel_tabchip_removeLabel'))}">×</button>
-      </div>
-    `;
-  }
-
-  /**
-   * Render empty tab state (unlinked)
-   * Phase 11: Tab-Task Association
-   */
-  renderEmptyTabState() {
-    return `
-      <button class="add-current-tab-btn subtle" id="add-current-tab-btn">
-        <span class="icon">🔗</span>
-        <span>${t('sidepanel_tabchip_linkCurrent')}</span>
-      </button>
-    `;
-  }
-
-  /**
-   * Setup tab chip interaction handlers (for edit modal)
-   * Phase 11: Tab-Task Association
-   */
-  setupTabChipHandlers(existingReferences) {
-    const container = document.getElementById('tab-chip-container');
-    if (!container) return;
-
-    let currentReferences = [...existingReferences];
-
-    // Store references in container for access during form submission
-    container.dataset.tabReferences = JSON.stringify(currentReferences);
-
-    // Handle clicks on container (event delegation)
-    container.addEventListener('click', async (e) => {
-      // Handle remove button click
-      const removeBtn = e.target.closest('.remove-btn');
-      if (removeBtn) {
-        const chip = removeBtn.closest('.tab-chip');
-        if (chip) {
-          try {
-            const tabRef = JSON.parse(chip.dataset.tabRef);
-            // Remove this reference from array
-            currentReferences = currentReferences.filter(
-              ref => ref.chromeTabId !== tabRef.chromeTabId
-            );
-            container.dataset.tabReferences = JSON.stringify(currentReferences);
-
-            // Re-render
-            container.innerHTML = currentReferences.length > 0
-              ? currentReferences.map(ref => this.renderTabChip(ref)).join('')
-              : this.renderEmptyTabState();
-          } catch (error) {
-            console.warn('[Phase 11] Failed to parse tab ref:', error);
-          }
-        }
-        return;
-      }
-
-      // Handle add current tab button click
-      const addBtn = e.target.closest('.add-current-tab-btn');
-      if (addBtn) {
-        const snapshot = await getCurrentTabSnapshot();
-        if (snapshot) {
-          // Add to references (avoid duplicates by chromeTabId)
-          const exists = currentReferences.some(ref => ref.chromeTabId === snapshot.chromeTabId);
-          if (!exists) {
-            currentReferences.push(snapshot);
-            container.dataset.tabReferences = JSON.stringify(currentReferences);
-            container.innerHTML = currentReferences.map(ref => this.renderTabChip(ref)).join('');
-          } else {
-            notifications.show(t('sidepanel_tabchip_alreadyLinked'), 'info');
-          }
-        } else {
-          notifications.show(t('sidepanel_tabchip_noActiveTab'), 'warning');
-        }
-      }
-    });
   }
 }

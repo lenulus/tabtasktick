@@ -15,6 +15,8 @@ import {
 } from '../../../lib/action-validator.js';
 import { formatActionCounts } from '../../../services/utils/activityFormatter.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { escapeHtml } from '../../../services/utils/html.js';
+import { getFaviconUrl } from '../../../services/utils/favicon.js';
 
 /**
  * Save the rules, and show them as they are now: a "once" rule whose time has passed stays off.
@@ -283,11 +285,11 @@ async function createRuleCard(rule) {
         </svg>
       </div>
       <div class="rule-info">
-        <h3>${rule.name}</h3>
+        <h3>${escapeHtml(rule.name)}</h3>
       </div>
       <div class="rule-actions">
         <label class="switch rule-switch" title="${rule.enabled ? t('dashboard_rules_disableRule') : t('dashboard_rules_enableRule')}">
-          <input type="checkbox" class="rule-toggle" data-action="toggle" data-rule-id="${rule.id}" ${rule.enabled ? 'checked' : ''}>
+          <input type="checkbox" class="rule-toggle" data-action="toggle" data-rule-id="${escapeHtml(rule.id)}" ${rule.enabled ? 'checked' : ''}>
           <span class="slider"></span>
         </label>
         <button class="btn-icon" data-action="test" title="${t('dashboard_rules_testRuleTitle')}">
@@ -317,10 +319,10 @@ async function createRuleCard(rule) {
     </div>
     <div class="rule-details">
       <div class="rule-condition">
-        <strong>${t('dashboard_rules_cardWhen')}</strong> ${getConditionDescription(rule.when || rule.conditions)}
+        <strong>${t('dashboard_rules_cardWhen')}</strong> ${escapeHtml(getConditionDescription(rule.when || rule.conditions))}
       </div>
       <div class="rule-action">
-        <strong>${t('dashboard_rules_cardThen')}</strong> ${getActionDescription(rule.then || rule.actions)}
+        <strong>${t('dashboard_rules_cardThen')}</strong> ${escapeHtml(getActionDescription(rule.then || rule.actions))}
       </div>
       ${triggerInfoHTML}
     </div>
@@ -358,7 +360,7 @@ async function getTriggerInfoHTML(rule) {
 
     return `
       <div class="rule-trigger">
-        <strong>${t('dashboard_rules_cardRuns')}</strong> ${t('dashboard_rules_runsEvery', intervalText)}${nextRunHTML}
+        <strong>${t('dashboard_rules_cardRuns')}</strong> ${escapeHtml(t('dashboard_rules_runsEvery', intervalText))}${nextRunHTML}
       </div>
     `;
   }
@@ -489,8 +491,8 @@ function updateSampleRulesDropdown() {
       item.dataset.sampleId = sample.id;
       item.innerHTML = `
         <div class="dropdown-item-content">
-          <strong>${sample.name}</strong>
-          <small>${sample.description}</small>
+          <strong>${escapeHtml(sample.name)}</strong>
+          <small>${escapeHtml(sample.description)}</small>
         </div>
       `;
       sampleRuleItems.appendChild(item);
@@ -1254,7 +1256,7 @@ function updateActionsUI() {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M12 2L2 22h20L12 2z M12 8v6 M12 18h.01"/>
       </svg>
-      <span>${validation.errors[0]}</span>
+      <span>${escapeHtml(validation.errors[0])}</span>
     `;
     container.appendChild(warning);
   }
@@ -1294,8 +1296,8 @@ function createActionElement(action, index) {
 
   div.innerHTML = `
     <div class="action-header">
-      <span class="action-number">${index + 1}.</span>
-      <span class="action-type">${actionLabels[action.type] || action.type}</span>
+      <span class="action-number">${escapeHtml(index + 1)}.</span>
+      <span class="action-type">${escapeHtml(actionLabels[action.type] || action.type)}</span>
       <button class="btn-icon remove-action" title="${t('dashboard_rules_removeAction')}">×</button>
     </div>
     <div class="action-params">
@@ -1339,7 +1341,7 @@ function getActionParamsHTML(action) {
           </select>
         </label>
         <label>${t('dashboard_rules_paramName')}
-          <input type="text" value="${action.name || ''}" placeholder="${t('dashboard_rules_paramNamePlaceholder')}"
+          <input type="text" value="${escapeHtml(action.name || '')}" placeholder="${t('dashboard_rules_paramNamePlaceholder')}"
             data-action-index="${currentActions.indexOf(action)}" data-param="name" class="action-param-input">
         </label>
       `;
@@ -1348,7 +1350,7 @@ function getActionParamsHTML(action) {
     const duration = parseDuration(getSnoozeDuration(action));
     return `
         <label>${t('dashboard_rules_paramSnoozeFor')}
-          <input type="number" value="${duration.value}" min="1"
+          <input type="number" value="${escapeHtml(duration.value)}" min="1"
             data-action-index="${currentActions.indexOf(action)}" data-param="snooze-value" class="action-param-snooze-value">
           <select data-action-index="${currentActions.indexOf(action)}" data-param="snooze-unit" class="action-param-snooze-unit">
             <option value="m" ${duration.unit === 'm' ? 'selected' : ''}>${t('dashboard_rules_paramUnitMinutes')}</option>
@@ -1508,7 +1510,7 @@ function createActionModal() {
 
   // Build options for compatible actions
   const optionsHTML = compatibleActions
-    .map(action => `<option value="${action}">${actionLabels[action] || action}</option>`)
+    .map(action => `<option value="${escapeHtml(action)}">${escapeHtml(actionLabels[action] || action)}</option>`)
     .join('');
 
   modal.innerHTML = `
@@ -2040,23 +2042,11 @@ function showTestResultsModal(tabs, rule) {
   modal.className = 'modal-overlay';
   modal.style.cssText = 'display: flex; align-items: center; justify-content: center; z-index: 10000;';
   
-  // Import escapeHtml if not available
-  const escapeHtml = (str) => {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  };
-  
-  // Create a default icon as base64 to avoid escaping issues
-  const defaultIcon = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle></svg>');
-  
   const tabsList = tabs.map(tab => {
-    const iconUrl = tab.favIconUrl || defaultIcon;
     return `
       <div style="padding: 10px; border-bottom: 1px solid #e0e0e0; display: flex; align-items: center; gap: 10px;">
-        <img src="${iconUrl}"
-             style="width: 16px; height: 16px; flex-shrink: 0;"
-             class="rule-preview-favicon">
+        <img src="${escapeHtml(getFaviconUrl(tab.url))}"
+             style="width: 16px; height: 16px; flex-shrink: 0;">
         <div style="flex: 1; min-width: 0;">
           <div style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(tab.title || t('dashboard_rules_untitled'))}</div>
           <div style="font-size: 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(tab.url)}</div>
@@ -2082,19 +2072,12 @@ function showTestResultsModal(tabs, rule) {
       </div>
       <div class="modal-footer" style="padding: 16px; display: flex; gap: 10px; justify-content: flex-end;">
         <button class="btn btn-secondary" id="testResultsCancelBtn">${t('common_close')}</button>
-        <button class="btn btn-primary" id="testResultsExecuteBtn" data-rule-id="${rule.id}">${t('dashboard_rules_executeRule')}</button>
+        <button class="btn btn-primary" id="testResultsExecuteBtn" data-rule-id="${escapeHtml(rule.id)}">${t('dashboard_rules_executeRule')}</button>
       </div>
     </div>
   `;
   
   document.body.appendChild(modal);
-
-  // Add favicon error handler (CSP-compliant)
-  modal.addEventListener('error', (e) => {
-    if (e.target.tagName === 'IMG' && e.target.classList.contains('rule-preview-favicon')) {
-      e.target.style.display = 'none';
-    }
-  }, { capture: true });
 
   // Add event listeners properly
   document.getElementById('testResultsCloseBtn').addEventListener('click', () => {
