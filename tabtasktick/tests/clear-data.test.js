@@ -12,7 +12,7 @@ const HOUR = 60 * 60 * 1000;
 const DELAY = 20; // How soon changes to an open collection are saved
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-let browser, Clear, Snooze, Backups, Sync, Windows, Collections, Capture, db;
+let browser, Clear, Snooze, Backups, Sync, Windows, Collections, Capture, TabTimes, db;
 
 beforeEach(async () => {
   jest.spyOn(console, 'log').mockImplementation(() => {});
@@ -30,6 +30,7 @@ beforeEach(async () => {
   Windows = await import('../services/execution/WindowService.js');
   Collections = await import('../services/execution/CollectionService.js');
   Capture = await import('../services/execution/CaptureWindowService.js');
+  TabTimes = await import('../services/execution/TabTimeService.js');
   db = await import('../services/utils/db.js');
 });
 
@@ -110,6 +111,17 @@ test('a collection that is just being saved is forgotten as well', async () => {
   expect(Sync.getSettingsCache()).toEqual({});
   expect(await savedItems()).toBe(0);
   expect(await Windows.getCollectionForWindow(workWindowId)).toBeNull();
+});
+
+test('when tabs were opened is not written back', async () => {
+  const { looseTabId } = await useExtension();
+  await TabTimes.initialize({ saveDelayMs: DELAY });
+  await TabTimes.setCreationTime(looseTabId, 1); // Changes something that is not stored yet
+  await Clear.clearAllData();
+  await wait(DELAY * 3);
+
+  expect(browser.storage).toEqual({});
+  expect((await TabTimes.getCreationTimes()).get(looseTabId)).toBeGreaterThan(1);
 });
 
 test('leaves the open tabs alone', async () => {

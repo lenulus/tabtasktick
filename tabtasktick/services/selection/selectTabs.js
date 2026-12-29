@@ -642,7 +642,7 @@ function buildRuleContext(tabs, windows) {
     tab.category = categories.length > 0 ? categories[0] : 'unknown';
     tab.categories = categories.length > 0 ? categories : ['unknown'];
 
-    // Calculate age - prefer createdAt (from test data) over lastAccessed
+    // A tab is at least as old as its last use, if it is not known when it was opened
     if (tab.createdAt) {
       tab.age = Date.now() - tab.createdAt;
     } else if (tab.lastAccessed) {

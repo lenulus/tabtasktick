@@ -44,7 +44,7 @@ TabTaskTick is a Chrome extension for advanced tab management (200+ tabs), built
 │  ┌────────────────────────────┴────────────────────────────────┐   │
 │  │  In-Memory State:                                           │   │
 │  │  • state.rules[], state.settings, state.statistics          │   │
-│  │  • state.activityLog[], tabTimeData Map, consoleLogs[]      │   │
+│  │  • state.activityLog[], consoleLogs[]                       │   │
 │  │  • Scheduler instance (alarm coordination)                  │   │
 │  └─────────────────────────────────────────────────────────────┘   │
 └───────────────────────────────┬─────────────────────────────────────┘
@@ -244,16 +244,15 @@ Background (context menu click)
 
 ### 3.5 Chrome Event Listeners
 
-The service worker registers 11 event listeners (all wrapped in `safeAsyncListener`):
+`background-integrated.js` registers these event listeners (all wrapped in `safeAsyncListener`). Services such as `TabTimeService` and `ProgressiveSyncService` register their own:
 
 | Event | Handler Purpose |
 |-------|-----------------|
 | `runtime.onInstalled` | Full initialization — DB, services, scheduler, context menus |
 | `runtime.onStartup` | Reload state + start monitoring |
-| `tabs.onCreated` | Time tracking, tab history, immediate rule triggers |
+| `tabs.onCreated` | Tab history, immediate rule triggers |
 | `tabs.onUpdated` | Immediate rule triggers on URL changes |
-| `tabs.onActivated` | Update `tabTimeData` last-active timestamps |
-| `tabs.onRemoved` | Cleanup `tabTimeData`, track closure in history |
+| `tabs.onRemoved` | Track closure in history |
 | `windows.onRemoved` | Unbind collections from closed windows |
 | `windows.onFocusChanged` | Update collection `lastAccessed` timestamps |
 | `commands.onCommand` | Keyboard shortcuts (Ctrl+Shift+S/G/D) |
@@ -364,7 +363,7 @@ Without this separation, every surface would duplicate selection logic — and t
 
 | Storage | Purpose | Data |
 |---------|---------|------|
-| `chrome.storage.local` | Transient operational state that must survive service worker restarts | Rules, settings, statistics, snoozed tab metadata, window metadata, scheduler triggers, activity log |
+| `chrome.storage.local` | Transient operational state that must survive service worker restarts | Rules, settings, statistics, snoozed tab metadata, window metadata, scheduler triggers, activity log, when tabs were opened |
 | IndexedDB (`TabTaskTickDB` v4) | Persistent normalized user data | Collections, folders, tabs, tasks |
 
 **IndexedDB schema**:

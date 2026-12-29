@@ -12,7 +12,7 @@ const EXPORT_OPTIONS = { includeRules: false, includeSnoozed: false, includeSett
 let browser;
 let ExportImportService;
 
-const backUp = () => ExportImportService.exportData(EXPORT_OPTIONS, { rules: [], settings: {} }, new Map());
+const backUp = () => ExportImportService.exportData(EXPORT_OPTIONS, { rules: [], settings: {} });
 const restore = (data, options = {}) => ExportImportService.importData(data, options, { rules: [], settings: {} });
 
 beforeEach(async () => {

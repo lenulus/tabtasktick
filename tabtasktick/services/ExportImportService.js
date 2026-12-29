@@ -34,6 +34,7 @@
  * - Layer: Execution Service (Data Management)
  * - Dependencies:
  *   - SnoozeService (snoozed tab restoration)
+ *   - TabTimeService (when tabs were opened)
  *   - chrome.tabs (tab creation/query)
  *   - chrome.windows (window creation/management)
  *   - chrome.tabGroups (group creation/management)
@@ -46,8 +47,7 @@
  *
  * const exportData = await ExportImportService.exportData(
  *   { scope: 'all-windows', format: 'json', includeRules: true },
- *   state,
- *   tabTimeData
+ *   state
  * );
  *
  * @example
@@ -63,6 +63,7 @@
 // Service for handling all export and import functionality.
 import * as SnoozeService from './execution/SnoozeService.js';
 import { closeTabs } from './execution/TabActionsService.js';
+import { getCreationTimes } from './execution/TabTimeService.js';
 import { createWindowWithTabsAndGroups, isSystemTab } from './utils/windowCreation.js';
 import { getAllCollections } from './utils/storage-queries.js';
 import * as CollectionImportService from './execution/CollectionImportService.js';
@@ -150,7 +151,7 @@ function getActionsReadable(actions) {
   }).join(', ');
 }
 
-async function buildJSONExport(tabs, windows, groups, options, state, tabTimeData) {
+async function buildJSONExport(tabs, windows, groups, options, state) {
   const now = new Date();
   const exportDate = now.toISOString();
   const exportDateReadable = now.toLocaleString();
@@ -176,12 +177,12 @@ async function buildJSONExport(tabs, windows, groups, options, state, tabTimeDat
   });
 
   const currentTime = Date.now();
+  const creationTimes = await getCreationTimes();
 
   const sessionTabs = tabs.map(tab => {
     const group = groups.find(g => g.id === tab.groupId);
-    const timeData = tabTimeData.get(tab.id) || {};
-    const createdAt = timeData.created || currentTime;
-    const lastAccessedAt = timeData.lastAccessed || currentTime;
+    const createdAt = creationTimes.get(tab.id) || currentTime;
+    const lastAccessedAt = tab.lastAccessed || currentTime;
     const createdAgo = getTimeAgo(createdAt, currentTime);
     const lastAccessedAgo = getTimeAgo(lastAccessedAt, currentTime);
     let domain = '';
@@ -294,13 +295,13 @@ async function buildJSONExport(tabs, windows, groups, options, state, tabTimeDat
 }
 
 
-function buildCSVExport(tabs, groups, tabTimeData) {
+async function buildCSVExport(tabs, groups) {
+  const creationTimes = await getCreationTimes();
   const headers = ['Window', 'Group', 'Position', 'Title', 'URL', 'Domain', 'Pinned', 'Active', 'Created', 'Last Accessed'];
   const rows = [headers];
 
   tabs.forEach(tab => {
     const group = groups.find(g => g.id === tab.groupId);
-    const timeData = tabTimeData.get(tab.id) || {};
     let domain = '';
     try {
       const url = new URL(tab.url);
@@ -318,8 +319,8 @@ function buildCSVExport(tabs, groups, tabTimeData) {
       domain,
       tab.pinned ? 'true' : 'false',
       tab.active ? 'true' : 'false',
-      timeData.created ? new Date(timeData.created).toLocaleString() : '',
-      timeData.lastAccessed ? new Date(timeData.lastAccessed).toLocaleString() : ''
+      creationTimes.has(tab.id) ? new Date(creationTimes.get(tab.id)).toLocaleString() : '',
+      tab.lastAccessed ? new Date(tab.lastAccessed).toLocaleString() : ''
     ];
 
     rows.push(row);
@@ -439,7 +440,6 @@ async function buildMarkdownExport(tabs, windows, groups, options, state) {
  * @param {boolean} [options.includeStatistics=false] - Include usage statistics in export
  * @param {boolean} [options.includeCollections=false] - Include collections and tasks from IndexedDB in export
  * @param {Object} state - Background state object (rules, settings)
- * @param {Map} tabTimeData - Tab time tracking data (created/lastAccessed times)
  *
  * @returns {Promise<Object>} Export result
  * @returns {Object} return.session - Session data (tabs, windows, groups)
@@ -465,27 +465,24 @@ async function buildMarkdownExport(tabs, windows, groups, options, state) {
  *     includeSettings: true,
  *     includeStatistics: true
  *   },
- *   state,
- *   tabTimeData
+ *   state
  * );
  *
  * @example
  * // CSV export for analysis
  * const csv = await exportData(
  *   { scope: 'all-windows', format: 'csv' },
- *   state,
- *   tabTimeData
+ *   state
  * );
  *
  * @example
  * // Markdown report for current window
  * const report = await exportData(
  *   { scope: 'current-window', format: 'markdown', currentWindowId: 123 },
- *   state,
- *   tabTimeData
+ *   state
  * );
  */
-export async function exportData(options = {}, state, tabTimeData) {
+export async function exportData(options = {}, state) {
   const {
     scope = 'all-windows',
     format = 'json',
@@ -504,13 +501,13 @@ export async function exportData(options = {}, state, tabTimeData) {
 
   switch (format) {
   case 'json':
-    return await buildJSONExport(tabs, windows, groups, options, state, tabTimeData);
+    return await buildJSONExport(tabs, windows, groups, options, state);
   case 'csv':
-    return buildCSVExport(tabs, groups, tabTimeData);
+    return await buildCSVExport(tabs, groups);
   case 'markdown':
     return await buildMarkdownExport(tabs, windows, groups, options, state);
   default:
-    return await buildJSONExport(tabs, windows, groups, options, state, tabTimeData);
+    return await buildJSONExport(tabs, windows, groups, options, state);
   }
 }
 

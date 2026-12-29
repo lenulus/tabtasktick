@@ -10,13 +10,14 @@
  *
  * ARCHITECTURE:
  * - Layer: Execution Service
- * - Dependencies: SnoozeService, ProgressiveSyncService, WindowService, db
+ * - Dependencies: SnoozeService, ProgressiveSyncService, WindowService, TabTimeService, db
  * - Used By: background message handler, which keeps rules and settings in memory itself
  */
 
 import * as SnoozeService from './SnoozeService.js';
 import * as ProgressiveSyncService from './ProgressiveSyncService.js';
 import * as WindowService from './WindowService.js';
+import * as TabTimeService from './TabTimeService.js';
 import { clearAllData as clearDatabase } from '../utils/db.js';
 
 /**
@@ -32,6 +33,7 @@ export async function clearAllData() {
   await ProgressiveSyncService.refreshAllSettings();
   WindowService.clearCollectionCache();
 
+  TabTimeService.reset();
   await chrome.storage.local.clear();
   await chrome.storage.session.clear();
   await chrome.alarms.clearAll();

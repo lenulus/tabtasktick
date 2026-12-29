@@ -80,7 +80,7 @@ describe('exportData - custom window names', () => {
       ]
     );
 
-    const result = await exportData({ format: 'json', ...noExtensionData }, {}, new Map());
+    const result = await exportData({ format: 'json', ...noExtensionData }, {});
     const byId = Object.fromEntries(result.session.windows.map(w => [w.windowId, w]));
 
     expect(byId[1].name).toBe('Work');
@@ -96,7 +96,7 @@ describe('exportData - custom window names', () => {
       [{ id: 7, focused: true, state: 'normal', type: 'normal' }]
     );
 
-    const result = await exportData({ format: 'json', ...noExtensionData }, {}, new Map());
+    const result = await exportData({ format: 'json', ...noExtensionData }, {});
 
     expect(result.session.windows[0].name).toBe('Recovered');
     expect(result.session.windows[0].signature).toBe(signature);
@@ -109,7 +109,7 @@ describe('exportData - custom window names', () => {
       [{ id: 9, focused: true, state: 'normal', type: 'normal' }]
     );
 
-    const result = await exportData({ format: 'json', ...noExtensionData }, {}, new Map());
+    const result = await exportData({ format: 'json', ...noExtensionData }, {});
 
     expect(result.session.windows[0].name).toBeNull();
   });
@@ -121,7 +121,7 @@ describe('exportData - custom window names', () => {
       [{ id: 3, focused: true, state: 'normal', type: 'normal' }]
     );
 
-    const result = await exportData({ format: 'markdown', ...noExtensionData }, {}, new Map());
+    const result = await exportData({ format: 'markdown', ...noExtensionData }, {});
 
     expect(result.markdown).toContain('### Research (1 tabs)');
   });

@@ -79,6 +79,7 @@
   │   ├── WindowService.js          # Window-level orchestration
   │   ├── TabActionsService.js      # Basic tab operations
   │   ├── SuspensionService.js      # Tab suspension (discard)
+  │   ├── TabTimeService.js         # Remembers when each tab was opened
   │   ├── DeduplicationOrchestrator.js # Duplicate removal
   │   ├── executeSnoozeOperations.js # Snooze orchestration
   │   ├── ScheduledExportService.js # Auto-backup system
@@ -341,6 +342,32 @@ console.log(`Suspended: ${result.suspended.length}, Skipped: ${result.skipped.le
 
 ---
 
+#### TabTimeService.js
+
+**Purpose**: Remembers when each open tab was opened. Chrome only says when a tab was last used (`tab.lastAccessed`)
+
+**Key Features**:
+- Stored under `tabTimes`, because the service worker stops whenever it has nothing to do
+- A suspended tab gets a new ID and keeps its time
+- After a restart of Chrome all tabs have new IDs. A restored window is recognized if more than half of its pages, and at least two, are open in one window again
+- If it is not known when a tab was opened, it counts as opened when it was last used. A tab can look younger than it is, but never older: a rule may close old tabs
+
+**When to Use**: For the age of a tab (rule condition `age`) and the creation dates in exports. For the last use of a tab, read `tab.lastAccessed`
+
+**Example**:
+```javascript
+import { getCreationTimes } from './services/execution/TabTimeService.js';
+
+const creationTimes = await getCreationTimes(); // Map: tab ID → timestamp
+const age = Date.now() - creationTimes.get(tab.id);
+```
+
+**Dependencies**: chrome.tabs, chrome.storage
+
+**Exports**: initialize, getCreationTimes, setCreationTime (Test Mode), reset
+
+---
+
 #### groupTabs.js
 
 **Purpose**: Tab grouping by domain, by website category, or under a name
@@ -473,7 +500,7 @@ await ScheduledExportService.enableScheduledExports({
 });
 
 // Force backup now. getExportContext is an async function that returns the background's
-// loaded `{ state, tabTimeData }`, so a backup never runs on state that is not loaded yet
+// loaded `{ state }`, so a backup never runs on state that is not loaded yet
 const backup = await ScheduledExportService.triggerManualBackup(getExportContext);
 console.log(backup.success ? `Backup: ${backup.filename}` : `Failed: ${backup.error}`);
 ```
@@ -514,7 +541,7 @@ const result = await importData(jsonData, { scope: 'new-windows' }, state, chang
 console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs} tabs, ${result.failed.tabs} failed`);
 ```
 
-**Dependencies**: windowCreation, SnoozeService, TabActionsService, chrome.tabs, chrome.windows, chrome.downloads
+**Dependencies**: windowCreation, SnoozeService, TabActionsService, TabTimeService, chrome.tabs, chrome.windows, chrome.downloads
 
 **Exports**: exportData, importData
 
@@ -564,7 +591,7 @@ await ProgressiveSyncService.trackCollection(collection.id);
 
 **When to Use**: Send the `clearAllData` message; the background also resets the rules and settings that it keeps itself. **A service that starts to keep stored data in memory has to be reset here**
 
-**Dependencies**: SnoozeService, ProgressiveSyncService, WindowService, db, chrome.storage, chrome.alarms
+**Dependencies**: SnoozeService, ProgressiveSyncService, WindowService, TabTimeService, db, chrome.storage, chrome.alarms
 
 **Exports**: clearAllData
 
@@ -714,6 +741,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Snooze tabs | `SnoozeService` → via `executeSnoozeOperations` |
 | Snooze windows | `WindowService` → via `executeSnoozeOperations` |
 | Suspend tabs (free memory) | `SuspensionService` |
+| Find out when a tab was opened | `TabTimeService` |
 | Group tabs | `groupTabs` |
 | Sort tasks, or store their order | `sortTasks` (in `selectTasks`), `reorderTasks` (in `TaskService`) |
 | Remove duplicates | `DeduplicationOrchestrator` |

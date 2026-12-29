@@ -60,6 +60,8 @@ Before the first test of a file, the fixture waits until the extension has finis
 
 Tests must not depend on the internet. `fixtures/pages.js` has a small local website, and `security-privacy.spec.js` shows how to write one that behaves in a special way.
 
+To test a restart of Chrome, start a second browser on the profile of the first with `startBrowser({ userDataDir })`, as `tab-age.spec.js` does.
+
 ### Sequential State Pattern
 
 Since tests share state, you can build flows:
