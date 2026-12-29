@@ -234,6 +234,15 @@ async function clearAllData() {
   consoleLogs.length = 0;
 }
 
+/** Set everything on the options page back to how it was when the extension was installed */
+async function resetSettings() {
+  await ensureStateLoaded();
+  state.settings = createInitialState().settings;
+  await chrome.storage.local.set({ settings: state.settings });
+  await chrome.storage.local.remove(['developerMode', 'developerLogLevel']);
+  await ReviewPromptService.setForceShow(false); // Only available in developer mode
+}
+
 /** Read the rules again, in case a page has written them to storage itself */
 function reloadRules() {
   return ruleChanges(loadRules);
@@ -434,6 +443,7 @@ chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   // SnoozeService and ScheduledExportService load on every worker start (see Startup)
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
   await deleteOrphanedCollectionData(); // Left behind by collections deleted in earlier versions
+  await TaskService.normalizeDueDates(); // Stored in several ways by earlier versions
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
   await setupContextMenus();
@@ -1214,6 +1224,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({ success: true });
         break;
           
+      case 'resetToDefaults':
+        await resetSettings();
+        sendResponse({ success: true });
+        break;
+
       case 'clearAllData':
         await clearAllData();
         sendResponse({ success: true });

@@ -27,7 +27,7 @@ import keyboardShortcuts from './modules/keyboard-shortcuts.js';
 import helpModal from './modules/help-modal.js';
 
 // Tasks view modules
-import { showTaskDetailModal } from './modules/views/tasks-base.js';
+import { showTaskDetailModal, reloadTasksView } from './modules/views/tasks-base.js';
 
 // Import view modules
 import {
@@ -43,8 +43,6 @@ import { loadGroupsView, groupTabsByDomain, ungroupAllTabs } from './modules/vie
 import { loadSnoozedView } from './modules/views/snoozed.js';
 import { loadHistoryView } from './modules/views/history.js';
 import { loadCollectionsView } from './modules/views/collections.js';
-import { loadKanbanView } from './modules/views/tasks-kanban.js';
-import { loadListView } from './modules/views/tasks-list.js';
 
 // ============================================================================
 // State Management
@@ -249,14 +247,7 @@ function switchView(view, filter = null) {
     loadCollectionsView();
     break;
   case 'tasks':
-    // Load with current view preference (Kanban or List)
-    const tasksViewPreference = state.get('tasksViewPreference') || 'kanban';
-    if (tasksViewPreference === 'kanban') {
-      loadKanbanView();
-    } else {
-      loadListView();
-    }
-    setupTasksViewToggle();
+    reloadTasksView(); // Board or list, whichever was shown last
     break;
   }
 }
@@ -386,7 +377,7 @@ function setupEventListeners() {
   document.getElementById('clearSelection')?.addEventListener('click', clearSelection);
   
   // Bulk action buttons in toolbar
-  document.querySelectorAll('.bulk-toolbar .bulk-action-btn').forEach(btn => {
+  document.querySelectorAll('#bulkToolbar .bulk-action-btn').forEach(btn => {
     btn.addEventListener('click', () => executeBulkAction(btn.dataset.action));
   });
   
@@ -451,13 +442,7 @@ function setupEventListeners() {
     showTaskDetailModal(newTask, collections);
   });
 
-  // Tasks view - Bulk action buttons
-  document.querySelectorAll('#tasksBulkBar .bulk-action-btn').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const selectedTasks = state.get('selectedTasks') || new Set();
-      await handleBulkAction(btn.dataset.action, selectedTasks);
-    });
-  });
+  setupTasksViewToggle();
 }
 
 // ============================================================================
@@ -486,8 +471,7 @@ function setupTasksViewToggle() {
     // Save preference
     state.set('tasksViewPreference', 'kanban');
 
-    // Load Kanban view
-    loadKanbanView();
+    reloadTasksView();
   });
 
   listBtn.addEventListener('click', () => {
@@ -504,8 +488,7 @@ function setupTasksViewToggle() {
     // Save preference
     state.set('tasksViewPreference', 'list');
 
-    // Load List view
-    loadListView();
+    reloadTasksView();
   });
 }
 
@@ -970,26 +953,13 @@ async function promptGroupName() {
 }
 
 function showProgressIndicator(message) {
-  // Create progress overlay
-  const overlay = document.createElement('div');
-  overlay.id = 'progressOverlay';
-  overlay.className = 'progress-overlay';
-  overlay.innerHTML = `
-    <div class="progress-content">
-      <div class="spinner"></div>
-      <div class="progress-message">${escapeHtml(message)}</div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
+  document.getElementById('progressText').textContent = message;
+  document.getElementById('progressOverlay').style.display = 'flex';
 }
 
 function hideProgressIndicator() {
-  const overlay = document.getElementById('progressOverlay');
-  if (overlay) {
-    overlay.remove();
-  }
+  document.getElementById('progressOverlay').style.display = 'none';
 }
-
 
 async function wakeAllSnoozed() {
   try {

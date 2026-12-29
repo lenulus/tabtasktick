@@ -1,8 +1,6 @@
 // Tasks Base Module
 // Shared infrastructure for Kanban and List views
 
-import { getTimeAgo } from '../core/utils.js';
-
 import state from '../core/state.js';
 
 import {
@@ -11,9 +9,11 @@ import {
 
 import modalService from '../core/modal-service.js';
 import keyboardShortcuts from '../keyboard-shortcuts.js';
+import { getSharedFiltersInstance } from './tasks-filters-shared.js';
 
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
+import { formatDueDate, isOverdue, toDateInputValue } from '../../../services/utils/dueDate.js';
 
 // Import view modules statically (no dynamic imports in Chrome extensions)
 import { loadKanbanView } from './tasks-kanban.js';
@@ -23,6 +23,10 @@ import { loadListView } from './tasks-list.js';
 // Data Loading
 // ============================================================================
 
+/**
+ * Loads all tasks and collections into the state
+ * @returns {Promise<{tasks: Array, collections: Array}>} The tasks that match the filters, and all collections
+ */
 export async function loadTasksData() {
   try {
     const [tasksResponse, collectionsResponse] = await Promise.all([
@@ -36,18 +40,31 @@ export async function loadTasksData() {
     state.set('tasks', tasks);
     state.set('collections', collections);
 
-    return { tasks, collections };
+    const filters = getSharedFiltersInstance();
+    if (!filters.initialized) {
+      await filters.init();
+      filters.onFiltersChange = reloadTasksView;
+    }
+    filters.populateCollections(collections); // Collections may have changed
+    clearSelectedTasks(); // The tasks are about to be shown anew, with none selected
+
+    return { tasks: filterTasks(tasks, filters.getFilters()), collections };
   } catch (error) {
     console.error('Error loading tasks data:', error);
     throw error;
   }
 }
 
+/** Loads the tasks again and shows them as before: as a board or a list, with the same filters and order */
+export function reloadTasksView() {
+  return state.get('tasksViewPreference') === 'list' ? loadListView() : loadKanbanView();
+}
+
 // ============================================================================
 // Task Filtering
 // ============================================================================
 
-export function filterTasks(tasks, filters) {
+function filterTasks(tasks, filters) {
   return tasks.filter(task => {
     // Search filter
     if (filters.search) {
@@ -233,7 +250,7 @@ export function showTaskDetailModal(task, collections) {
   document.getElementById('taskDetailNotes').value = task.notes || '';
   document.getElementById('taskDetailStatus').value = task.status || 'open';
   document.getElementById('taskDetailPriority').value = task.priority || 'medium';
-  document.getElementById('taskDetailDueDate').value = task.dueDate || '';
+  document.getElementById('taskDetailDueDate').value = toDateInputValue(task.dueDate);
   document.getElementById('taskDetailTags').value = (task.tags || []).join(', ');
 
   // Populate collection dropdown
@@ -278,8 +295,7 @@ async function handleSaveTaskDetail() {
     priority: document.getElementById('taskDetailPriority').value,
     dueDate: document.getElementById('taskDetailDueDate').value || null,
     collectionId: document.getElementById('taskDetailCollection').value || null,
-    tags,
-    tabIds: []
+    tags
   };
 
   // Check if this is a new task or an update
@@ -321,9 +337,7 @@ async function handleSaveTaskDetail() {
     if (result.success) {
       hideTaskDetailModal();
 
-      // Trigger refresh
-      const event = new CustomEvent(isNewTask ? 'taskCreated' : 'taskUpdated', { detail: { taskId } });
-      window.dispatchEvent(event);
+      reloadTasksView();
     } else {
       showNotification(t(isNewTask ? 'dashboard_tasks_createFailed' : 'dashboard_tasks_updateFailed'), 'error');
     }
@@ -351,9 +365,7 @@ async function handleDeleteTask() {
       showNotification(t('dashboard_tasks_deleted'), 'success');
       hideTaskDetailModal();
 
-      // Trigger refresh
-      const event = new CustomEvent('taskDeleted', { detail: { taskId } });
-      window.dispatchEvent(event);
+      reloadTasksView();
     } else {
       showNotification(t('dashboard_tasks_deleteFailed'), 'error');
     }
@@ -367,19 +379,23 @@ async function handleDeleteTask() {
 // Bulk Actions
 // ============================================================================
 
-export function setupBulkActions(containerSelector) {
-  const container = document.querySelector(containerSelector);
-  if (!container) return;
+/** IDs of the tasks that are selected in the list */
+const selectedTasks = new Set();
 
-  const bulkBar = document.getElementById('tasksBulkBar');
-  if (!bulkBar) return;
+/** Attaches the listeners for selecting tasks and for the bar with the bulk actions. Called once */
+export function setupBulkActions(container) {
+  const selectAll = checked => {
+    container.querySelector('#selectAllTasks').checked = checked;
+    container.querySelectorAll('.task-checkbox').forEach(checkbox => {
+      checkbox.checked = checked;
+      checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  };
 
-  // Track selected tasks
-  const selectedTasks = new Set();
-
-  // Checkbox delegation
   container.addEventListener('change', (e) => {
-    if (e.target.classList.contains('task-checkbox')) {
+    if (e.target.id === 'selectAllTasks') {
+      selectAll(e.target.checked);
+    } else if (e.target.classList.contains('task-checkbox')) {
       const taskId = e.target.dataset.taskId;
 
       if (e.target.checked) {
@@ -388,14 +404,26 @@ export function setupBulkActions(containerSelector) {
         selectedTasks.delete(taskId);
       }
 
-      updateBulkBar(selectedTasks, bulkBar);
+      updateBulkBar();
     }
   });
 
-  return selectedTasks;
+  document.getElementById('tasksSelectAll')?.addEventListener('click', () => selectAll(true));
+  document.getElementById('tasksClearSelection')?.addEventListener('click', () => selectAll(false));
+  document.querySelectorAll('#tasksBulkBar .bulk-action-btn').forEach(btn => {
+    btn.addEventListener('click', () => handleBulkAction(btn.dataset.action));
+  });
 }
 
-function updateBulkBar(selectedTasks, bulkBar) {
+function clearSelectedTasks() {
+  selectedTasks.clear();
+  updateBulkBar();
+}
+
+function updateBulkBar() {
+  const bulkBar = document.getElementById('tasksBulkBar');
+  if (!bulkBar) return;
+
   const count = selectedTasks.size;
   const countSpan = bulkBar.querySelector('.bulk-count');
 
@@ -409,13 +437,12 @@ function updateBulkBar(selectedTasks, bulkBar) {
   }
 }
 
-export async function handleBulkAction(action, selectedTaskIds) {
-  if (selectedTaskIds.size === 0) {
+async function handleBulkAction(action) {
+  const taskIds = Array.from(selectedTasks);
+  if (taskIds.length === 0) {
     showNotification(t('dashboard_tasks_noneSelected'), 'warning');
     return;
   }
-
-  const taskIds = Array.from(selectedTaskIds);
 
   try {
     switch (action) {
@@ -452,48 +479,32 @@ export async function handleBulkAction(action, selectedTaskIds) {
 }
 
 async function bulkUpdateTasks(taskIds, updates) {
-  let successCount = 0;
-
-  for (const taskId of taskIds) {
-    try {
-      await chrome.runtime.sendMessage({
-        action: 'updateTask',
-        id: taskId,
-        updates
-      });
-      successCount++;
-    } catch (error) {
-      console.error(`Error updating task ${taskId}:`, error);
-    }
-  }
-
-  showNotification(t('dashboard_tasks_bulkUpdated', [String(successCount), String(taskIds.length)]), 'success');
-
-  // Trigger refresh
-  const event = new CustomEvent('tasksUpdated');
-  window.dispatchEvent(event);
+  const done = await sendForEachTask(taskIds, id => ({ action: 'updateTask', id, updates }));
+  showNotification(t('dashboard_tasks_bulkUpdated', [String(done), String(taskIds.length)]), done === taskIds.length ? 'success' : 'error');
+  reloadTasksView();
 }
 
 async function bulkDeleteTasks(taskIds) {
-  let successCount = 0;
+  const done = await sendForEachTask(taskIds, id => ({ action: 'deleteTask', id }));
+  showNotification(t('dashboard_tasks_bulkDeleted', [String(done), String(taskIds.length)]), done === taskIds.length ? 'success' : 'error');
+  reloadTasksView();
+}
+
+/** Sends a message for each task and returns how many succeeded */
+async function sendForEachTask(taskIds, createMessage) {
+  let done = 0;
 
   for (const taskId of taskIds) {
-    try {
-      await chrome.runtime.sendMessage({
-        action: 'deleteTask',
-        id: taskId
-      });
-      successCount++;
-    } catch (error) {
-      console.error(`Error deleting task ${taskId}:`, error);
+    const message = createMessage(taskId);
+    const result = await chrome.runtime.sendMessage(message);
+    if (result?.success) {
+      done++;
+    } else {
+      console.error(`${message.action} failed for task ${taskId}:`, result?.error);
     }
   }
 
-  showNotification(t('dashboard_tasks_bulkDeleted', [String(successCount), String(taskIds.length)]), 'success');
-
-  // Trigger refresh
-  const event = new CustomEvent('tasksUpdated');
-  window.dispatchEvent(event);
+  return done;
 }
 
 // ============================================================================
@@ -550,12 +561,10 @@ export function renderStatusBadge(status) {
 export function renderDueDate(dueDate) {
   if (!dueDate) return '';
 
-  const due = new Date(dueDate);
-  const now = new Date();
-  const isOverdue = due < now;
+  const overdue = isOverdue(dueDate);
 
-  return `<span class="due-date ${isOverdue ? 'overdue' : ''}">
-    ${isOverdue ? '⚠️ ' : ''}${escapeHtml(getTimeAgo(due.getTime()))}
+  return `<span class="due-date ${overdue ? 'overdue' : ''}">
+    ${overdue ? '⚠️ ' : ''}${escapeHtml(formatDueDate(dueDate))}
   </span>`;
 }
 
@@ -697,13 +706,7 @@ export function setupTasksKeyboardShortcuts(keyboardShortcuts) {
               taskId
             });
             showNotification(t('dashboard_tasks_deleted'), 'success');
-            // Reload current view
-            const currentView = state.get('tasksViewPreference') || 'kanban';
-            if (currentView === 'kanban') {
-              loadKanbanView();
-            } else {
-              loadListView();
-            }
+            reloadTasksView();
           } catch (error) {
             console.error('Failed to delete task:', error);
             showNotification(t('dashboard_tasks_deleteFailed'), 'error');
@@ -738,13 +741,7 @@ export function setupTasksKeyboardShortcuts(keyboardShortcuts) {
               critical: t('dashboard_tasks_priorityCritical')
             };
             showNotification(t('dashboard_tasks_prioritySet', priorityLabels[priority] || priority), 'success');
-            // Reload current view
-            const currentView = state.get('tasksViewPreference') || 'kanban';
-            if (currentView === 'kanban') {
-              loadKanbanView();
-            } else {
-              loadListView();
-            }
+            reloadTasksView();
           } catch (error) {
             console.error('Failed to update priority:', error);
             showNotification(t('dashboard_tasks_updatePriorityFailed'), 'error');
@@ -784,13 +781,7 @@ export function setupTasksKeyboardShortcuts(keyboardShortcuts) {
               abandoned: t('dashboard_tasks_statusAbandoned')
             };
             showNotification(t('dashboard_tasks_statusChanged', statusLabels[nextStatus] || nextStatus), 'success');
-            // Reload current view
-            const currentView = state.get('tasksViewPreference') || 'kanban';
-            if (currentView === 'kanban') {
-              loadKanbanView();
-            } else {
-              loadListView();
-            }
+            reloadTasksView();
           } catch (error) {
             console.error('Failed to update status:', error);
             showNotification(t('dashboard_tasks_statusUpdateFailed'), 'error');
@@ -950,19 +941,8 @@ export function setupTasksKeyboardShortcuts(keyboardShortcuts) {
 
 // Helper function to apply task status filter
 function applyTaskStatusFilter(status) {
-  const currentView = state.get('tasksViewPreference') || 'kanban';
-
-  // Update filter in state
-  const currentFilters = state.get('taskFilters') || {};
-  currentFilters.status = [status];
-  state.set('taskFilters', currentFilters);
-
-  // Reload view with filter
-  if (currentView === 'kanban') {
-    loadKanbanView(currentFilters);
-  } else {
-    loadListView(currentFilters);
-  }
+  const filters = getSharedFiltersInstance();
+  filters.setFilters({ ...filters.getFilters(), status: [status] }); // Also loads the view again
 
   const statusLabels = {
     open: t('dashboard_tasks_statusOpen'),

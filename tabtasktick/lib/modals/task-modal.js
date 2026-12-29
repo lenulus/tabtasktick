@@ -41,7 +41,7 @@ class TaskModalController {
     const data = {};
 
     if (params.has('summary')) {
-      data.summary = decodeURIComponent(params.get('summary'));
+      data.summary = params.get('summary');
     }
 
     if (params.has('tabId')) {
@@ -49,11 +49,11 @@ class TaskModalController {
     }
 
     if (params.has('url')) {
-      data.url = decodeURIComponent(params.get('url'));
+      data.url = params.get('url');
     }
 
     if (params.has('title')) {
-      data.title = decodeURIComponent(params.get('title'));
+      data.title = params.get('title');
     }
 
     if (params.has('collectionId')) {
@@ -307,7 +307,7 @@ class TaskModalController {
         collectionId: document.getElementById('collection').value || undefined,
         priority: document.getElementById('priority').value,
         status: document.getElementById('status').value,
-        dueDate: this.parseDueDate(),
+        dueDate: document.getElementById('dueDate').value || undefined,
         tags: Array.from(this.tags),
         tabIds: Array.from(this.selectedTabIds)
       };
@@ -337,23 +337,6 @@ class TaskModalController {
       alert(t('modal_task_errorCreating', error.message));
       createBtn.disabled = false;
       createBtn.textContent = t('modal_task_create');
-    }
-  }
-
-  parseDueDate() {
-    const dueDateInput = document.getElementById('dueDate').value;
-    if (!dueDateInput) {
-      return undefined;
-    }
-
-    try {
-      const date = new Date(dueDateInput);
-      // Set time to 23:59:59 so tasks due "today" aren't immediately overdue
-      date.setHours(23, 59, 59, 999);
-      return date.getTime();
-    } catch (error) {
-      console.error('Error parsing due date:', error);
-      return undefined;
     }
   }
 }

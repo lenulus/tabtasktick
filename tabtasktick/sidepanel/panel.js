@@ -353,23 +353,15 @@ class SidePanelController {
     // Apply search filter
     const filteredCollections = this.filterCollections(collections);
 
-    // Show empty state if no collections after filtering
-    if (filteredCollections.length === 0) {
-      if (this.searchQuery) {
-        // Show "no results" message when searching
-        this.showNoSearchResults('collections');
-      } else {
-        this.showEmpty('collections');
-      }
-      return;
-    }
+    // Also without any, as cards that were shown before have to go
+    this.collectionsView?.render(filteredCollections);
 
-    // Show content and delegate to CollectionsView
-    this.showContent('collections');
-    if (this.collectionsView) {
-      // Pass current state filter to view so it knows whether to separate or unify
-      const stateFilter = this.searchFilter?.getCollectionsFilters().state || 'all';
-      this.collectionsView.render(filteredCollections, { stateFilter });
+    if (filteredCollections.length > 0) {
+      this.showContent('collections');
+    } else if (this.searchQuery) {
+      this.showNoSearchResults('collections');
+    } else {
+      this.showEmpty('collections');
     }
   }
 
@@ -382,26 +374,20 @@ class SidePanelController {
     // Apply search filter
     const filteredTasks = this.filterTasks(tasks);
 
-    // Show empty state if no tasks after filtering
-    if (filteredTasks.length === 0) {
-      if (this.searchQuery) {
-        // Show "no results" message when searching
-        this.showNoSearchResults('tasks');
-      } else {
-        this.showEmpty('tasks');
-      }
-      return;
-    }
-
     // Get presentation options from presentation controls
     const presentationOptions = this.presentationControls
       ? this.presentationControls.getPresentationOptions()
       : { groupBy: 'collection', sortBy: 'priority', sortDirection: 'desc' };
 
-    // Show content and delegate to TasksView with presentation options
-    this.showContent('tasks');
-    if (this.tasksView) {
-      this.tasksView.render(filteredTasks, this.collectionsData || [], presentationOptions);
+    // Also without any, as cards that were shown before have to go
+    this.tasksView?.render(filteredTasks, this.collectionsData || [], presentationOptions);
+
+    if (filteredTasks.length > 0) {
+      this.showContent('tasks');
+    } else if (this.searchQuery) {
+      this.showNoSearchResults('tasks');
+    } else {
+      this.showEmpty('tasks');
     }
   }
 
@@ -854,9 +840,8 @@ class SidePanelController {
         params.collectionId = collectionId;
       }
 
-      const dueDateStr = formData.get('dueDate');
-      if (dueDateStr) {
-        params.dueDate = new Date(dueDateStr).getTime();
+      if (formData.get('dueDate')) {
+        params.dueDate = formData.get('dueDate');
       }
 
       // Phase 11: Include tab references if present
@@ -1257,94 +1242,59 @@ class SidePanelController {
   }
 
   /**
+   * Show one state of a view and hide the others
+   * @param {string} view - 'collections' or 'tasks'
+   * @param {string} state - 'loading', 'error', 'empty', 'no-results' or 'content'
+   */
+  showState(view, state) {
+    for (const name of ['loading', 'error', 'empty', 'no-results', 'content']) {
+      document.getElementById(`${view}-${name}`)?.classList.toggle('hidden', name !== state);
+    }
+  }
+
+  /**
    * Show loading state for a view
    */
   showLoading(view) {
-    const loading = document.getElementById(`${view}-loading`);
-    const error = document.getElementById(`${view}-error`);
-    const empty = document.getElementById(`${view}-empty`);
-    const content = document.getElementById(`${view}-content`);
-
-    loading?.classList.remove('hidden');
-    error?.classList.add('hidden');
-    empty?.classList.add('hidden');
-    content?.classList.add('hidden');
+    this.showState(view, 'loading');
   }
 
   /**
    * Show content for a view
    */
   showContent(view) {
-    const loading = document.getElementById(`${view}-loading`);
-    const error = document.getElementById(`${view}-error`);
-    const empty = document.getElementById(`${view}-empty`);
-    const content = document.getElementById(`${view}-content`);
-
-    loading?.classList.add('hidden');
-    error?.classList.add('hidden');
-    empty?.classList.add('hidden');
-    content?.classList.remove('hidden');
+    this.showState(view, 'content');
   }
 
   /**
    * Show error state for a view
    */
   showError(view, message) {
-    const loading = document.getElementById(`${view}-loading`);
-    const error = document.getElementById(`${view}-error`);
-    const empty = document.getElementById(`${view}-empty`);
-    const content = document.getElementById(`${view}-content`);
-    const errorMessage = error?.querySelector('.error-message');
-
+    const errorMessage = document.querySelector(`#${view}-error .error-message`);
     if (errorMessage) {
       errorMessage.textContent = message || t('sidepanel_panel_genericError');
     }
 
-    loading?.classList.add('hidden');
-    error?.classList.remove('hidden');
-    empty?.classList.add('hidden');
-    content?.classList.add('hidden');
+    this.showState(view, 'error');
   }
 
   /**
    * Show empty state for a view
    */
   showEmpty(view) {
-    const loading = document.getElementById(`${view}-loading`);
-    const error = document.getElementById(`${view}-error`);
-    const empty = document.getElementById(`${view}-empty`);
-    const content = document.getElementById(`${view}-content`);
-
-    loading?.classList.add('hidden');
-    error?.classList.add('hidden');
-    empty?.classList.remove('hidden');
-    content?.classList.add('hidden');
+    this.showState(view, 'empty');
   }
 
   /**
    * Show no search results state
    */
   showNoSearchResults(view) {
-    const contentContainer = document.getElementById(`${view}-content`);
-    if (!contentContainer) return;
-
-    const titleKey = view === 'collections'
-      ? 'sidepanel_panel_noResultsTitle_collections'
-      : 'sidepanel_panel_noResultsTitle_tasks';
     const descKey = view === 'collections'
       ? 'sidepanel_panel_noResultsDescription_collections'
       : 'sidepanel_panel_noResultsDescription_tasks';
-    contentContainer.innerHTML = `
-      <div class="empty-state" style="display: flex;">
-        <div class="empty-icon">🔍</div>
-        <h3 class="empty-title">${t(titleKey)}</h3>
-        <p class="empty-description">
-          ${escapeHtml(t(descKey, this.searchQuery))}
-        </p>
-      </div>
-    `;
+    document.querySelector(`#${view}-no-results .empty-description`).textContent = t(descKey, this.searchQuery);
 
-    this.showContent(view);
+    this.showState(view, 'no-results');
   }
 
   /**

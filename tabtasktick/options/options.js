@@ -223,8 +223,7 @@ async function clearAllData() {
   }
 
   try {
-    const result = await sendMessage({ action: 'clearAllData' });
-    if (!result?.success) throw new Error(result?.error);
+    await sendMessage({ action: 'clearAllData' });
     localStorage.clear(); // Shared with the dashboard. Only pages can reach it
     await loadSettings();
     showNotification(t('options_notify_dataCleared'));
@@ -413,6 +412,8 @@ async function sendMessage(message) {
     chrome.runtime.sendMessage(message, response => {
       if (chrome.runtime.lastError) {
         reject(chrome.runtime.lastError);
+      } else if (response?.error) {
+        reject(new Error(response.error));
       } else {
         resolve(response);
       }

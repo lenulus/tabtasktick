@@ -46,18 +46,15 @@ export class CollectionsView {
   /**
    * Render collections
    * @param {Array} collections - Already filtered and sorted by panel.js
-   * @param {Object} options - Rendering options
-   * @param {string} options.stateFilter - Current state filter ('all', 'active', 'saved')
    */
-  render(collections, options = {}) {
+  render(collections) {
     if (!collections || collections.length === 0) {
       this.renderEmpty();
       return;
     }
 
     // Always separate active and saved collections for proper section rendering
-    // The stateFilter is applied earlier in panel.js filterCollections()
-    // So collections array here is already filtered - we just need to group them
+    // The collections are filtered already (panel.js filterCollections()), we just need to group them
     const active = collections.filter(c => c.isActive);
     const saved = collections.filter(c => !c.isActive);
 

@@ -159,7 +159,7 @@ function renderCollectionsView(collections, tasks, windowMap) {
           </svg>
           ${t('dashboard_collections_exportAll')}
         </button>
-        <button class="btn btn-primary" id="importCollections" title="${t('dashboard_collections_importTitle')}">
+        <button class="btn btn-primary" id="importCollectionsBtn" title="${t('dashboard_collections_importTitle')}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="17 8 12 3 7 8"></polyline>
@@ -511,7 +511,7 @@ function setupCollectionsEventListeners() {
   }
 
   // Import Collections button
-  const importBtn = document.getElementById('importCollections');
+  const importBtn = document.getElementById('importCollectionsBtn');
   if (importBtn) {
     importBtn.addEventListener('click', () => {
       // Trigger file input click

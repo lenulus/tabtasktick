@@ -10,7 +10,7 @@ import { t, localizeDocument } from '../../services/utils/i18n.js';
 class NoteModalController {
   constructor() {
     this.tabData = null;
-    this.tabId = null;
+    this.savedTabId = null; // ID of the tab in its collection, not Chrome's ID of the open tab
   }
 
   async init() {
@@ -22,8 +22,6 @@ class NoteModalController {
       window.close();
       return;
     }
-
-    this.tabId = this.tabData.tabId;
 
     // Show main container
     document.getElementById('loading').classList.add('hidden');
@@ -45,11 +43,11 @@ class NoteModalController {
     }
 
     if (params.has('url')) {
-      data.url = decodeURIComponent(params.get('url'));
+      data.url = params.get('url');
     }
 
     if (params.has('title')) {
-      data.title = decodeURIComponent(params.get('title'));
+      data.title = params.get('title');
     }
 
     return Object.keys(data).length > 0 ? data : null;
@@ -97,7 +95,7 @@ class NoteModalController {
       // Get tab from storage
       const response = await chrome.runtime.sendMessage({
         action: 'getTab',
-        tabId: this.tabId
+        tabId: this.tabData.tabId
       });
 
       if (!response || !response.success) {
@@ -110,6 +108,7 @@ class NoteModalController {
       if (!tab) {
         throw new Error(t('modal_note_notInCollection'));
       }
+      this.savedTabId = tab.id;
 
       // Display tab info
       document.getElementById('tab-title').textContent = tab.title || tab.url;
@@ -145,7 +144,7 @@ class NoteModalController {
     try {
       const response = await chrome.runtime.sendMessage({
         action: 'updateTab',
-        tabId: this.tabId,
+        tabId: this.savedTabId,
         updates: { note }
       });
 

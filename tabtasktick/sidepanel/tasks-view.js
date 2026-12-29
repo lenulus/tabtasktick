@@ -16,6 +16,7 @@ import { modal } from './components/modal.js';
 import { TabChipRenderer } from './components/tab-chip-renderer.js';
 import { t, tPlural } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
+import { formatDueDate, isOverdue, toDateInputValue } from '../services/utils/dueDate.js';
 
 export class TasksView {
   constructor(controller) {
@@ -401,20 +402,19 @@ export class TasksView {
   renderDueDate(dueDate) {
     if (!dueDate) return '';
 
-    const now = Date.now();
-    const isOverdue = dueDate < now;
-    const dueDateStr = new Date(dueDate).toLocaleDateString('en-US', {
+    const overdue = isOverdue(dueDate);
+    const dueDateStr = formatDueDate(dueDate, {
       month: 'short',
       day: 'numeric',
-      year: dueDate - now > 365 * 24 * 60 * 60 * 1000 ? 'numeric' : undefined
+      year: dueDate - Date.now() > 365 * 24 * 60 * 60 * 1000 ? 'numeric' : undefined
     });
 
-    const dueText = isOverdue
+    const dueText = overdue
       ? t('sidepanel_tasks_dueOverdue', dueDateStr)
       : t('sidepanel_tasks_due', dueDateStr);
 
     return `
-      <div class="task-due-date ${isOverdue ? 'overdue' : ''}">
+      <div class="task-due-date ${overdue ? 'overdue' : ''}">
         ${escapeHtml(dueText)}
       </div>
     `;
@@ -750,7 +750,7 @@ export class TasksView {
             id="task-due-date"
             name="dueDate"
             class="form-control"
-            value="${task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : ''}"
+            value="${escapeHtml(toDateInputValue(task.dueDate))}"
           >
         </div>
 
@@ -822,15 +822,9 @@ export class TasksView {
         tags: formData.get('tags')
           ?.split(',')
           .map(t => t.trim())
-          .filter(t => t.length > 0) || []
+          .filter(t => t.length > 0) || [],
+        dueDate: formData.get('dueDate') || null
       };
-
-      const dueDateStr = formData.get('dueDate');
-      if (dueDateStr) {
-        updates.dueDate = new Date(dueDateStr).getTime();
-      } else {
-        updates.dueDate = null;
-      }
 
       // Phase 11: Include updated tab references
       const container = document.getElementById('tab-chip-container');

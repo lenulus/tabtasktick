@@ -13,6 +13,7 @@
  */
 
 import { getAllTasks, getTasksByIndex } from '../utils/storage-queries.js';
+import { isOverdue } from '../utils/dueDate.js';
 
 /**
  * Select tasks based on filter criteria
@@ -255,7 +256,7 @@ export async function getTasksByStatus(status, options = {}) {
 }
 
 /**
- * Get overdue tasks (dueDate in the past)
+ * Get overdue tasks (the day they were due is over)
  *
  * @param {Object} [options] - Additional filter options
  * @returns {Promise<Task[]>} Overdue tasks
@@ -264,12 +265,13 @@ export async function getTasksByStatus(status, options = {}) {
  * const overdue = await getOverdueTasks({ status: ['open', 'active'] });
  */
 export async function getOverdueTasks(options = {}) {
-  return selectTasks({
+  const tasks = await selectTasks({
     ...options,
     dueBefore: Date.now(),
     sortBy: 'dueDate',
     sortOrder: 'asc'
   });
+  return tasks.filter(task => isOverdue(task.dueDate));
 }
 
 /**

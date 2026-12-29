@@ -147,7 +147,16 @@ export function renderGroups(groups) {
     container.appendChild(card);
   });
   
-  // Add event delegation for group actions
+  setupGroupActions(container);
+}
+
+let listenersAttached = false;
+
+/** Attaches the listener once, as the container stays when the groups are loaded again */
+function setupGroupActions(container) {
+  if (listenersAttached) return;
+  listenersAttached = true;
+
   container.addEventListener('click', (e) => {
     const button = e.target.closest('.group-action-btn');
     if (!button) return;

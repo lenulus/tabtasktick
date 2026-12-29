@@ -26,6 +26,7 @@ export class TasksFilters {
 
     // Load saved filter state
     await this.loadFilterState();
+    if (this.initialized) return; // By another call in the meantime
 
     // Setup event listeners
     this.setupSearchInput();
@@ -169,20 +170,21 @@ export class TasksFilters {
    * Clear all filters
    */
   clearFilters() {
-    // Reset filters
-    this.filters = {
+    this.setFilters({
       search: '',
       status: [],
       priority: [],
       collection: []
-    };
+    });
+  }
 
-    // Update UI
+  /**
+   * Replace all filters, and show, save and apply them
+   */
+  setFilters(filters) {
+    this.filters = filters;
     this.applyFilterStateToUI();
-
-    // Save and trigger
     this.saveFilterState();
-    this.updateFilterBadge();
     this.triggerFilterChange();
   }
 
@@ -264,9 +266,7 @@ export class TasksFilters {
    * Trigger filter change callback
    */
   triggerFilterChange() {
-    if (this.onFiltersChange) {
-      this.onFiltersChange(this.filters);
-    }
+    this.onFiltersChange?.();
   }
 
   /**

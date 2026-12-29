@@ -5,7 +5,6 @@ import state from '../core/state.js';
 import { showNotification } from '../core/shared-utils.js';
 import {
   loadTasksData,
-  filterTasks,
   showTaskDetailModal,
   renderPriorityBadge,
   renderStatusBadge,
@@ -14,7 +13,6 @@ import {
   setupTasksKeyboardShortcuts
 } from './tasks-base.js';
 import keyboardShortcuts from '../keyboard-shortcuts.js';
-import { getSharedFiltersInstance } from './tasks-filters-shared.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 
@@ -31,44 +29,18 @@ const KANBAN_COLUMNS = [
 // Main Load Function
 // ============================================================================
 
-export async function loadKanbanView(filters = {}) {
-  console.log('Loading Kanban view...', filters);
-
+export async function loadKanbanView() {
   try {
     const { tasks, collections } = await loadTasksData();
 
-    // Get shared filters instance (creates on first call)
-    const filtersInstance = getSharedFiltersInstance();
-
-    // Initialize filters UI if not already done
-    if (!filtersInstance.initialized) {
-      await filtersInstance.init();
-    }
-
-    // Populate collection dropdown (always update in case collections changed)
-    filtersInstance.populateCollections(collections);
-
-    // Setup callback for filter changes (update each time to ensure correct view)
-    filtersInstance.onFiltersChange = (appliedFilters) => {
-      loadKanbanView(appliedFilters);
-    };
-
-    // Use saved filters if no filters passed in
-    if (Object.keys(filters).length === 0) {
-      filters = filtersInstance.getFilters();
-    }
-
-    // Apply filters
-    const filtered = filterTasks(tasks, filters);
-
     // Render the Kanban board
-    renderKanbanBoard(filtered, collections);
+    renderKanbanBoard(tasks, collections);
 
     // Setup drag-and-drop
     setupDragAndDrop();
 
     // Setup event listeners
-    setupKanbanEventListeners(collections);
+    setupKanbanEventListeners();
 
     // Phase 10: Setup keyboard shortcuts
     setupTasksKeyboardShortcuts(keyboardShortcuts);
@@ -388,9 +360,13 @@ async function rollbackCardMove(taskId, originalStatus) {
 // Event Listeners
 // ============================================================================
 
-function setupKanbanEventListeners(collections) {
+let listenersAttached = false;
+
+/** Attaches the listeners once, as the container stays when the board is loaded again */
+function setupKanbanEventListeners() {
   const container = document.getElementById('tasksKanbanContainer');
-  if (!container) return;
+  if (!container || listenersAttached) return;
+  listenersAttached = true;
 
   // Delegate action buttons
   container.addEventListener('click', async (e) => {
@@ -403,7 +379,7 @@ function setupKanbanEventListeners(collections) {
     e.preventDefault();
     e.stopPropagation();
 
-    await handleKanbanAction(action, taskId, collections);
+    await handleKanbanAction(action, taskId);
   });
 
   // Card click (not on buttons) - show detail modal
@@ -419,7 +395,7 @@ function setupKanbanEventListeners(collections) {
     const task = tasks.find(t => t.id === taskId);
 
     if (task) {
-      showTaskDetailModal(task, collections);
+      showTaskDetailModal(task, state.get('collections') || []);
     }
   });
 
@@ -438,28 +414,12 @@ function setupKanbanEventListeners(collections) {
         tags: [],
         tabIds: []
       };
-      showTaskDetailModal(newTask, collections);
+      showTaskDetailModal(newTask, state.get('collections') || []);
     }
-  });
-
-  // Listen for task updates from detail modal
-  window.addEventListener('taskCreated', () => {
-    const filters = state.get('taskFilters') || {};
-    loadKanbanView(filters);
-  });
-
-  window.addEventListener('taskUpdated', () => {
-    const filters = state.get('taskFilters') || {};
-    loadKanbanView(filters);
-  });
-
-  window.addEventListener('taskDeleted', () => {
-    const filters = state.get('taskFilters') || {};
-    loadKanbanView(filters);
   });
 }
 
-async function handleKanbanAction(action, taskId, collections) {
+async function handleKanbanAction(action, taskId) {
   const tasks = state.get('tasks') || [];
   const task = tasks.find(tk => tk.id === taskId);
 
@@ -471,7 +431,7 @@ async function handleKanbanAction(action, taskId, collections) {
   try {
     switch (action) {
     case 'edit':
-      showTaskDetailModal(task, collections);
+      showTaskDetailModal(task, state.get('collections') || []);
       break;
 
     case 'open-tabs':
