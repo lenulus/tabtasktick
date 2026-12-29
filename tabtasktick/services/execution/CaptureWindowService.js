@@ -7,33 +7,32 @@
  * Collection in IndexedDB. This is the primary entry point for the "Save Window"
  * feature.
  *
- * The service coordinates multiple sub-services:
- * - CollectionService: Creates the collection entity
- * - FolderService: Creates folders (tab groups)
- * - TabService: Creates tab entities with metadata
+ * The service coordinates:
+ * - CollectionService: Builds the collection entity
+ * - collectionWindow: Maps tab groups → folders and tabs → tab entities, as real-time tracking does
  * - WindowService: Binds collection to window (optional)
  *
  * Capture Strategy:
  * 1. Fetch all window data (tabs, tab groups, window info)
- * 2. Create collection with metadata
- * 3. Map Chrome tab groups → folders
- * 4. Map Chrome tabs → tab entities (with proper folder assignment)
- * 5. Bind collection to window (if keepActive=true)
+ * 2. Build the collection, its folders and its tabs
+ * 3. Save them in one step, so that a failed save leaves nothing behind
+ * 4. Bind collection to window (if keepActive=true). Real-time tracking starts with that, so it
+ *    never sees a collection that is only half saved
  *
  * Edge Cases Handled:
- * - Empty windows (warning, but allowed)
- * - Tabs without groups (assigned to default "Ungrouped" folder)
+ * - Tabs without groups (saved with folderId: null)
  * - System tabs (chrome://) - skipped with warning
- * - Large windows (100+ tabs) - batched operations
+ * - Tabs that are still loading - saved with the address that they are loading
  * - Tab groups without tabs - skipped
+ * - Window that already has a collection - the new one takes over, the other stays saved
  *
  * @module services/execution/CaptureWindowService
  *
  * @architecture
  * - Layer: Orchestration Service
- * - Dependencies: CollectionService, FolderService, TabService, WindowService
+ * - Dependencies: CollectionService, WindowService, collectionWindow, storage-queries
  * - Used By: Background message handlers, context menus, popup
- * - Storage: IndexedDB (via execution services)
+ * - Storage: IndexedDB (via storage-queries)
  *
  * @example
  * // Capture current window as new collection
@@ -62,41 +61,11 @@
  */
 
 import * as CollectionService from './CollectionService.js';
-import * as FolderService from './FolderService.js';
-import * as TabService from './TabService.js';
 import * as WindowService from './WindowService.js';
+import { saveCompleteCollection } from '../utils/storage-queries.js';
+import { compareWithWindow, getSavableUrl } from '../utils/collectionWindow.js';
+import { isSystemTab } from '../utils/windowCreation.js';
 import { suggestEmoji } from '../utils/emoji-suggestions.js';
-
-/**
- * System URL prefixes to skip during capture.
- * These are internal Chrome URLs that cannot/shouldn't be reopened.
- * @constant
- */
-const SYSTEM_URL_PREFIXES = [
-  'chrome://',
-  'chrome-extension://',
-  'edge://',
-  'about:',
-  'view-source:'
-];
-
-/**
- * Default folder name for ungrouped tabs
- * @constant
- */
-const UNGROUPED_FOLDER_NAME = 'Ungrouped';
-
-/**
- * Default folder color for ungrouped tabs
- * @constant
- */
-const UNGROUPED_FOLDER_COLOR = 'grey';
-
-/**
- * Chrome tab group colors
- * @constant
- */
-const TAB_GROUP_COLORS = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
 
 /**
  * Captures a browser window's complete state and creates a Collection.
@@ -108,10 +77,9 @@ const TAB_GROUP_COLORS = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'pur
  * 1. Validate window exists
  * 2. Fetch window data (tabs, tab groups, window info)
  * 3. Filter system tabs (chrome://, etc.)
- * 4. Create collection entity
- * 5. Create folders for each tab group (+ "Ungrouped" folder)
- * 6. Create tab entities with proper folder assignment
- * 7. Optionally bind collection to window (keepActive=true)
+ * 4. Build collection, folders and tabs
+ * 5. Save them in one transaction
+ * 6. Optionally bind collection to window (keepActive=true)
  *
  * Metadata:
  * - name: User-provided or auto-generated from dominant domain
@@ -181,35 +149,23 @@ export async function captureWindow(options) {
   const { windowId, metadata, keepActive = true } = options;
   const warnings = [];
 
-  // Step 1: Validate window exists and get window info
-  let windowInfo;
+  // Step 1: Validate window exists
   try {
-    windowInfo = await chrome.windows.get(windowId, { populate: false });
-  } catch (error) {
+    await chrome.windows.get(windowId, { populate: false });
+  } catch {
     throw new Error(`Window not found: ${windowId}`);
   }
 
   // Step 2: Fetch all tabs in window
   const allTabs = await chrome.tabs.query({ windowId });
 
-  if (allTabs.length === 0) {
-    warnings.push('Window has no tabs to capture');
-  }
-
   // Step 3: Filter system tabs
-  const capturableTabs = [];
-  let skippedCount = 0;
-
-  for (const tab of allTabs) {
-    if (isSystemTab(tab.url)) {
-      skippedCount++;
-      warnings.push(`Skipped system tab: ${tab.url}`);
-      continue;
-    }
-    capturableTabs.push(tab);
+  const skippedTabs = allTabs.filter(tab => !getSavableUrl(tab));
+  for (const tab of skippedTabs) {
+    warnings.push(`Skipped system tab: ${tab.url}`);
   }
 
-  if (capturableTabs.length === 0) {
+  if (skippedTabs.length === allTabs.length) {
     throw new Error('No capturable tabs in window (all are system tabs)');
   }
 
@@ -217,135 +173,62 @@ export async function captureWindow(options) {
   let tabGroups = [];
   try {
     tabGroups = await chrome.tabGroups.query({ windowId });
-  } catch (error) {
+  } catch {
     warnings.push('Failed to fetch tab groups, continuing without groups');
   }
 
-  // Step 5: Create collection
-  // Phase 4.2.7: Suggest emoji based on collection name if not provided
-  const icon = metadata.icon || suggestEmoji(metadata.name);
-
-  const collection = await CollectionService.createCollection({
+  // Step 5: Build collection, folders (from tab groups) and tabs
+  let collection = CollectionService.buildCollection({
     name: metadata.name,
     description: metadata.description,
-    icon: icon,
+    // Phase 4.2.7: Suggest emoji based on collection name if not provided
+    icon: metadata.icon || suggestEmoji(metadata.name),
     color: metadata.color,
-    tags: metadata.tags || [],
-    windowId: keepActive ? windowId : null
+    tags: metadata.tags
   });
 
-  // Step 6: Create folders (map tab groups → folders)
-  const groupIdToFolderId = new Map();
-  const folders = [];
+  const { addedFolders, addedTabs, tabCount, folderCount } = compareWithWindow({
+    collectionId: collection.id,
+    folders: [],
+    tabs: [],
+    chromeTabs: allTabs,
+    chromeGroups: tabGroups
+  });
 
-  // Create folders for each tab group
-  for (let i = 0; i < tabGroups.length; i++) {
-    const group = tabGroups[i];
-
-    // Skip groups with no tabs (edge case)
-    const tabsInGroup = capturableTabs.filter(t => t.groupId === group.id);
-    if (tabsInGroup.length === 0) {
+  for (const group of tabGroups) {
+    if (!addedFolders.some(folder => folder.groupId === group.id)) {
       warnings.push(`Skipped empty tab group: ${group.title || 'Untitled'}`);
-      continue;
     }
-
-    const folder = await FolderService.createFolder({
-      collectionId: collection.id,
-      name: group.title || 'Untitled',
-      color: TAB_GROUP_COLORS.includes(group.color) ? group.color : 'grey',
-      collapsed: group.collapsed || false,
-      position: i
-    });
-
-    folders.push(folder);
-    groupIdToFolderId.set(group.id, folder.id);
   }
 
-  // Step 7: Create tabs (map Chrome tabs → tab entities)
-  // Note: Ungrouped tabs are saved with folderId: null to preserve window-level ordering
-  const tabs = [];
+  collection.metadata = { ...collection.metadata, tabCount, folderCount };
 
-  for (const chromeTab of capturableTabs) {
-    // Determine folder for this tab
-    let folderId = null;
-    if (chromeTab.groupId !== -1) {
-      // Tab is in a group
-      folderId = groupIdToFolderId.get(chromeTab.groupId);
-      if (!folderId) {
-        // Tab belongs to group we skipped (empty group), save as ungrouped
-        folderId = null;
-      }
-    }
-    // else: Tab is ungrouped (groupId === -1), folderId remains null
+  // Step 6: Save everything in one step, without the ids of open tabs and groups: only a
+  // collection that is bound to a window has them
+  const folders = addedFolders.map(folder => ({ ...folder, groupId: undefined }));
+  const tabs = addedTabs.map(tab => ({ ...tab, tabId: undefined }));
+  await saveCompleteCollection({ collection, folders, tabs });
 
-    // Use Chrome's tab index as position (preserves window-level ordering)
-    const position = chromeTab.index;
-
-    // Create tab entity
-    const tab = await TabService.createTab({
-      collectionId: collection.id, // Link tab to collection
-      folderId, // Can be null for ungrouped tabs
-      url: chromeTab.url,
-      title: chromeTab.title || chromeTab.url,
-      favicon: chromeTab.favIconUrl,
-      position,
-      isPinned: chromeTab.pinned || false,
-      lastAccess: chromeTab.lastAccessed,
-      tabId: keepActive ? chromeTab.id : undefined // Only store tabId if keeping active
-    });
-
-    tabs.push(tab);
-  }
-
-  // Step 8: Update collection metadata with counts
-  collection.metadata.tabCount = tabs.length;
-  collection.metadata.folderCount = folders.length;
-  await CollectionService.updateCollection(collection.id, {
-    metadata: collection.metadata
-  });
-
-  // Step 9: Bind collection to window if keepActive=true
+  // Step 7: Bind collection to window if keepActive=true
   if (keepActive) {
-    await WindowService.bindCollectionToWindow(collection.id, windowId);
+    collection = await WindowService.bindCollectionToWindow(collection.id, windowId, {
+      tabIds: new Map(addedTabs.map(tab => [tab.id, tab.tabId])),
+      groupIds: new Map(addedFolders.map(folder => [folder.id, folder.groupId]))
+    });
   }
 
-  // Step 10: Return result with stats
+  // Step 8: Return result with stats
   return {
     collection,
     folders,
     tabs,
     stats: {
       tabsCaptured: tabs.length,
-      tabsSkipped: skippedCount,
+      tabsSkipped: skippedTabs.length,
       foldersCaptured: folders.length,
       warnings
     }
   };
-}
-
-/**
- * Checks if a tab URL is a system tab that should be skipped.
- *
- * System tabs include:
- * - chrome:// (internal Chrome pages)
- * - chrome-extension:// (extension pages)
- * - edge:// (Edge internal pages)
- * - about: (browser about pages)
- * - view-source: (source view)
- *
- * These tabs cannot be reopened programmatically and should be skipped
- * during capture.
- *
- * @param {string} url - Tab URL to check
- * @returns {boolean} True if URL is a system tab
- *
- * @example
- * isSystemTab('chrome://settings'); // true
- * isSystemTab('https://example.com'); // false
- */
-function isSystemTab(url) {
-  if (!url) return false;
-  return SYSTEM_URL_PREFIXES.some(prefix => url.startsWith(prefix));
 }
 
 /**

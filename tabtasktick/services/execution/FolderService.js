@@ -57,12 +57,7 @@ import {
   saveFolder,
   deleteFolder as deleteFolderStorage
 } from '../utils/storage-queries.js';
-
-/**
- * Valid Chrome tab group colors
- * @constant
- */
-const VALID_COLORS = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
+import { FOLDER_COLORS } from '../utils/collectionWindow.js';
 
 /**
  * Creates a new folder within a collection.
@@ -73,7 +68,7 @@ const VALID_COLORS = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple'
  * Required fields:
  * - name: Folder name (non-empty)
  * - collectionId: Parent collection ID (FK)
- * - color: Chrome tab group color (see VALID_COLORS)
+ * - color: Chrome tab group color (see FOLDER_COLORS)
  * - position: Order within collection (0-indexed)
  *
  * Optional fields:
@@ -133,8 +128,8 @@ export async function createFolder(params) {
     throw new Error('Folder color is required');
   }
 
-  if (!VALID_COLORS.includes(params.color)) {
-    throw new Error(`Invalid folder color: ${params.color}. Must be one of: ${VALID_COLORS.join(', ')}`);
+  if (!FOLDER_COLORS.includes(params.color)) {
+    throw new Error(`Invalid folder color: ${params.color}. Must be one of: ${FOLDER_COLORS.join(', ')}`);
   }
 
   if (params.position === undefined || params.position === null) {
@@ -209,8 +204,8 @@ export async function updateFolder(id, updates) {
     throw new Error('Folder name cannot be empty');
   }
 
-  if (updates.color !== undefined && !VALID_COLORS.includes(updates.color)) {
-    throw new Error(`Invalid folder color: ${updates.color}. Must be one of: ${VALID_COLORS.join(', ')}`);
+  if (updates.color !== undefined && !FOLDER_COLORS.includes(updates.color)) {
+    throw new Error(`Invalid folder color: ${updates.color}. Must be one of: ${FOLDER_COLORS.join(', ')}`);
   }
 
   // Merge updates with existing, preserving immutable fields

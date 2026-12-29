@@ -62,10 +62,20 @@
  */
 
 import {
-  getCollection,
   saveCollection,
+  changeCollection,
+  changeCompleteCollection,
   deleteCollection as deleteCollectionStorage
 } from '../utils/storage-queries.js';
+
+/**
+ * Real-time tracking settings that apply unless a collection has its own
+ * @constant
+ */
+export const DEFAULT_TRACKING_SETTINGS = {
+  trackingEnabled: true,   // Enable real-time tracking by default
+  syncDebounceMs: 2000     // Save changes at most 2 seconds later
+};
 
 /**
  * Creates a new collection with metadata initialization.
@@ -134,22 +144,33 @@ import {
  * console.log(active.windowId); // 123
  */
 export async function createCollection(params) {
+  const collection = buildCollection(params);
+
+  // Save to IndexedDB
+  await saveCollection(collection);
+
+  return collection;
+}
+
+/**
+ * Builds the record of a new collection without saving it.
+ *
+ * For callers that save the collection together with its folders and tabs in one step.
+ *
+ * @param {Object} params - Same as for createCollection
+ * @returns {Object} Collection record
+ * @throws {Error} If name is missing or empty
+ */
+export function buildCollection(params) {
   // Validation
   if (!params.name || params.name.trim() === '') {
     throw new Error('Collection name is required');
   }
 
   const now = Date.now();
-  const id = crypto.randomUUID();
 
-  // Default progressive sync settings
-  const defaultSettings = {
-    trackingEnabled: true,   // Enable real-time tracking by default
-    syncDebounceMs: 2000     // 2 second debounce by default
-  };
-
-  const collection = {
-    id,
+  return {
+    id: crypto.randomUUID(),
     name: params.name,
     description: params.description || undefined,
     icon: params.icon || undefined,
@@ -157,17 +178,12 @@ export async function createCollection(params) {
     tags: params.tags || [],
     windowId: params.windowId || null,
     isActive: !!params.windowId, // Active if windowId provided
-    settings: params.settings ? { ...defaultSettings, ...params.settings } : defaultSettings,
+    settings: { ...DEFAULT_TRACKING_SETTINGS, ...params.settings },
     metadata: {
       createdAt: now,
       lastAccessed: now
     }
   };
-
-  // Save to IndexedDB
-  await saveCollection(collection);
-
-  return collection;
 }
 
 /**
@@ -218,41 +234,32 @@ export async function createCollection(params) {
  * console.log(result.isActive); // Unchanged
  */
 export async function updateCollection(id, updates) {
-  // Get existing collection
-  const existing = await getCollection(id);
-  if (!existing) {
-    throw new Error(`Collection not found: ${id}`);
-  }
-
-  // Validate updates
-  if (updates.name !== undefined && updates.name.trim() === '') {
-    throw new Error('Collection name cannot be empty');
-  }
-
-  if (updates.tags !== undefined && !Array.isArray(updates.tags)) {
-    throw new Error('Tags must be an array');
-  }
-
-  // Merge updates with existing, preserving immutable fields
-  const updated = {
-    ...existing,
-    ...updates,
-    // Preserve immutable fields
-    id: existing.id,
-    isActive: existing.isActive, // Use bindToWindow/unbindFromWindow
-    windowId: existing.windowId, // Use bindToWindow/unbindFromWindow
-    metadata: {
-      ...existing.metadata,
-      ...(updates.metadata || {}), // Merge metadata updates (tabCount, folderCount, etc.)
-      createdAt: existing.metadata.createdAt, // Immutable
-      lastAccessed: Date.now() // Always update
+  return changeCollection(id, existing => {
+    // Validate updates
+    if (updates.name !== undefined && updates.name.trim() === '') {
+      throw new Error('Collection name cannot be empty');
     }
-  };
 
-  // Save updated collection
-  await saveCollection(updated);
+    if (updates.tags !== undefined && !Array.isArray(updates.tags)) {
+      throw new Error('Tags must be an array');
+    }
 
-  return updated;
+    // Merge updates with existing, preserving immutable fields
+    return {
+      ...existing,
+      ...updates,
+      // Preserve immutable fields
+      id: existing.id,
+      isActive: existing.isActive, // Use bindToWindow/unbindFromWindow
+      windowId: existing.windowId, // Use bindToWindow/unbindFromWindow
+      metadata: {
+        ...existing.metadata,
+        ...(updates.metadata || {}), // Merge metadata updates (tabCount, folderCount, etc.)
+        createdAt: existing.metadata.createdAt, // Immutable
+        lastAccessed: Date.now() // Always update
+      }
+    };
+  });
 }
 
 /**
@@ -260,7 +267,7 @@ export async function updateCollection(id, updates) {
  *
  * Deletes collection and all related entities:
  * - All folders in collection (cascade)
- * - All tabs in folders (cascade)
+ * - All tabs in collection, grouped or not (cascade)
  * - All tasks in collection
  *
  * Cascade delete is handled by storage utility (storage-queries.js).
@@ -286,7 +293,12 @@ export async function deleteCollection(id) {
  * State transition: SAVED → ACTIVE
  * - Sets windowId to provided Chrome window ID
  * - Sets isActive to true
- * - Updates lastAccessed timestamp
+ * - Records which open tab and tab group each saved tab and folder stands for. These ids only
+ *   mean something while the collection is open, so ids from an earlier window are dropped
+ * - Updates tab and folder counts and lastAccessed timestamp
+ *
+ * To bind from outside this module use WindowService.bindCollectionToWindow, which also makes
+ * sure that a window has only one collection.
  *
  * Used when:
  * - Opening a saved collection (creates new window, then binds)
@@ -295,6 +307,9 @@ export async function deleteCollection(id) {
  *
  * @param {string} collectionId - Collection ID to bind
  * @param {number} windowId - Chrome window ID to bind to
+ * @param {Object} [open] - What is open in the window
+ * @param {Map<string, number>} [open.tabIds] - Saved tab ID → Chrome tab ID
+ * @param {Map<string, number>} [open.groupIds] - Folder ID → Chrome tab group ID
  *
  * @returns {Promise<Object>} Updated collection object
  * @returns {number} return.windowId - Now set to provided windowId
@@ -315,28 +330,33 @@ export async function deleteCollection(id) {
  * const rebound = await bindToWindow('col_123', 789);
  * console.log(rebound.windowId); // 789 (changed)
  */
-export async function bindToWindow(collectionId, windowId) {
-  // Get existing collection
-  const existing = await getCollection(collectionId);
-  if (!existing) {
+export async function bindToWindow(collectionId, windowId, { tabIds = new Map(), groupIds = new Map() } = {}) {
+  const changes = await changeCompleteCollection(collectionId, ({ collection, folders, tabs }) => {
+    const isSameWindow = collection.windowId === windowId;
+    const idFor = (ids, record, currentId) => ids.get(record.id) ?? (isSameWindow ? currentId : undefined);
+
+    return {
+      collection: {
+        ...collection,
+        windowId,
+        isActive: true,
+        metadata: {
+          ...collection.metadata,
+          tabCount: tabs.length,
+          folderCount: folders.length,
+          lastAccessed: Date.now()
+        }
+      },
+      savedTabs: tabs.map(tab => ({ ...tab, tabId: idFor(tabIds, tab, tab.tabId) })),
+      savedFolders: folders.map(folder => ({ ...folder, groupId: idFor(groupIds, folder, folder.groupId) }))
+    };
+  });
+
+  if (!changes) {
     throw new Error(`Collection not found: ${collectionId}`);
   }
 
-  // Update window binding
-  const updated = {
-    ...existing,
-    windowId,
-    isActive: true,
-    metadata: {
-      ...existing.metadata,
-      lastAccessed: Date.now()
-    }
-  };
-
-  // Save updated collection
-  await saveCollection(updated);
-
-  return updated;
+  return changes.collection;
 }
 
 /**
@@ -345,6 +365,8 @@ export async function bindToWindow(collectionId, windowId) {
  * State transition: ACTIVE → SAVED
  * - Sets windowId to null
  * - Sets isActive to false
+ * - Forgets which open tabs and tab groups its tabs and folders stood for, so that nothing done
+ *   to those tabs afterwards can reach this collection
  * - Updates lastAccessed timestamp
  *
  * Used when:
@@ -374,27 +396,25 @@ export async function bindToWindow(collectionId, windowId) {
  * // No error, collection remains saved
  */
 export async function unbindFromWindow(collectionId) {
-  // Get existing collection
-  const existing = await getCollection(collectionId);
-  if (!existing) {
+  const changes = await changeCompleteCollection(collectionId, ({ collection, folders, tabs }) => ({
+    collection: {
+      ...collection,
+      windowId: null,
+      isActive: false,
+      metadata: {
+        ...collection.metadata,
+        lastAccessed: Date.now()
+      }
+    },
+    savedTabs: tabs.filter(tab => tab.tabId).map(tab => ({ ...tab, tabId: undefined })),
+    savedFolders: folders.filter(folder => folder.groupId).map(folder => ({ ...folder, groupId: undefined }))
+  }));
+
+  if (!changes) {
     throw new Error(`Collection not found: ${collectionId}`);
   }
 
-  // Update window binding
-  const updated = {
-    ...existing,
-    windowId: null,
-    isActive: false,
-    metadata: {
-      ...existing.metadata,
-      lastAccessed: Date.now()
-    }
-  };
-
-  // Save updated collection
-  await saveCollection(updated);
-
-  return updated;
+  return changes.collection;
 }
 
 /**
@@ -403,7 +423,7 @@ export async function unbindFromWindow(collectionId) {
  * Allows fine-grained control over real-time tracking behavior:
  * - trackingEnabled: Enable/disable Chrome event listeners for this collection
  * - autoSync: Enable/disable automatic syncing (requires trackingEnabled)
- * - syncDebounceMs: Delay before flushing queued changes (0-10000ms)
+ * - syncDebounceMs: Longest time before a change is saved (0-10000ms)
  *
  * Validation:
  * - syncDebounceMs must be 0-10000 (0s to 10s)
@@ -441,42 +461,32 @@ export async function unbindFromWindow(collectionId) {
  * });
  */
 export async function updateCollectionSettings(collectionId, settings) {
-  // Get existing collection
-  const existing = await getCollection(collectionId);
-  if (!existing) {
-    throw new Error(`Collection not found: ${collectionId}`);
-  }
-
-  // Validate settings
-  if (settings.syncDebounceMs !== undefined) {
-    if (typeof settings.syncDebounceMs !== 'number' || settings.syncDebounceMs < 0 || settings.syncDebounceMs > 10000) {
-      throw new Error('syncDebounceMs must be between 0 and 10000 (milliseconds)');
+  return changeCollection(collectionId, existing => {
+    // Validate settings
+    if (settings.syncDebounceMs !== undefined) {
+      if (typeof settings.syncDebounceMs !== 'number' || settings.syncDebounceMs < 0 || settings.syncDebounceMs > 10000) {
+        throw new Error('syncDebounceMs must be between 0 and 10000 (milliseconds)');
+      }
     }
-  }
 
-  // Merge settings with existing
-  const updatedSettings = {
-    ...existing.settings,
-    ...settings
-  };
+    // Merge settings with existing
+    const updatedSettings = {
+      ...existing.settings,
+      ...settings
+    };
 
-  // If tracking disabled, also disable autoSync
-  if (updatedSettings.trackingEnabled === false) {
-    updatedSettings.autoSync = false;
-  }
-
-  // Update collection with new settings
-  const updated = {
-    ...existing,
-    settings: updatedSettings,
-    metadata: {
-      ...existing.metadata,
-      lastAccessed: Date.now()
+    // If tracking disabled, also disable autoSync
+    if (updatedSettings.trackingEnabled === false) {
+      updatedSettings.autoSync = false;
     }
-  };
 
-  // Save updated collection
-  await saveCollection(updated);
-
-  return updated;
+    return {
+      ...existing,
+      settings: updatedSettings,
+      metadata: {
+        ...existing.metadata,
+        lastAccessed: Date.now()
+      }
+    };
+  });
 }

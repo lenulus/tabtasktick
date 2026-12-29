@@ -536,8 +536,14 @@ export async function getWindowStats(windowId) {
  * Delegates to CollectionService.bindToWindow() for persistence and updates the
  * in-memory cache for fast lookups. Handles rebinding by clearing old cache entries.
  *
+ * A window has one collection at most: another one that is bound to it is unbound first. It
+ * stays saved with the tabs it has.
+ *
  * @param {string} collectionId - Collection ID to bind
  * @param {number} windowId - Chrome window ID to bind to
+ * @param {Object} [open] - What is open in the window (see CollectionService.bindToWindow)
+ * @param {Map<string, number>} [open.tabIds] - Saved tab ID → Chrome tab ID
+ * @param {Map<string, number>} [open.groupIds] - Folder ID → Chrome tab group ID
  *
  * @returns {Promise<Object>} Updated collection object
  * @returns {number} return.windowId - Now set to provided windowId
@@ -551,20 +557,25 @@ export async function getWindowStats(windowId) {
  * console.log(collection.isActive); // true
  * console.log(collection.windowId); // 456
  */
-export async function bindCollectionToWindow(collectionId, windowId) {
-  // Get current collection state to check if it's already bound
-  const currentCollection = await getCollection(collectionId);
+export async function bindCollectionToWindow(collectionId, windowId, open) {
+  const allCollections = await selectCollections({});
+
+  // If collection was bound to a different window, clear that cache entry
+  const currentCollection = allCollections.find(c => c.id === collectionId);
   if (!currentCollection) {
     throw new Error(`Collection not found: ${collectionId}`);
   }
-
-  // If collection was bound to a different window, clear that cache entry
   if (currentCollection.windowId !== null && currentCollection.windowId !== windowId) {
     collectionCache.delete(currentCollection.windowId);
   }
 
+  const replaced = allCollections.filter(c => c.isActive && c.windowId === windowId && c.id !== collectionId);
+  for (const collection of replaced) {
+    await unbindCollectionFromWindow(collection.id);
+  }
+
   // Delegate to CollectionService for persistence
-  const updated = await CollectionService.bindToWindow(collectionId, windowId);
+  const updated = await CollectionService.bindToWindow(collectionId, windowId, open);
 
   // Update cache
   collectionCache.set(windowId, collectionId);
@@ -772,6 +783,26 @@ async function broadcastCollectionUpdate(collectionId) {
   } catch (error) {
     // Ignore errors if no listeners (e.g., side panel not open)
     // This is expected behavior when UI surfaces aren't active
+  }
+}
+
+/**
+ * Checks whether a Chrome window is open.
+ *
+ * @param {number} windowId - Chrome window ID
+ * @returns {Promise<boolean>} True if the window exists
+ *
+ * @example
+ * if (!await windowExists(collection.windowId)) {
+ *   await unbindCollectionFromWindow(collection.id);
+ * }
+ */
+export async function windowExists(windowId) {
+  try {
+    await chrome.windows.get(windowId);
+    return true;
+  } catch {
+    return false;
   }
 }
 

@@ -398,11 +398,11 @@ export async function saveCollection(collection) {
 **Cascade deletes** — `deleteCollection` cascades across all 4 stores in a single transaction:
 ```
 deleteCollection(id) → single readwrite transaction:
-  1. delete from collections
-  2. get all folders where collectionId = id → delete each
-  3. for each folder: get all tabs where folderId = folder.id → delete each
-  4. get all tabs where collectionId = id (ungrouped) → delete each
-  5. get all tasks where collectionId = id → delete each
+  1. get all folders where collectionId = id
+  2. get all tabs in these folders, and all tabs where collectionId = id (ungrouped) → delete each
+  3. delete each folder
+  4. get all tasks where collectionId = id → delete each
+  5. delete from collections
 ```
 
 ### 4.4 Rules Engine (The Orchestrator)
@@ -485,32 +485,34 @@ User clicks "Save Window as Collection"
   ▼
 CaptureWindowService.captureWindow(windowId)    ← Composite Service
   │  1. Reads all tabs + tab groups from Chrome
-  │  2. Maps Chrome groups → folders, tabs → tabs
-  │  3. Creates collection via CollectionService
-  │  4. Creates folders via FolderService
-  │  5. Creates tabs via TabService
-  │  6. Binds collection to window via WindowService
+  │  2. Maps Chrome groups → folders, tabs → tabs (collectionWindow utility)
+  │  3. Saves collection, folders and tabs in one transaction
+  │  4. Binds collection to window via WindowService, with the ids of the open tabs and groups
   ▼
 ProgressiveSyncService.trackCollection(id)      ← Execution
   │  Begins monitoring this window's tab events
-  │  Changes batched + debounced → flushed to IndexedDB
   │
   │  [User adds/removes/moves tabs normally]
-  │  chrome.tabs.onCreated → queue change
-  │  chrome.tabs.onRemoved → queue change
-  │  debounce timer fires → flush to IndexedDB
+  │  chrome.tabs / chrome.tabGroups event → starts a timer (2s), unless one is running
+  │  timer fires → compares the saved collection with the window as it is now
+  │              → saves the differences in one transaction
+  │
+  │  [User closes the window]
+  │  chrome.windows.onRemoved → collection is unbound and keeps the tabs that it had
   │
   ▼
 [Later] User clicks "Restore Collection"
   ▼
 RestoreCollectionService.restoreCollection(id)  ← Composite Service
-  │  1. Reads complete collection from IndexedDB
-  │  2. Creates new window via windowCreation utility
-  │  3. Maps DB tabs back to Chrome tabs
-  │  4. Recreates groups from folders
-  │  5. Binds collection to new window
-  │  6. Starts progressive sync for new window
+  │  1. Reads complete collection from IndexedDB (already open → focuses its window, done)
+  │  2. Creates new window with tabs and groups via windowCreation utility
+  │  3. Binds collection to new window, with the ids of the open tabs and groups
+  │  4. Starts progressive sync for new window
 ```
+
+**Why compare instead of applying events**: events arrive late, in any order, or while an earlier save is running, and the service worker can stop between two of them. The outcome of a comparison depends only on what is stored and what is open. Events decide when to look, never what to write.
+
+**Ids of open tabs** (`tab.tabId`, `folder.groupId`) are stored only while a collection is open in that window. Closing it clears them, so nothing done to those tabs in other windows can reach the collection.
 
 ### 5.3 Rule Execution via Engine
 
@@ -774,7 +776,7 @@ chrome.alarms.onAlarm fires
 | **Collection size** | IndexedDB with indices, pagination via storage-queries | Tested with collections of 100+ tabs |
 | **Service worker restarts** | Lazy init, alarm persistence, storage recovery | Seamless — user doesn't notice restarts |
 | **Concurrent surfaces** | Message channel stays open via `return true`, no shared mutable state between surfaces | All 4 surfaces can be open simultaneously |
-| **Progressive sync throughput** | Debounced change queue per collection, batch flush | Handles rapid tab open/close without overwhelming IndexedDB |
+| **Progressive sync throughput** | One comparison with the window per collection every 2s at most, saved in one transaction | Independent of how many events there are |
 
 ---
 

@@ -3714,9 +3714,6 @@
       }
     }
   },
-  "dashboard_collections_opened": {
-    "message": "コレクションを開きました"
-  },
   "dashboard_collections_syncJustNow": {
     "message": "たった今"
   },

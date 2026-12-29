@@ -308,7 +308,7 @@ export class CollectionsView {
       });
 
       if (result?.success) {
-        notifications.success(t('sidepanel_collections_openedNewWindow'));
+        notifications.success(t(result.alreadyOpen ? 'sidepanel_collections_windowFocused' : 'sidepanel_collections_openedNewWindow'));
 
         // Handle filter state transition (business logic delegated to service)
         if (this.controller.searchFilter) {

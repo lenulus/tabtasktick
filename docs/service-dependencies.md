@@ -259,6 +259,7 @@ graph TB
 | **db.js** | Storage (Utility) | IndexedDB | storage-queries.js, all services (via queries) |
 | **storage-queries.js** | Storage (Utility) | db.js, IndexedDB | All execution/selection services |
 | **windowCreation** | Utility | chrome.windows, chrome.tabs, chrome.tabGroups | RestoreCollectionService, ExportImportService, WindowService, SnoozeService |
+| **collectionWindow** | Utility | windowCreation (which pages can be reopened) | CaptureWindowService, ProgressiveSyncService, FolderService |
 | **domainUtils** | Utility | None (pure functions) | UI surfaces, grouping logic |
 | **tab-snapshot** | Utility | chrome.tabs | TaskService, TaskExecutionService |
 | **collectionExportBuilder** | Utility | storage-queries.js | CollectionExportService, ExportImportService |
@@ -266,18 +267,18 @@ graph TB
 | **selectCollections** | Selection | storage-queries.js | UI surfaces, WindowService |
 | **selectTasks** | Selection | storage-queries.js | UI surfaces |
 | **CollectionService** | Execution | storage-queries.js | WindowService, CaptureWindowService, background handlers, UI |
-| **FolderService** | Execution | storage-queries.js | CaptureWindowService, CollectionImportService, UI |
-| **TabService** | Execution | storage-queries.js | CaptureWindowService, CollectionImportService, UI |
+| **FolderService** | Execution | storage-queries.js, collectionWindow | CollectionImportService, UI |
+| **TabService** | Execution | storage-queries.js | CollectionImportService, UI |
 | **TaskService** | Execution | storage-queries.js | CollectionImportService, TaskExecutionService, UI |
 | **CollectionExportService** | Execution | storage-queries.js, collectionExportBuilder, chrome.downloads | Background handlers, UI |
 | **CollectionImportService** | Execution | CollectionService, FolderService, TabService, TaskService | Background handlers, UI |
 | **CollectionFilterService** | Execution | None (business logic only) | UI surfaces (filter state management) |
 | **SidePanelService** | Execution | chrome.sidePanel, chrome.windows | Popup, dashboard |
 | **TestModeService** | Execution | chrome.storage | Popup, test panel, background |
-| **ProgressiveSyncService** | Execution | storage-queries.js, chrome.tabs | Background (initialized on startup) |
-| **WindowService (extended)** | Orchestrator | CollectionService, storage-queries.js, chrome.windows | Background event handlers, CaptureWindowService |
-| **CaptureWindowService** | Orchestrator | CollectionService, FolderService, TabService, WindowService | Background handlers, context menus, popup |
-| **RestoreCollectionService** | Orchestrator | CollectionService, WindowService, windowCreation | TaskExecutionService, background handlers, UI |
+| **ProgressiveSyncService** | Orchestrator | WindowService, CollectionService (default settings), collectionWindow, storage-queries.js, chrome.tabs, chrome.tabGroups, chrome.windows | Background (initialized on startup) |
+| **WindowService (extended)** | Orchestrator | CollectionService, storage-queries.js, chrome.windows | Background event handlers, CaptureWindowService, RestoreCollectionService, ProgressiveSyncService |
+| **CaptureWindowService** | Orchestrator | CollectionService, WindowService, collectionWindow, storage-queries.js | Background handlers, context menus, popup |
+| **RestoreCollectionService** | Orchestrator | WindowService, windowCreation, storage-queries.js | TaskExecutionService, background handlers, UI |
 | **TaskExecutionService** | Orchestrator | RestoreCollectionService, storage-queries.js, tab-snapshot | Background handlers, UI |
 
 ---
@@ -351,7 +352,7 @@ WindowService.onRemoved listener (Orchestrator)
   ↓
 CollectionService.unbindFromWindow (Execution)
   ↓
-storage-queries.saveCollection (Storage Utility)
+storage-queries.changeCompleteCollection (Storage Utility)
   ↓
 db.withTransaction (Storage Utility)
   ↓
@@ -460,6 +461,14 @@ IndexedDB (Database)
 - `WindowService.bindCollectionToWindow()` → `CollectionService.bindToWindow()`
 - `WindowService.unbindCollectionFromWindow()` → `CollectionService.unbindFromWindow()`
 
+A window has one collection at most. Always bind through WindowService: it first unbinds another collection that is open in that window.
+
+#### CaptureWindowService, ProgressiveSyncService → collectionWindow
+
+**Type**: Shared mapping of a window to a collection
+
+**Why**: Saving a window and keeping its collection up to date have to agree on which tabs are saved, and how groups become folders. Both call `compareWithWindow()`: saving compares the window with an empty collection.
+
 #### storage-queries.js → db.js
 
 **Type**: Transaction wrapper dependency
@@ -527,12 +536,12 @@ These are utilities, not services - they contain NO business logic:
 
 #### Services with Storage-Only Dependencies
 
-These services have no service dependencies (only storage utilities):
+These services have no service dependencies (only utilities):
 
 1. **selectCollections** → storage-queries.js only
 2. **selectTasks** → storage-queries.js only
 3. **CollectionService** → storage-queries.js only
-4. **FolderService** → storage-queries.js only
+4. **FolderService** → storage-queries.js, collectionWindow (pure functions)
 5. **TabService** → storage-queries.js only
 6. **TaskService** → storage-queries.js only
 

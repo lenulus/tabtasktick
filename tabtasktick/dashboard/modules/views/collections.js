@@ -588,11 +588,13 @@ async function handleOpenCollection(collectionId) {
     const result = await chrome.runtime.sendMessage({
       action: 'restoreCollection',
       collectionId,
-      options: { createNewWindow: true }
+      createNewWindow: true
     });
 
     if (result.success) {
-      showNotification(t('dashboard_collections_openedInWindow', String(result.windowId)), 'success');
+      showNotification(result.alreadyOpen
+        ? t('dashboard_collections_windowFocused')
+        : t('dashboard_collections_openedInWindow', String(result.windowId)), 'success');
       await loadCollectionsView(); // Refresh
     } else {
       showNotification(t('dashboard_collections_openFailed'), 'error');
@@ -1338,15 +1340,17 @@ async function loadSyncStatusForActiveCollections(collections) {
         collectionId: collection.id
       });
 
-      if (!response) continue;
+      if (!response?.status) continue;
+
+      const { lastSyncTime, pendingChanges } = response.status;
 
       // Update last sync display
       const lastSyncEl = document.querySelector(`[data-sync-last="${collection.id}"]`);
       if (lastSyncEl) {
-        if (response.lastSyncTime) {
-          const timeAgo = formatSyncTimeAgo(response.lastSyncTime);
+        if (lastSyncTime) {
+          const timeAgo = formatSyncTimeAgo(lastSyncTime);
           lastSyncEl.textContent = timeAgo;
-          lastSyncEl.title = new Date(response.lastSyncTime).toLocaleString();
+          lastSyncEl.title = new Date(lastSyncTime).toLocaleString();
         } else {
           lastSyncEl.textContent = t('dashboard_collections_never');
         }
@@ -1355,9 +1359,8 @@ async function loadSyncStatusForActiveCollections(collections) {
       // Update pending changes display
       const pendingEl = document.querySelector(`[data-sync-pending="${collection.id}"]`);
       if (pendingEl) {
-        const count = response.pendingChanges || 0;
-        pendingEl.textContent = count.toString();
-        if (count > 0) {
+        pendingEl.textContent = pendingChanges.toString();
+        if (pendingChanges > 0) {
           pendingEl.classList.add('has-pending-changes');
         } else {
           pendingEl.classList.remove('has-pending-changes');
@@ -1441,21 +1444,8 @@ function setupCollectionsKeyboardShortcuts() {
     if (focusedItem) {
       const collectionId = focusedItem.dataset.collectionId;
       if (collectionId) {
-        try {
-          const result = await chrome.runtime.sendMessage({
-            action: 'restoreCollection',
-            id: collectionId
-          });
-          if (result.success) {
-            showNotification(t('dashboard_collections_opened'), 'success');
-            await loadCollectionsView();
-          } else {
-            showNotification(t('dashboard_collections_openFailed'), 'error');
-          }
-        } catch (error) {
-          console.error('Error opening collection:', error);
-          showNotification(t('dashboard_collections_openFailed'), 'error');
-        }
+        // Reuse shared handler to avoid duplication
+        await handleOpenCollection(collectionId);
       }
     }
   }, {

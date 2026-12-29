@@ -4068,9 +4068,6 @@
       }
     }
   },
-  "dashboard_collections_opened": {
-    "message": "Collection ouverte"
-  },
   "dashboard_collections_syncJustNow": {
     "message": "À l'instant"
   },
