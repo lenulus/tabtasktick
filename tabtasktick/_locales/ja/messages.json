@@ -1079,7 +1079,7 @@
     "message": "すべてのデータを消去"
   },
   "options_clearData_desc": {
-    "message": "スヌーズ中のタブ、ルール、設定を含むすべての拡張機能データを削除します"
+    "message": "コレクション、タスク、スヌーズ中のタブ、ルール、設定を含むすべての拡張機能データを削除します"
   },
   "options_clearData_btn": {
     "message": "すべてのデータを消去"
@@ -1148,7 +1148,7 @@
     "message": "履歴の消去に失敗しました"
   },
   "options_confirm_clearData": {
-    "message": "すべてのデータを消去してもよろしいですか？この操作は元に戻せません。"
+    "message": "すべてのデータを消去してもよろしいですか？コレクション、タスク、スヌーズ中のタブも削除されます。この操作は元に戻せません。"
   },
   "options_notify_dataCleared": {
     "message": "すべてのデータを消去しました"
@@ -2271,9 +2271,6 @@
   },
   "sidepanel_tabchip_closed": {
     "message": "閉じました"
-  },
-  "sidepanel_tabchip_removeLabel": {
-    "message": "タブの参照を削除"
   },
   "sidepanel_tabchip_removeAssociation": {
     "message": "タブの関連付けを削除"

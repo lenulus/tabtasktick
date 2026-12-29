@@ -77,6 +77,39 @@ Expected output: 3 errors detected (lines 14, 19, 24)
 - **Phase 1**: v1.3.19 - Fixed all async listener violations
 - **Phase 4**: Added this ESLint rule to prevent regressions
 
+### `no-unescaped-html`
+
+**Status**: ✅ Active (error level), also enforced by `npm test`
+
+Reports values that are inserted into HTML without being escaped.
+
+#### Why This Rule Exists
+
+Page titles, addresses, group names and imported data are written by others. Inserted into HTML as they are, they can add elements to our pages. A web page with the title `<meta http-equiv="refresh" content="0;url=https://...">` could send the dashboard to another website.
+
+```javascript
+// ❌ WRONG - The page decides what ends up in the dashboard
+card.innerHTML = `<div class="tab-title">${tab.title}</div>`;
+
+// ✅ CORRECT
+import { escapeHtml, safeColor } from '../services/utils/html.js';
+card.innerHTML = `<div class="tab-title">${escapeHtml(tab.title)}</div>`;
+
+// ✅ CORRECT - In a style attribute, escaping is not enough
+card.innerHTML = `<div style="background: ${safeColor(group.color, '#999')}"></div>`;
+```
+
+#### What Passes Without Escaping
+
+Values that the rule can trace to something harmless in the same file: literals, numbers, translations, other checked HTML, and variables, lookup tables and functions that only hold or return such values. Escape everything else, even if you know that it is harmless.
+
+HTML that comes from elsewhere is recognized by its name: call such parameters and properties `...Html`, and functions of other files that return HTML `render...` or `...Html`. Whoever creates that HTML has to escape the values in it.
+
+#### Implementation Details
+
+- **File**: `eslint-plugin-local/no-unescaped-html.js`
+- **Tests**: `tests/no-unescaped-html.test.js` (also applies the rule to all pages of the extension)
+
 ## Usage
 
 The plugin is automatically loaded in `eslint.config.js`:

@@ -1097,7 +1097,7 @@
     "message": "Alle Daten löschen"
   },
   "options_clearData_desc": {
-    "message": "Alle Erweiterungsdaten einschließlich schlummernder Tabs, Regeln und Einstellungen entfernen"
+    "message": "Alle Erweiterungsdaten einschließlich Sammlungen, Aufgaben, schlummernder Tabs, Regeln und Einstellungen entfernen"
   },
   "options_clearData_btn": {
     "message": "Alle Daten löschen"
@@ -1166,7 +1166,7 @@
     "message": "Verlauf konnte nicht gelöscht werden"
   },
   "options_confirm_clearData": {
-    "message": "Möchten Sie wirklich alle Daten löschen? Dies kann nicht rückgängig gemacht werden."
+    "message": "Möchten Sie wirklich alle Daten löschen? Dabei werden auch Ihre Sammlungen, Aufgaben und schlummernden Tabs gelöscht. Dies kann nicht rückgängig gemacht werden."
   },
   "options_notify_dataCleared": {
     "message": "Alle Daten erfolgreich gelöscht"
@@ -2289,9 +2289,6 @@
   },
   "sidepanel_tabchip_closed": {
     "message": "Geschlossen"
-  },
-  "sidepanel_tabchip_removeLabel": {
-    "message": "Tab-Referenz entfernen"
   },
   "sidepanel_tabchip_removeAssociation": {
     "message": "Tab-Verknüpfung entfernen"

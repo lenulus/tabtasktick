@@ -1,7 +1,7 @@
 // Tasks List View Module
 // Desktop-optimized table view with inline editing and keyboard navigation
 
-import { escapeHtml, getTimeAgo } from '../core/utils.js';
+import { getTimeAgo } from '../core/utils.js';
 import state from '../core/state.js';
 import { showNotification } from '../core/shared-utils.js';
 import {
@@ -17,6 +17,7 @@ import {
 import keyboardShortcuts from '../keyboard-shortcuts.js';
 import { getSharedFiltersInstance } from './tasks-filters-shared.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { escapeHtml } from '../../../services/utils/html.js';
 
 // ============================================================================
 // Main Load Function
@@ -213,14 +214,14 @@ function renderListRow(task, collectionMap, index) {
 
   return `
     <tr class="task-row"
-        data-task-id="${task.id}"
-        data-row-index="${index}"
+        data-task-id="${escapeHtml(task.id)}"
+        data-row-index="${escapeHtml(index)}"
         draggable="true"
         tabindex="0">
       <td class="col-checkbox">
         <input type="checkbox"
                class="task-checkbox"
-               data-task-id="${task.id}">
+               data-task-id="${escapeHtml(task.id)}">
       </td>
       <td class="col-drag">
         <span class="drag-handle" title="${t('dashboard_tasks_dragReorder')}">⋮</span>
@@ -236,12 +237,12 @@ function renderListRow(task, collectionMap, index) {
       </td>
       <td class="col-priority" data-field="priority">
         <span class="priority-badge-small" style="background-color: ${priorityColor}">
-          ${priorityLabel}
+          ${escapeHtml(priorityLabel)}
         </span>
       </td>
       <td class="col-status" data-field="status">
         <span class="status-badge-small">
-          ${statusLabel}
+          ${escapeHtml(statusLabel)}
         </span>
       </td>
       <td class="col-due-date ${dueDateClass}" data-field="dueDate">
@@ -249,19 +250,19 @@ function renderListRow(task, collectionMap, index) {
       </td>
       <td class="col-actions">
         <div class="row-actions">
-          <button class="btn-icon" data-action="edit" data-task-id="${task.id}" title="${t('dashboard_tasks_actionEdit')}">
+          <button class="btn-icon" data-action="edit" data-task-id="${escapeHtml(task.id)}" title="${t('dashboard_tasks_actionEdit')}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
             </svg>
           </button>
-          <button class="btn-icon" data-action="delete" data-task-id="${task.id}" title="${t('dashboard_tasks_actionDelete')}">
+          <button class="btn-icon" data-action="delete" data-task-id="${escapeHtml(task.id)}" title="${t('dashboard_tasks_actionDelete')}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <polyline points="3 6 5 6 21 6"></polyline>
               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
             </svg>
           </button>
-          <button class="btn-icon" data-action="open-tabs" data-task-id="${task.id}" title="${t('dashboard_tasks_actionOpenTabs')}">
+          <button class="btn-icon" data-action="open-tabs" data-task-id="${escapeHtml(task.id)}" title="${t('dashboard_tasks_actionOpenTabs')}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
               <polyline points="15 3 21 3 21 9"></polyline>

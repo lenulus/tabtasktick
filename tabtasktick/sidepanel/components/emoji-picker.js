@@ -9,6 +9,7 @@
 
 // Import emoji data from dashboard (reuse, don't duplicate)
 import { EMOJI_CATEGORIES } from '../../dashboard/modules/data/emoji-data.js';
+import { escapeHtml } from '../../services/utils/html.js';
 
 export class EmojiPicker {
   constructor(options = {}) {
@@ -29,11 +30,11 @@ export class EmojiPicker {
     wrapper.className = 'emoji-picker-compact';
 
     wrapper.innerHTML = `
-      <input type="hidden" id="${this.inputId}" name="${this.inputId}" value="${this.currentEmoji}">
+      <input type="hidden" id="${escapeHtml(this.inputId)}" name="${escapeHtml(this.inputId)}" value="${escapeHtml(this.currentEmoji)}">
 
       <div class="emoji-picker-trigger">
         <button type="button" class="emoji-current-btn" data-emoji-trigger>
-          <span class="emoji-display">${this.currentEmoji}</span>
+          <span class="emoji-display">${escapeHtml(this.currentEmoji)}</span>
           <span class="emoji-arrow">▼</span>
         </button>
       </div>
@@ -68,9 +69,9 @@ export class EmojiPicker {
         <button
           type="button"
           class="emoji-category-tab ${isActive}"
-          data-category="${key}"
-          title="${category.name}"
-        >${emoji}</button>
+          data-category="${escapeHtml(key)}"
+          title="${escapeHtml(category.name)}"
+        >${escapeHtml(emoji)}</button>
       `;
     }).join('');
   }
@@ -84,8 +85,8 @@ export class EmojiPicker {
       <button
         type="button"
         class="emoji-option"
-        data-emoji="${emoji}"
-      >${emoji}</button>
+        data-emoji="${escapeHtml(emoji)}"
+      >${escapeHtml(emoji)}</button>
     `).join('');
   }
 

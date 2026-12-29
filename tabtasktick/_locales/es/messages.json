@@ -1123,7 +1123,7 @@
     "message": "Borrar todos los datos"
   },
   "options_clearData_desc": {
-    "message": "Elimina todos los datos de la extensión, incluidas las pestañas pospuestas, reglas y ajustes"
+    "message": "Elimina todos los datos de la extensión, incluidas las colecciones, tareas, pestañas pospuestas, reglas y ajustes"
   },
   "options_clearData_btn": {
     "message": "Borrar todos los datos"
@@ -1192,7 +1192,7 @@
     "message": "No se pudo borrar el historial"
   },
   "options_confirm_clearData": {
-    "message": "¿Seguro que quieres borrar todos los datos? Esto no se puede deshacer."
+    "message": "¿Seguro que quieres borrar todos los datos? También se eliminarán tus colecciones, tareas y pestañas pospuestas. Esto no se puede deshacer."
   },
   "options_notify_dataCleared": {
     "message": "Todos los datos se borraron correctamente"
@@ -2315,9 +2315,6 @@
   },
   "sidepanel_tabchip_closed": {
     "message": "Cerrada"
-  },
-  "sidepanel_tabchip_removeLabel": {
-    "message": "Quitar referencia de pestaña"
   },
   "sidepanel_tabchip_removeAssociation": {
     "message": "Quitar asociación de pestaña"

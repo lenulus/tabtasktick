@@ -124,6 +124,7 @@ export default [
       ],
 
       // Security rules
+      'local/no-unescaped-html': 'error',
       'no-eval': 'error',
       'no-new-func': 'error',
       'no-implied-eval': 'error',
@@ -148,6 +149,7 @@ export default [
   {
     files: ['tests/**/*.js', '**/*.test.js', '**/*.spec.js'],
     rules: {
+      'local/no-unescaped-html': 'off', // Tests build pages from their own text
       'no-restricted-syntax': [
         'error',
         {

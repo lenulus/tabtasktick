@@ -3,6 +3,7 @@
 
 import { getActivityIcon } from '../core/utils.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 
 export async function loadHistoryView() {
   // Set up event listeners (only once)
@@ -93,12 +94,12 @@ function renderHistory(history) {
         item.source === 'rule' ? `<span class="source-badge rule">${t('dashboard_history_badgeRule')}</span>` : '';
       
       historyItem.innerHTML = `
-        <div class="history-icon" style="color: ${item.color || '#666'};">
-          ${getActivityIcon(item.icon || 'action')}
+        <div class="history-icon" style="color: ${safeColor(item.color, '#666')};">
+          ${escapeHtml(getActivityIcon(item.icon || 'action'))}
         </div>
         <div class="history-content">
           <div class="history-action">
-            ${item.description}
+            ${escapeHtml(item.description)}
             ${badge}
           </div>
           <div class="history-time">${new Date(item.timestamp).toLocaleTimeString('en-US', { 

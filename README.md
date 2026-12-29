@@ -87,7 +87,7 @@ TabTaskTick is built privacy-first:
 - **No tracking.** No analytics inside the extension, no data sent to external servers.
 - **Offline ready.** Works without an internet connection.
 
-The `<all_urls>` host permission is used solely to read tab titles/URLs for the features above — never to transmit them.
+The extension has no access to the content of the pages you visit. It reads the titles and addresses of your tabs for the features above, and never transmits them. Page icons come from Chrome's own icon store, so showing a list of saved or snoozed tabs contacts no website.
 
 ---
 

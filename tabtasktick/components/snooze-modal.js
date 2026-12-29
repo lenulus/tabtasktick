@@ -1,10 +1,8 @@
 // Snooze Modal Component for TabMaster Pro
 // Provides enhanced snooze interface with smart presets and custom scheduling
 
-// Classic (non-module) script: chrome.i18n.getMessage is globally available.
-// Local helper so source can use the t(...) / t(..., [subs]) call form that
-// scripts/i18n-extract-check.mjs validates against _locales/en.
-const t = (key, subs) => (chrome?.i18n?.getMessage(key, subs)) || key;
+import { t } from '../services/utils/i18n.js';
+import { escapeHtml } from '../services/utils/html.js';
 
 class SnoozeModal {
   constructor() {
@@ -283,7 +281,7 @@ class SnoozeModal {
 
     this.modal.innerHTML = `
       <div class="snooze-header">
-        <h2 id="snooze-title">${modalTitle}</h2>
+        <h2 id="snooze-title">${escapeHtml(modalTitle)}</h2>
         <button class="snooze-close" aria-label="${t('snoozeModal_close')}">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -297,10 +295,10 @@ class SnoozeModal {
           <h3>${t('snoozeModal_header_presets')}</h3>
           <div class="preset-grid">
             ${this.presets.map(preset => `
-              <button class="preset-button" data-preset-id="${preset.id}">
-                <span class="preset-icon">${preset.icon}</span>
-                <span class="preset-label">${preset.label}</span>
-                ${preset.sublabel ? `<span class="preset-sublabel">${preset.sublabel}</span>` : ''}
+              <button class="preset-button" data-preset-id="${escapeHtml(preset.id)}">
+                <span class="preset-icon">${escapeHtml(preset.icon)}</span>
+                <span class="preset-label">${escapeHtml(preset.label)}</span>
+                ${preset.sublabel ? `<span class="preset-sublabel">${escapeHtml(preset.sublabel)}</span>` : ''}
               </button>
             `).join('')}
           </div>
@@ -311,7 +309,7 @@ class SnoozeModal {
           <div class="custom-inputs">
             <div class="input-group">
               <label for="snooze-date">${t('snoozeModal_custom_date')}</label>
-              <input type="date" id="snooze-date" min="${this.getMinDate()}">
+              <input type="date" id="snooze-date" min="${escapeHtml(this.getMinDate())}">
             </div>
             <div class="input-group">
               <label for="snooze-time">${t('snoozeModal_custom_time')}</label>
@@ -324,14 +322,14 @@ class SnoozeModal {
         ${infoMessage ? `
           <div class="snooze-info" id="snooze-description">
             <span class="info-icon">💡</span>
-            <span>${infoMessage}</span>
+            <span>${escapeHtml(infoMessage)}</span>
           </div>
         ` : ''}
       </div>
 
       <div class="snooze-footer">
         <button class="snooze-button secondary" id="snooze-cancel">${t('snoozeModal_cancel')}</button>
-        <button class="snooze-button primary" id="snooze-confirm" disabled>${buttonText}</button>
+        <button class="snooze-button primary" id="snooze-confirm" disabled>${escapeHtml(buttonText)}</button>
       </div>
     `;
 
@@ -532,7 +530,7 @@ class SnoozeModal {
   
   showError(message) {
     const preview = this.modal.querySelector('#custom-preview');
-    preview.innerHTML = `<span class="error-message">${message}</span>`;
+    preview.innerHTML = `<span class="error-message">${escapeHtml(message)}</span>`;
   }
   
   getMinDate() {

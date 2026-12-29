@@ -11,6 +11,7 @@ initConsoleCapture();
 
 // Internationalization
 import { t, tPlural, localizeDocument } from '../services/utils/i18n.js';
+import { escapeHtml, safeColor } from '../services/utils/html.js';
 
 // Import shared utilities
 import {
@@ -698,15 +699,15 @@ async function showMoveToWindowDialog(tabIds) {
 
     return `
                 <button class="window-option"
-                        data-window-id="${win.id}"
+                        data-window-id="${escapeHtml(win.id)}"
                         style="padding: 12px; border: 1px solid #e0e0e0; border-radius: 8px;
                                background: white; text-align: left; cursor: pointer; display: flex;
                                align-items: center; gap: 10px; transition: all 0.2s;
                                ${isSource ? 'opacity: 0.5; cursor: not-allowed;' : ''}"
                         ${isSource ? 'disabled' : ''}>
-                  <div style="width: 12px; height: 12px; border-radius: 50%; background: ${windowColor}; flex-shrink: 0;"></div>
+                  <div style="width: 12px; height: 12px; border-radius: 50%; background: ${safeColor(windowColor, '#999')}; flex-shrink: 0;"></div>
                   <div style="flex: 1;">
-                    <div style="font-weight: 500;">${name}</div>
+                    <div style="font-weight: 500;">${escapeHtml(name)}</div>
                     <div style="font-size: 12px; color: #666; margin-top: 4px;">
                       ${tPlural('dashboard_count_tabs', tabCount)}
                       ${isSource ? ` ${t('dashboard_moveDialog_currentLocation')}` : ''}
@@ -976,7 +977,7 @@ function showProgressIndicator(message) {
   overlay.innerHTML = `
     <div class="progress-content">
       <div class="spinner"></div>
-      <div class="progress-message">${message}</div>
+      <div class="progress-message">${escapeHtml(message)}</div>
     </div>
   `;
   document.body.appendChild(overlay);

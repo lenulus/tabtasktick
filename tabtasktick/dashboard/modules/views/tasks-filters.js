@@ -4,6 +4,7 @@
 import { debounce } from '../core/utils.js';
 import state from '../core/state.js';
 import { t } from '../../../services/utils/i18n.js';
+import { escapeHtml } from '../../../services/utils/html.js';
 
 export class TasksFilters {
   constructor() {
@@ -155,8 +156,8 @@ export class TasksFilters {
     collections.forEach(collection => {
       const isSelected = this.filters.collection.includes(collection.id);
       options.push(`
-        <option value="${this.escapeHtml(collection.id)}" ${isSelected ? 'selected' : ''}>
-          ${this.escapeHtml(collection.name || t('sidepanel_tasks_unnamed'))}
+        <option value="${escapeHtml(collection.id)}" ${isSelected ? 'selected' : ''}>
+          ${escapeHtml(collection.name || t('sidepanel_tasks_unnamed'))}
         </option>
       `);
     });
@@ -294,15 +295,5 @@ export class TasksFilters {
     } catch (error) {
       console.error('Failed to load filter state:', error);
     }
-  }
-
-  /**
-   * Escape HTML for safe insertion
-   */
-  escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
 }

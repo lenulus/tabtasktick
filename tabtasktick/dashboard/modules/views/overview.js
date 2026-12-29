@@ -4,6 +4,7 @@
 import { getTimeAgo, getActivityIcon } from '../core/utils.js';
 import state from '../core/state.js';
 import { t } from '../../../services/utils/i18n.js';
+import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 
 // Store chart instances globally to ensure proper cleanup
 const chartInstances = {
@@ -146,12 +147,12 @@ export async function updateRecentActivity(filter = 'all') {
     const item = document.createElement('div');
     item.className = 'activity-item';
     item.innerHTML = `
-      <div class="activity-icon" style="background: ${activity.color}20; color: ${activity.color};">
-        ${getActivityIcon(activity.icon)}
+      <div class="activity-icon" style="background: ${safeColor(activity.color, '#6c757d')}20; color: ${safeColor(activity.color, '#6c757d')};">
+        ${escapeHtml(getActivityIcon(activity.icon))}
       </div>
       <div class="activity-content">
-        <div>${activity.text}</div>
-        <div class="activity-time">${activity.time}</div>
+        <div>${escapeHtml(activity.text)}</div>
+        <div class="activity-time">${escapeHtml(activity.time)}</div>
       </div>
     `;
     container.appendChild(item);

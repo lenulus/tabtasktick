@@ -3,8 +3,7 @@
 
 import {
   debounce,
-  getTimeAgo,
-  escapeHtml
+  getTimeAgo
 } from '../core/utils.js';
 
 import state from '../core/state.js';
@@ -29,6 +28,8 @@ import {
 import keyboardShortcuts from '../keyboard-shortcuts.js';
 
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { escapeHtml, safeColor } from '../../../services/utils/html.js';
+import { getFaviconUrl } from '../../../services/utils/favicon.js';
 
 // ============================================================================
 // Main Load Function
@@ -196,7 +197,7 @@ function renderCollectionsView(collections, tasks, windowMap) {
 function renderCollectionSection(sectionId, title, collections, taskCounts, windowMap, isActive, isCollapsed = false) {
   let html = `
     <div class="collection-section">
-      <div class="collection-section-header ${isCollapsed ? 'collapsed' : ''}" data-section="${sectionId}">
+      <div class="collection-section-header ${isCollapsed ? 'collapsed' : ''}" data-section="${escapeHtml(sectionId)}">
         <h3>
           <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <polyline points="6 9 12 15 18 9"></polyline>
@@ -204,7 +205,7 @@ function renderCollectionSection(sectionId, title, collections, taskCounts, wind
           ${escapeHtml(title)} <span class="count">(${collections.length})</span>
         </h3>
       </div>
-      <div class="collection-section-content ${isCollapsed ? 'hidden' : ''}" id="${sectionId}-content">
+      <div class="collection-section-content ${isCollapsed ? 'hidden' : ''}" id="${escapeHtml(sectionId)}-content">
         <div class="collections-grid">
   `;
 
@@ -223,7 +224,7 @@ function renderCollectionSection(sectionId, title, collections, taskCounts, wind
 
 function renderCollectionCard(collection, taskCount, windowMap, isActive) {
   const icon = collection.icon || '📁';
-  const color = collection.color || '#667eea';
+  const color = safeColor(collection.color, '#667eea');
   const tabCount = collection.metadata?.tabCount || 0;
   const folderCount = collection.metadata?.folderCount || 0;
   const lastAccessed = collection.metadata?.lastAccessed
@@ -235,7 +236,7 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
   if (isActive && collection.windowId) {
     const window = windowMap.get(collection.windowId);
     if (window) {
-      windowBadge = `<span class="window-badge">${t('dashboard_collections_windowBadge', String(collection.windowId))}</span>`;
+      windowBadge = `<span class="window-badge">${escapeHtml(t('dashboard_collections_windowBadge', String(collection.windowId)))}</span>`;
     }
   }
 
@@ -250,10 +251,10 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
     : '';
 
   return `
-    <div class="collection-card" data-collection-id="${collection.id}">
+    <div class="collection-card" data-collection-id="${escapeHtml(collection.id)}">
       <div class="collection-card-header">
         <div class="collection-icon" style="background-color: ${color}">
-          ${icon}
+          ${escapeHtml(icon)}
         </div>
         <div class="collection-info">
           <h4 class="collection-name">
@@ -269,32 +270,32 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
 
       <div class="collection-stats">
         <div class="stat">
-          <span class="stat-value">${tabCount}</span>
+          <span class="stat-value">${escapeHtml(tabCount)}</span>
           <span class="stat-label">${t('dashboard_collections_statTabs')}</span>
         </div>
         <div class="stat">
-          <span class="stat-value">${folderCount}</span>
+          <span class="stat-value">${escapeHtml(folderCount)}</span>
           <span class="stat-label">${t('dashboard_collections_statFolders')}</span>
         </div>
         <div class="stat">
-          <span class="stat-value">${taskCount}</span>
+          <span class="stat-value">${escapeHtml(taskCount)}</span>
           <span class="stat-label">${t('dashboard_collections_statTasks')}</span>
         </div>
         <div class="stat">
-          <span class="stat-value">${lastAccessed}</span>
+          <span class="stat-value">${escapeHtml(lastAccessed)}</span>
           <span class="stat-label">${t('dashboard_collections_statAccessed')}</span>
         </div>
       </div>
 
       ${isActive ? `
-        <div class="sync-status-dashboard" data-sync-status="${collection.id}">
+        <div class="sync-status-dashboard" data-sync-status="${escapeHtml(collection.id)}">
           <div class="sync-stat">
             <span class="sync-label">${t('dashboard_collections_syncLastLabel')}</span>
-            <span class="sync-value" data-sync-last="${collection.id}">${t('dashboard_collections_syncLoading')}</span>
+            <span class="sync-value" data-sync-last="${escapeHtml(collection.id)}">${t('dashboard_collections_syncLoading')}</span>
           </div>
           <div class="sync-stat">
             <span class="sync-label">${t('dashboard_collections_syncPendingLabel')}</span>
-            <span class="sync-value" data-sync-pending="${collection.id}">${t('dashboard_collections_syncPendingPlaceholder')}</span>
+            <span class="sync-value" data-sync-pending="${escapeHtml(collection.id)}">${t('dashboard_collections_syncPendingPlaceholder')}</span>
           </div>
         </div>
       ` : ''}
@@ -303,7 +304,7 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
 
       <div class="collection-actions">
         ${isActive
-    ? `<button class="btn btn-sm btn-secondary" data-action="focus" data-collection-id="${collection.id}">
+    ? `<button class="btn btn-sm btn-secondary" data-action="focus" data-collection-id="${escapeHtml(collection.id)}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                 <polyline points="15 3 21 3 21 9"></polyline>
@@ -311,14 +312,14 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
               </svg>
               ${t('dashboard_collections_focusWindow')}
             </button>
-            <button class="btn btn-sm btn-secondary" data-action="close" data-collection-id="${collection.id}">
+            <button class="btn btn-sm btn-secondary" data-action="close" data-collection-id="${escapeHtml(collection.id)}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>
               ${t('common_close')}
             </button>`
-    : `<button class="btn btn-sm btn-primary" data-action="open" data-collection-id="${collection.id}">
+    : `<button class="btn btn-sm btn-primary" data-action="open" data-collection-id="${escapeHtml(collection.id)}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                 <polyline points="15 3 21 3 21 9"></polyline>
@@ -326,28 +327,28 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
               </svg>
               ${t('dashboard_collections_open')}
             </button>`}
-        <button class="btn btn-sm btn-secondary" data-action="view-details" data-collection-id="${collection.id}">
+        <button class="btn btn-sm btn-secondary" data-action="view-details" data-collection-id="${escapeHtml(collection.id)}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
             <circle cx="12" cy="12" r="3"></circle>
           </svg>
           ${t('dashboard_collections_details')}
         </button>
-        <button class="btn btn-sm btn-secondary" data-action="edit" data-collection-id="${collection.id}">
+        <button class="btn btn-sm btn-secondary" data-action="edit" data-collection-id="${escapeHtml(collection.id)}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
           </svg>
           ${t('common_edit')}
         </button>
-        <button class="btn btn-sm btn-secondary" data-action="delete" data-collection-id="${collection.id}">
+        <button class="btn btn-sm btn-secondary" data-action="delete" data-collection-id="${escapeHtml(collection.id)}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <polyline points="3 6 5 6 21 6"></polyline>
             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
           </svg>
           ${t('common_delete')}
         </button>
-        <button class="btn btn-sm btn-secondary" data-action="export" data-collection-id="${collection.id}" title="${t('dashboard_collections_exportCardTitle')}">
+        <button class="btn btn-sm btn-secondary" data-action="export" data-collection-id="${escapeHtml(collection.id)}" title="${t('dashboard_collections_exportCardTitle')}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
@@ -427,13 +428,6 @@ function setupCollectionsEventListeners() {
   // Create new controller for this set of listeners
   listenerController = new AbortController();
   const signal = listenerController.signal;
-
-  // Delegate favicon error handling (CSP-compliant)
-  container.addEventListener('error', (e) => {
-    if (e.target.tagName === 'IMG' && e.target.classList.contains('favicon-img')) {
-      e.target.src = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ctext y=%2212%22 font-size=%2212%22%3E🌐%3C/text%3E%3C/svg%3E';
-    }
-  }, { signal, capture: true });
 
   // Delegate all collection action buttons
   container.addEventListener('click', async (e) => {
@@ -722,8 +716,8 @@ function renderCollectionDetails(collection) {
     <div class="collection-details">
       <!-- Header Section -->
       <div class="details-header">
-        <div class="details-icon" style="background-color: ${collection.color || '#667eea'}">
-          ${collection.icon || '📁'}
+        <div class="details-icon" style="background-color: ${safeColor(collection.color, '#667eea')}">
+          ${escapeHtml(collection.icon || '📁')}
         </div>
         <div class="details-info">
           <h2>${escapeHtml(collection.name)}</h2>
@@ -742,7 +736,7 @@ function renderCollectionDetails(collection) {
           ${collection.windowId ? `
             <div class="detail-item">
               <span class="detail-label">${t('dashboard_collections_windowLabel')}</span>
-              <span class="detail-value">#${collection.windowId}</span>
+              <span class="detail-value">#${escapeHtml(collection.windowId)}</span>
             </div>
           ` : ''}
           <div class="detail-item">
@@ -751,7 +745,7 @@ function renderCollectionDetails(collection) {
           </div>
           <div class="detail-item">
             <span class="detail-label">${t('dashboard_collections_lastAccessedLabel')}</span>
-            <span class="detail-value">${lastAccessed}</span>
+            <span class="detail-value">${escapeHtml(lastAccessed)}</span>
           </div>
           <div class="detail-item">
             <span class="detail-label">${t('dashboard_collections_tabsLabel')}</span>
@@ -794,9 +788,8 @@ function renderCollectionDetails(collection) {
                   <div class="folder-tabs">
                     ${folder.tabs.map(tab => `
                       <div class="detail-list-item nested">
-                        <img src="${tab.favIconUrl || 'chrome://favicon/size/16@1x/' + tab.url}"
-                             width="16" height="16"
-                             class="favicon-img">
+                        <img src="${escapeHtml(getFaviconUrl(tab.url))}"
+                             width="16" height="16">
                         <div class="detail-list-info">
                           <div class="detail-list-title">${escapeHtml(tab.title || t('dashboard_collections_untitled'))}</div>
                           <div class="detail-list-url">${escapeHtml(tab.url || '')}</div>
@@ -818,9 +811,8 @@ function renderCollectionDetails(collection) {
                 <div class="folder-tabs">
                   ${collection.ungroupedTabs.map(tab => `
                     <div class="detail-list-item nested">
-                      <img src="${tab.favIconUrl || 'chrome://favicon/size/16@1x/' + tab.url}"
-                           width="16" height="16"
-                           class="favicon-img">
+                      <img src="${escapeHtml(getFaviconUrl(tab.url))}"
+                           width="16" height="16">
                       <div class="detail-list-info">
                         <div class="detail-list-title">${escapeHtml(tab.title || t('dashboard_collections_untitled'))}</div>
                         <div class="detail-list-url">${escapeHtml(tab.url || '')}</div>
@@ -859,10 +851,10 @@ function renderCollectionDetails(collection) {
                     <div class="detail-list-title">${escapeHtml(task.summary)}</div>
                     <div class="detail-list-meta">
                       <span class="task-status-badge" style="background: ${statusColors[task.status] || statusColors.open}">
-                        ${task.status}
+                        ${escapeHtml(task.status)}
                       </span>
                       <span class="task-priority-badge" style="background: ${priorityColors[task.priority] || priorityColors.medium}">
-                        ${task.priority}
+                        ${escapeHtml(task.priority)}
                       </span>
                       ${task.tabIds && task.tabIds.length > 0 ? `
                         <span class="task-meta">${tPlural('dashboard_collections_taskTabCount', task.tabIds.length)}</span>
@@ -1039,7 +1031,7 @@ function setupEmojiPicker() {
   function renderEmojiGrid(category) {
     const emojis = EMOJI_CATEGORIES[category].emojis;
     emojiGrid.innerHTML = emojis.map(emoji =>
-      `<button type="button" class="emoji-btn" data-emoji="${emoji}">${emoji}</button>`
+      `<button type="button" class="emoji-btn" data-emoji="${escapeHtml(emoji)}">${escapeHtml(emoji)}</button>`
     ).join('');
 
     // Add click handlers to emoji buttons

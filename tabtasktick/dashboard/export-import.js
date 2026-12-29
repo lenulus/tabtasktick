@@ -1,6 +1,7 @@
 // Export/Import functionality for the dashboard
 
 import { t, tPlural } from '../services/utils/i18n.js';
+import { escapeHtml } from '../services/utils/html.js';
 import { showNotification } from './modules/core/shared-utils.js';
 
 let importedData = null;
@@ -640,18 +641,18 @@ function renderBackupGroup(backups) {
     ]);
 
     return `
-      <div class="backup-item" data-download-id="${backup.downloadId}">
+      <div class="backup-item" data-download-id="${escapeHtml(backup.downloadId)}">
         <div class="backup-info">
           <div class="backup-header">
-            <div class="backup-name">${backup.filename}</div>
+            <div class="backup-name">${escapeHtml(backup.filename)}</div>
             ${badge}
           </div>
           <div class="backup-details">
-            ${details}
+            ${escapeHtml(details)}
           </div>
         </div>
         <div class="backup-actions">
-          <button class="btn-action btn-show" data-action="show" data-download-id="${backup.downloadId}" title="${t('dashboard_backup_showFileTitle')}">
+          <button class="btn-action btn-show" data-action="show" data-download-id="${escapeHtml(backup.downloadId)}" title="${t('dashboard_backup_showFileTitle')}">
             ${t('dashboard_backup_showFile')}
           </button>
         </div>

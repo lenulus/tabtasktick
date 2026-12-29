@@ -1079,7 +1079,7 @@
     "message": "모든 데이터 지우기"
   },
   "options_clearData_desc": {
-    "message": "미룬 탭, 규칙, 설정을 포함한 모든 확장 프로그램 데이터 제거"
+    "message": "컬렉션, 작업, 미룬 탭, 규칙, 설정을 포함한 모든 확장 프로그램 데이터 제거"
   },
   "options_clearData_btn": {
     "message": "모든 데이터 지우기"
@@ -1148,7 +1148,7 @@
     "message": "기록을 지우지 못했습니다"
   },
   "options_confirm_clearData": {
-    "message": "모든 데이터를 지우시겠습니까? 이 작업은 되돌릴 수 없습니다."
+    "message": "모든 데이터를 지우시겠습니까? 컬렉션, 작업, 미룬 탭도 삭제됩니다. 이 작업은 되돌릴 수 없습니다."
   },
   "options_notify_dataCleared": {
     "message": "모든 데이터가 지워졌습니다"
@@ -2271,9 +2271,6 @@
   },
   "sidepanel_tabchip_closed": {
     "message": "닫힘"
-  },
-  "sidepanel_tabchip_removeLabel": {
-    "message": "탭 참조 제거"
   },
   "sidepanel_tabchip_removeAssociation": {
     "message": "탭 연결 제거"

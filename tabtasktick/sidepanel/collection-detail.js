@@ -15,6 +15,8 @@ import { EmojiPicker } from './components/emoji-picker.js';
 import { getCurrentTabSnapshot } from '../services/utils/tab-snapshot.js';
 import { TabChipRenderer } from './components/tab-chip-renderer.js';
 import { t } from '../services/utils/i18n.js';
+import { escapeHtml } from '../services/utils/html.js';
+import { getFaviconUrl } from '../services/utils/favicon.js';
 
 export class CollectionDetailView {
   constructor(controller) {
@@ -235,19 +237,19 @@ export class CollectionDetailView {
    */
   renderCollectionHeader(collection) {
     const icon = collection.icon || '📁';
-    const name = this.escapeHtml(collection.name || t('sidepanel_detail_untitledCollection'));
+    const name = escapeHtml(collection.name || t('sidepanel_detail_untitledCollection'));
     const description = collection.description
-      ? this.escapeHtml(collection.description)
+      ? escapeHtml(collection.description)
       : '';
 
     const windowInfo = collection.isActive && collection.windowId
-      ? `<span class="window-badge">${this.escapeHtml(t('sidepanel_detail_windowBadge', String(collection.windowId)))}</span>`
+      ? `<span class="window-badge">${escapeHtml(t('sidepanel_detail_windowBadge', String(collection.windowId)))}</span>`
       : '';
 
     return `
       <div class="collection-header-detail">
         <div class="collection-title-row">
-          <div class="collection-icon-large">${icon}</div>
+          <div class="collection-icon-large">${escapeHtml(icon)}</div>
           <div class="collection-header-info">
             <h2 class="collection-name-large">
               ${collection.isActive ? '<span class="active-indicator">🟢</span>' : ''}
@@ -261,7 +263,7 @@ export class CollectionDetailView {
         ${collection.tags && collection.tags.length > 0 ? `
           <div class="collection-tags-large">
             ${collection.tags.map(tag =>
-    `<span class="tag">${this.escapeHtml(tag)}</span>`
+    `<span class="tag">${escapeHtml(tag)}</span>`
   ).join('')}
           </div>
         ` : ''}
@@ -310,21 +312,21 @@ export class CollectionDetailView {
 
           ${openTasks.length > 0 ? `
             <div class="task-group">
-              <h4 class="task-group-title">${this.escapeHtml(t('sidepanel_detail_tasksOpen', String(openTasks.length)))}</h4>
+              <h4 class="task-group-title">${escapeHtml(t('sidepanel_detail_tasksOpen', String(openTasks.length)))}</h4>
               ${openTasks.map(task => this.renderTaskCard(task, tabs)).join('')}
             </div>
           ` : ''}
 
           ${activeTasks.length > 0 ? `
             <div class="task-group">
-              <h4 class="task-group-title">${this.escapeHtml(t('sidepanel_detail_tasksActive', String(activeTasks.length)))}</h4>
+              <h4 class="task-group-title">${escapeHtml(t('sidepanel_detail_tasksActive', String(activeTasks.length)))}</h4>
               ${activeTasks.map(task => this.renderTaskCard(task, tabs)).join('')}
             </div>
           ` : ''}
 
           ${completedTasks.length > 0 ? `
             <div class="task-group">
-              <h4 class="task-group-title">${this.escapeHtml(t('sidepanel_detail_tasksCompleted', String(completedTasks.length)))}</h4>
+              <h4 class="task-group-title">${escapeHtml(t('sidepanel_detail_tasksCompleted', String(completedTasks.length)))}</h4>
               ${completedTasks.map(task => this.renderTaskCard(task, tabs)).join('')}
             </div>
           ` : ''}
@@ -351,8 +353,8 @@ export class CollectionDetailView {
 
     const tabsPreview = referencedTabs.length > 0
       ? `<div class="task-tabs-preview">
-           → ${referencedTabs.slice(0, 2).map(tabRef => this.escapeHtml(tabRef.title || tabRef.url)).join(', ')}
-           ${referencedTabs.length > 2 ? this.escapeHtml(t('sidepanel_detail_moreTabs', String(referencedTabs.length - 2))) : ''}
+           → ${referencedTabs.slice(0, 2).map(tabRef => escapeHtml(tabRef.title || tabRef.url)).join(', ')}
+           ${referencedTabs.length > 2 ? escapeHtml(t('sidepanel_detail_moreTabs', String(referencedTabs.length - 2))) : ''}
          </div>`
       : '';
 
@@ -365,21 +367,21 @@ export class CollectionDetailView {
     const statusLabel = statusLabels[task.status] || task.status;
 
     return `
-      <div class="task-card-detail" data-task-id="${task.id}">
+      <div class="task-card-detail" data-task-id="${escapeHtml(task.id)}">
         <div class="task-header-detail">
           <span class="task-priority-icon">${priorityIcon}</span>
-          <span class="task-summary">${this.escapeHtml(task.summary)}</span>
-          <span class="task-status-badge status-${task.status}">${this.escapeHtml(statusLabel)}</span>
+          <span class="task-summary">${escapeHtml(task.summary)}</span>
+          <span class="task-status-badge status-${escapeHtml(task.status)}">${escapeHtml(statusLabel)}</span>
         </div>
         ${tabsPreview}
         <div class="task-actions-detail">
-          <button class="btn-icon" data-action="open-task-tabs" data-task-id="${task.id}" title="${this.escapeHtml(t('sidepanel_detail_openTabsTitle'))}">
+          <button class="btn-icon" data-action="open-task-tabs" data-task-id="${escapeHtml(task.id)}" title="${escapeHtml(t('sidepanel_detail_openTabsTitle'))}">
             📂
           </button>
-          <button class="btn-icon" data-action="mark-fixed" data-task-id="${task.id}" title="${this.escapeHtml(t('sidepanel_detail_markFixedTitle'))}">
+          <button class="btn-icon" data-action="mark-fixed" data-task-id="${escapeHtml(task.id)}" title="${escapeHtml(t('sidepanel_detail_markFixedTitle'))}">
             ✓
           </button>
-          <button class="btn-icon" data-action="edit-task" data-task-id="${task.id}" title="${this.escapeHtml(t('sidepanel_detail_editTaskTitle'))}">
+          <button class="btn-icon" data-action="edit-task" data-task-id="${escapeHtml(task.id)}" title="${escapeHtml(t('sidepanel_detail_editTaskTitle'))}">
             ✏️
           </button>
         </div>
@@ -398,7 +400,7 @@ export class CollectionDetailView {
         <div class="section-header-detail">
           <h3 class="section-title-detail">
             ${t('sidepanel_detail_foldersHeader')}
-            <span class="section-count-detail">${this.escapeHtml(t('sidepanel_detail_foldersCount', [String(folders.length), String(tabs.length)]))}</span>
+            <span class="section-count-detail">${escapeHtml(t('sidepanel_detail_foldersCount', [String(folders.length), String(tabs.length)]))}</span>
           </h3>
         </div>
 
@@ -425,11 +427,11 @@ export class CollectionDetailView {
     const isExpanded = this.expandedFolders.has(folder.id);
 
     return `
-      <div class="folder-card" data-folder-id="${folder.id}">
-        <div class="folder-header" data-action="toggle-folder" data-folder-id="${folder.id}">
+      <div class="folder-card" data-folder-id="${escapeHtml(folder.id)}">
+        <div class="folder-header" data-action="toggle-folder" data-folder-id="${escapeHtml(folder.id)}">
           <span class="folder-toggle">${isExpanded ? '▼' : '▶'}</span>
-          <span class="folder-name">${this.escapeHtml(folder.name || t('sidepanel_detail_untitledFolder'))}</span>
-          <span class="folder-count">${this.escapeHtml(t('sidepanel_detail_folderTabsCount', String(folderTabs.length)))}</span>
+          <span class="folder-name">${escapeHtml(folder.name || t('sidepanel_detail_untitledFolder'))}</span>
+          <span class="folder-count">${escapeHtml(t('sidepanel_detail_folderTabsCount', String(folderTabs.length)))}</span>
         </div>
 
         <div class="folder-tabs ${isExpanded ? 'expanded' : 'collapsed'}">
@@ -450,7 +452,7 @@ export class CollectionDetailView {
         <div class="folder-header" data-action="toggle-folder" data-folder-id="ungrouped">
           <span class="folder-toggle">${isExpanded ? '▼' : '▶'}</span>
           <span class="folder-name">${t('sidepanel_detail_ungroupedTabs')}</span>
-          <span class="folder-count">${this.escapeHtml(t('sidepanel_detail_folderTabsCount', String(ungroupedTabs.length)))}</span>
+          <span class="folder-count">${escapeHtml(t('sidepanel_detail_folderTabsCount', String(ungroupedTabs.length)))}</span>
         </div>
 
         <div class="folder-tabs ${isExpanded ? 'expanded' : 'collapsed'}">
@@ -464,26 +466,25 @@ export class CollectionDetailView {
    * Render tab with inline note editing
    */
   renderTab(tab) {
-    const favicon = tab.favicon || '📄';
-    const title = this.escapeHtml(tab.title || tab.url);
-    const note = tab.note ? this.escapeHtml(tab.note) : '';
+    const title = escapeHtml(tab.title || tab.url);
+    const note = tab.note ? escapeHtml(tab.note) : '';
 
     return `
-      <div class="tab-item" data-tab-id="${tab.id}">
+      <div class="tab-item" data-tab-id="${escapeHtml(tab.id)}">
         <div class="tab-header-item">
           ${tab.isPinned ? '<span class="tab-pinned-icon">📌</span>' : ''}
-          <img src="${favicon}" class="tab-favicon" alt="" data-favicon>
+          <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="tab-favicon" alt="">
           <span class="tab-title">${title}</span>
         </div>
         <div class="tab-note-container">
           <textarea
             class="tab-note-input"
-            data-tab-id="${tab.id}"
-            placeholder="${this.escapeHtml(t('sidepanel_detail_notePlaceholder'))}"
+            data-tab-id="${escapeHtml(tab.id)}"
+            placeholder="${escapeHtml(t('sidepanel_detail_notePlaceholder'))}"
             maxlength="255"
             rows="1"
           >${note}</textarea>
-          <span class="tab-note-chars">${this.escapeHtml(t('sidepanel_detail_noteChars', String(note.length)))}</span>
+          <span class="tab-note-chars">${escapeHtml(t('sidepanel_detail_noteChars', String((tab.note || '').length)))}</span>
         </div>
       </div>
     `;
@@ -538,7 +539,7 @@ export class CollectionDetailView {
               <label class="setting-label setting-label-slider">
                 <span class="setting-text">
                   <strong>${t('sidepanel_detail_syncDelayTitle')}</strong>
-                  <span class="setting-description">${this.escapeHtml(t('sidepanel_detail_syncDelayDesc', this.formatSyncDelay(settings.syncDebounceMs)))}</span>
+                  <span class="setting-description">${escapeHtml(t('sidepanel_detail_syncDelayDesc', this.formatSyncDelay(settings.syncDebounceMs)))}</span>
                 </span>
                 <div class="slider-container">
                   <input
@@ -548,7 +549,7 @@ export class CollectionDetailView {
                     min="0"
                     max="10000"
                     step="500"
-                    value="${settings.syncDebounceMs}"
+                    value="${escapeHtml(settings.syncDebounceMs)}"
                     ${!settings.trackingEnabled ? 'disabled' : ''}
                   >
                   <div class="slider-labels">
@@ -560,7 +561,7 @@ export class CollectionDetailView {
               </label>
             </div>
 
-            <div class="sync-status" data-collection-id="${collection.id}">
+            <div class="sync-status" data-collection-id="${escapeHtml(collection.id)}">
               <div class="sync-status-header">
                 <strong>${t('sidepanel_detail_syncStatus')}</strong>
               </div>
@@ -711,14 +712,6 @@ export class CollectionDetailView {
         }
       }
     });
-
-    // Favicon error handling (CSP-compliant)
-    const faviconImages = this.container.querySelectorAll('[data-favicon]');
-    faviconImages.forEach(img => {
-      img.addEventListener('error', function() {
-        this.style.display = 'none';
-      });
-    });
   }
 
   /**
@@ -803,14 +796,11 @@ export class CollectionDetailView {
     // Phase 11: Render tab references or get current tab
     let tabReferencesHtml = '';
     if (task) {
-      tabReferencesHtml = await TabChipRenderer.renderTabReferences(
-        task.tabReferences || [],
-        this.escapeHtml.bind(this)
-      );
+      tabReferencesHtml = await TabChipRenderer.renderTabReferences(task.tabReferences || []);
     } else {
       const currentTab = await getCurrentTabSnapshot();
       tabReferencesHtml = currentTab
-        ? TabChipRenderer.renderTabChip(currentTab, this.escapeHtml.bind(this))
+        ? TabChipRenderer.renderTabChip(currentTab)
         : TabChipRenderer.renderEmptyTabState();
     }
 
@@ -821,7 +811,7 @@ export class CollectionDetailView {
           type="text"
           id="task-summary"
           name="summary"
-          value="${task ? this.escapeHtml(task.summary) : ''}"
+          value="${task ? escapeHtml(task.summary) : ''}"
           required
           class="form-input"
         >
@@ -843,7 +833,7 @@ export class CollectionDetailView {
           name="notes"
           class="form-textarea"
           rows="3"
-        >${task ? this.escapeHtml(task.notes || '') : ''}</textarea>
+        >${task ? escapeHtml(task.notes || '') : ''}</textarea>
       </div>
 
       <div class="form-row">
@@ -885,9 +875,9 @@ export class CollectionDetailView {
           type="text"
           id="task-tags"
           name="tags"
-          value="${task?.tags ? task.tags.join(', ') : ''}"
+          value="${escapeHtml(task?.tags ? task.tags.join(', ') : '')}"
           class="form-input"
-          placeholder="${this.escapeHtml(t('sidepanel_detail_form_tagsPlaceholder'))}"
+          placeholder="${escapeHtml(t('sidepanel_detail_form_tagsPlaceholder'))}"
         >
       </div>
     `;
@@ -897,7 +887,6 @@ export class CollectionDetailView {
       TabChipRenderer.setupTabChipHandlers(
         '#tab-chip-container',
         task ? task.tabReferences || [] : [],
-        this.escapeHtml.bind(this),
         { multipleMode: true } // Multiple tabs allowed
       );
     }, 0);
@@ -1190,7 +1179,7 @@ export class CollectionDetailView {
           type="text"
           id="edit-name"
           name="name"
-          value="${this.escapeHtml(collection.name || '')}"
+          value="${escapeHtml(collection.name || '')}"
           required
           class="form-input"
         >
@@ -1203,7 +1192,7 @@ export class CollectionDetailView {
           name="description"
           class="form-textarea"
           rows="3"
-        >${this.escapeHtml(collection.description || '')}</textarea>
+        >${escapeHtml(collection.description || '')}</textarea>
       </div>
 
       <div class="form-group" id="icon-group">
@@ -1216,9 +1205,9 @@ export class CollectionDetailView {
           type="text"
           id="edit-tags"
           name="tags"
-          value="${collection.tags ? collection.tags.join(', ') : ''}"
+          value="${escapeHtml(collection.tags ? collection.tags.join(', ') : '')}"
           class="form-input"
-          placeholder="${this.escapeHtml(t('sidepanel_detail_form_collectionTagsPlaceholder'))}"
+          placeholder="${escapeHtml(t('sidepanel_detail_form_collectionTagsPlaceholder'))}"
         >
       </div>
     `;
@@ -1308,16 +1297,4 @@ export class CollectionDetailView {
     if (!timestamp) return t('sidepanel_time_never');
     return new Date(timestamp).toLocaleString();
   }
-
-  /**
-   * Escape HTML to prevent XSS
-   */
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  // Phase 11: Tab chip rendering moved to TabChipRenderer component
-  // See: /sidepanel/components/tab-chip-renderer.js
 }

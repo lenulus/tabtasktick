@@ -1,0 +1,38 @@
+/**
+ * ClearDataService - Deletes everything that the extension has stored
+ *
+ * Everything means: collections with their tabs and tasks, snoozed tabs, rules, settings, statistics,
+ * the backup schedule, and all alarms. Backup files stay in the Downloads folder: they are the user's
+ * own files.
+ *
+ * Some services keep a copy of their data in memory. Each of them has to drop it here, or it would
+ * write the deleted data back with its next change.
+ *
+ * ARCHITECTURE:
+ * - Layer: Execution Service
+ * - Dependencies: SnoozeService, ProgressiveSyncService, WindowService, db
+ * - Used By: background message handler, which keeps rules and settings in memory itself
+ */
+
+import * as SnoozeService from './SnoozeService.js';
+import * as ProgressiveSyncService from './ProgressiveSyncService.js';
+import * as WindowService from './WindowService.js';
+import { clearAllData as clearDatabase } from '../utils/db.js';
+
+/**
+ * Deletes all stored data and alarms.
+ *
+ * @returns {Promise<void>}
+ * @throws {Error} If some of it could not be deleted. It is safe to try again
+ */
+export async function clearAllData() {
+  await SnoozeService.deleteAllSnoozedTabs();
+
+  await clearDatabase();
+  await ProgressiveSyncService.refreshAllSettings();
+  WindowService.clearCollectionCache();
+
+  await chrome.storage.local.clear();
+  await chrome.storage.session.clear();
+  await chrome.alarms.clearAll();
+}

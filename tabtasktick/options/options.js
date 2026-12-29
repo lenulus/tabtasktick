@@ -223,7 +223,9 @@ async function clearAllData() {
   }
 
   try {
-    await chrome.storage.local.clear();
+    const result = await sendMessage({ action: 'clearAllData' });
+    if (!result?.success) throw new Error(result?.error);
+    localStorage.clear(); // Shared with the dashboard. Only pages can reach it
     await loadSettings();
     showNotification(t('options_notify_dataCleared'));
   } catch (error) {

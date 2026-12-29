@@ -448,6 +448,22 @@ export async function deleteSnoozedTab(snoozedTabId) {
 }
 
 /**
+ * Deletes all snoozed tabs without opening them. The details of snoozed windows are left to the
+ * regular cleanup.
+ *
+ * @returns {Promise<void>}
+ *
+ * @example
+ * await deleteAllSnoozedTabs();
+ */
+export async function deleteAllSnoozedTabs() {
+  await ensureInitialized();
+  snoozedTabs = [];
+  await saveSnoozedTabs();
+  await syncAlarms();
+}
+
+/**
  * Updates the wake-up time for a snoozed tab.
  *
  * Changes the snoozeUntil timestamp and updates the wake-up alarm. This is used when the user wants to postpone or advance a scheduled

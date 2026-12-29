@@ -30,6 +30,7 @@ export function createFakeBrowser() {
     windows: createEvents(['onRemoved'])
   };
   let storage = {};
+  let sessionStorage = {};
   const unopenableUrls = new Set(); // Chrome refuses these with an error
   let downloadError = null; // When set, downloads start and are then interrupted with it
 
@@ -238,6 +239,21 @@ export function createFakeBrowser() {
           const saved = clone(items); // Chrome serializes when set() is called
           await later();
           Object.assign(storage, saved);
+        },
+        async clear() {
+          await later();
+          storage = {};
+        }
+      },
+      session: {
+        async get() {
+          return clone(sessionStorage);
+        },
+        async set(items) {
+          Object.assign(sessionStorage, clone(items));
+        },
+        async clear() {
+          sessionStorage = {};
         }
       }
     },
@@ -249,6 +265,10 @@ export function createFakeBrowser() {
       },
       async clear(name) {
         return alarms.delete(name);
+      },
+      async clearAll() {
+        alarms.clear();
+        return true;
       },
       async get(name) {
         return clone(alarms.get(name));

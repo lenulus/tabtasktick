@@ -29,6 +29,7 @@ import { t, localizeDocument } from '../services/utils/i18n.js';
 
 // Console capture for logging
 import { initConsoleCapture } from '../services/utils/console-capture.js';
+import { escapeHtml } from '../services/utils/html.js';
 initConsoleCapture();
 
 class SidePanelController {
@@ -475,7 +476,7 @@ class SidePanelController {
     const formHtml = `
       <form id="save-window-form" class="modal-form">
         <p style="color: var(--text-secondary); margin-bottom: var(--spacing-lg);">
-          ${this.escapeHtml(this.formatSaveWindowIntro(tabCount, folderCount))}
+          ${escapeHtml(this.formatSaveWindowIntro(tabCount, folderCount))}
         </p>
 
         <div class="form-group">
@@ -487,8 +488,8 @@ class SidePanelController {
             class="form-control"
             required
             maxlength="255"
-            placeholder="${this.escapeHtml(t('sidepanel_form_namePlaceholder'))}"
-            value="${this.escapeHtml(suggestedName)}"
+            placeholder="${escapeHtml(t('sidepanel_form_namePlaceholder'))}"
+            value="${escapeHtml(suggestedName)}"
           >
         </div>
 
@@ -499,7 +500,7 @@ class SidePanelController {
             name="description"
             class="form-control"
             rows="3"
-            placeholder="${this.escapeHtml(t('sidepanel_form_descriptionPlaceholder'))}"
+            placeholder="${escapeHtml(t('sidepanel_form_descriptionPlaceholder'))}"
           ></textarea>
         </div>
 
@@ -518,7 +519,7 @@ class SidePanelController {
             id="collection-tags"
             name="tags"
             class="form-control"
-            placeholder="${this.escapeHtml(t('sidepanel_form_tagsPlaceholder'))}"
+            placeholder="${escapeHtml(t('sidepanel_form_tagsPlaceholder'))}"
           >
         </div>
 
@@ -725,7 +726,7 @@ class SidePanelController {
             class="form-control"
             required
             maxlength="255"
-            placeholder="${this.escapeHtml(t('sidepanel_task_summaryPlaceholder'))}"
+            placeholder="${escapeHtml(t('sidepanel_task_summaryPlaceholder'))}"
           >
         </div>
 
@@ -733,7 +734,7 @@ class SidePanelController {
         <div class="tab-association-section" id="tab-association-section">
           <label class="section-label">${t('sidepanel_task_contextLabel')}</label>
           <div class="tab-chip-container" id="tab-chip-container">
-            ${currentTabSnapshot ? TabChipRenderer.renderTabChip(currentTabSnapshot, this.escapeHtml.bind(this)) : TabChipRenderer.renderEmptyTabState()}
+            ${currentTabSnapshot ? TabChipRenderer.renderTabChip(currentTabSnapshot) : TabChipRenderer.renderEmptyTabState()}
           </div>
           <p class="helper-text">${t('sidepanel_task_contextHelperThis')}</p>
         </div>
@@ -745,7 +746,7 @@ class SidePanelController {
             name="notes"
             class="form-control"
             rows="4"
-            placeholder="${this.escapeHtml(t('sidepanel_task_notesPlaceholder'))}"
+            placeholder="${escapeHtml(t('sidepanel_task_notesPlaceholder'))}"
           ></textarea>
         </div>
 
@@ -765,7 +766,7 @@ class SidePanelController {
             <select id="new-task-collection" name="collectionId" class="form-control">
               <option value="">${t('sidepanel_task_uncategorized')}</option>
               ${(this.collectionsData || []).map(c =>
-    `<option value="${c.id}">${this.escapeHtml(c.name || t('sidepanel_task_unnamed'))}</option>`
+    `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name || t('sidepanel_task_unnamed'))}</option>`
   ).join('')}
             </select>
           </div>
@@ -788,7 +789,7 @@ class SidePanelController {
             id="new-task-tags"
             name="tags"
             class="form-control"
-            placeholder="${this.escapeHtml(t('sidepanel_task_tagsPlaceholderUrgent'))}"
+            placeholder="${escapeHtml(t('sidepanel_task_tagsPlaceholderUrgent'))}"
           >
         </div>
 
@@ -822,7 +823,6 @@ class SidePanelController {
       TabChipRenderer.setupTabChipHandlers(
         '#tab-chip-container',
         currentTabSnapshot ? [currentTabSnapshot] : [],
-        this.escapeHtml.bind(this),
         { multipleMode: false } // Single tab for create modal
       );
     });
@@ -890,16 +890,6 @@ class SidePanelController {
         'error'
       );
     }
-  }
-
-  /**
-   * Escape HTML to prevent XSS
-   */
-  escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
 
   /**
@@ -1349,7 +1339,7 @@ class SidePanelController {
         <div class="empty-icon">🔍</div>
         <h3 class="empty-title">${t(titleKey)}</h3>
         <p class="empty-description">
-          ${this.escapeHtml(t(descKey, this.searchQuery))}
+          ${escapeHtml(t(descKey, this.searchQuery))}
         </p>
       </div>
     `;
@@ -1421,7 +1411,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.body.innerHTML = `
       <div style="padding: 20px; color: red;">
         <h2>${t('sidepanel_panel_initError')}</h2>
-        <pre>${error.message}\n${error.stack}</pre>
+        <pre>${escapeHtml(error.message)}\n${escapeHtml(error.stack)}</pre>
       </div>
     `;
   }

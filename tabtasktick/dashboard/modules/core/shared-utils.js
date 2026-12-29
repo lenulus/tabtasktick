@@ -5,6 +5,7 @@
 import state from './state.js';
 import { getWindowNames, setWindowNames } from '../../../services/utils/WindowNameService.js';
 import { t } from '../../../services/utils/i18n.js';
+import { escapeHtml } from '../../../services/utils/html.js';
 
 // Selection state management
 export const selectionState = {
@@ -147,9 +148,9 @@ export async function showRenameWindowsDialog() {
             <label style="min-width: 100px; color: #6c757d; font-size: 14px;">${t('dashboard_rename_windowLabel', [String(windows.indexOf(win) + 1)])}</label>
             <input type="text"
                    class="rename-input"
-                   data-window-id="${win.id}"
+                   data-window-id="${escapeHtml(win.id)}"
                    placeholder="${t('dashboard_rename_placeholder')}"
-                   value="${windowNames[win.id] || ''}"
+                   value="${escapeHtml(windowNames[win.id] || '')}"
                    style="flex: 1; padding: 8px 12px; border: 1px solid #e9ecef; border-radius: 6px; font-size: 14px;">
           </div>
         `).join('')}

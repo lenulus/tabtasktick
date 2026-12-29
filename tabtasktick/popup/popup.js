@@ -1,8 +1,8 @@
 // Popup JavaScript for TabTaskTick
 
 /* global SnoozeModal */
-// SnoozeModal is loaded as a non-module global via <script src="../components/snooze-modal.js">
-// in popup.html (before this module), so it is not imported here.
+// SnoozeModal is a global that ../components/snooze-modal.js sets. popup.html loads that before
+// this module, so it is not imported here.
 
 // ============================================================================
 // Imports
@@ -12,6 +12,8 @@ import { exitTestMode } from '../services/execution/TestModeService.js';
 import { initConsoleCapture } from '../services/utils/console-capture.js';
 import { setPendingAction } from '../services/execution/SidePanelNavigationService.js';
 import { t, tPlural, localizeDocument } from '../services/utils/i18n.js';
+import { escapeHtml } from '../services/utils/html.js';
+import { getFaviconUrl } from '../services/utils/favicon.js';
 import * as ReviewPromptService from '../services/execution/ReviewPromptService.js';
 
 // Initialize console capture immediately
@@ -179,7 +181,8 @@ async function loadTestModeStatus() {
 
 /**
  * Setup developer features visibility based on Developer Mode setting
- * Hides debug buttons when Developer Mode is OFF
+ * Hides debug buttons when Developer Mode is OFF, and the test panel also where it is missing:
+ * package-ext.sh leaves it out of the released extension
  */
 async function setupDeveloperFeatures() {
   try {
@@ -190,10 +193,20 @@ async function setupDeveloperFeatures() {
       elements.debugBtn.style.display = developerMode ? '' : 'none';
     }
     if (elements.testPanel) {
-      elements.testPanel.style.display = developerMode ? '' : 'none';
+      const showTestPanel = developerMode && await isInstalled('test-panel/test-panel.html');
+      elements.testPanel.style.display = showTestPanel ? '' : 'none';
     }
   } catch (error) {
     console.error('Failed to setup developer features:', error);
+  }
+}
+
+/** Checks whether the extension contains a file */
+async function isInstalled(path) {
+  try {
+    return (await fetch(chrome.runtime.getURL(path))).ok;
+  } catch {
+    return false;
   }
 }
 
@@ -334,10 +347,10 @@ function updateRulesList(rules) {
     ruleEl.innerHTML = `
       <div class="rule-name">
         <div class="rule-indicator ${!rule.enabled ? 'inactive' : ''}"></div>
-        <span>${rule.name}</span>
+        <span>${escapeHtml(rule.name)}</span>
       </div>
       <label class="toggle-switch">
-        <input type="checkbox" data-rule-id="${rule.id}" ${rule.enabled ? 'checked' : ''}>
+        <input type="checkbox" data-rule-id="${escapeHtml(rule.id)}" ${rule.enabled ? 'checked' : ''}>
         <span class="toggle-slider"></span>
       </label>
     `;
@@ -366,8 +379,8 @@ function updateDomainsList(domains) {
     const domainEl = document.createElement('div');
     domainEl.className = 'domain-item';
     domainEl.innerHTML = `
-      <span class="domain-name" title="${domain.domain}">${domain.domain}</span>
-      <span class="domain-count">${domain.count}</span>
+      <span class="domain-name" title="${escapeHtml(domain.domain)}">${escapeHtml(domain.domain)}</span>
+      <span class="domain-count">${escapeHtml(domain.count)}</span>
     `;
     elements.domainsList.appendChild(domainEl);
   });
@@ -410,7 +423,7 @@ function updateSnoozedList(snoozedTabs) {
     const groupHeader = document.createElement('div');
     groupHeader.className = 'snoozed-group-header';
     groupHeader.innerHTML = `
-      <span class="group-title">${group.title}</span>
+      <span class="group-title">${escapeHtml(group.title)}</span>
       <span class="group-count">(${group.items.length})</span>
     `;
     elements.snoozedList.appendChild(groupHeader);
@@ -477,13 +490,13 @@ function createWindowSnoozeElement(windowSnooze) {
       <div class="snoozed-time">${timeRemaining}</div>
     </div>
     <div class="snoozed-actions">
-      <button class="snoozed-action wake-window-btn" data-window-snooze-id="${windowSnooze.windowSnoozeId}" title="${t('popup_snoozed_restoreWindow')}">
+      <button class="snoozed-action wake-window-btn" data-window-snooze-id="${escapeHtml(windowSnooze.windowSnoozeId)}" title="${t('popup_snoozed_restoreWindow')}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <circle cx="12" cy="12" r="10"></circle>
           <polyline points="12 6 12 12 16 14"></polyline>
         </svg>
       </button>
-      <button class="snoozed-action delete-window-btn" data-window-snooze-id="${windowSnooze.windowSnoozeId}" title="${t('popup_snoozed_deleteWindow')}">
+      <button class="snoozed-action delete-window-btn" data-window-snooze-id="${escapeHtml(windowSnooze.windowSnoozeId)}" title="${t('popup_snoozed_deleteWindow')}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -519,28 +532,27 @@ function createSnoozedTabElement(tab) {
   tabEl.className = 'snoozed-tab';
 
   const timeRemaining = getTimeRemaining(tab.wakeTime || tab.snoozeUntil);
-  const favicon = tab.favicon || tab.favIconUrl || '../icons/icon-16.png';
 
   tabEl.innerHTML = `
-    <img src="${favicon}" class="snoozed-favicon" onerror="this.src='../icons/icon-16.png'">
+    <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="snoozed-favicon">
     <div class="snoozed-info">
-      <div class="snoozed-title" title="${tab.title}">${tab.title}</div>
+      <div class="snoozed-title" title="${escapeHtml(tab.title)}">${escapeHtml(tab.title)}</div>
       <div class="snoozed-time">${timeRemaining}</div>
     </div>
     <div class="snoozed-actions">
-      <button class="snoozed-action wake-btn" data-tab-id="${tab.id}" title="${t('popup_snoozed_wakeNow')}">
+      <button class="snoozed-action wake-btn" data-tab-id="${escapeHtml(tab.id)}" title="${t('popup_snoozed_wakeNow')}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <circle cx="12" cy="12" r="10"></circle>
           <polyline points="12 6 12 12 16 14"></polyline>
         </svg>
       </button>
-      <button class="snoozed-action reschedule-btn" data-tab-id="${tab.id}" title="${t('popup_snoozed_reschedule')}">
+      <button class="snoozed-action reschedule-btn" data-tab-id="${escapeHtml(tab.id)}" title="${t('popup_snoozed_reschedule')}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <polyline points="1 4 1 10 7 10"></polyline>
           <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
         </svg>
       </button>
-      <button class="snoozed-action delete-btn" data-tab-id="${tab.id}" title="${t('common_delete')}">
+      <button class="snoozed-action delete-btn" data-tab-id="${escapeHtml(tab.id)}" title="${t('common_delete')}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>

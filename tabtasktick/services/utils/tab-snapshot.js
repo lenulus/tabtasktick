@@ -239,39 +239,3 @@ export function formatTabTitle(title, maxLength = 40) {
   if (title.length <= maxLength) return title;
   return title.slice(0, maxLength - 3) + '...';
 }
-
-/**
- * Get domain from URL for display
- *
- * @param {string} url - Full URL
- * @returns {string} Domain (e.g., "github.com")
- */
-export function getDomainFromUrl(url) {
-  if (!url) return '';
-
-  try {
-    const urlObj = new URL(url);
-    return urlObj.hostname;
-  } catch (error) {
-    return '';
-  }
-}
-
-/**
- * Generate fallback favicon URL from domain
- *
- * @param {string} url - Tab URL
- * @returns {string} Favicon URL or empty string
- */
-export function getFallbackFavicon(url) {
-  const domain = getDomainFromUrl(url);
-  if (!domain) return ''; // No favicon available
-
-  // Try to get favicon from Google's service (works across contexts)
-  try {
-    const urlObj = new URL(url);
-    return `https://www.google.com/s2/favicons?domain=${urlObj.hostname}&sz=16`;
-  } catch (error) {
-    return ''; // Invalid URL, no favicon
-  }
-}

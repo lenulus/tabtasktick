@@ -4,7 +4,6 @@
 import {
   normalizeUrl,
   generateWindowColor,
-  getFaviconUrl,
   getGroupColor,
   getTabState,
   getLastAccessText,
@@ -33,6 +32,8 @@ import {
 } from '../../../services/utils/WindowNameService.js';
 
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { escapeHtml, safeColor } from '../../../services/utils/html.js';
+import { getFaviconUrl } from '../../../services/utils/favicon.js';
 
 // Track window filter selection to restore after rename dialog
 let lastWindowFilterSelection = 'all';
@@ -301,51 +302,25 @@ export function renderGridView(tabs) {
     const badges = [];
     if (tab.pinned) badges.push(`<span class="tab-badge pinned">${t('dashboard_tabs_badgePinned')}</span>`);
     if (tab.audible) badges.push(`<span class="tab-badge audible">${t('dashboard_tabs_badgePlaying')}</span>`);
-    if (tab.category && tab.category !== 'unknown') badges.push(`<span class="tab-badge category">${tab.category}</span>`);
-    
-    // Filter out invalid favicon URLs
-    const filterFaviconUrl = (url) => {
-      if (!url) return '../icons/icon-16.png';
-      // Skip chrome-extension:// URLs from other extensions
-      if (url.startsWith('chrome-extension://') && !url.includes(chrome.runtime.id)) {
-        return '../icons/icon-16.png';
-      }
-      // Skip invalid URLs
-      if (url === 'chrome-extension://invalid/') {
-        return '../icons/icon-16.png';
-      }
-      return url;
-    };
-    
-    const safeFaviconUrl = filterFaviconUrl(getFaviconUrl(tab));
+    if (tab.category && tab.category !== 'unknown') badges.push(`<span class="tab-badge category">${escapeHtml(tab.category)}</span>`);
     
     card.innerHTML = `
-      <div class="window-indicator" style="background: ${tab.windowColor || '#999'};" title="${tab.windowName || t('dashboard_tabs_unknownWindow')}"></div>
+      <div class="window-indicator" style="background: ${safeColor(tab.windowColor, '#999')};" title="${escapeHtml(tab.windowName || t('dashboard_tabs_unknownWindow'))}"></div>
       <label class="tab-select-wrapper">
-        <input type="checkbox" class="tab-checkbox" data-tab-id="${tab.id}" ${state.selectedTabs.has(tab.id) ? 'checked' : ''}>
+        <input type="checkbox" class="tab-checkbox" data-tab-id="${escapeHtml(tab.id)}" ${state.selectedTabs.has(tab.id) ? 'checked' : ''}>
         <span class="tab-select-indicator"></span>
       </label>
       <div class="tab-header">
-        <img src="${safeFaviconUrl}" class="tab-favicon" data-fallback="../icons/icon-16.png">
-        <div class="tab-title" title="${tab.title}">${tab.title}</div>
+        <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="tab-favicon">
+        <div class="tab-title" title="${escapeHtml(tab.title)}">${escapeHtml(tab.title)}</div>
       </div>
-      <div class="tab-url" title="${tab.url}">${new URL(tab.url).hostname}</div>
+      <div class="tab-url" title="${escapeHtml(tab.url)}">${escapeHtml(new URL(tab.url).hostname)}</div>
       ${badges.length > 0 ? `<div class="tab-badges">${badges.join('')}</div>` : ''}
       <div class="tab-hover-info">
-        <span class="tab-state">${getTabState(tab)}</span>
-        <span class="tab-access">${t('dashboard_tabs_lastAccessed', getLastAccessText(tab))}</span>
+        <span class="tab-state">${escapeHtml(getTabState(tab))}</span>
+        <span class="tab-access">${escapeHtml(t('dashboard_tabs_lastAccessed', getLastAccessText(tab)))}</span>
       </div>
     `;
-    
-    // Handle favicon errors silently
-    const favicon = card.querySelector('.tab-favicon');
-    if (favicon) {
-      favicon.addEventListener('error', function(e) {
-        // Prevent error from bubbling up and logging to console
-        e.preventDefault();
-        this.src = this.dataset.fallback || '../icons/icon-16.png';
-      }, true);
-    }
     
     // Add click handler for selection (handleTabSelection handles shift-click range selection internally)
     const checkbox = card.querySelector('.tab-checkbox');
@@ -441,14 +416,14 @@ export function renderTreeView(tabs) {
       <svg class="tree-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
         <polyline points="6 9 12 15 18 9"></polyline>
       </svg>
-      <input type="checkbox" class="tree-select-checkbox" data-window-id="${windowId}"
+      <input type="checkbox" class="tree-select-checkbox" data-window-id="${escapeHtml(windowId)}"
              ${windowCheckedState === 'checked' ? 'checked' : ''}
              title="${t('dashboard_tabs_selectAllInWindow')}">
-      <div class="tree-window-color" style="background: ${window.color};"></div>
-      <div class="tree-window-name">${window.name}</div>
-      <div class="tree-window-count">${tPlural('dashboard_tabs_windowTabCount', totalWindowTabs)}</div>
+      <div class="tree-window-color" style="background: ${safeColor(window.color, '#999')};"></div>
+      <div class="tree-window-name">${escapeHtml(window.name)}</div>
+      <div class="tree-window-count">${escapeHtml(tPlural('dashboard_tabs_windowTabCount', totalWindowTabs))}</div>
       <div class="tree-window-actions">
-        <button class="tree-action-btn" title="${t('dashboard_tabs_closeWindowTitle')}" data-action="close-window" data-window-id="${windowId}">
+        <button class="tree-action-btn" title="${t('dashboard_tabs_closeWindowTitle')}" data-action="close-window" data-window-id="${escapeHtml(windowId)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -491,20 +466,20 @@ export function renderTreeView(tabs) {
         <svg class="tree-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width: 14px; height: 14px;">
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
-        <input type="checkbox" class="tree-select-checkbox" data-group-id="${groupId}"
+        <input type="checkbox" class="tree-select-checkbox" data-group-id="${escapeHtml(groupId)}"
                ${groupCheckedState === 'checked' ? 'checked' : ''}
                title="${t('dashboard_tabs_selectAllInGroup')}">
-        <div class="tree-group-color" style="background: ${group.color};"></div>
-        <div class="tree-group-name" contenteditable="false" data-group-id="${groupId}">${group.name}</div>
+        <div class="tree-group-color" style="background: ${safeColor(group.color, '#999')};"></div>
+        <div class="tree-group-name" contenteditable="false" data-group-id="${escapeHtml(groupId)}">${escapeHtml(group.name)}</div>
         <div class="tree-window-count">${tPlural('dashboard_tabs_windowTabCount', group.tabs.length)}</div>
         <div class="tree-group-actions">
-          <button class="tree-action-btn" title="${t('dashboard_tabs_renameGroupTitle')}" data-action="rename-group" data-group-id="${groupId}">
+          <button class="tree-action-btn" title="${t('dashboard_tabs_renameGroupTitle')}" data-action="rename-group" data-group-id="${escapeHtml(groupId)}">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
             </svg>
           </button>
-          <button class="tree-action-btn" title="${t('dashboard_tabs_closeGroupTitle')}" data-action="close-group" data-group-id="${groupId}">
+          <button class="tree-action-btn" title="${t('dashboard_tabs_closeGroupTitle')}" data-action="close-group" data-group-id="${escapeHtml(groupId)}">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -815,25 +790,11 @@ function createTreeTab(tab) {
   if (tab.pinned) badges.push(`<span class="tree-tab-badge pinned">${t('dashboard_tabs_treeBadgePin')}</span>`);
   if (tab.audible) badges.push(`<span class="tree-tab-badge audible">${t('dashboard_tabs_treeBadgeAudio')}</span>`);
   
-  // Filter out invalid favicon URLs
-  const filterFaviconUrl = (url) => {
-    if (!url) return '../icons/icon-16.png';
-    if (url.startsWith('chrome-extension://') && !url.includes(chrome.runtime.id)) {
-      return '../icons/icon-16.png';
-    }
-    if (url === 'chrome-extension://invalid/') {
-      return '../icons/icon-16.png';
-    }
-    return url;
-  };
-  
-  const safeFaviconUrl = filterFaviconUrl(getFaviconUrl(tab));
-  
   tabEl.innerHTML = `
-    <input type="checkbox" class="tree-tab-checkbox tab-checkbox" data-tab-id="${tab.id}"
+    <input type="checkbox" class="tree-tab-checkbox tab-checkbox" data-tab-id="${escapeHtml(tab.id)}"
            ${state.selectedTabs.has(tab.id) ? 'checked' : ''}>
-    <img src="${safeFaviconUrl}" class="tree-tab-favicon" data-fallback="../icons/icon-16.png">
-    <div class="tree-tab-title" title="${tab.title}">${tab.title}</div>
+    <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="tree-tab-favicon">
+    <div class="tree-tab-title" title="${escapeHtml(tab.title)}">${escapeHtml(tab.title)}</div>
     <button class="tree-tab-details" title="${t('dashboard_tabs_detailsBtnTitle')}">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="10"></circle>
@@ -850,15 +811,6 @@ function createTreeTab(tab) {
     </button>
     ${badges.length > 0 ? `<div class="tree-tab-badges">${badges.join('')}</div>` : ''}
   `;
-  
-  // Handle favicon errors
-  const favicon = tabEl.querySelector('.tree-tab-favicon');
-  if (favicon) {
-    favicon.addEventListener('error', function(e) {
-      e.preventDefault();
-      this.src = this.dataset.fallback || '../icons/icon-16.png';
-    }, true);
-  }
   
   // Add checkbox handler
   const checkbox = tabEl.querySelector('.tab-checkbox');
@@ -1201,15 +1153,15 @@ export function showTabDetails(tab) {
   const formatValue = (value) => {
     if (value === null) return '<span style="color: #999;">null</span>';
     if (value === undefined) return '<span style="color: #999;">undefined</span>';
-    if (typeof value === 'boolean') return `<span style="color: ${value ? '#4caf50' : '#f44336'};">${value}</span>`;
-    if (typeof value === 'number') return `<span style="color: #2196f3;">${value}</span>`;
-    if (typeof value === 'string') return `<span style="color: #ff9800;">"${value}"</span>`;
+    if (typeof value === 'boolean') return `<span style="color: ${value ? '#4caf50' : '#f44336'};">${escapeHtml(value)}</span>`;
+    if (typeof value === 'number') return `<span style="color: #2196f3;">${escapeHtml(value)}</span>`;
+    if (typeof value === 'string') return `<span style="color: #ff9800;">"${escapeHtml(value)}"</span>`;
     if (Array.isArray(value)) {
       if (value.length === 0) return '[]';
       return `<span style="color: #9c27b0;">[${value.length} items]</span>`;
     }
     if (typeof value === 'object') return '<span style="color: #9c27b0;">{...}</span>';
-    return String(value);
+    return escapeHtml(value);
   };
 
   // Build attribute rows
@@ -1219,7 +1171,7 @@ export function showTabDetails(tab) {
 
     // Special handling for certain fields
     if (key === 'categories' && Array.isArray(value)) {
-      displayValue = value.length > 0 ? value.join(', ') : '<span style="color: #999;">none</span>';
+      displayValue = value.length > 0 ? escapeHtml(value.join(', ')) : '<span style="color: #999;">none</span>';
     } else if (key === 'age' || key === 'lastAccess') {
       const ms = value;
       if (ms) {
@@ -1242,7 +1194,7 @@ export function showTabDetails(tab) {
 
     return `
       <tr>
-        <td style="font-weight: 600; padding: 8px; border-bottom: 1px solid #eee; vertical-align: top;">${key}</td>
+        <td style="font-weight: 600; padding: 8px; border-bottom: 1px solid #eee; vertical-align: top;">${escapeHtml(key)}</td>
         <td style="padding: 8px; border-bottom: 1px solid #eee; font-family: monospace; font-size: 13px;">${displayValue}</td>
       </tr>
     `;
@@ -1257,11 +1209,11 @@ export function showTabDetails(tab) {
       <div style="padding: 20px; overflow-y: auto; flex: 1;">
         <div style="margin-bottom: 20px;">
           <div style="font-size: 14px; color: #666; margin-bottom: 8px;">
-            <img src="${tab.favIconUrl || '../icons/icon-16.png'}" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 8px;">
-            <strong>${tab.title}</strong>
+            <img src="${escapeHtml(getFaviconUrl(tab.url))}" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 8px;">
+            <strong>${escapeHtml(tab.title)}</strong>
           </div>
           <div style="font-size: 12px; color: #999; font-family: monospace; word-break: break-all;">
-            ${tab.url}
+            ${escapeHtml(tab.url)}
           </div>
         </div>
         <table style="width: 100%; border-collapse: collapse;">

@@ -1,0 +1,104 @@
+/**
+ * "Clear All Data" has to delete everything, also what services keep in memory: they would write
+ * it back later. Runs the real services on an in-memory browser and database.
+ */
+
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { jest } from '@jest/globals';
+import { createFakeBrowser } from './utils/fake-browser.js';
+
+const HOUR = 60 * 60 * 1000;
+const DELAY = 20; // How soon changes to an open collection are saved
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+let browser, Clear, Snooze, Backups, Sync, Windows, Collections, Capture, db;
+
+beforeEach(async () => {
+  jest.spyOn(console, 'log').mockImplementation(() => {});
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  globalThis.indexedDB = new IDBFactory();
+  browser = createFakeBrowser();
+  Object.assign(browser.chrome.runtime, { sendMessage: async () => {}, getURL: path => `chrome-extension://id/${path}` });
+  globalThis.chrome = browser.chrome;
+
+  jest.resetModules();
+  Clear = await import('../services/execution/ClearDataService.js');
+  Snooze = await import('../services/execution/SnoozeService.js');
+  Backups = await import('../services/execution/ScheduledExportService.js');
+  Sync = await import('../services/execution/ProgressiveSyncService.js');
+  Windows = await import('../services/execution/WindowService.js');
+  Collections = await import('../services/execution/CollectionService.js');
+  Capture = await import('../services/execution/CaptureWindowService.js');
+  db = await import('../services/utils/db.js');
+});
+
+afterEach(() => {
+  browser.removeListeners();
+  db.closeDB();
+  jest.restoreAllMocks();
+});
+
+/** A user with an open collection, two snoozed tabs, a backup schedule and settings */
+async function useExtension() {
+  const loose = browser.openWindow(['https://a.test/1', 'https://a.test/2', 'https://a.test/3']);
+  const work = browser.openWindow(['https://b.test/1', 'https://b.test/2']);
+
+  const { collection } = await Capture.captureWindow({ windowId: work.id, metadata: { name: 'Work' } });
+  await Collections.updateCollectionSettings(collection.id, { syncDebounceMs: DELAY });
+  await Sync.trackCollection(collection.id);
+  await Snooze.snoozeTabs(loose.tabIds.slice(0, 2), Date.now() + HOUR);
+  await Backups.enableScheduledExports({ frequency: 'daily', time: '02:00', retention: 3 });
+  await chrome.storage.local.set({ settings: { skipPinnedByDefault: false } });
+  await chrome.storage.session.set({ tabLastAccess: { 1: 2 } });
+
+  return { looseTabId: loose.tabIds[2], workWindowId: work.id };
+}
+
+async function savedItems() {
+  const { collections, folders, tabs, tasks } = await db.getDBStats();
+  return collections.total + folders.total + tabs.total + tasks.total;
+}
+
+test('deletes collections, snoozed tabs, settings and all schedules', async () => {
+  await useExtension();
+  expect(await savedItems()).toBeGreaterThan(2);
+  expect(browser.storage).toMatchObject({ snoozedTabs: [{}, {}], settings: {} });
+  expect(browser.alarms.size).toBe(3); // Next wake-up, periodic check, backup
+
+  await Clear.clearAllData();
+
+  expect(await savedItems()).toBe(0);
+  expect(browser.storage).toEqual({});
+  expect(await chrome.storage.session.get()).toEqual({});
+  expect(browser.alarms.size).toBe(0);
+});
+
+test('deleted snoozed tabs do not come back with the next snooze', async () => {
+  const { looseTabId } = await useExtension();
+  await Clear.clearAllData();
+
+  await Snooze.snoozeTabs([looseTabId], Date.now() + HOUR);
+
+  expect(browser.storage.snoozedTabs.map(tab => tab.url)).toEqual(['https://a.test/3']);
+});
+
+test('a deleted collection is not saved again when its window changes', async () => {
+  const { workWindowId } = await useExtension();
+  await chrome.tabs.create({ windowId: workWindowId, url: 'https://b.test/not-saved-yet' });
+  await Clear.clearAllData();
+  expect(Object.keys(Sync.getSettingsCache())).toEqual([]);
+
+  await chrome.tabs.create({ windowId: workWindowId, url: 'https://b.test/later' });
+  await wait(DELAY * 6);
+
+  expect(await savedItems()).toBe(0);
+  expect(await Windows.getCollectionForWindow(workWindowId)).toBeNull();
+});
+
+test('leaves the open tabs alone', async () => {
+  await useExtension();
+  await Clear.clearAllData();
+
+  expect(browser.view().map(({ urls }) => urls)).toEqual([['https://a.test/3'], ['https://b.test/1', 'https://b.test/2']]);
+});

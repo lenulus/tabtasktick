@@ -4,6 +4,8 @@
  * Provides syntax highlighting for the Rules Engine DSL
  */
 
+import { escapeHtml } from '../services/utils/html.js';
+
 /**
  * Token types for highlighting
  */
@@ -71,7 +73,7 @@ function highlightDSL(code) {
   while (i < code.length) {
     // Skip whitespace
     if (/\s/.test(code[i])) {
-      result += code[i];
+      result += escapeHtml(code[i]);
       i++;
       continue;
     }
@@ -271,20 +273,6 @@ function isRegexStart(code, pos) {
   
   // For now, assume / at start of value position might be regex
   return true;
-}
-
-/**
- * Escape HTML special characters
- */
-function escapeHtml(text) {
-  const map = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  };
-  return text.replace(/[&<>"']/g, m => map[m]);
 }
 
 /**

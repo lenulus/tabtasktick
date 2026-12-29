@@ -86,10 +86,13 @@
   │   ├── ProgressiveSyncService.js # Keeps open collections up to date with their windows
   │   ├── CaptureWindowService.js   # Saves a window as a collection
   │   ├── RestoreCollectionService.js # Opens a saved collection
+  │   ├── ClearDataService.js       # Deletes everything that is stored
   │   └── ...
   └── utils/             # Utility services
       ├── snoozeFormatters.js # UI text formatting
       ├── collectionWindow.js # What a window looks like as a collection
+      ├── html.js         # Makes values safe to insert into HTML
+      ├── favicon.js      # Icons of web pages, from Chrome's icon store
       ├── serialQueue.js  # Runs async tasks one at a time
       └── listeners.js    # Safe async listener wrapper
 
@@ -556,7 +559,49 @@ await ProgressiveSyncService.trackCollection(collection.id);
 
 ---
 
+#### ClearDataService.js
+
+**Purpose**: "Clear All Data" - deletes everything that the extension has stored, and all alarms
+
+**Key Features**:
+- Services keep copies of their data in memory and would write deleted data back with their next change. This service makes each of them drop its copy
+- Backup files in the Downloads folder stay
+
+**When to Use**: Send the `clearAllData` message; the background also resets the rules and settings that it keeps itself. **A service that starts to keep stored data in memory has to be reset here**
+
+**Dependencies**: SnoozeService, ProgressiveSyncService, WindowService, db, chrome.storage, chrome.alarms
+
+**Exports**: clearAllData
+
+---
+
 ### Utility Services (Pure Functions)
+
+#### html.js and favicon.js
+
+**Purpose**: Show text and icons of web pages without giving those pages any influence on ours, and without telling anyone
+
+**Rules**:
+- Page titles, addresses, group names and imported data are written by others. Pass every value in an HTML string through `escapeHtml()`, or set it with `textContent`. The lint rule `local/no-unescaped-html` and `npm test` report what is missing (see `eslint-plugin-local/README.md`)
+- In a `style` attribute use `safeColor(color, fallback)`: escaping does not stop `red; background: url(...)`
+- Never show `tab.favIconUrl`: it asks the website for the icon each time. `getFaviconUrl(tab.url)` takes it from Chrome's icon store (permission `favicon`), which has a globe for pages that it does not know
+
+**Example**:
+```javascript
+import { escapeHtml, safeColor } from './services/utils/html.js';
+import { getFaviconUrl } from './services/utils/favicon.js';
+
+card.innerHTML = `
+  <img src="${escapeHtml(getFaviconUrl(tab.url))}">
+  <span style="color: ${safeColor(group.color, 'grey')}">${escapeHtml(tab.title)}</span>
+`;
+```
+
+**Dependencies**: None (`getFaviconUrl` uses chrome.runtime.getURL)
+
+**Exports**: escapeHtml, safeColor; getFaviconUrl
+
+---
 
 #### snoozeFormatters.js
 
@@ -646,6 +691,9 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Keep an open collection up to date | `ProgressiveSyncService` |
 | Map a window to folders and tabs | `collectionWindow` |
 | Format snooze UI text | `snoozeFormatters` |
+| Insert a value into HTML | `escapeHtml` / `safeColor` (in `html.js`) |
+| Show the icon of a page | `getFaviconUrl` (in `favicon.js`) |
+| Delete all stored data | `clearAllData` message → `ClearDataService` |
 | Change rules in the background | `changeRules` (in `background-integrated.js`) |
 | Run async tasks one at a time | `serialQueue` |
 
@@ -727,6 +775,10 @@ const { groupTabs } = await import('../services/execution/groupTabs.js');
 // Static imports at the top of the file only
 import { groupTabs } from '../services/execution/groupTabs.js';
 ```
+
+### Permissions and Access
+- The extension has no host permissions and no `web_accessible_resources`. Keep it that way: host permissions let it read every website, and accessible files let every website see that it is installed
+- Never request anything from the internet. The README promises that no data leaves the computer
 
 ### Other Critical Rules
 - All imports MUST be static and at the top of the file

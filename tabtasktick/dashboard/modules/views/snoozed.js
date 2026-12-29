@@ -2,6 +2,8 @@
 // Handles the snoozed tabs timeline view
 
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { escapeHtml } from '../../../services/utils/html.js';
+import { getFaviconUrl } from '../../../services/utils/favicon.js';
 
 // Track if event listeners are already set up
 let listenersInitialized = false;
@@ -54,7 +56,7 @@ function renderSnoozedTimeline(snoozedTabs) {
     section.innerHTML = `
       <div class="timeline-header">
         <div class="timeline-dot"></div>
-        <div class="timeline-time">${timeLabel}</div>
+        <div class="timeline-time">${escapeHtml(timeLabel)}</div>
       </div>
       <div class="timeline-tabs">
         ${items.map(item => {
@@ -74,15 +76,15 @@ function renderSnoozedTimeline(snoozedTabs) {
                 <div class="window-tabs-preview">
                   ${item.tabs.slice(0, 3).map(tab => `
                     <div class="tab-preview">
-                      <img src="${tab.favIconUrl || '../icons/icon-16.png'}" class="tab-favicon-small">
-                      <span class="tab-title-small">${tab.title || tab.url}</span>
+                      <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="tab-favicon-small">
+                      <span class="tab-title-small">${escapeHtml(tab.title || tab.url)}</span>
                     </div>
                   `).join('')}
                   ${item.tabs.length > 3 ? `<div class="more-tabs">${t('dashboard_snoozed_moreTabs', String(item.tabs.length - 3))}</div>` : ''}
                 </div>
                 <div class="window-actions">
-                  <button class="btn-small restore-window-btn" data-window-snooze-id="${item.windowSnoozeId}">${t('dashboard_snoozed_restoreWindow')}</button>
-                  <button class="btn-small delete-window-btn" data-window-snooze-id="${item.windowSnoozeId}">${t('dashboard_snoozed_deleteAll')}</button>
+                  <button class="btn-small restore-window-btn" data-window-snooze-id="${escapeHtml(item.windowSnoozeId)}">${t('dashboard_snoozed_restoreWindow')}</button>
+                  <button class="btn-small delete-window-btn" data-window-snooze-id="${escapeHtml(item.windowSnoozeId)}">${t('dashboard_snoozed_deleteAll')}</button>
                 </div>
               </div>
             `;
@@ -91,18 +93,18 @@ function renderSnoozedTimeline(snoozedTabs) {
       return `
               <div class="tab-card ${item.groupId ? 'grouped' : ''}">
                 <div class="tab-header">
-                  <img src="${item.favicon || '../icons/icon-16.png'}" class="tab-favicon">
-                  <div class="tab-title">${item.title}</div>
+                  <img src="${escapeHtml(getFaviconUrl(item.url))}" class="tab-favicon">
+                  <div class="tab-title">${escapeHtml(item.title)}</div>
                 </div>
-                <div class="tab-url">${item.url}</div>
+                <div class="tab-url">${escapeHtml(item.url)}</div>
                 <div class="tab-meta">
                   <span class="wake-time">🕐 ${getExactWakeTime(item.snoozeUntil || item.wakeTime)}</span>
                   ${item.groupId ? `<span class="group-indicator">${t('dashboard_snoozed_grouped')}</span>` : ''}
-                  <span class="snooze-reason">${item.snoozeReason || t('dashboard_snoozed_reasonManual')}</span>
+                  <span class="snooze-reason">${escapeHtml(item.snoozeReason || t('dashboard_snoozed_reasonManual'))}</span>
                 </div>
                 <div class="tab-actions">
-                  <button class="btn-small wake-btn" data-tab-id="${item.id}">${t('dashboard_snoozed_wakeNow')}</button>
-                  <button class="btn-small delete-btn" data-tab-id="${item.id}" data-tab-url="${item.url}" title="${t('dashboard_snoozed_deleteTitle')}">${t('common_delete')}</button>
+                  <button class="btn-small wake-btn" data-tab-id="${escapeHtml(item.id)}">${t('dashboard_snoozed_wakeNow')}</button>
+                  <button class="btn-small delete-btn" data-tab-id="${escapeHtml(item.id)}" data-tab-url="${escapeHtml(item.url)}" title="${t('dashboard_snoozed_deleteTitle')}">${t('common_delete')}</button>
                 </div>
               </div>
             `;

@@ -3,6 +3,7 @@
 
 import { DOMAIN_CATEGORIES } from './domain-categories.js';
 import { CONDITION_SUBJECTS, findConditionProblem } from '../services/selection/ruleConditions.js';
+import { escapeHtml } from '../services/utils/html.js';
 
 export class ConditionsBuilder {
   constructor(container, initialConditions = { all: [] }, options = {}) {
@@ -196,7 +197,7 @@ export class ConditionsBuilder {
       </label>
       <select class="subject-select" title="What to check">
         ${this.subjects.map(s => 
-    `<option value="${s.value}" data-type="${s.type}" ${s.value === condition.subject ? 'selected' : ''}>${s.label}</option>`
+    `<option value="${escapeHtml(s.value)}" data-type="${escapeHtml(s.type)}" ${s.value === condition.subject ? 'selected' : ''}>${escapeHtml(s.label)}</option>`
   ).join('')}
       </select>
       <select class="operator-select" title="How to compare">
@@ -227,7 +228,7 @@ export class ConditionsBuilder {
       const duration = this.parseDuration(value);
       return `
           <div class="duration-input">
-            <input type="number" class="value-input value-duration-number" value="${duration.value}" min="1">
+            <input type="number" class="value-input value-duration-number" value="${escapeHtml(duration.value)}" min="1">
             <select class="value-duration-unit">
               <option value="m" ${duration.unit === 'm' ? 'selected' : ''}>minutes</option>
               <option value="h" ${duration.unit === 'h' ? 'selected' : ''}>hours</option>
@@ -244,7 +245,7 @@ export class ConditionsBuilder {
         .map(key => {
           const category = DOMAIN_CATEGORIES[key];
           const isSelected = categories.includes(key);
-          return `<option value="${key}" ${isSelected ? 'selected' : ''}>${category.name}</option>`;
+          return `<option value="${escapeHtml(key)}" ${isSelected ? 'selected' : ''}>${escapeHtml(category.name)}</option>`;
         })
         .join('\n            ');
 
@@ -266,10 +267,10 @@ export class ConditionsBuilder {
         `;
       
     case 'number':
-      return `<input type="number" class="value-input value-number" value="${value ?? ''}" min="0">`;
+      return `<input type="number" class="value-input value-number" value="${escapeHtml(value ?? '')}" min="0">`;
       
     default: // string
-      return `<input type="text" class="value-input value-string" value="${value || ''}" placeholder="Enter value">`;
+      return `<input type="text" class="value-input value-string" value="${escapeHtml(value || '')}" placeholder="Enter value">`;
     }
   }
 

@@ -1261,7 +1261,7 @@
     "message": "Effacer toutes les données"
   },
   "options_clearData_desc": {
-    "message": "Supprimer toutes les données de l'extension, y compris les onglets reportés, les règles et les paramètres"
+    "message": "Supprimer toutes les données de l'extension, y compris les collections, les tâches, les onglets reportés, les règles et les paramètres"
   },
   "options_clearData_btn": {
     "message": "Effacer toutes les données"
@@ -1330,7 +1330,7 @@
     "message": "Échec de l'effacement de l'historique"
   },
   "options_confirm_clearData": {
-    "message": "Voulez-vous vraiment effacer toutes les données ? Cette action est irréversible."
+    "message": "Voulez-vous vraiment effacer toutes les données ? Vos collections, vos tâches et vos onglets reportés seront aussi supprimés. Cette action est irréversible."
   },
   "options_notify_dataCleared": {
     "message": "Toutes les données ont été effacées avec succès"
@@ -2555,9 +2555,6 @@
   },
   "sidepanel_tabchip_closed": {
     "message": "Fermé"
-  },
-  "sidepanel_tabchip_removeLabel": {
-    "message": "Retirer la référence à l'onglet"
   },
   "sidepanel_tabchip_removeAssociation": {
     "message": "Retirer l'association d'onglet"

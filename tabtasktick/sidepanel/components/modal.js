@@ -9,6 +9,7 @@
  */
 
 import { t } from '../../services/utils/i18n.js';
+import { escapeHtml } from '../../services/utils/html.js';
 
 class ModalManager {
   constructor() {
@@ -45,6 +46,10 @@ class ModalManager {
 
   /**
    * Open a modal
+   *
+   * @param {Object} options
+   * @param {string} [options.title] - Plain text
+   * @param {string|HTMLElement} [options.content] - HTML, in which the caller has escaped all values
    */
   open(options = {}) {
     if (!this.container) {
@@ -96,16 +101,18 @@ class ModalManager {
       modal.setAttribute('aria-labelledby', 'modal-title');
     }
 
+    // HTML from the caller, who has to escape the values in it
+    const contentHtml = typeof content === 'string' ? content : '';
     let html = '';
 
     // Header
     if (title) {
       html += `
         <div class="modal-header">
-          <h2 id="modal-title" class="modal-title">${this.escapeHtml(title)}</h2>
+          <h2 id="modal-title" class="modal-title">${escapeHtml(title)}</h2>
           <button
             class="modal-close"
-            aria-label="${this.escapeHtml(t('sidepanel_modal_closeLabel'))}"
+            aria-label="${escapeHtml(t('sidepanel_modal_closeLabel'))}"
             type="button"
           >×</button>
         </div>
@@ -115,7 +122,7 @@ class ModalManager {
     // Content
     html += `
       <div class="modal-content">
-        ${typeof content === 'string' ? content : ''}
+        ${contentHtml}
       </div>
     `;
 
@@ -131,7 +138,7 @@ class ModalManager {
         } = action;
 
         const btnClass = `btn btn-${variant}`;
-        html += `<button class="${btnClass}" data-action="${this.escapeHtml(label)}">${this.escapeHtml(label)}</button>`;
+        html += `<button class="${escapeHtml(btnClass)}" data-action="${escapeHtml(label)}">${escapeHtml(label)}</button>`;
       });
       html += '</div>';
     }
@@ -248,15 +255,6 @@ class ModalManager {
     if (this.focusableElements.length > 0) {
       this.focusableElements[0].focus();
     }
-  }
-
-  /**
-   * Escape HTML to prevent XSS
-   */
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
 
   /**
