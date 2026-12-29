@@ -86,12 +86,14 @@
   │   └── ...
   └── utils/             # Utility services
       ├── snoozeFormatters.js # UI text formatting
+      ├── serialQueue.js  # Runs async tasks one at a time
       └── listeners.js    # Safe async listener wrapper
 
 /popup/                  # THIN presentation layer
 /dashboard/              # THIN presentation layer
 /background.js           # THIN coordinator - calls services
 /lib/engine.js          # Rules engine - does selection, calls execution services
+/lib/scheduler.js       # Decides when rules run (immediate, repeat, once)
 ```
 
 ## Service Directory
@@ -506,7 +508,7 @@ const jsonData = await exportData({
 });
 
 // Import session (new windows)
-const result = await importData(jsonData, { scope: 'new-windows' }, state, loadRules, scheduler);
+const result = await importData(jsonData, { scope: 'new-windows' }, state, changeRules);
 
 console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs} tabs, ${result.failed.tabs} failed`);
 ```
@@ -551,6 +553,41 @@ const description = formatSnoozeDescription({ operations, summary });
 
 ---
 
+#### serialQueue.js
+
+**Purpose**: Runs async tasks one at a time, in the order they were added
+
+**Key Features**:
+- A task that fails does not affect the next one; its error goes to its caller
+- `maxWaitMs` limits how long a task waits for the one before it, for tasks that can hang (closing a tab waits for the user while the page asks "Leave site?")
+
+**When to Use**: When overlapping runs would work on outdated data. The background runs rules one at a time, each on the tabs that the one before left, so that two rules cannot close both copies of a page. It changes the stored rules the same way
+
+**Example**:
+```javascript
+import { createSerialQueue } from './services/utils/serialQueue.js';
+
+const inTurn = createSerialQueue({ maxWaitMs: 10000 });
+inTurn(() => runFirstRule());
+await inTurn(() => runSecondRule()); // Starts when the first has ended
+```
+
+**Dependencies**: None
+
+**Exports**: createSerialQueue
+
+---
+
+### Rule Scheduling (`lib/scheduler.js`)
+
+The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule-once:<id>`, `rule-immediate:<id>`) are derived from them.
+
+- **Never write `rules` to storage directly in the background.** Use `changeRules(rules => newRules)` in `background-integrated.js`: it stores them, brings the alarms in line and switches off "once" rules whose time has been used. Return new objects; the scheduler compares old and new rules
+- Saving rules never runs a rule, unless it was just switched on (repeat) or given a time that has passed (once). Pass `{ runStarted: false }` if not even those may run, as for imports
+- Every time of a "once" rule is used at most once. A time missed while Chrome was closed is made up for at the next start
+
+---
+
 ## Quick Reference
 
 | Need to... | Use This Service |
@@ -568,6 +605,8 @@ const description = formatSnoozeDescription({ operations, summary });
 | Export/import session | `ExportImportService` |
 | Schedule auto-backups | `ScheduledExportService` |
 | Format snooze UI text | `snoozeFormatters` |
+| Change rules in the background | `changeRules` (in `background-integrated.js`) |
+| Run async tasks one at a time | `serialQueue` |
 
 ## Service Usage Patterns
 

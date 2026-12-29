@@ -1,407 +1,192 @@
-// Scheduler - Manages rule triggers (immediate, repeat, once)
-// Handles debouncing, intervals, and one-time scheduling
+// Scheduler - decides when rules run (immediate, repeat, once)
+//
+// The rules are the source of truth and Chrome's alarms are derived from them. Whenever the rules
+// may have changed, and on every service worker start, syncRules() brings the alarms in line.
+// Alarms survive the service worker, which Chrome stops after 30 idle seconds; timers do not.
 
-/**
- * Creates a scheduler instance for managing rule triggers
- * @param {object} options - Scheduler options
- * @returns {object} Scheduler instance with methods
- */
-export function createScheduler(options = {}) {
-  const {
-    onTrigger = () => {},
-    immediateDebounceMs = 2000,
-    storage = null,
-    chrome = null
-  } = options;
-  
-  // Active timers and intervals
-  const timers = new Map(); // ruleId -> timeoutId
-  const intervals = new Map(); // ruleId -> intervalId
-  const debounceTimers = new Map(); // ruleId -> timeoutId
-  
-  // Scheduled "once" triggers
-  let scheduledTriggers = [];
-  
-  /**
-   * Initialize scheduler and restore saved triggers
-   */
-  async function init() {
-    if (storage) {
-      const data = await storage.get('scheduledTriggers');
-      scheduledTriggers = data?.scheduledTriggers || [];
-      
-      // Reschedule any pending "once" triggers
-      const now = Date.now();
-      for (const trigger of scheduledTriggers) {
-        if (trigger.time > now) {
-          scheduleOnce(trigger.ruleId, trigger.time - now);
-        } else {
-          // Trigger immediately if past due
-          setTimeout(() => handleTrigger(trigger.ruleId, 'once'), 0);
-          removeSavedTrigger(trigger.ruleId);
-        }
-      }
-    }
-  }
-  
-  /**
-   * Handle a rule trigger
-   * @param {string} ruleId - ID of the rule to trigger
-   * @param {string} type - Type of trigger (immediate, repeat, once)
-   */
-  function handleTrigger(ruleId, type) {
-    onTrigger({ ruleId, type, timestamp: Date.now() });
-  }
-  
-  /**
-   * Schedule an immediate trigger with debouncing
-   * @param {string} ruleId - Rule ID
-   * @param {number} customDebounceMs - Optional custom debounce duration in milliseconds
-   */
-  function scheduleImmediate(ruleId, customDebounceMs = null) {
-    // Cancel any existing debounce timer
-    if (debounceTimers.has(ruleId)) {
-      clearTimeout(debounceTimers.get(ruleId));
-    }
+import { parseDuration } from './utils/time.js';
 
-    // Use custom debounce duration if provided, otherwise use default
-    const debounceMs = customDebounceMs !== null ? customDebounceMs : immediateDebounceMs;
+/** Alarm names are `<prefix>:<rule ID>`. The dashboard reads the repeat alarms to show the next run. */
+const REPEAT = 'rule-repeat';
+const ONCE = 'rule-once';
+const IMMEDIATE = 'rule-immediate';
+const RULE_ALARM = /^(rule-repeat|rule-once|rule-immediate):(.+)$/;
 
-    // Set new debounce timer
-    const timerId = setTimeout(() => {
-      debounceTimers.delete(ruleId);
-      handleTrigger(ruleId, 'immediate');
-    }, debounceMs);
+/** Longer waits would not survive in a timer. This is also the shortest delay of an alarm. */
+const WORKER_IDLE_MS = 30000;
 
-    debounceTimers.set(ruleId, timerId);
-  }
-  
-  /**
-   * Schedule a repeating trigger
-   * @param {string} ruleId - Rule ID
-   * @param {string|number} interval - Interval like '30m', '1h', '2d' or ms
-   */
-  async function scheduleRepeat(ruleId, interval, options = {}) {
-    console.log(`scheduleRepeat called for rule ${ruleId} with interval ${interval}`);
+export function isImmediateRule(rule) {
+  return Boolean(rule.trigger?.immediate || rule.trigger?.type === 'immediate');
+}
 
-    const ms = parseDuration(interval);
-    console.log(`Parsed interval ${interval} to ${ms}ms`);
-    if (ms <= 0) {
-      console.warn(`Invalid interval ${interval} parsed to ${ms}ms`);
-      return;
-    }
+/** Minutes between runs, or 0 if the rule does not repeat */
+function getRepeatMinutes(rule) {
+  return parseDuration(rule.trigger?.repeat_every || rule.trigger?.repeat) / 60000;
+}
 
-    // Use chrome.alarms if available for persistent scheduling
-    if (chrome && chrome.alarms) {
-      const minutes = ms / 60000;
-      if (minutes < 1) {
-        console.warn(`Requested repeat interval of ${ms}ms (${minutes} minutes) is less than the minimum of 1 minute for a repeating alarm. Chrome will clamp it to 1 minute.`);
-      }
-
-      const alarmName = `rule-repeat:${ruleId}`;
-
-      // Check if alarm already exists (for service worker restarts)
-      const existingAlarm = await chrome.alarms.get(alarmName);
-      if (existingAlarm && !options.force) {
-        console.log(`Alarm ${alarmName} already exists, skipping recreation (use force:true to override)`);
-        return;
-      }
-
-      // Cancel existing interval if any (only clear if we're going to recreate)
-      await cancelRepeat(ruleId);
-
-      // Trigger immediately on start to align with previous setInterval behavior
-      // Skip immediate trigger on service worker restart (unless forced)
-      if (options.triggerImmediately !== false) {
-        console.log(`Triggering rule ${ruleId} immediately (repeat)`);
-        handleTrigger(ruleId, 'repeat');
-      }
-
-      chrome.alarms.create(alarmName, {
-        delayInMinutes: minutes,
-        periodInMinutes: minutes,
-      });
-      console.log(`Scheduled repeat trigger for rule ${ruleId} every ${minutes} minutes using chrome.alarms.`);
-      return;
-    }
-
-    // Fallback to setInterval for non-Chrome environments
-    // Trigger immediately on start
-    console.log(`Triggering rule ${ruleId} immediately (repeat)`);
-    handleTrigger(ruleId, 'repeat');
-
-    // Set up interval
-    const intervalId = setInterval(() => {
-      console.log(`Interval trigger for rule ${ruleId} (repeat)`);
-      handleTrigger(ruleId, 'repeat');
-    }, ms);
-
-    intervals.set(ruleId, intervalId);
-    console.log(`Scheduled repeat trigger for rule ${ruleId} every ${ms}ms`);
-  }
-  
-  /**
-   * Schedule a one-time trigger
-   * @param {string} ruleId - Rule ID
-   * @param {string|number|Date} when - ISO date, ms delay, or Date object
-   */
-  async function scheduleOnce(ruleId, when) {
-    // Cancel existing timer if any
-    cancelOnce(ruleId);
-    
-    let delay;
-    let triggerTime;
-    
-    if (typeof when === 'string') {
-      // ISO date string
-      triggerTime = new Date(when).getTime();
-      delay = triggerTime - Date.now();
-    } else if (when instanceof Date) {
-      triggerTime = when.getTime();
-      delay = triggerTime - Date.now();
-    } else {
-      // Direct delay in ms
-      delay = when;
-      triggerTime = Date.now() + delay;
-    }
-    
-    if (delay <= 0) {
-      // Trigger immediately if in the past
-      handleTrigger(ruleId, 'once');
-      return;
-    }
-    
-    // Save to storage for persistence
-    await saveTrigger(ruleId, triggerTime);
-    
-    // Schedule the trigger
-    const timerId = setTimeout(() => {
-      timers.delete(ruleId);
-      handleTrigger(ruleId, 'once');
-      removeSavedTrigger(ruleId);
-    }, delay);
-    
-    timers.set(ruleId, timerId);
-  }
-  
-  /**
-   * Cancel an immediate trigger
-   * @param {string} ruleId - Rule ID
-   */
-  function cancelImmediate(ruleId) {
-    if (debounceTimers.has(ruleId)) {
-      clearTimeout(debounceTimers.get(ruleId));
-      debounceTimers.delete(ruleId);
-    }
-  }
-  
-  /**
-   * Cancel a repeating trigger
-   * @param {string} ruleId - Rule ID
-   */
-  async function cancelRepeat(ruleId) {
-    // Clear alarm if using chrome.alarms
-    if (chrome && chrome.alarms) {
-      await chrome.alarms.clear(`rule-repeat:${ruleId}`);
-    }
-
-    // Clear interval for non-Chrome environments
-    if (intervals.has(ruleId)) {
-      clearInterval(intervals.get(ruleId));
-      intervals.delete(ruleId);
-    }
-  }
-  
-  /**
-   * Cancel a one-time trigger
-   * @param {string} ruleId - Rule ID
-   */
-  async function cancelOnce(ruleId) {
-    if (timers.has(ruleId)) {
-      clearTimeout(timers.get(ruleId));
-      timers.delete(ruleId);
-    }
-    await removeSavedTrigger(ruleId);
-  }
-  
-  /**
-   * Cancel all triggers for a rule
-   * @param {string} ruleId - Rule ID
-   */
-  async function cancelAll(ruleId) {
-    cancelImmediate(ruleId);
-    await cancelRepeat(ruleId);
-    await cancelOnce(ruleId);
-  }
-  
-  /**
-   * Stop all scheduled triggers
-   */
-  function stopAll() {
-    // Clear all debounce timers
-    for (const timerId of debounceTimers.values()) {
-      clearTimeout(timerId);
-    }
-    debounceTimers.clear();
-    
-    // Clear all intervals
-    for (const intervalId of intervals.values()) {
-      clearInterval(intervalId);
-    }
-    intervals.clear();
-    
-    // Clear all one-time timers
-    for (const timerId of timers.values()) {
-      clearTimeout(timerId);
-    }
-    timers.clear();
-  }
-  
-  /**
-   * Get status of all active triggers
-   * @returns {object} Status of all triggers
-   */
-  function getStatus() {
-    return {
-      immediate: Array.from(debounceTimers.keys()),
-      repeat: Array.from(intervals.keys()),
-      once: Array.from(timers.keys()),
-      scheduled: [...scheduledTriggers]
-    };
-  }
-  
-  /**
-   * Save a trigger to storage
-   * @param {string} ruleId - Rule ID
-   * @param {number} time - Trigger time in ms
-   */
-  async function saveTrigger(ruleId, time) {
-    if (!storage) return;
-
-    // Remove any existing trigger for this rule
-    scheduledTriggers = scheduledTriggers.filter(t => t.ruleId !== ruleId);
-
-    // Add new trigger with type
-    scheduledTriggers.push({ ruleId, time, type: 'once' });
-
-    await storage.set({ scheduledTriggers });
-  }
-  
-  /**
-   * Remove a saved trigger
-   * @param {string} ruleId - Rule ID
-   */
-  async function removeSavedTrigger(ruleId) {
-    if (!storage) return;
-    
-    scheduledTriggers = scheduledTriggers.filter(t => t.ruleId !== ruleId);
-    await storage.set({ scheduledTriggers });
-  }
-  
-  /**
-   * Parse duration string to milliseconds
-   * @param {string|number} duration - Duration like '30m', '1h', '2d' or ms
-   * @returns {number} Duration in milliseconds
-   */
-  function parseDuration(duration) {
-    if (typeof duration === 'number') return duration;
-    if (typeof duration !== 'string') return 0;
-
-    const units = {
-      s: 1000,           // seconds
-      m: 60 * 1000,      // minutes
-      h: 60 * 60 * 1000, // hours
-      d: 24 * 60 * 60 * 1000 // days
-    };
-
-    const match = duration.match(/^(\d+)([smhd])$/);
-    if (!match) return 0;
-
-    const [, num, unit] = match;
-    return parseInt(num) * units[unit];
-  }
-  
-  /**
-   * Setup rule triggers based on rule configuration
-   * @param {object} rule - Rule with trigger configuration
-   * @param {object} options - Setup options
-   * @param {boolean} options.isRestart - True if called during service worker restart
-   * @returns {Promise<void>}
-   */
-  async function setupRule(rule, options = {}) {
-    console.log(`setupRule called for rule ${rule.name} (${rule.id}), enabled: ${rule.enabled}, trigger:`, rule.trigger, 'options:', options);
-    if (!rule.enabled || !rule.trigger) {
-      console.log(`Rule ${rule.name} is disabled or has no trigger, skipping setup`);
-      return;
-    }
-
-    const { trigger } = rule;
-
-    if (trigger.immediate || trigger.type === 'immediate') {
-      // Will be triggered by tab events
-      // No setup needed here
-      console.log(`Rule ${rule.name} has immediate trigger`);
-    }
-
-    if (trigger.on_action) {
-      // Manual trigger, no setup needed
-      console.log(`Rule ${rule.name} has manual trigger`);
-    }
-
-    // Handle both repeat_every and repeat formats
-    if (trigger.repeat_every || trigger.repeat) {
-      console.log(`Setting up repeat trigger for rule ${rule.name}: ${trigger.repeat_every || trigger.repeat}`);
-      // On restart, don't trigger immediately and don't force recreate existing alarms
-      const scheduleOptions = options.isRestart
-        ? { triggerImmediately: false, force: false }
-        : { triggerImmediately: true, force: true };
-      await scheduleRepeat(rule.id, trigger.repeat_every || trigger.repeat, scheduleOptions);
-    }
-
-    // Handle both once_at and once formats
-    if (trigger.once_at || trigger.once) {
-      // Await to ensure scheduledTriggers is populated
-      console.log(`Setting up once trigger for rule ${rule.name}: ${trigger.once_at || trigger.once}`);
-      await scheduleOnce(rule.id, trigger.once_at || trigger.once);
-    }
-  }
-  
-  /**
-   * Remove all triggers for a rule
-   * @param {string} ruleId - Rule ID
-   */
-  async function removeRule(ruleId) {
-    await cancelAll(ruleId);
-  }
-  
-  return {
-    init,
-    scheduleImmediate,
-    scheduleRepeat,
-    scheduleOnce,
-    cancelImmediate,
-    cancelRepeat,
-    cancelOnce,
-    cancelAll,
-    stopAll,
-    getStatus,
-    getScheduledTriggers: () => [...scheduledTriggers],
-    setupRule,
-    removeRule,
-    parseDuration
-  };
+/** Time of a rule that runs once, or null */
+function getOnceTime(rule) {
+  const at = rule.trigger?.once_at || rule.trigger?.once;
+  const time = at ? new Date(at).getTime() : NaN;
+  return Number.isNaN(time) ? null : time;
 }
 
 /**
- * Create a scheduler for Chrome extension context
- * @param {object} chrome - Chrome API object
- * @param {function} onTrigger - Callback for triggers
- * @returns {object} Scheduler instance
+ * Create the scheduler for the rules.
+ * @param {object} options
+ * @param {object} options.chrome - Chrome API (alarms and storage)
+ * @param {function} options.onTrigger - Called with { ruleId, type, timestamp } when a rule is to run
+ * @param {number} [options.immediateDebounceMs=2000] - Default pause before an immediate rule runs
  */
-export function createChromeScheduler(chrome, onTrigger) {
-  return createScheduler({
-    onTrigger,
-    storage: chrome?.storage?.local,
-    chrome
-  });
+export function createScheduler({ chrome, onTrigger, immediateDebounceMs = 2000 }) {
+  const debounceTimers = new Map(); // ruleId -> timeoutId
+  let onceLoad = null;
+
+  async function trigger(ruleId, type) {
+    try {
+      await onTrigger({ ruleId, type, timestamp: Date.now() });
+    } catch (error) {
+      console.error(`Failed to run rule ${ruleId} (${type}):`, error);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // "Once" rules that have not run yet, as a Map of rule ID to time. It is stored, because this is
+  // how a time that was missed while Chrome was closed is told from one that has been used.
+  // --------------------------------------------------------------------------
+
+  function loadPendingOnce() {
+    onceLoad ??= chrome.storage.local.get('scheduledTriggers')
+      .then(({ scheduledTriggers = [] }) => new Map(scheduledTriggers.map(({ ruleId, time }) => [ruleId, time])))
+      .catch(error => {
+        onceLoad = null; // Let the next caller retry
+        throw error;
+      });
+    return onceLoad;
+  }
+
+  function savePendingOnce(pending) {
+    const scheduledTriggers = [...pending].map(([ruleId, time]) => ({ ruleId, time, type: 'once' }));
+    return chrome.storage.local.set({ scheduledTriggers });
+  }
+
+  /** Run a "once" rule if its time has come and has not been used yet */
+  async function runOnce(ruleId) {
+    const pending = await loadPendingOnce();
+    if (!(pending.get(ruleId) <= Date.now() + 1000)) return;
+
+    // Used up before the rule runs: if the worker stops halfway, the rule must not run again
+    pending.delete(ruleId);
+    await savePendingOnce(pending);
+    await trigger(ruleId, 'once');
+  }
+
+  /**
+   * Bring the alarms in line with the rules.
+   *
+   * - Repeat rules keep their countdown unless their interval changed. A rule that was just
+   *   switched on also runs right away.
+   * - A "once" rule runs at its time, or right away if that time was set just now or was missed
+   *   while Chrome was closed. Every time is used at most once.
+   * - Alarms of rules that are off or gone are removed.
+   *
+   * @param {Array} rules - All rules
+   * @param {Array} [previousRules=rules] - The rules before the change, to see what was switched on
+   *   or got a new time. Leave it out if nothing should start right away.
+   * @returns {Promise<string[]>} IDs of "once" rules that are on although their time has been used
+   */
+  async function syncRules(rules, previousRules = rules) {
+    const pending = await loadPendingOnce();
+    const alarms = new Map((await chrome.alarms.getAll()).map(alarm => [alarm.name, alarm]));
+    const previous = new Map(previousRules.map(rule => [rule.id, rule]));
+    const wanted = new Set();
+    const started = [];
+    const due = [];
+    const used = [];
+
+    for (const rule of rules) {
+      if (!rule.enabled) continue;
+      const before = previous.get(rule.id);
+
+      if (isImmediateRule(rule)) wanted.add(`${IMMEDIATE}:${rule.id}`);
+
+      const minutes = getRepeatMinutes(rule);
+      if (minutes > 0) {
+        const name = `${REPEAT}:${rule.id}`;
+        wanted.add(name);
+        if (alarms.get(name)?.periodInMinutes !== minutes) {
+          await chrome.alarms.create(name, { delayInMinutes: minutes, periodInMinutes: minutes });
+        }
+        if (!before?.enabled || !getRepeatMinutes(before)) started.push(rule.id);
+      }
+
+      const time = getOnceTime(rule);
+      if (time !== null) {
+        const isPast = time <= Date.now();
+        const isNew = !before || getOnceTime(before) !== time;
+        if (isPast && !isNew && pending.get(rule.id) !== time) {
+          used.push(rule.id);
+          continue;
+        }
+        const name = `${ONCE}:${rule.id}`;
+        wanted.add(name);
+        pending.set(rule.id, time);
+        if (isPast) due.push(rule.id);
+        else await chrome.alarms.create(name, { when: time });
+      }
+    }
+
+    for (const name of alarms.keys()) {
+      if (RULE_ALARM.test(name) && !wanted.has(name)) await chrome.alarms.clear(name);
+    }
+    for (const ruleId of [...pending.keys()]) {
+      if (!wanted.has(`${ONCE}:${ruleId}`)) pending.delete(ruleId);
+    }
+    await savePendingOnce(pending);
+
+    // Not awaited: whoever saves a rule should not have to wait until it has run
+    started.forEach(ruleId => trigger(ruleId, 'repeat'));
+    due.forEach(runOnce);
+    return used;
+  }
+
+  /**
+   * Run an immediate rule after a pause in tab activity. Every call starts the pause again.
+   * @param {string} ruleId - Rule ID
+   * @param {number} [pauseMs] - Length of the pause, if not the default
+   */
+  async function scheduleImmediate(ruleId, pauseMs = immediateDebounceMs) {
+    clearTimeout(debounceTimers.get(ruleId));
+    debounceTimers.delete(ruleId);
+
+    if (pauseMs >= WORKER_IDLE_MS) {
+      await chrome.alarms.create(`${IMMEDIATE}:${ruleId}`, { when: Date.now() + pauseMs });
+      return;
+    }
+    debounceTimers.set(ruleId, setTimeout(() => {
+      debounceTimers.delete(ruleId);
+      trigger(ruleId, 'immediate');
+    }, pauseMs));
+  }
+
+  /**
+   * Handle an alarm.
+   * @param {object} alarm - Chrome alarm
+   * @returns {Promise<boolean>} Whether the alarm belongs to a rule
+   */
+  async function handleAlarm(alarm) {
+    const [, prefix, ruleId] = alarm.name.match(RULE_ALARM) || [];
+    if (!ruleId) return false;
+
+    if (prefix === ONCE) await runOnce(ruleId);
+    else await trigger(ruleId, prefix === REPEAT ? 'repeat' : 'immediate');
+    return true;
+  }
+
+  /** "Once" rules that have not run yet */
+  async function getScheduledTriggers() {
+    return [...await loadPendingOnce()].map(([ruleId, time]) => ({ ruleId, time, type: 'once' }));
+  }
+
+  return { syncRules, scheduleImmediate, handleAlarm, getScheduledTriggers };
 }

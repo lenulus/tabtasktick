@@ -35,6 +35,9 @@
   "common_errorLoading": {
     "message": "読み込みエラー"
   },
+  "common_ruleTimePassed": {
+    "message": "実行日時を過ぎたルールはオフのままです。再び使用するには、新しい日時を設定してください。"
+  },
   "common_settings": {
     "message": "設定"
   },

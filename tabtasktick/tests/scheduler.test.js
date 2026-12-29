@@ -1,433 +1,346 @@
-// Tests for the Scheduler module
+// Tests for the scheduler: when do rules run?
 
-import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globals';
+import { jest } from '@jest/globals';
 import { createScheduler } from '../lib/scheduler.js';
 
-// Set up timer mocking globally for this file
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const NOW = new Date('2026-03-10T12:00:00Z').getTime();
+
+let alarms; // name -> alarm. Survives a worker restart, as does storage
+let storage;
+let runs; // Every run of a rule, as '<rule ID> <type>'
+let scheduler;
+
+const chrome = {
+  alarms: {
+    create: async (name, { when, delayInMinutes, periodInMinutes }) => {
+      alarms.set(name, { name, scheduledTime: when ?? Date.now() + delayInMinutes * MINUTE, periodInMinutes });
+    },
+    clear: async name => alarms.delete(name),
+    getAll: async () => [...alarms.values()]
+  },
+  storage: {
+    local: {
+      get: async key => (key in storage ? { [key]: structuredClone(storage[key]) } : {}),
+      set: async items => { Object.assign(storage, structuredClone(items)); }
+    }
+  }
+};
+
+const startWorker = () => {
+  scheduler = createScheduler({ chrome, onTrigger: ({ ruleId, type }) => { runs.push(`${ruleId} ${type}`); } });
+};
+
+/** Lets time pass. Alarms fire at their time, as in Chrome; one that was missed fires at once. */
+async function pass(ms) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const next = [...alarms.values()].sort((a, b) => a.scheduledTime - b.scheduledTime)[0];
+    if (!next || next.scheduledTime > end) break;
+    await jest.advanceTimersByTimeAsync(Math.max(0, next.scheduledTime - Date.now()));
+    if (next.periodInMinutes) next.scheduledTime = Date.now() + next.periodInMinutes * MINUTE;
+    else alarms.delete(next.name);
+    await scheduler.handleAlarm(next);
+  }
+  await jest.advanceTimersByTimeAsync(end - Date.now());
+}
+
+/** Saves rules as the background does: `before` are the rules until now */
+async function save(rules, before = []) {
+  const used = await scheduler.syncRules(rules, before);
+  await jest.advanceTimersByTimeAsync(0);
+  return used;
+}
+
+const createRule = (id, trigger, extra = {}) => ({ id, name: id, enabled: true, trigger, ...extra });
+const hourly = (id, extra) => createRule(id, { type: 'repeat', repeat_every: '1h' }, extra);
+const once = (id, time, extra) => createRule(id, { type: 'once', once_at: new Date(time).toISOString() }, extra);
+
 beforeEach(() => {
-  jest.useFakeTimers();
+  jest.useFakeTimers({ now: NOW });
+  alarms = new Map([['snooze_next_wake', { name: 'snooze_next_wake', scheduledTime: NOW + 365 * DAY }]]);
+  storage = {};
+  runs = [];
+  startWorker();
 });
 
 afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('Scheduler - Core Functionality', () => {
-  let scheduler;
-  let onTrigger;
-  
-  beforeEach(() => {
-    jest.clearAllTimers();
-    onTrigger = jest.fn();
-    scheduler = createScheduler({ onTrigger });
+describe('repeat rules', () => {
+  test('run when switched on and then at every interval', async () => {
+    await save([hourly('a')]);
+    expect(runs).toEqual(['a repeat']);
+
+    await pass(HOUR);
+    expect(runs).toHaveLength(2);
+    await pass(2 * HOUR);
+    expect(runs).toHaveLength(4);
   });
-  
-  afterEach(() => {
-    scheduler.stopAll();
+
+  test('older trigger formats work too', async () => {
+    await save([createRule('a', { repeat: '10m' })]);
+    await pass(10 * MINUTE);
+    expect(runs).toEqual(['a repeat', 'a repeat']);
   });
-  
-  test('should create scheduler instance', () => {
-    expect(scheduler).toBeDefined();
-    expect(scheduler.scheduleImmediate).toBeDefined();
-    expect(scheduler.scheduleRepeat).toBeDefined();
-    expect(scheduler.scheduleOnce).toBeDefined();
+
+  test('do not run, and keep their countdown, when another rule is saved, switched or deleted', async () => {
+    const other = createRule('other', { type: 'manual' });
+    let rules = [hourly('a'), other];
+    await save(rules);
+    runs = [];
+
+    await pass(40 * MINUTE);
+    const change = async changed => { await save(changed, rules); rules = changed; };
+    await change([hourly('a'), { ...other, name: 'Renamed' }]);
+    await change([hourly('a'), { ...other, enabled: false }]);
+    await change([hourly('a')]);
+    expect(runs).toEqual([]);
+
+    await pass(20 * MINUTE);
+    expect(runs).toEqual(['a repeat']);
   });
-  
-  test('should parse duration strings', () => {
-    expect(scheduler.parseDuration('30m')).toBe(30 * 60 * 1000);
-    expect(scheduler.parseDuration('1h')).toBe(60 * 60 * 1000);
-    expect(scheduler.parseDuration('2d')).toBe(2 * 24 * 60 * 60 * 1000);
-    expect(scheduler.parseDuration(5000)).toBe(5000);
-    expect(scheduler.parseDuration('invalid')).toBe(0);
+
+  test('do not run when they are edited themselves', async () => {
+    await save([hourly('a')]);
+    await pass(40 * MINUTE);
+    runs = [];
+
+    await save([hourly('a', { name: 'Renamed' })], [hourly('a')]);
+    expect(runs).toEqual([]);
+    await pass(20 * MINUTE);
+    expect(runs).toEqual(['a repeat']);
+  });
+
+  test('a new interval restarts the countdown without running the rule', async () => {
+    await save([hourly('a')]);
+    runs = [];
+
+    await save([createRule('a', { type: 'repeat', repeat_every: '15m' })], [hourly('a')]);
+    expect(runs).toEqual([]);
+    await pass(30 * MINUTE);
+    expect(runs).toHaveLength(2);
+  });
+
+  test('stop when they are switched off or deleted', async () => {
+    await save([hourly('a'), hourly('b')]);
+    runs = [];
+
+    await save([hourly('a', { enabled: false })], [hourly('a'), hourly('b')]);
+    expect([...alarms.keys()]).toEqual(['snooze_next_wake']);
+    await pass(DAY);
+    expect(runs).toEqual([]);
+  });
+
+  test('run right away when only they are switched back on', async () => {
+    const off = [hourly('a', { enabled: false }), hourly('b')];
+    await save(off);
+    runs = [];
+
+    await save([hourly('a'), hourly('b')], off);
+    expect(runs).toEqual(['a repeat']);
+  });
+
+  test('a worker restart does not run them or restart their countdown', async () => {
+    await save([hourly('a')]);
+    await pass(40 * MINUTE);
+    runs = [];
+
+    startWorker();
+    await scheduler.syncRules([hourly('a')]);
+    expect(runs).toEqual([]);
+    await pass(20 * MINUTE);
+    expect(runs).toEqual(['a repeat']);
+  });
+
+  test('alarms lost in an extension update are created again', async () => {
+    await save([hourly('a')]);
+    runs = [];
+    alarms.clear();
+
+    startWorker();
+    await scheduler.syncRules([hourly('a')]);
+    expect(runs).toEqual([]);
+    await pass(HOUR);
+    expect(runs).toEqual(['a repeat']);
+  });
+
+  test('an interval that cannot be read is ignored', async () => {
+    await save([createRule('a', { type: 'repeat', repeat_every: 'often' }), createRule('b', { type: 'repeat', repeat_every: '0m' })]);
+    await pass(DAY);
+    expect(runs).toEqual([]);
   });
 });
 
-describe('Scheduler - Immediate Triggers', () => {
-  let scheduler;
-  let onTrigger;
-  
-  beforeEach(() => {
-    jest.clearAllTimers();
-    onTrigger = jest.fn();
-    scheduler = createScheduler({ 
-      onTrigger,
-      immediateDebounceMs: 1000 
-    });
+describe('"once" rules', () => {
+  /** What the background does when a rule has run: check the schedules, and switch off what is used */
+  const switchOffUsed = async rules => {
+    const used = await scheduler.syncRules(rules);
+    return rules.map(rule => (used.includes(rule.id) ? { ...rule, enabled: false } : rule));
+  };
+
+  test('run at their time, and only once', async () => {
+    const rules = [once('a', NOW + HOUR)];
+    await save(rules);
+    expect(await scheduler.getScheduledTriggers()).toEqual([{ ruleId: 'a', time: NOW + HOUR, type: 'once' }]);
+
+    await pass(HOUR - 1);
+    expect(runs).toEqual([]);
+    await pass(1);
+    expect(runs).toEqual(['a once']);
+    expect(await switchOffUsed(rules)).toEqual([once('a', NOW + HOUR, { enabled: false })]);
+
+    await pass(30 * DAY);
+    expect(runs).toEqual(['a once']);
   });
-  
-  afterEach(() => {
-    scheduler.stopAll();
+
+  test('run months ahead, not right away', async () => {
+    await save([once('a', NOW + 60 * DAY)]);
+    await pass(60 * DAY - 1);
+    expect(runs).toEqual([]);
+    await pass(1);
+    expect(runs).toEqual(['a once']);
   });
-  
-  test('should trigger after debounce delay', () => {
-    scheduler.scheduleImmediate('rule1');
-    
-    expect(onTrigger).not.toHaveBeenCalled();
-    
-    jest.advanceTimersByTime(999);
-    expect(onTrigger).not.toHaveBeenCalled();
-    
-    jest.advanceTimersByTime(1);
-    expect(onTrigger).toHaveBeenCalledWith({
-      ruleId: 'rule1',
-      type: 'immediate',
-      timestamp: expect.any(Number)
-    });
+
+  test('run right away if the new time is now or has passed', async () => {
+    const rules = [once('a', NOW - 30 * 1000)];
+    await save(rules);
+    expect(runs).toEqual(['a once']);
+    expect(await scheduler.syncRules(rules)).toEqual(['a']);
   });
-  
-  test('should debounce multiple immediate triggers', () => {
-    scheduler.scheduleImmediate('rule1');
-    jest.advanceTimersByTime(500);
-    
-    scheduler.scheduleImmediate('rule1');
-    jest.advanceTimersByTime(500);
-    
-    scheduler.scheduleImmediate('rule1');
-    jest.advanceTimersByTime(1000);
-    
-    // Should only trigger once
-    expect(onTrigger).toHaveBeenCalledTimes(1);
+
+  test('do not run again on worker restarts, when rules are saved, or when switched back on', async () => {
+    const rules = [once('a', NOW + HOUR)];
+    await save(rules);
+    await pass(HOUR);
+    runs = [];
+
+    for (let i = 0; i < 3; i++) {
+      startWorker();
+      expect(await scheduler.syncRules(rules)).toEqual(['a']);
+    }
+    // Also not by a page with an older copy, in which the rule is still on
+    expect(await save([...rules, hourly('b', { enabled: false })], [once('a', NOW + HOUR, { enabled: false })])).toEqual(['a']);
+    expect(runs).toEqual([]);
   });
-  
-  test('should handle multiple rules independently', () => {
-    scheduler.scheduleImmediate('rule1');
-    scheduler.scheduleImmediate('rule2');
-    
-    jest.advanceTimersByTime(1000);
-    
-    expect(onTrigger).toHaveBeenCalledTimes(2);
-    expect(onTrigger).toHaveBeenCalledWith(expect.objectContaining({ ruleId: 'rule1' }));
-    expect(onTrigger).toHaveBeenCalledWith(expect.objectContaining({ ruleId: 'rule2' }));
+
+  test('run again when they get a new time', async () => {
+    const used = once('a', NOW + HOUR, { enabled: false });
+    await save([once('a', NOW + HOUR)]);
+    await pass(HOUR);
+
+    expect(await save([once('a', NOW + 5 * HOUR)], [used])).toEqual([]);
+    await pass(4 * HOUR);
+    expect(runs).toEqual(['a once', 'a once']);
   });
-  
-  test('should cancel immediate trigger', () => {
-    scheduler.scheduleImmediate('rule1');
-    scheduler.cancelImmediate('rule1');
-    
-    jest.advanceTimersByTime(2000);
-    
-    expect(onTrigger).not.toHaveBeenCalled();
+
+  test('a time missed while Chrome was closed runs at the next start, once', async () => {
+    const rules = [once('a', NOW + HOUR)];
+    await save(rules);
+
+    jest.setSystemTime(NOW + 5 * HOUR); // Closed meanwhile
+    startWorker();
+    const start = scheduler.syncRules(rules);
+    await pass(0); // Chrome also fires the missed alarm
+    await start;
+    expect(runs).toEqual(['a once']);
+  });
+
+  test('a rule from before the update that has already run is reported, not run', async () => {
+    storage = { scheduledTriggers: [] };
+    expect(await scheduler.syncRules([once('a', NOW - 3 * DAY)])).toEqual(['a']);
+    expect(runs).toEqual([]);
+  });
+
+  test('do not run if they were switched off, deleted or moved to a later time', async () => {
+    const before = [once('off', NOW + HOUR), once('gone', NOW + HOUR), once('later', NOW + HOUR)];
+    await save(before);
+    await save([once('off', NOW + HOUR, { enabled: false }), once('later', NOW + 3 * HOUR)], before);
+    await pass(2 * HOUR);
+    expect(runs).toEqual([]);
+
+    // An alarm that was already on its way when the time was changed
+    await scheduler.handleAlarm({ name: 'rule-once:later' });
+    expect(runs).toEqual([]);
+    await pass(HOUR);
+    expect(runs).toEqual(['later once']);
+  });
+
+  test('a time that passed while the rule was off is not made up for', async () => {
+    const off = [once('a', NOW + HOUR, { enabled: false })];
+    await save(off);
+    await pass(2 * HOUR);
+    expect(await save([once('a', NOW + HOUR)], off)).toEqual(['a']);
+    expect(runs).toEqual([]);
   });
 });
 
-describe('Scheduler - Repeat Triggers', () => {
-  let scheduler;
-  let onTrigger;
-  
-  beforeEach(() => {
-    jest.clearAllTimers();
-    onTrigger = jest.fn();
-    scheduler = createScheduler({ onTrigger });
+describe('immediate rules', () => {
+  test('run after a pause in tab activity', async () => {
+    for (let i = 0; i < 3; i++) {
+      await scheduler.scheduleImmediate('a');
+      await pass(1500);
+    }
+    expect(runs).toEqual([]);
+    await pass(500);
+    expect(runs).toEqual(['a immediate']);
   });
-  
-  afterEach(() => {
-    scheduler.stopAll();
+
+  test('rules do not affect each other', async () => {
+    await scheduler.scheduleImmediate('a');
+    await scheduler.scheduleImmediate('b', 500);
+    await pass(500);
+    expect(runs).toEqual(['b immediate']);
+    await pass(1500);
+    expect(runs).toEqual(['b immediate', 'a immediate']);
   });
-  
-  test('should trigger immediately and then repeat', async () => {
-    await scheduler.scheduleRepeat('rule1', '30m');
-    
-    // Should trigger immediately
-    expect(onTrigger).toHaveBeenCalledTimes(1);
-    expect(onTrigger).toHaveBeenCalledWith({
-      ruleId: 'rule1',
-      type: 'repeat',
-      timestamp: expect.any(Number)
-    });
-    
-    // Advance 30 minutes
-    jest.advanceTimersByTime(30 * 60 * 1000);
-    expect(onTrigger).toHaveBeenCalledTimes(2);
-    
-    // Advance another 30 minutes
-    jest.advanceTimersByTime(30 * 60 * 1000);
-    expect(onTrigger).toHaveBeenCalledTimes(3);
+
+  test('a pause that is longer than the life of an idle worker survives its end', async () => {
+    const rules = [createRule('a', { type: 'immediate', debounceDuration: 45 })];
+    await scheduler.scheduleImmediate('a', 45000);
+    await pass(30000);
+    await scheduler.scheduleImmediate('a', 45000);
+    expect(jest.getTimerCount()).toBe(0); // It would be lost when Chrome stops the worker
+
+    startWorker();
+    await scheduler.syncRules(rules);
+    await pass(44000);
+    expect(runs).toEqual([]);
+    await pass(1000);
+    expect(runs).toEqual(['a immediate']);
   });
-  
-  test('should cancel and restart repeat trigger', async () => {
-    await scheduler.scheduleRepeat('rule1', '1h');
-    expect(onTrigger).toHaveBeenCalledTimes(1);
-    
-    jest.advanceTimersByTime(30 * 60 * 1000); // 30 minutes
-    
-    // Restart with new interval
-    await scheduler.scheduleRepeat('rule1', '15m');
-    expect(onTrigger).toHaveBeenCalledTimes(2); // Immediate trigger
-    
-    jest.advanceTimersByTime(15 * 60 * 1000);
-    expect(onTrigger).toHaveBeenCalledTimes(3);
-  });
-  
-  test('should cancel repeat trigger', async () => {
-    await scheduler.scheduleRepeat('rule1', '10m');
-    expect(onTrigger).toHaveBeenCalledTimes(1);
-    
-    await scheduler.cancelRepeat('rule1');
-    
-    jest.advanceTimersByTime(60 * 60 * 1000); // 1 hour
-    expect(onTrigger).toHaveBeenCalledTimes(1); // Only initial trigger
+
+  test('such a pause ends with the rule', async () => {
+    const rules = [createRule('a', { type: 'immediate', debounceDuration: 45 })];
+    await scheduler.scheduleImmediate('a', 45000);
+    await save([], rules);
+    await pass(HOUR);
+    expect(runs).toEqual([]);
   });
 });
 
-describe('Scheduler - Once Triggers', () => {
-  let scheduler;
-  let onTrigger;
-  let mockStorage;
-  
-  beforeEach(() => {
-    jest.clearAllTimers();
-    onTrigger = jest.fn();
-    mockStorage = {
-      get: jest.fn().mockResolvedValue({}),
-      set: jest.fn().mockResolvedValue(undefined)
-    };
-    scheduler = createScheduler({ onTrigger, storage: mockStorage });
-  });
-  
-  afterEach(() => {
-    scheduler.stopAll();
-  });
-  
-  test('should trigger once at specified time', async () => {
-    await scheduler.scheduleOnce('rule1', 5000);
-    
-    expect(onTrigger).not.toHaveBeenCalled();
-    
-    jest.advanceTimersByTime(4999);
-    expect(onTrigger).not.toHaveBeenCalled();
-    
-    jest.advanceTimersByTime(1);
-    expect(onTrigger).toHaveBeenCalledWith({
-      ruleId: 'rule1',
-      type: 'once',
-      timestamp: expect.any(Number)
-    });
-    
-    // Should not trigger again
-    jest.advanceTimersByTime(5000);
-    expect(onTrigger).toHaveBeenCalledTimes(1);
-  });
-  
-  test('should trigger immediately if time is in the past', async () => {
-    const pastDate = new Date(Date.now() - 1000);
-    await scheduler.scheduleOnce('rule1', pastDate);
-    
-    expect(onTrigger).toHaveBeenCalledWith({
-      ruleId: 'rule1',
-      type: 'once',
-      timestamp: expect.any(Number)
-    });
-  });
-  
-  test('should handle ISO date strings', async () => {
-    const futureDate = new Date(Date.now() + 10000);
-    await scheduler.scheduleOnce('rule1', futureDate.toISOString());
-    
-    jest.advanceTimersByTime(10000);
-    expect(onTrigger).toHaveBeenCalledTimes(1);
-  });
-  
-  test('should save trigger to storage', async () => {
-    const triggerTime = Date.now() + 10000;
-    await scheduler.scheduleOnce('rule1', triggerTime - Date.now());
-    
-    expect(mockStorage.set).toHaveBeenCalledWith({
-      scheduledTriggers: [
-        { ruleId: 'rule1', time: triggerTime, type: 'once' }
-      ]
-    });
-  });
-  
-  test('should cancel once trigger', async () => {
-    await scheduler.scheduleOnce('rule1', 5000);
-    scheduler.cancelOnce('rule1');
-    
-    jest.advanceTimersByTime(10000);
-    expect(onTrigger).not.toHaveBeenCalled();
-  });
+test('rules that are run by hand get no schedule', async () => {
+  await save([createRule('a', { on_action: true }), createRule('b', { type: 'manual' }), createRule('c', undefined)]);
+  expect([...alarms.keys()]).toEqual(['snooze_next_wake']);
 });
 
-describe('Scheduler - Persistence', () => {
-  test('should restore saved triggers on init', async () => {
-    const onTrigger = jest.fn();
-    const now = Date.now();
-    const futureTime = now + 10000;
-    const pastTime = now - 1000;
-    
-    const mockStorage = {
-      get: jest.fn().mockResolvedValue({
-        scheduledTriggers: [
-          { ruleId: 'rule1', time: futureTime },
-          { ruleId: 'rule2', time: pastTime }
-        ]
-      }),
-      set: jest.fn().mockResolvedValue(undefined)
-    };
-    
-    const scheduler = createScheduler({ onTrigger, storage: mockStorage });
-    await scheduler.init();
-    
-    // Past trigger should fire immediately after a tick
-    await Promise.resolve();
-    jest.runOnlyPendingTimers();
-    
-    expect(onTrigger).toHaveBeenCalledWith(
-      expect.objectContaining({ ruleId: 'rule2', type: 'once' })
-    );
-    
-    // Future trigger should be rescheduled
-    jest.advanceTimersByTime(10000);
-    expect(onTrigger).toHaveBeenCalledWith(
-      expect.objectContaining({ ruleId: 'rule1', type: 'once' })
-    );
-    
-    expect(onTrigger).toHaveBeenCalledTimes(2);
-  });
+test('alarms of other features are left alone', async () => {
+  expect(await scheduler.handleAlarm({ name: 'snooze_next_wake' })).toBe(false);
+  await save([]);
+  expect(alarms.has('snooze_next_wake')).toBe(true);
 });
 
-describe('Scheduler - Rule Setup', () => {
-  let scheduler;
-  let onTrigger;
-  
-  beforeEach(() => {
-    jest.clearAllTimers();
-    onTrigger = jest.fn();
-    scheduler = createScheduler({ onTrigger });
-  });
-  
-  afterEach(() => {
-    scheduler.stopAll();
-  });
-  
-  test('should setup repeat trigger from rule', async () => {
-    const rule = {
-      id: 'test-rule',
-      enabled: true,
-      trigger: { repeat_every: '1h' }
-    };
-    
-    await scheduler.setupRule(rule);
-    
-    expect(onTrigger).toHaveBeenCalledTimes(1); // Immediate trigger
-    
-    jest.advanceTimersByTime(60 * 60 * 1000);
-    expect(onTrigger).toHaveBeenCalledTimes(2);
-  });
-  
-  test('should setup once trigger from rule', async () => {
-    const futureTime = new Date(Date.now() + 5000).toISOString();
-    const rule = {
-      id: 'test-rule',
-      enabled: true,
-      trigger: { once_at: futureTime }
-    };
-    
-    scheduler.setupRule(rule);
-    
-    // Wait for promise to resolve
-    await Promise.resolve();
-    
-    jest.advanceTimersByTime(5000);
-    expect(onTrigger).toHaveBeenCalledWith(
-      expect.objectContaining({ ruleId: 'test-rule', type: 'once' })
-    );
-  });
-  
-  test('should not setup triggers for disabled rules', () => {
-    const rule = {
-      id: 'test-rule',
-      enabled: false,
-      trigger: { repeat_every: '1h' }
-    };
-    
-    scheduler.setupRule(rule);
-    
-    jest.advanceTimersByTime(2 * 60 * 60 * 1000);
-    expect(onTrigger).not.toHaveBeenCalled();
-  });
-  
-  test('should ignore manual triggers in setup', () => {
-    const rule = {
-      id: 'test-rule',
-      enabled: true,
-      trigger: { on_action: true }
-    };
-    
-    scheduler.setupRule(rule);
-    
-    jest.advanceTimersByTime(10000);
-    expect(onTrigger).not.toHaveBeenCalled();
-  });
-});
-
-describe('Scheduler - Status and Control', () => {
-  let scheduler;
-  let onTrigger;
-  
-  beforeEach(() => {
-    jest.clearAllTimers();
-    onTrigger = jest.fn();
-    scheduler = createScheduler({ onTrigger });
-  });
-  
-  afterEach(() => {
-    scheduler.stopAll();
-  });
-  
-  test('should report status of active triggers', async () => {
-    // Create scheduler with mock storage
-    const mockStorage = {
-      get: jest.fn().mockResolvedValue({}),
-      set: jest.fn().mockResolvedValue(undefined)
-    };
-    const testScheduler = createScheduler({ onTrigger, storage: mockStorage });
-    
-    testScheduler.scheduleImmediate('rule1');
-    testScheduler.scheduleRepeat('rule2', '30m');
-    await testScheduler.scheduleOnce('rule3', 10000);
-    
-    const status = testScheduler.getStatus();
-    
-    expect(status.immediate).toContain('rule1');
-    expect(status.repeat).toContain('rule2');
-    expect(status.once).toContain('rule3');
-    
-    // Cleanup
-    testScheduler.stopAll();
-  });
-  
-  test('should cancel all triggers for a rule', async () => {
-    scheduler.scheduleImmediate('rule1');
-    await scheduler.scheduleRepeat('rule1', '30m');
-    await scheduler.scheduleOnce('rule1', 10000);
-    
-    await scheduler.cancelAll('rule1');
-    
-    jest.advanceTimersByTime(60 * 60 * 1000);
-    // Only the initial repeat trigger should have fired
-    expect(onTrigger).toHaveBeenCalledTimes(1);
-  });
-  
-  test('should stop all triggers', async () => {
-    scheduler.scheduleImmediate('rule1');
-    scheduler.scheduleImmediate('rule2');
-    await scheduler.scheduleRepeat('rule3', '10m');
-    await scheduler.scheduleRepeat('rule4', '20m');
-    
-    scheduler.stopAll();
-    
-    jest.advanceTimersByTime(60 * 60 * 1000);
-    // Only initial repeat triggers should have fired
-    expect(onTrigger).toHaveBeenCalledTimes(2);
-  });
-  
-  test('should remove rule and cancel its triggers', async () => {
-    await scheduler.scheduleRepeat('rule1', '10m');
-    expect(onTrigger).toHaveBeenCalledTimes(1);
-    
-    await scheduler.removeRule('rule1');
-    
-    jest.advanceTimersByTime(60 * 60 * 1000);
-    expect(onTrigger).toHaveBeenCalledTimes(1); // Only initial
-  });
+test('a rule that fails does not affect the others', async () => {
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  scheduler = createScheduler({ chrome, onTrigger: async ({ ruleId }) => {
+    if (ruleId === 'bad') throw new Error('broken');
+    runs.push(ruleId);
+  } });
+  await save([hourly('bad'), hourly('good')]);
+  expect(runs).toEqual(['good']);
+  expect(error).toHaveBeenCalled();
+  error.mockRestore();
 });

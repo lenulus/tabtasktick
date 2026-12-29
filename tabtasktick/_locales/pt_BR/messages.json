@@ -35,6 +35,9 @@
   "common_errorLoading": {
     "message": "Erro ao carregar"
   },
+  "common_ruleTimePassed": {
+    "message": "Regras cujo horário já passou permanecem desativadas. Defina um novo horário para usá-las novamente."
+  },
   "common_settings": {
     "message": "Configurações"
   },

@@ -10,13 +10,42 @@ import {
   validateActionList,
   getCompatibleActions,
   getIncompatibilityReason,
-  sortActionsByPriority
+  sortActionsByPriority,
+  getSnoozeDuration
 } from '../../../lib/action-validator.js';
 import { formatActionCounts } from '../../../services/utils/activityFormatter.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 
+/**
+ * Save the rules, and show them as they are now: a "once" rule whose time has passed stays off.
+ */
+async function saveRules(rules) {
+  const response = await sendMessage({ action: 'updateRules', rules });
+  if (!response?.success) throw new Error(`Failed to save rules: ${response?.error}`);
+
+  state.set('currentRules', response.rules);
+  updateRulesUI();
+  if (response.timePassed) {
+    showNotification(t('common_ruleTimePassed'), 'warning');
+  }
+}
+
+let isWatchingRules = false;
+
+/** Keep the list up to date: the background switches a "once" rule off when it has run */
+function watchRules() {
+  if (isWatchingRules) return;
+  isWatchingRules = true;
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes.rules) return;
+    state.set('currentRules', changes.rules.newValue || []);
+    updateRulesUI();
+  });
+}
+
 export async function loadRulesView() {
   console.log('Loading rules view...');
+  watchRules();
 
   try {
     // Load current rules from background
@@ -92,7 +121,7 @@ function getSampleRules() {
     {
       id: 'sample_4',
       name: 'Snooze inactive articles',
-      description: 'Snooze unread articles after 30 minutes',
+      description: 'Snooze articles you have not looked at for 30 minutes',
       enabled: false,
       when: {
         all: [
@@ -104,7 +133,8 @@ function getSampleRules() {
               { subject: 'domain', operator: 'contains', value: 'reddit.com' }
             ]
           },
-          { subject: 'age', operator: 'gt', value: 30 * 60 * 1000 }  // 30 minutes in ms
+          { subject: 'last_access', operator: 'gt', value: '30m' },
+          { subject: 'active', operator: 'is', value: false }
         ]
       },
       then: [
@@ -116,12 +146,13 @@ function getSampleRules() {
     {
       id: 'sample_5',
       name: 'Clean up inactive Chrome pages',
-      description: 'Close Chrome internal pages after 30 minutes',
+      description: 'Close Chrome internal pages you have not looked at for 30 minutes',
       enabled: false,
       when: {
         all: [
           { subject: 'url', operator: 'regex', value: '^chrome://(extensions|downloads|settings|flags|history|bookmarks|newtab)' },
-          { subject: 'age', operator: 'gt', value: 30 * 60 * 1000 }  // 30 minutes in ms
+          { subject: 'last_access', operator: 'gt', value: '30m' },
+          { subject: 'active', operator: 'is', value: false }
         ]
       },
       then: [
@@ -133,12 +164,13 @@ function getSampleRules() {
     {
       id: 'sample_6',
       name: 'Close inactive social media tabs',
-      description: 'Close social media tabs after 60 minutes',
+      description: 'Close social media tabs you have not looked at for 60 minutes',
       enabled: false,
       when: {
         all: [
           { subject: 'category', operator: 'in', value: ['social'] },
-          { subject: 'age', operator: 'gt', value: 60 * 60 * 1000 }  // 60 minutes in ms
+          { subject: 'last_access', operator: 'gt', value: '60m' },
+          { subject: 'active', operator: 'is', value: false }
         ]
       },
       then: [
@@ -178,8 +210,8 @@ function getSampleRules() {
               { subject: 'domain', operator: 'contains', value: 'spotify.com' }
             ]
           },
-          { subject: 'active', operator: 'is', value: false },
-          { subject: 'age', operator: 'gt', value: 30 * 60 * 1000 }  // 30 minutes in ms
+          { subject: 'last_access', operator: 'gt', value: '30m' },
+          { subject: 'active', operator: 'is', value: false }
         ]
       },
       then: [
@@ -190,6 +222,8 @@ function getSampleRules() {
     }
   ];
 }
+
+let latestUpdate = 0;
 
 export async function updateRulesUI() {
   const rulesList = document.getElementById('rulesList');
@@ -203,7 +237,6 @@ export async function updateRulesUI() {
   } else {
     emptyState.style.display = 'none';
     rulesList.style.display = 'block';
-    rulesList.innerHTML = '';
 
     // Sort rules by priority
     const currentRules = state.get('currentRules') || [];
@@ -217,11 +250,11 @@ export async function updateRulesUI() {
 
     const sortedRules = [...currentRules].sort((a, b) => (a.priority || 999) - (b.priority || 999));
 
-    // Create rule cards asynchronously
-    for (const rule of sortedRules) {
-      const ruleCard = await createRuleCard(rule);
-      rulesList.appendChild(ruleCard);
-    }
+    // Creating the cards takes a moment. If the rules changed meanwhile, the later update wins.
+    const update = ++latestUpdate;
+    const ruleCards = await Promise.all(sortedRules.map(createRuleCard));
+    if (update !== latestUpdate) return;
+    rulesList.replaceChildren(...ruleCards);
   }
 
   // Update sample rules in dropdown
@@ -670,7 +703,7 @@ function getActionDescription(actions) {
       if (action.keep) desc += ` ${t('dashboard_rules_actionKeep', String(action.keep))}`;
       if (action.scope && action.scope !== 'global') desc += ` ${t('dashboard_rules_actionScope', String(action.scope))}`;
       if (action.group_by) desc += ` ${t('dashboard_rules_actionBy', String(action.group_by))}`;
-      if (action.until) desc += ` ${t('dashboard_rules_actionFor', String(action.until))}`;
+      if (action.type === 'snooze') desc += ` ${t('dashboard_rules_actionFor', String(getSnoozeDuration(action)))}`;
 
       return desc;
     });
@@ -890,14 +923,15 @@ export function setupRulesEventListeners() {
 
       // Handle snooze duration value
       else if (target.classList.contains('action-param-snooze-value')) {
-        const index = parseInt(target.dataset.actionIndex);
-        window.updateSnoozeDuration(index, target.value);
+        const action = currentActions[parseInt(target.dataset.actionIndex)];
+        const value = Math.floor(Number(target.value));
+        if (value >= 1) updateSnoozeDuration(action, { value });
+        target.value = parseDuration(getSnoozeDuration(action)).value; // The last valid number
       }
 
       // Handle snooze duration unit
       else if (target.classList.contains('action-param-snooze-unit')) {
-        const index = parseInt(target.dataset.actionIndex);
-        window.updateSnoozeDurationUnit(index, target.value);
+        updateSnoozeDuration(currentActions[parseInt(target.dataset.actionIndex)], { unit: target.value });
       }
     });
     modal.hasActionParamListener = true;
@@ -951,18 +985,7 @@ export async function installSampleRule(sample) {
   };
 
   // Add to current rules
-  const rules = state.get('currentRules');
-  rules.push(newRule);
-  state.set('currentRules', rules);
-
-  // Save to background
-  await sendMessage({
-    action: 'updateRules',
-    rules: rules
-  });
-
-  // Update UI
-  updateRulesUI();
+  await saveRules([...state.get('currentRules'), newRule]);
   showNotification(t('dashboard_rules_templateInstalled'), 'success');
 }
 
@@ -973,6 +996,9 @@ let currentActions = [];
 export function openRuleModal(rule = null) {
   const modal = document.getElementById('ruleModal');
   const modalTitle = document.getElementById('ruleModalTitle');
+
+  // Edit a copy, so that nothing changes if the user cancels
+  rule = structuredClone(rule);
 
   // Update modal title
   modalTitle.textContent = rule ? t('dashboard_rules_modalTitleEdit') : t('dashboard_rules_modalTitleCreate');
@@ -1087,10 +1113,7 @@ export function openRuleModal(rule = null) {
       if (at) {
         const onceAtInput = document.getElementById('onceAt');
         if (onceAtInput) {
-          // Convert to datetime-local format (YYYY-MM-DDTHH:mm)
-          const date = new Date(at);
-          const dateStr = date.toISOString().slice(0, 16);
-          onceAtInput.value = dateStr;
+          onceAtInput.value = toDateTimeInput(new Date(at));
         }
       }
     }
@@ -1191,7 +1214,7 @@ function convertOldActionToNew(oldAction) {
     action.group_by = oldAction.groupBy || 'domain';
     break;
   case 'snooze':
-    action.until = `${oldAction.snoozeMinutes || 60}m`;
+    action.for = `${oldAction.snoozeMinutes || 60}m`;
     break;
   case 'suspend':
     if (oldAction.excludePinned) action.exclude_pinned = true;
@@ -1322,7 +1345,7 @@ function getActionParamsHTML(action) {
       `;
 
   case 'snooze':
-    const duration = parseDuration(action.until || '1h');
+    const duration = parseDuration(getSnoozeDuration(action));
     return `
         <label>${t('dashboard_rules_paramSnoozeFor')}
           <input type="number" value="${duration.value}" min="1"
@@ -1352,7 +1375,7 @@ function getActionParamsHTML(action) {
 
 // Parse duration string
 function parseDuration(duration) {
-  const match = duration.match(/^(\d+)([mhd])$/);
+  const match = String(duration).match(/^(\d+)([mhd])$/);
   if (match) {
     return { value: parseInt(match[1]), unit: match[2] };
   }
@@ -1366,21 +1389,18 @@ window.updateActionParam = function(index, param, value) {
   }
 };
 
-// Update snooze duration
-window.updateSnoozeDuration = function(index, value) {
-  if (currentActions[index]) {
-    const duration = parseDuration(currentActions[index].until || '1h');
-    currentActions[index].until = `${value}${duration.unit}`;
-  }
-};
+// Update the value or the unit of a snooze duration
+function updateSnoozeDuration(action, change) {
+  const { value, unit } = { ...parseDuration(getSnoozeDuration(action)), ...change };
+  action.for = `${value}${unit}`;
+  delete action.until; // Where older versions saved it
+}
 
-// Update snooze duration unit
-window.updateSnoozeDurationUnit = function(index, unit) {
-  if (currentActions[index]) {
-    const duration = parseDuration(currentActions[index].until || '1h');
-    currentActions[index].until = `${duration.value}${unit}`;
-  }
-};
+/** Value for a datetime-local input (YYYY-MM-DDTHH:mm), which works in the user's time zone */
+function toDateTimeInput(date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
 
 // Update trigger parameters
 function updateTriggerParams() {
@@ -1404,8 +1424,7 @@ function updateTriggerParams() {
     break;
 
   case 'once':
-    const now = new Date();
-    const dateStr = now.toISOString().slice(0, 16);
+    const dateStr = toDateTimeInput(new Date());
     paramsContainer.innerHTML = `
         <label>${t('dashboard_rules_triggerRunAt')}
           <input type="datetime-local" id="onceAt" value="${dateStr}" min="${dateStr}">
@@ -1530,7 +1549,7 @@ function createActionModal() {
     // Add default parameters based on type
     switch (type) {
     case 'snooze':
-      action.until = '1h';
+      action.for = '1h';
       break;
     case 'group':
       action.group_by = 'domain';
@@ -1634,9 +1653,13 @@ export async function saveRule() {
   case 'once':
     const dateTime = document.getElementById('onceAt')?.value;
     if (dateTime) {
+      // An unchanged time stays exactly the same: a new one that has passed runs right away
+      const oldTrigger = state.get('editingRule')?.trigger;
+      const oldTime = oldTrigger?.once_at || oldTrigger?.once;
+      const isUnchanged = oldTime && toDateTimeInput(new Date(oldTime)) === dateTime;
       trigger = {
         type: 'once',
-        once_at: new Date(dateTime).toISOString()  // Use once_at (scheduler expects this)
+        once_at: isUnchanged ? oldTime : new Date(dateTime).toISOString()  // Use once_at (scheduler expects this)
       };
     }
     break;
@@ -1675,44 +1698,21 @@ export async function saveRule() {
   }
   
   // Save rules
-  state.set('currentRules', rules);
-  await sendMessage({
-    action: 'updateRules',
-    rules: rules
-  });
-  
-  // Close modal and update UI
+  await saveRules(rules);
+
+  // Close modal
   closeRuleModal();
-  updateRulesUI();
   showNotification(editingId ? t('dashboard_rules_updated') : t('dashboard_rules_created'), 'success');
 }
 
 
 export async function toggleRule(ruleId) {
-  const rules = state.get('currentRules');
-  const rule = rules.find(r => r.id === ruleId);
-  
-  if (rule) {
-    rule.enabled = !rule.enabled;
-    await sendMessage({
-      action: 'updateRules',
-      rules: rules
-    });
-    updateRulesUI();
-  }
+  await saveRules(state.get('currentRules').map(rule =>
+    (rule.id === ruleId ? { ...rule, enabled: !rule.enabled } : rule)));
 }
 
 export async function deleteRule(ruleId) {
-  let rules = state.get('currentRules');
-  rules = rules.filter(r => r.id !== ruleId);
-  
-  state.set('currentRules', rules);
-  await sendMessage({
-    action: 'updateRules',
-    rules: rules
-  });
-  
-  updateRulesUI();
+  await saveRules(state.get('currentRules').filter(r => r.id !== ruleId));
   showNotification(t('dashboard_rules_deleted'), 'success');
 }
 
@@ -1747,16 +1747,7 @@ async function purgeAllRules() {
 }
 
 export async function toggleAllRules(enabled) {
-  const rules = state.get('currentRules');
-  rules.forEach(rule => rule.enabled = enabled);
-  
-  state.set('currentRules', rules);
-  await sendMessage({
-    action: 'updateRules',
-    rules: rules
-  });
-  
-  updateRulesUI();
+  await saveRules(state.get('currentRules').map(rule => ({ ...rule, enabled })));
   showNotification(enabled ? t('dashboard_rules_allEnabled') : t('dashboard_rules_allDisabled'), 'success');
 }
 
@@ -2025,12 +2016,8 @@ export async function updateRulePriorities() {
   });
   
   // Save updated rules
-  state.set('currentRules', rules);
-  await sendMessage({
-    action: 'updateRules',
-    rules: rules
-  });
-  
+  await saveRules(rules);
+
   showNotification(t('dashboard_rules_prioritiesUpdated'), 'success');
 }
 

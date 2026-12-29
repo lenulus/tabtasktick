@@ -4,13 +4,14 @@
 // Import V2 engine (V1 removed in Phase 7.2)
 import * as engine from './lib/engine.v2.services.js';
 
-import { createChromeScheduler } from './lib/scheduler.js';
+import { createScheduler, isImmediateRule } from './lib/scheduler.js';
 import * as SnoozeService from './services/execution/SnoozeService.js';
 import * as WindowService from './services/execution/WindowService.js';
 import * as ExportImportService from './services/ExportImportService.js';
 import { groupTabs } from './services/execution/groupTabs.js';
 import { getTabStatistics, extractDomain, getDuplicateKey } from './services/selection/selectTabs.js';
 import { getCategoriesForDomain } from './lib/domain-categories.js';
+import { updateInactivityTemplate } from './lib/migrate-rules.js';
 
 // Phase 8.3: Import snooze operation services for proper message routing
 import { detectSnoozeOperations } from './services/selection/detectSnoozeOperations.js';
@@ -24,6 +25,7 @@ import { formatRuleActivityMessage } from './services/utils/activityFormatter.js
 
 // Import listener utilities for safe async pattern
 import { safeAsyncListener } from './services/utils/listeners.js';
+import { createSerialQueue } from './services/utils/serialQueue.js';
 
 // TabTaskTick Phase 2.6: Import services for message handlers
 import * as CollectionService from './services/execution/CollectionService.js';
@@ -159,39 +161,67 @@ async function onSchedulerTrigger(trigger) {
   // The service worker may have just restarted
   await ensureStateLoaded();
 
-  console.log('Current rules in state:', state.rules.map(r => ({ id: r.id, name: r.name, enabled: r.enabled })));
+  const isOnce = trigger.type === 'once';
   const rule = state.rules.find(r => r.id === trigger.ruleId);
-  console.log('Found rule:', rule ? `${rule.name} (${rule.id})` : 'NOT FOUND');
-  if (rule && rule.enabled) {
-    // Check if we're in test mode
-    const { testModeActive } = await chrome.storage.local.get('testModeActive');
-    console.log('Test mode active:', testModeActive);
-    await executeRule(rule.id, trigger.type, testModeActive || false);
-  } else {
+  // The scheduler has already used up the time of a "once" rule, so it runs even if a save has
+  // switched it off since
+  if (!rule || (!rule.enabled && !isOnce)) {
     console.warn(`Rule not found or disabled for trigger: ${trigger.ruleId}`);
+    return;
   }
+
+  // Check if we're in test mode
+  const { testModeActive } = await chrome.storage.local.get('testModeActive');
+  await executeRule(rule.id, trigger.type, testModeActive || false);
+
+  if (isOnce) await syncRuleSchedules(); // It has done its work: switches it off
 }
 
 // Create scheduler instance
-const scheduler = createChromeScheduler(chrome, onSchedulerTrigger);
+const scheduler = createScheduler({ chrome, onTrigger: onSchedulerTrigger });
 
-// Initialize scheduler on startup
-async function initializeScheduler() {
-  await scheduler.init();
+const ruleChanges = createSerialQueue();
 
-  // Ensure rules are loaded before attempting to set them up
-  // This prevents race conditions where scheduler initializes before rules are loaded
-  if (!state.rules || state.rules.length === 0) {
-    await loadRules();
-  }
+/**
+ * Change the rules: store them and bring their schedules in line.
+ * Changes are made one at a time, each on the result of the one before.
+ *
+ * @param {function(Array): Array} change - Gets the current rules and returns the new ones.
+ *   Must not modify the current ones: the scheduler compares both to see what was switched on.
+ * @param {object} [options]
+ * @param {boolean} [options.runStarted=true] - Whether rules that this switches on may run right
+ *   away. If not, a repeat rule first runs after its interval.
+ * @returns {Promise<string[]>} IDs of "once" rules that were left off because their time has passed
+ */
+function changeRules(change, { runStarted = true } = {}) {
+  return ruleChanges(async () => {
+    await ensureStateLoaded();
+    const previousRules = state.rules;
+    let rules = change(previousRules);
+    if (rules !== previousRules) await saveRules(rules);
 
-  // Setup all enabled rules
-  // Use isRestart flag to prevent recreating existing alarms and immediate triggers
-  for (const rule of state.rules) {
-    if (rule.enabled) {
-      await scheduler.setupRule(rule, { isRestart: true });
+    const used = await scheduler.syncRules(rules, runStarted ? previousRules : rules);
+    if (used.length > 0) {
+      rules = rules.map(rule => (used.includes(rule.id) ? { ...rule, enabled: false } : rule));
+      await saveRules(rules);
     }
-  }
+    return used;
+  });
+}
+
+async function saveRules(rules) {
+  state.rules = rules;
+  await chrome.storage.local.set({ rules });
+}
+
+/** Rebuild the schedules from the rules as they are, without starting anything new */
+function syncRuleSchedules() {
+  return changeRules(rules => rules, { runStarted: false });
+}
+
+/** Read the rules again, in case a page has written them to storage itself */
+function reloadRules() {
+  return ruleChanges(loadRules);
 }
 
 // ============================================================================
@@ -393,25 +423,25 @@ chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   await setupContextMenus();
   await loadSettings();
   await loadStatistics();
-  await loadRules();
+  await reloadRules();
   await loadActivityLog();
   await initializeTabTimeTracking();
-  // Scheduler initialized in IIFE (runs before this)
-  await checkAndMigrateTabs();
+  // Rule schedules are rebuilt on every worker start (see Startup)
+  await migrateRules();
 }));
 
 chrome.runtime.onStartup.addListener(safeAsyncListener(async () => {
   await loadDomainCategories();
   await setupContextMenus(); // Ensure context menus are set up on startup
   await loadSettings();
-  await loadRules();
+  await reloadRules();
   // SnoozeService and ScheduledExportService load on every worker start (see Startup)
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
   await loadActivityLog();
   await initializeTabTimeTracking();
-  // Scheduler initialized in IIFE (runs before this)
+  // Rule schedules are rebuilt on every worker start (see Startup)
   await startMonitoring();
 }));
 
@@ -420,10 +450,7 @@ async function initializeExtension() {
   const { rules } = await chrome.storage.local.get('rules');
   if (!rules) {
     // On first install, if no rules exist, initialize storage with an empty array
-    state.rules = [];
     await chrome.storage.local.set({ rules: [] });
-  } else {
-    state.rules = rules;
   }
 
   // Initialize settings
@@ -494,6 +521,26 @@ async function loadStatistics() {
   }
 }
 
+// Rules run one at a time, each on a fresh list of tabs. Two rules working from the same list can
+// each close a different copy of a page and leave none. A page that asks "Leave site?" keeps its
+// rule waiting until the user answers, so the next rule does not wait forever.
+const ruleRuns = createSerialQueue({ maxWaitMs: 10000 });
+
+const byPriority = (a, b) => (a.priority || 999) - (b.priority || 999);
+
+/** The open tabs and windows as the engine needs them */
+async function getRuleContext() {
+  const [tabs, windows] = await Promise.all([chrome.tabs.query({}), chrome.windows.getAll()]);
+  for (const tab of tabs) {
+    const timeData = tabTimeData.get(tab.id);
+    if (!timeData) continue;
+    tab.createdAt = timeData.created;
+    tab.lastActivatedAt = timeData.lastActive;
+    tab.lastAccessed ||= timeData.lastAccessed; // Not in older versions of Chrome
+  }
+  return buildContextForEngine(tabs, windows);
+}
+
 // Execute rules using the new engine
 async function executeRule(ruleId, triggerType = 'manual', testMode = false) {
   await ensureStateLoaded();
@@ -504,9 +551,9 @@ async function executeRule(ruleId, triggerType = 'manual', testMode = false) {
     return { success: false, error: 'Rule not found' };
   }
 
-  // For automatic triggers (non-manual), check if rule is enabled
+  // For automatic triggers, check if rule is enabled ("once" rules: see onSchedulerTrigger)
   // For manual execution (test button, run button), allow executing disabled rules
-  if (triggerType !== 'manual' && !rule.enabled) {
+  if (triggerType !== 'manual' && triggerType !== 'once' && !rule.enabled) {
     console.log(`Skipping disabled rule for automatic trigger: ${rule.name}`);
     return { success: false, error: 'Rule is disabled' };
   }
@@ -530,38 +577,16 @@ async function executeRule(ruleId, triggerType = 'manual', testMode = false) {
     state.testRuleExecutions.set(rule.name, executions);
   }
 
-  try {
-    // Get current tabs and windows
-    const tabs = await chrome.tabs.query({});
-    const windows = await chrome.windows.getAll();
+  return ruleRuns(() => runRuleNow(rule, triggerType, testMode));
+}
 
-    // Enhance tabs with time data and categories
-    tabs.forEach(tab => {
-      const timeData = tabTimeData.get(tab.id);
-      if (timeData) {
-        tab.createdAt = timeData.created;
-        tab.lastActivatedAt = timeData.lastActive;
-        // Log for debugging test tabs with age
-        if (testMode && timeData.created < Date.now() - 60 * 60 * 1000) {
-          console.log(`Test tab ${tab.id} has age data:`, {
-            url: tab.url,
-            createdAt: tab.createdAt,
-            age: Date.now() - tab.createdAt,
-            ageHours: (Date.now() - tab.createdAt) / (1000 * 60 * 60)
-          });
-        }
-      }
-      // Prefer Chrome's lastAccessed over our tracked data
-      tab.last_access = tab.lastAccessed || timeData?.lastAccessed || null;
-      // Category will be assigned by engine.js using domain-categories.js data
-    });
-    
-    // Get the current engine
+/** Runs a rule on the tabs that are open now. Call it through ruleRuns(). */
+async function runRuleNow(rule, triggerType, testMode) {
+  try {
     const { runRules } = getEngine();
     console.log(`Using engine: ${state.testEngine} for rule execution`);
 
-    // Build context for engine using SelectionService
-    const context = buildContextForEngine(tabs, windows);
+    const context = await getRuleContext();
 
     console.log('Running rule with dryRun=false');
 
@@ -569,13 +594,13 @@ async function executeRule(ruleId, triggerType = 'manual', testMode = false) {
     const startTime = performance.now();
 
     // Run the single rule
-    // For manual execution, force execution even if rule is disabled
+    // The checks whether it may run have been made: disabled rules can be run by hand
     const results = await runRules([rule], context, {
       dryRun: false,
       skipPinned: state.settings.skipPinnedByDefault,
-      forceExecution: triggerType === 'manual'
+      forceExecution: true
     });
-    
+
     const executionTime = performance.now() - startTime;
     console.log('runRules results:', JSON.stringify(results, null, 2));
     
@@ -659,30 +684,10 @@ async function previewRule(ruleId) {
   }
 
   try {
-    // Get current tabs and windows
-    const tabs = await chrome.tabs.query({});
-    const windows = await chrome.windows.getAll();
-    
-    // Enhance tabs with time data
-    tabs.forEach(tab => {
-      const timeData = tabTimeData.get(tab.id);
-      if (timeData) {
-        tab.createdAt = timeData.created;
-        tab.lastActivatedAt = timeData.lastActive;
-      }
-      // Prefer Chrome's lastAccessed over our tracked data
-      tab.last_access = tab.lastAccessed || timeData?.lastAccessed || null;
-      const domain = extractDomain(tab.url);
-      const categories = getCategoriesForDomain(domain);
-      tab.category = categories.length > 0 ? categories[0] : 'unknown';
-    });
-    
-    // Get the current engine
     const { previewRule: previewRuleEngine } = getEngine();
     console.log(`Using engine: ${state.testEngine} for preview`);
 
-    // Build context for engine using SelectionService
-    const context = buildContextForEngine(tabs, windows);
+    const context = await getRuleContext();
 
     // Use engine's preview function
     const preview = await previewRuleEngine(rule, context, {
@@ -747,58 +752,45 @@ async function getTabInfo() {
   };
 }
 
-// Execute all enabled rules
+// Execute all enabled rules, in the order of the list on the dashboard
 async function executeAllRules() {
   await ensureStateLoaded();
-  const enabledRules = state.rules.filter(r => r.enabled);
+  const enabledRules = state.rules.filter(r => r.enabled).sort(byPriority);
 
   try {
-    // Get current tabs and windows
-    const tabs = await chrome.tabs.query({});
-    const windows = await chrome.windows.getAll();
-
-    // Enhance tabs
-    tabs.forEach(tab => {
-      const timeData = tabTimeData.get(tab.id);
-      if (timeData) {
-        tab.createdAt = timeData.created;
-        tab.lastActivatedAt = timeData.lastActive;
-      }
-      const domain = extractDomain(tab.url);
-      const categories = getCategoriesForDomain(domain);
-      tab.category = categories.length > 0 ? categories[0] : 'unknown';
-    });
-
-    // Get the current engine
     const { runRules } = getEngine();
     console.log(`Using engine: ${state.testEngine} for executing all rules`);
 
-    // Build context for engine using SelectionService
-    const context = buildContextForEngine(tabs, windows);
-
-    // Run all rules
-    const results = await runRules(enabledRules, context, {
-      dryRun: false,
-      skipPinned: state.settings.skipPinnedByDefault
+    const totals = { matches: 0, actions: 0, errors: [] };
+    await ruleRuns(async () => {
+      for (const rule of enabledRules) {
+        const results = await runRules([rule], await getRuleContext(), {
+          dryRun: false,
+          skipPinned: state.settings.skipPinnedByDefault
+        });
+        totals.matches += results.totalMatches;
+        totals.actions += results.totalActions;
+        totals.errors.push(...results.errors);
+      }
     });
-    
+
     // Log activity
-    if (results.totalActions > 0) {
+    if (totals.actions > 0) {
       logActivity(
         'rule',
-        `Manual execution: ${results.totalMatches} matches, ${results.totalActions} actions`,
+        `Manual execution: ${totals.matches} matches, ${totals.actions} actions`,
         'manual'
       );
     }
-    
+
     return {
       success: true,
       rulesExecuted: enabledRules.length,
-      totalMatches: results.totalMatches,
-      totalActions: results.totalActions,
-      errors: results.errors
+      totalMatches: totals.matches,
+      totalActions: totals.actions,
+      errors: totals.errors
     };
-    
+
   } catch (error) {
     console.error('Error executing all rules:', error);
     return { success: false, error: error.message };
@@ -822,13 +814,13 @@ chrome.tabs.onCreated.addListener(safeAsyncListener(async (tab) => {
   await trackTabHistory('opened');
 
   // Check immediate triggers
-  await checkImmediateTriggers('tab.created');
+  await checkImmediateTriggers();
 }));
 
 // Handle tab updates
 chrome.tabs.onUpdated.addListener(safeAsyncListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.status === 'complete') {
-    await checkImmediateTriggers('tab.updated');
+    await checkImmediateTriggers();
   }
 }));
 
@@ -924,7 +916,9 @@ chrome.windows.onFocusChanged.addListener(safeAsyncListener(async (windowId) => 
 }));
 
 // Check for rules with immediate triggers
-async function checkImmediateTriggers(event) {
+async function checkImmediateTriggers() {
+  await ensureStateLoaded(); // The tab event may have just started the service worker
+
   // Check if we're in test mode
   const { testModeActive } = await chrome.storage.local.get('testModeActive');
 
@@ -937,15 +931,13 @@ async function checkImmediateTriggers(event) {
     if (!testModeActive && r.flags?.test) {
       return false;
     }
-    return r.enabled && (r.trigger?.immediate || r.trigger?.type === 'immediate');
-  });
+    return r.enabled && isImmediateRule(r);
+  }).sort(byPriority);
 
   for (const rule of immediateRules) {
-    // Get custom debounce duration from rule trigger (convert seconds to milliseconds)
-    const debounceDurationMs = rule.trigger?.debounceDuration
-      ? rule.trigger.debounceDuration * 1000
-      : null;
-    scheduler.scheduleImmediate(rule.id, debounceDurationMs);
+    const { debounce, debounceDuration } = rule.trigger;
+    const pauseMs = debounceDuration ? debounceDuration * 1000 : undefined; // Default if not set
+    await scheduler.scheduleImmediate(rule.id, debounce === false ? 0 : pauseMs);
   }
 }
 
@@ -955,76 +947,44 @@ async function checkImmediateTriggers(event) {
 
 async function addRule(rule) {
   // Ensure rule has required fields
-  if (!rule.id) {
-    rule.id = generateRuleId();
-  }
+  const newRule = { ...rule, id: rule.id || generateRuleId() };
+  await changeRules(rules => [...rules, newRule]);
 
-  state.rules.push(rule);
-  await chrome.storage.local.set({ rules: state.rules });
-
-  // Setup triggers if enabled
-  if (rule.enabled) {
-    console.log(`Setting up scheduler for rule: ${rule.name}, trigger:`, rule.trigger);
-    await scheduler.setupRule(rule);
-  }
-
-  return { success: true, ruleId: rule.id };
+  return { success: true, ruleId: newRule.id };
 }
 
 async function updateRule(ruleId, updates) {
-  const ruleIndex = state.rules.findIndex(r => r.id === ruleId);
-  if (ruleIndex === -1) {
+  await ensureStateLoaded();
+  if (!state.rules.some(r => r.id === ruleId)) {
     return { success: false, error: 'Rule not found' };
   }
-  
-  const oldRule = state.rules[ruleIndex];
-  const newRule = { ...oldRule, ...updates };
-  state.rules[ruleIndex] = newRule;
-  
-  await chrome.storage.local.set({ rules: state.rules });
 
-  // Update scheduler
-  await scheduler.removeRule(ruleId);
-  if (newRule.enabled) {
-    await scheduler.setupRule(newRule);
-  }
-  
-  return { success: true };
+  const used = await changeRules(rules => rules.map(r => (r.id === ruleId ? { ...r, ...updates } : r)));
+
+  return { success: true, timePassed: used.includes(ruleId) };
 }
 
 async function toggleRule(ruleId) {
-  const rule = state.rules.find(r => r.id === ruleId);
-  if (!rule) {
+  await ensureStateLoaded();
+  if (!state.rules.some(r => r.id === ruleId)) {
     return { success: false, error: 'Rule not found' };
   }
 
-  rule.enabled = !rule.enabled;
-  await chrome.storage.local.set({ rules: state.rules });
+  const used = await changeRules(rules => rules.map(r => (r.id === ruleId ? { ...r, enabled: !r.enabled } : r)));
 
-  // Update scheduler
-  await scheduler.removeRule(ruleId);
-  if (rule.enabled) {
-    await scheduler.setupRule(rule);
-  }
-
-  return { success: true, rule };
+  return { success: true, rule: state.rules.find(r => r.id === ruleId), timePassed: used.includes(ruleId) };
 }
 
 async function deleteRule(ruleId) {
-  const ruleIndex = state.rules.findIndex(r => r.id === ruleId);
-  if (ruleIndex === -1) {
+  await ensureStateLoaded();
+  if (!state.rules.some(r => r.id === ruleId)) {
     return { success: false, error: 'Rule not found' };
   }
 
-  // Remove from scheduler
-  await scheduler.removeRule(ruleId);
+  await changeRules(rules => rules.filter(r => r.id !== ruleId));
 
-  // Remove from state
-  state.rules.splice(ruleIndex, 1);
-  await chrome.storage.local.set({ rules: state.rules });
-  
   logActivity('rule', `Deleted rule: ${ruleId}`, 'manual');
-  
+
   return { success: true };
 }
 
@@ -1160,7 +1120,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         // Rule operations
       case 'getRules':
         // Always reload rules from storage to ensure we have the latest
-        await loadRules();
+        await reloadRules();
         const rulesToSend = state.rules || [];
         sendResponse(rulesToSend);
         break;
@@ -1182,25 +1142,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       case 'updateRules':
         // Bulk update all rules (used by dashboard)
-        state.rules = request.rules || [];
-        await chrome.storage.local.set({ rules: state.rules });
-          
-        // Re-setup scheduler for all rules
-        // First, remove all existing scheduled triggers
-        for (const rule of state.rules) {
-          await scheduler.removeRule(rule.id);
-        }
-
-        // Then setup the new/updated rules
-        for (const rule of state.rules) {
-          if (rule.enabled) {
-            await scheduler.setupRule(rule);
-          }
-        }
-          
-        sendResponse({ success: true });
+        const usedRules = await changeRules(() => request.rules || []);
+        sendResponse({ success: true, rules: state.rules, timePassed: usedRules.length > 0 });
         break;
-          
+
       case 'deleteRule':
         const deleteResult = await deleteRule(request.ruleId);
         sendResponse(deleteResult);
@@ -1208,20 +1153,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           
       case 'previewRule':
         // Ensure rules are loaded before preview
-        await loadRules();
+        await reloadRules();
         const preview = await previewRule(request.ruleId);
         sendResponse(preview);
         break;
           
       case 'executeRule':
-        // Ensure scheduler is set up for the rule if it has triggers
-        if (request.testMode) {
-          const rule = state.rules.find(r => r.id === request.ruleId);
-          if (rule && rule.trigger && (rule.trigger.repeat || rule.trigger.repeat_every)) {
-            console.log(`Setting up scheduler for repeat rule: ${rule.name}`);
-            await scheduler.setupRule(rule);
-          }
-        }
         const execResult = await executeRule(request.ruleId, 'manual', request.testMode);
         sendResponse(execResult);
         break;
@@ -1231,11 +1168,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse(allResult);
         break;
           
-      case 'getSchedulerStatus':
-        const status = scheduler.getStatus();
-        sendResponse({ status });
-        break;
-
         // Test Engine Selection
       case 'setTestEngine':
         state.testEngine = request.engine || 'v1';
@@ -1611,16 +1543,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           
       case 'getScheduledTriggers':
         // Return scheduled triggers for a rule
-        const triggers = [];
-        if (scheduler && scheduler.getScheduledTriggers) {
-          const allTriggers = scheduler.getScheduledTriggers();
-          if (request.ruleId) {
-            triggers.push(...allTriggers.filter(t => t.ruleId === request.ruleId));
-          } else {
-            triggers.push(...allTriggers);
-          }
-        }
-        sendResponse({ triggers });
+        const allTriggers = await scheduler.getScheduledTriggers();
+        sendResponse({ triggers: allTriggers.filter(t => !request.ruleId || t.ruleId === request.ruleId) });
         break;
           
       case 'getRule':
@@ -1648,8 +1572,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           request.data,
           request.options,
           state,
-          loadRules,
-          scheduler
+          changeRules
         );
         sendResponse(importResult);
         break;
@@ -2145,11 +2068,11 @@ async function findAndCloseDuplicates() {
 
   // Execute via engine.runRules to get proper tab enhancement
   await ensureStateLoaded();
-  const result = await engine.runRules(
+  const result = await ruleRuns(() => engine.runRules(
     [tempRule],
     { chrome },
     { dryRun: false, skipPinned: state.settings.skipPinnedByDefault }
-  );
+  ));
 
   // Count actions executed (each closed tab is an action)
   const closedCount = result.totalActions || 0;
@@ -2699,12 +2622,11 @@ chrome.contextMenus.onClicked.addListener(safeAsyncListener(async (info, tab) =>
 chrome.alarms.onAlarm.addListener(safeAsyncListener(async (alarm) => {
   if (alarm.name.startsWith('snooze_')) {
     await SnoozeService.handleAlarm(alarm);
-  } else if (alarm.name.startsWith('rule-repeat:')) {
-    const ruleId = alarm.name.substring('rule-repeat:'.length);
-    await onSchedulerTrigger({ ruleId, type: 'repeat' });
   } else if (alarm.name === 'scheduled_backup') {
     // Phase 8.4: Delegate to ScheduledExportService
     await ScheduledExportService.handleAlarm(alarm, getExportContext);
+  } else {
+    await scheduler.handleAlarm(alarm);
   }
 }));
 
@@ -2712,44 +2634,29 @@ chrome.alarms.onAlarm.addListener(safeAsyncListener(async (alarm) => {
 // Migration
 // ============================================================================
 
-async function checkAndMigrateTabs() {
-  // This function can be used to migrate old rule formats to new format
-  const { rules } = await chrome.storage.local.get('rules');
-  if (!rules || rules.length === 0) return;
-  
-  let migrated = false;
-  
-  for (const rule of rules) {
-    // Check if rule uses old format
-    if (rule.conditions && !rule.when) {
-      // Migrate to new format
-      const when = migrateConditions(rule.conditions);
-      if (when) {
-        rule.when = when;
-        delete rule.conditions;
-        migrated = true;
-      }
-    }
-    
-    if (rule.actions && !rule.then) {
-      // Migrate actions
-      rule.then = migrateActions(rule.actions);
-      delete rule.actions;
-      migrated = true;
-    }
-    
-    if (!rule.trigger) {
-      // Add default trigger
-      rule.trigger = { on_action: true };
-      migrated = true;
-    }
+async function migrateRules() {
+  await changeRules(
+    rules => (rules.some(rule => migrateRule(rule) !== rule) ? rules.map(migrateRule) : rules),
+    { runStarted: false }
+  );
+}
+
+/** Convert a rule from an older version. Returns the same object if there is nothing to convert. */
+function migrateRule(rule) {
+  const changes = {};
+
+  if (rule.conditions && !rule.when) {
+    const when = migrateConditions(rule.conditions);
+    if (when) Object.assign(changes, { when, conditions: undefined });
   }
-  
-  if (migrated) {
-    state.rules = rules;
-    await chrome.storage.local.set({ rules });
-    console.log('Migrated rules to new format');
+  if (rule.actions && !rule.then) {
+    Object.assign(changes, { then: migrateActions(rule.actions), actions: undefined });
   }
+  if (!rule.trigger) {
+    changes.trigger = { on_action: true };
+  }
+
+  return updateInactivityTemplate(Object.keys(changes).length > 0 ? { ...rule, ...changes } : rule);
 }
 
 function migrateConditions(oldConditions) {
@@ -2825,10 +2732,9 @@ ScheduledExportService.initialize().catch(error => {
     await ensureStateLoaded();
     await loadActivityLog();
     await loadDomainCategories();
-    // CRITICAL: Initialize scheduler on every service worker load
-    // Service workers can restart mid-session without triggering onStartup/onInstalled
-    // Scheduler needs proactive init to set up rule triggers with isRestart flag
-    await initializeScheduler();
+    // CRITICAL: On every service worker load, not only in onStartup/onInstalled. Chrome clears
+    // alarms when the extension updates, and "once" rules may have missed their time.
+    await syncRuleSchedules();
     console.log('Initial state loaded and scheduler initialized');
   } catch (error) {
     console.error('Error loading initial state:', error);
@@ -2846,6 +2752,7 @@ chrome.storage.onChanged.addListener(safeAsyncListener(async (changes, namespace
       console.log('Entering test mode - disabling production rules');
 
       // Save snapshot of current rules state
+      await ensureStateLoaded(); // This change may have just started the service worker
       const rulesSnapshot = state.rules.map(r => ({
         id: r.id,
         enabled: r.enabled
@@ -2853,17 +2760,8 @@ chrome.storage.onChanged.addListener(safeAsyncListener(async (changes, namespace
       await chrome.storage.local.set({ rulesSnapshot });
 
       // Disable all non-test rules
-      for (const rule of state.rules) {
-        if (!rule.flags?.test && rule.enabled) {
-          console.log(`Disabling production rule: ${rule.name}`);
-          rule.enabled = false;
-          // Remove from scheduler
-          await scheduler.removeRule(rule.id);
-        }
-      }
-
-      // Save the disabled state
-      await chrome.storage.local.set({ rules: state.rules });
+      await changeRules(rules => rules.map(rule =>
+        (rule.enabled && !rule.flags?.test ? { ...rule, enabled: false } : rule)));
 
     } else if (!testModeActive && wasActive) {
       // Exiting test mode - restore production rules
@@ -2873,22 +2771,12 @@ chrome.storage.onChanged.addListener(safeAsyncListener(async (changes, namespace
       const { rulesSnapshot } = await chrome.storage.local.get('rulesSnapshot');
 
       if (rulesSnapshot) {
-        // Restore original enabled states
-        for (const snapshot of rulesSnapshot) {
-          const rule = state.rules.find(r => r.id === snapshot.id);
-          if (rule && rule.enabled !== snapshot.enabled) {
-            console.log(`Restoring rule ${rule.name} enabled state to ${snapshot.enabled}`);
-            rule.enabled = snapshot.enabled;
+        // Restore original enabled states. The rules go on as before, so none runs right away.
+        await changeRules(rules => rules.map(rule => {
+          const snapshot = rulesSnapshot.find(({ id }) => id === rule.id);
+          return snapshot ? { ...rule, enabled: snapshot.enabled } : rule;
+        }), { runStarted: false });
 
-            // Re-setup scheduler if rule is enabled
-            if (rule.enabled) {
-              await scheduler.setupRule(rule);
-            }
-          }
-        }
-
-        // Save restored state and clean up
-        await chrome.storage.local.set({ rules: state.rules });
         await chrome.storage.local.remove('rulesSnapshot');
       }
     }

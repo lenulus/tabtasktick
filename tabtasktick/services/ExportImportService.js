@@ -56,8 +56,7 @@
  *   importData,
  *   { scope: 'new-windows', importGroups: true },
  *   state,
- *   loadRules,
- *   scheduler
+ *   changeRules
  * );
  * console.log(`Restored ${result.imported.tabs} tabs in ${result.imported.windows} windows`);
  */
@@ -680,28 +679,26 @@ async function restoreWindowNames(windows, windowIdMap, tabs) {
   }
 }
 
-async function importRules(rules, state, loadRules, scheduler) {
+async function importRules(importedRules, changeRules) {
   const result = { imported: 0, errors: [] };
   try {
-    await loadRules();
-    for (const ruleData of rules) {
-      try {
-        const existingRule = state.rules.find(r => r.name === ruleData.name);
-        if (existingRule) {
-          const updatedRule = { ...existingRule, ...ruleData, id: existingRule.id, updatedAt: Date.now() };
-          state.rules[state.rules.findIndex(r => r.id === existingRule.id)] = updatedRule;
-        } else {
-          state.rules.push({ ...ruleData, id: `rule_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`, createdAt: Date.now(), updatedAt: Date.now() });
+    await changeRules(currentRules => {
+      const rules = [...currentRules];
+      for (const ruleData of importedRules) {
+        try {
+          const index = rules.findIndex(r => r.name === ruleData.name);
+          if (index >= 0) {
+            rules[index] = { ...rules[index], ...ruleData, id: rules[index].id, updatedAt: Date.now() };
+          } else {
+            rules.push({ ...ruleData, id: `rule_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`, createdAt: Date.now(), updatedAt: Date.now() });
+          }
+          result.imported++;
+        } catch (e) {
+          result.errors.push(`Failed to import rule "${ruleData?.name}": ${e.message}`);
         }
-        result.imported++;
-      } catch (e) {
-        result.errors.push(`Failed to import rule "${ruleData.name}": ${e.message}`);
       }
-    }
-    await chrome.storage.local.set({ rules: state.rules });
-    for (const rule of state.rules) {
-      if (rule.enabled) await scheduler.setupRule(rule);
-    }
+      return rules;
+    }, { runStarted: false }); // Rules must not act on tabs that were only just restored
   } catch (error) {
     console.error('Failed to import rules:', error);
     result.errors.push(error.message);
@@ -777,8 +774,8 @@ async function importSnoozedTabs(snoozedTabs) {
  * @param {boolean} [options.importSettings=false] - Whether to import extension settings
  * @param {boolean} [options.shouldImportCollections=true] - Whether to import collections and tasks from IndexedDB
  * @param {Object} state - Background state object (for rules/settings)
- * @param {Function} loadRules - Function to reload rules from storage
- * @param {Object} scheduler - Scheduler object (for rule setup)
+ * @param {function(function(Array): Array, Object): Promise} changeRules - The background's function to
+ *   change, store and schedule the rules
  *
  * @returns {Promise<Object>} Import result
  * @returns {boolean} return.success - False if the import failed or any tab could not be opened
@@ -805,8 +802,7 @@ async function importSnoozedTabs(snoozedTabs) {
  *   exportData,
  *   { scope: 'new-windows', importGroups: true },
  *   state,
- *   loadRules,
- *   scheduler
+ *   changeRules
  * );
  * console.log(`Imported ${result.imported.tabs} tabs in ${result.imported.windows} windows`);
  *
@@ -816,8 +812,7 @@ async function importSnoozedTabs(snoozedTabs) {
  *   exportData,
  *   { scope: 'current-window', importGroups: false },
  *   state,
- *   loadRules,
- *   scheduler
+ *   changeRules
  * );
  *
  * @example
@@ -826,13 +821,12 @@ async function importSnoozedTabs(snoozedTabs) {
  *   exportData,
  *   { scope: 'replace-all', importGroups: true },
  *   state,
- *   loadRules,
- *   scheduler
+ *   changeRules
  * );
  *
  * @example
  * // Handle partial import with errors
- * const result = await importData(exportData, options, state, loadRules, scheduler);
+ * const result = await importData(exportData, options, state, changeRules);
  * if (result.errors.length > 0) {
  *   console.warn(`${result.errors.length} errors during import:`, result.errors);
  * }
@@ -840,7 +834,7 @@ async function importSnoozedTabs(snoozedTabs) {
  *   console.info(`${result.warnings.length} warnings:`, result.warnings);
  * }
  */
-export async function importData(data, options = {}, state, loadRules, scheduler) {
+export async function importData(data, options = {}, state, changeRules) {
   const {
     scope = 'new-windows',
     importGroups = true,
@@ -879,7 +873,7 @@ export async function importData(data, options = {}, state, loadRules, scheduler
     }
 
     if (shouldImportRules && data.extensionData && data.extensionData.rules) {
-      const rulesResult = await importRules(data.extensionData.rules, state, loadRules, scheduler);
+      const rulesResult = await importRules(data.extensionData.rules, changeRules);
       result.imported.rules = rulesResult.imported;
       if (rulesResult.errors.length > 0) result.errors.push(...rulesResult.errors);
     }

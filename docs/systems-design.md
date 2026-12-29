@@ -425,9 +425,11 @@ Rule Definition                  Engine                        Services
 ```
 
 **Trigger scheduling** (`lib/scheduler.js`):
-- `immediate` triggers: Debounced (default 2s) — fire on tab events
-- `repeat` triggers: Use `chrome.alarms` (minimum 1 minute, Chrome constraint) — periodic execution
-- `once` triggers: Scheduled to specific timestamp, persisted in `chrome.storage` for recovery after service worker restart
+- `immediate` triggers: Debounced (default 2s) — fire on tab events. A pause of 30s or more uses an alarm, because Chrome may stop the worker before a timer ends
+- `repeat` triggers: Use `chrome.alarms` (minimum 30 seconds, Chrome constraint) — periodic execution
+- `once` triggers: One alarm at the exact time. Times that have not been used yet are stored (`scheduledTriggers`), so a time missed while Chrome was closed runs late, once. After its run, the rule is switched off
+
+The rules are the source of truth and the alarms are derived from them: `scheduler.syncRules(rules, previousRules)` runs whenever the rules change and on every worker start. It compares both lists, so an unchanged rule keeps its countdown and does not run because another rule was saved. All changes go through `changeRules()` in `background-integrated.js`.
 
 ---
 
@@ -521,6 +523,8 @@ onSchedulerTrigger({ ruleId, type })
   │  (handles service worker restart)
   ▼
 executeRule(ruleId, triggerType, testMode)
+  │  Waits its turn: rules run one at a time, so each sees the tabs
+  │  that the one before left (at most 10s, in case that one hangs)
   │  1. Gets all tabs + windows from Chrome
   │  2. Enhances tabs with timeData, categories
   │  3. Builds context: { tabs, windows, chrome, idx }
@@ -541,15 +545,15 @@ engine.runRules([rule], context, { dryRun: false, skipPinned: settings.skipPinne
 
 ### 6.1 MV3 Constraints
 
-Chrome Manifest V3 service workers are **ephemeral** — Chrome may terminate them at any time after 5 minutes of inactivity. The architecture handles this:
+Chrome Manifest V3 service workers are **ephemeral** — Chrome stops them after about 30 seconds of inactivity. The architecture handles this:
 
 **State recovery on restart**:
 ```javascript
-// background-integrated.js:2876 — Runs on EVERY script load
+// background-integrated.js — Runs on EVERY script load
 (async function initializeOnLoad() {
   await ensureStateLoaded();   // rules, settings, statistics from chrome.storage.local
   await loadActivityLog();     // from chrome.storage.local
-  await initializeScheduler(); // re-registers chrome.alarms
+  await syncRuleSchedules();   // rebuilds missing chrome.alarms, starts no rule that is not due
 })();
 ```
 
@@ -586,17 +590,17 @@ Service worker script loads
   ├─ IIFE: initializeOnLoad()
   │   ├─ ensureStateLoaded() → loadRules(), loadSettings(), loadStatistics()
   │   ├─ loadActivityLog(), loadDomainCategories()
-  │   └─ initializeScheduler()
-  │       ├─ scheduler.init() → reads scheduledTriggers from storage
-  │       ├─ Fires any past-due triggers via setTimeout(fn, 0)
-  │       └─ setupRule() for each enabled rule (isRestart: true)
+  │   └─ syncRuleSchedules() → scheduler.syncRules(rules)
+  │       ├─ Rebuilds missing alarms, removes those of rules that are off or gone
+  │       ├─ Runs "once" rules that missed their time while Chrome was closed
+  │       └─ Switches off "once" rules whose time has been used
   │
   ├─ runtime.onInstalled (first install only)
   │   ├─ initializeDB() → IndexedDB schema setup/migration
   │   ├─ WindowService.rebuildCollectionCache()
   │   ├─ ProgressiveSyncService.initialize()
   │   ├─ setupContextMenus()
-  │   └─ checkAndMigrateTabs() → legacy rule format migration
+  │   └─ migrateRules() → legacy rule format migration
   │
   └─ runtime.onStartup (every browser launch)
       ├─ setupContextMenus()
