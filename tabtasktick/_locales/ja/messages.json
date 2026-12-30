@@ -2526,9 +2526,6 @@
   "sidepanel_detail_lastSynced": {
     "message": "最終同期:"
   },
-  "sidepanel_detail_pendingChanges": {
-    "message": "保留中の変更:"
-  },
   "sidepanel_detail_saveSettings": {
     "message": "設定を保存"
   },

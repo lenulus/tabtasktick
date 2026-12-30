@@ -1903,11 +1903,6 @@ textarea.form-control {
   font-weight: 500;
 }
 
-.sync-status-value.has-pending {
-  color: var(--warning-color);
-  font-weight: 600;
-}
-
 /* =====================================================
    Phase 11: Tab-Task Association Styles
    ===================================================== */

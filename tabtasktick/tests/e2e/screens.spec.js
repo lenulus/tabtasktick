@@ -85,6 +85,9 @@ test.describe('Dashboard', () => {
     await expect(card('/by-rule').locator('.snooze-reason')).toHaveText('Rule: Old Articles');
     await expect(card('/right-click')).toBeVisible();
     await expect(card('/right-click').locator('.snooze-reason')).toHaveCount(0);
+    // No empty space where the cards of open tabs have their details
+    const [outer, buttons] = [await box(card('/right-click')), await box(card('/right-click').locator('.tab-actions'))];
+    expect(outer.bottom - buttons.bottom).toBeLessThan(20);
     await dashboard.close();
     await testPage.evaluate(id => chrome.tabs.remove(id), tabIds[2]);
   });
@@ -112,6 +115,9 @@ test.describe('Dashboard', () => {
     await expect(panelCard).toBeVisible();
     await expect(panelCard).not.toContainText(String(windowId));
     await expect(panelCard.locator('button').last()).toContainText('Delete');
+    await panelCard.locator('[data-action="view-details"]').click();
+    await expect(panel.locator('[data-status="last-sync"]')).toHaveText('Just now');
+    await expect(panel.locator('.sync-status-row')).toHaveCount(1);
     await panel.close();
     await testPage.evaluate(id => chrome.windows.remove(id), windowId);
   });

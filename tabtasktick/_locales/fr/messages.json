@@ -2837,9 +2837,6 @@
   "sidepanel_detail_lastSynced": {
     "message": "Dernière synchronisation :"
   },
-  "sidepanel_detail_pendingChanges": {
-    "message": "Modifications en attente :"
-  },
   "sidepanel_detail_saveSettings": {
     "message": "Enregistrer les paramètres"
   },

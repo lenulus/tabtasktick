@@ -2742,6 +2742,12 @@ input:checked + .slider:before {
   position: relative;
 }
 
+/* Snoozed tabs have their buttons at the bottom, and none of the details of an open tab */
+.snoozed-timeline .tab-card {
+  min-height: 0;
+  padding-bottom: 16px;
+}
+
 /* Window Snooze Cards */
 .window-snooze-card {
   background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);

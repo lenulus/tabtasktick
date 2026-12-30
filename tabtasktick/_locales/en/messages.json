@@ -1041,7 +1041,6 @@
   },
   "sidepanel_detail_syncStatus": { "message": "Sync Status" },
   "sidepanel_detail_lastSynced": { "message": "Last synced:" },
-  "sidepanel_detail_pendingChanges": { "message": "Pending changes:" },
   "sidepanel_detail_saveSettings": { "message": "Save Settings" },
   "sidepanel_detail_syncDelayInstant": { "message": "0s (instant)" },
   "sidepanel_detail_syncDelayMs": {

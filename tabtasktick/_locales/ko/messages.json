@@ -2526,9 +2526,6 @@
   "sidepanel_detail_lastSynced": {
     "message": "마지막 동기화:"
   },
-  "sidepanel_detail_pendingChanges": {
-    "message": "대기 중인 변경 사항:"
-  },
   "sidepanel_detail_saveSettings": {
     "message": "설정 저장"
   },

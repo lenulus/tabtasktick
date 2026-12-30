@@ -123,6 +123,38 @@ describe('exportData - custom window names', () => {
 
     const result = await exportData({ format: 'markdown', ...noExtensionData }, {});
 
-    expect(result.markdown).toContain('### Research (1 tabs)');
+    expect(result.markdown).toContain('### Research (1 tab)');
+  });
+
+  it('writes Markdown that people can read', async () => {
+    installStatefulStorage({
+      windowNames: {},
+      snoozedTabs: [
+        { id: 's1', url: 'https://example.com/a|b', title: 'grid | MDN', snoozeUntil: Date.now() + 60000, snoozeReason: 'context_menu_tomorrow' },
+        { id: 's2', url: 'https://example.com/c', title: 'C', snoozeUntil: Date.now() + 60000, snoozeReason: 'rule: Old articles' }
+      ]
+    });
+    mockBrowser(
+      [
+        { id: 40, windowId: 3, groupId: 5, url: 'https://example.com/Tab_(GUI)', title: '[Draft] Tab', pinned: false, index: 0 },
+        { id: 41, windowId: 3, groupId: -1, url: 'https://example.com/b', title: 'B', pinned: false, index: 1 }
+      ],
+      [{ id: 3, focused: true, state: 'normal', type: 'normal' }]
+    );
+    chrome.tabGroups.query.mockResolvedValue([{ id: 5, windowId: 3, title: '', color: 'blue' }]);
+
+    const state = { rules: [{ name: 'Close *old* tabs', enabled: true }, { name: 'Off', enabled: false }] };
+    const { markdown } = await exportData({ format: 'markdown', includeStatistics: false, includeCollections: false }, state);
+
+    expect(markdown).toMatch(/^# TabTaskTick Export/);
+    expect(markdown).toContain('### Example Window (2 tabs)');
+    expect(markdown).toContain('#### Unnamed Group (1)\n1. [\\[Draft\\] Tab](https://example.com/Tab_%28GUI%29)');
+    expect(markdown).toContain('1. Close \\*old\\* tabs\n');
+    expect(markdown).not.toMatch(/context_menu|Window 3|Off/);
+    const cells = markdown.split('\n').filter(line => line.startsWith('| ')).slice(1).map(line => line.split(/(?<!\\)\|/).slice(1, -1).map(cell => cell.trim()));
+    expect(cells).toEqual([
+      ['grid \\| MDN', '<https://example.com/a%7Cb>', expect.any(String), 'You'],
+      ['C', '<https://example.com/c>', expect.any(String), 'Rule: Old articles']
+    ]);
   });
 });

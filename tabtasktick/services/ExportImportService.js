@@ -73,8 +73,10 @@ import { getAllCollections } from './utils/storage-queries.js';
 import * as CollectionImportService from './execution/CollectionImportService.js';
 import { buildMultipleCollectionExports, buildUncategorizedTasksExport } from './utils/collectionExportBuilder.js';
 import { RULES_VERSION, updateOldRules } from '../lib/migrate-rules.js';
+import { formatSnoozeReason } from './utils/snoozeFormatters.js';
 import {
   getWindowNames,
+  getDefaultWindowName,
   updateWindowNames,
   getWindowSignature
 } from './utils/WindowNameService.js';
@@ -336,84 +338,76 @@ async function buildCSVExport(tabs, groups) {
   return { csv, format: 'csv' };
 }
 
+/** Shows a text as it is: a "|" would end the cell of a table, and brackets the text of a link */
+function escapeMarkdown(text) {
+  return String(text ?? '').replace(/\s+/g, ' ').replace(/[\\`*_[\]<|]/g, '\\$&');
+}
+
+/** Encodes what would end a link or a cell. The address stays the same */
+function escapeMarkdownUrl(url) {
+  return url.replace(/[()|<>\s]/g, character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+
+function formatCount(count, word) {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
 async function buildMarkdownExport(tabs, windows, groups, options, state) {
   const windowsArray = Array.isArray(windows) ? windows : [windows];
   const windowNames = await getWindowNames(windowsArray, tabs);
-  let markdown = '# TabMaster Export - ' + new Date().toLocaleDateString() + '\n\n';
+  const snoozedTabs = options.includeSnoozed !== false ? await SnoozeService.getSnoozedTabs() : [];
+  const activeRules = options.includeRules !== false ? state.rules.filter(rule => rule.enabled) : [];
+  const getGroupName = group => escapeMarkdown(group.title || UNNAMED_GROUP_LABEL);
+
+  let markdown = `# TabTaskTick Export - ${new Date().toLocaleDateString()}\n\n`;
 
   markdown += '## Summary\n';
-  markdown += `- **Total Tabs**: ${tabs.length} across ${windowsArray.length} window${windowsArray.length > 1 ? 's' : ''}\n`;
-  markdown += `- **Tab Groups**: ${groups.length} groups\n`;
-  const snoozedTabs = await SnoozeService.getSnoozedTabs();
-  if (options.includeSnoozed !== false && snoozedTabs.length > 0) {
-    markdown += `- **Snoozed Tabs**: ${snoozedTabs.length} tabs\n`;
-  }
-  if (options.includeRules !== false && state.rules.length > 0) {
-    markdown += `- **Active Rules**: ${state.rules.filter(r => r.enabled).length} rules\n`;
-  }
+  markdown += `- **Open Tabs**: ${tabs.length} in ${formatCount(windowsArray.length, 'window')}\n`;
+  markdown += `- **Tab Groups**: ${groups.length}\n`;
+  if (snoozedTabs.length > 0) markdown += `- **Snoozed Tabs**: ${snoozedTabs.length}\n`;
+  if (activeRules.length > 0) markdown += `- **Active Rules**: ${activeRules.length}\n`;
   markdown += '\n';
 
   markdown += '## Windows\n\n';
 
-  windowsArray.forEach(window => {
+  windowsArray.forEach((window, windowIndex) => {
     const windowTabs = tabs.filter(t => t.windowId === window.id);
-    const windowGroups = groups.filter(g => g.windowId === window.id);
-
-    const heading = windowNames[window.id] ?? `Window ${window.id}`;
-    markdown += `### ${heading} (${windowTabs.length} tabs)\n`;
-
-    if (windowGroups.length > 0) {
-      const groupNames = windowGroups.map(g => `${g.title} (${windowTabs.filter(t => t.groupId === g.id).length})`);
-      const ungroupedCount = windowTabs.filter(t => t.groupId === -1).length;
-      if (ungroupedCount > 0) {
-        groupNames.push(`Ungrouped (${ungroupedCount})`);
-      }
-      markdown += `**Groups**: ${groupNames.join(', ')}\n\n`;
-    }
-
-    windowGroups.forEach(group => {
-      const groupTabs = windowTabs.filter(t => t.groupId === group.id);
-      if (groupTabs.length > 0) {
-        markdown += `#### ${group.title} Group\n`;
-        groupTabs.forEach((tab, index) => {
-          const pinned = tab.pinned ? ' 📌' : '';
-          markdown += `${index + 1}. [${tab.title}](${tab.url})${pinned}\n`;
-        });
-        markdown += '\n';
-      }
-    });
-
+    const sections = groups.filter(g => g.windowId === window.id)
+      .map(group => ({ name: getGroupName(group), tabs: windowTabs.filter(t => t.groupId === group.id) }));
     const ungroupedTabs = windowTabs.filter(t => t.groupId === -1);
-    if (ungroupedTabs.length > 0) {
-      markdown += '#### Ungrouped Tabs\n';
-      ungroupedTabs.forEach((tab, index) => {
-        const pinned = tab.pinned ? ' 📌' : '';
-        markdown += `${index + 1}. [${tab.title}](${tab.url})${pinned}\n`;
+    if (ungroupedTabs.length > 0) sections.push({ name: 'Ungrouped Tabs', tabs: ungroupedTabs });
+
+    const heading = windowNames[window.id] ?? getDefaultWindowName(windowTabs, windowIndex + 1);
+    markdown += `### ${escapeMarkdown(heading)} (${formatCount(windowTabs.length, 'tab')})\n\n`;
+
+    for (const section of sections) {
+      markdown += `#### ${section.name} (${section.tabs.length})\n`;
+      section.tabs.forEach((tab, index) => {
+        const link = `[${escapeMarkdown(tab.title || tab.url)}](${escapeMarkdownUrl(tab.url)})`;
+        markdown += `${index + 1}. ${link}${tab.pinned ? ' 📌' : ''}\n`;
       });
       markdown += '\n';
     }
   });
 
-  if (options.includeSnoozed !== false && snoozedTabs.length > 0) {
+  if (snoozedTabs.length > 0) {
     markdown += '## Snoozed Tabs\n';
-    markdown += '| Title | URL | Wake Time | Reason |\n';
-    markdown += '|-------|-----|-----------|--------|\n';
+    markdown += '| Title | URL | Wake Time | Snoozed By |\n';
+    markdown += '|-------|-----|-----------|------------|\n';
 
     snoozedTabs.forEach(tab => {
       const wakeTime = tab.snoozeUntil ? new Date(tab.snoozeUntil).toLocaleString() : 'Unknown';
-      markdown += `| ${tab.title} | ${tab.url} | ${wakeTime} | ${tab.snoozeReason || 'manual'} |\n`;
+      const snoozedBy = formatSnoozeReason(tab.snoozeReason) || 'You';
+      markdown += `| ${escapeMarkdown(tab.title)} | <${escapeMarkdownUrl(tab.url)}> | ${wakeTime} | ${escapeMarkdown(snoozedBy)} |\n`;
     });
     markdown += '\n';
   }
 
-  if (options.includeRules !== false && state.rules.length > 0) {
-    const activeRules = state.rules.filter(r => r.enabled);
-    if (activeRules.length > 0) {
-      markdown += '## Active Rules\n';
-      activeRules.forEach((rule, index) => {
-        markdown += `${index + 1}. **${rule.name}** - ${rule.description || 'No description'}\n`;
-      });
-    }
+  if (activeRules.length > 0) {
+    markdown += '## Active Rules\n';
+    activeRules.forEach((rule, index) => {
+      markdown += `${index + 1}. ${escapeMarkdown(rule.name)}\n`;
+    });
   }
 
   return { markdown, format: 'markdown' };

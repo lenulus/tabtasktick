@@ -151,9 +151,8 @@ export class CollectionDetailView {
 
       if (!response?.status || !this.container) return;
 
-      const { lastSyncTime, pendingChanges } = response.status;
+      const { lastSyncTime } = response.status;
       const lastSyncElement = this.container.querySelector('[data-status="last-sync"]');
-      const pendingChangesElement = this.container.querySelector('[data-status="pending-changes"]');
 
       if (lastSyncElement) {
         if (lastSyncTime) {
@@ -162,15 +161,6 @@ export class CollectionDetailView {
           lastSyncElement.title = new Date(lastSyncTime).toLocaleString();
         } else {
           lastSyncElement.textContent = t('sidepanel_detail_syncNever');
-        }
-      }
-
-      if (pendingChangesElement) {
-        pendingChangesElement.textContent = pendingChanges.toString();
-        if (pendingChanges > 0) {
-          pendingChangesElement.classList.add('has-pending');
-        } else {
-          pendingChangesElement.classList.remove('has-pending');
         }
       }
     } catch (error) {
@@ -576,10 +566,6 @@ export class CollectionDetailView {
                 <div class="sync-status-row">
                   <span class="sync-status-label">${t('sidepanel_detail_lastSynced')}</span>
                   <span class="sync-status-value" data-status="last-sync">${t('sidepanel_detail_loading')}</span>
-                </div>
-                <div class="sync-status-row">
-                  <span class="sync-status-label">${t('sidepanel_detail_pendingChanges')}</span>
-                  <span class="sync-status-value" data-status="pending-changes">${t('sidepanel_detail_loading')}</span>
                 </div>
               </div>
             </div>

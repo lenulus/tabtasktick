@@ -2544,9 +2544,6 @@
   "sidepanel_detail_lastSynced": {
     "message": "Zuletzt synchronisiert:"
   },
-  "sidepanel_detail_pendingChanges": {
-    "message": "Ausstehende Änderungen:"
-  },
   "sidepanel_detail_saveSettings": {
     "message": "Einstellungen speichern"
   },

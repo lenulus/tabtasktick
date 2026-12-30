@@ -1989,7 +1989,9 @@ chrome.commands.onCommand.addListener(safeAsyncListener(async (command) => {
 // Context Menus
 // ============================================================================
 
-// Titles are keys of messages
+// Titles are keys of messages. The entries for pages are all in one entry with the name of the
+// extension. Without it Chrome makes one itself, from the long name, and leaves out its "&"
+const PAGE_MENU = { id: 'tabtasktick', title: 'TabTaskTick', contexts: ['page'] };
 const CONTEXT_MENU = [
   { id: 'snooze-tab', title: 'menu_snoozeTab' },
   { id: 'snooze-1h', parentId: 'snooze-tab', title: 'menu_for1Hour' },
@@ -2028,8 +2030,13 @@ async function setupContextMenus() {
     chrome.contextMenus.removeAll(resolve);
   });
 
+  chrome.contextMenus.create(PAGE_MENU);
   for (const { title, ...item } of CONTEXT_MENU) {
-    chrome.contextMenus.create({ contexts: ['page'], ...(title && { title: t(title) }), ...item });
+    chrome.contextMenus.create({
+      ...(!item.contexts && { contexts: ['page'], parentId: PAGE_MENU.id }),
+      ...(title && { title: t(title) }),
+      ...item
+    });
   }
 }
 
