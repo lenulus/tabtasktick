@@ -56,6 +56,25 @@ test.describe('Popup', () => {
 });
 
 test.describe('Dashboard', () => {
+  test('another view can be opened while the overview is still loading', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const sendMessage = chrome.runtime.sendMessage;
+      chrome.runtime.sendMessage = message => (message.action === 'getStatistics' ? new Promise(() => {}) : sendMessage.call(chrome.runtime, message));
+    });
+    await page.goto(`chrome-extension://${extensionId}/dashboard/dashboard.html`);
+    await expect(page.locator('#overview')).toBeVisible();
+    await page.click('.nav-item[data-view="history"]');
+    await expect(page.locator('#history .empty-state')).toBeVisible();
+    await expect(page.locator('#overview')).toBeHidden();
+
+    await page.goto('about:blank');
+    await page.goto(`chrome-extension://${extensionId}/dashboard/dashboard.html#rules`); // As from a notification
+    await expect(page.locator('#rules')).toBeVisible();
+    await expect(page.locator('.nav-item.active')).toHaveAttribute('data-view', 'rules');
+    await page.close();
+  });
+
   test('a snoozed tab says which rule snoozed it, and no internal text', async ({ testPage, context, extensionId }) => {
     const { tabIds } = await openTabs(testPage, ['/right-click', '/by-rule', '/stays']);
     await send(testPage, { action: 'snoozeTabs', tabIds: [tabIds[0]], minutes: 60, reason: 'context_menu_tomorrow' });

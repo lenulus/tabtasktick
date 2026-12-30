@@ -73,14 +73,12 @@ import { loadCollectionsView, saveCurrentWindow } from './modules/views/collecti
 let snoozeModalInstance = null;
 
 // Use window.addEventListener to ensure all scripts are loaded
-window.addEventListener('load', async () => {
+window.addEventListener('load', () => {
   localizeDocument('dashboard_docTitle');
-  await initializeDashboard();
+
+  // Before anything is loaded: the user can click already
   setupEventListeners();
   setupNavigation();
-
-  // Handle deep linking from URL parameters
-  handleDeepLink();
 
   // Initialize snooze modal - should be available after window load
   if (typeof SnoozeModal !== 'undefined') {
@@ -92,6 +90,8 @@ window.addEventListener('load', async () => {
 
   // Phase 10: Initialize keyboard shortcuts
   setupKeyboardShortcuts();
+
+  showFirstView();
 
   // Refresh data every 30 seconds, but not while a name is edited in the view
   setInterval(() => {
@@ -115,11 +115,6 @@ window.addEventListener('load', async () => {
     }, 250);
   });
 });
-
-async function initializeDashboard() {
-  await loadOverviewData();
-}
-
 
 // ============================================================================
 // Navigation
@@ -193,20 +188,12 @@ function setupNavigation() {
   });
 }
 
-function handleDeepLink() {
-  // Get filter from URL params (e.g., ?filter=duplicates)
-  const urlParams = new URLSearchParams(window.location.search);
-  const filter = urlParams.get('filter');
-
-  // Get view from URL hash (e.g., #groups)
-  const hash = window.location.hash.substring(1);
-
-  // Switch to the specified view if provided
-  if (hash) {
-    console.log('Deep link detected - view:', hash, 'filter:', filter);
-    switchView(hash, filter);
-    setActiveNavItem(hash);
-  }
+/** Shows the view that the address asks for (such as #tabs?filter=duplicates), or else the overview */
+function showFirstView() {
+  const filter = new URLSearchParams(window.location.search).get('filter');
+  const view = window.location.hash.substring(1) || 'overview';
+  switchView(view, filter);
+  setActiveNavItem(view);
 }
 
 function switchView(view, filter = null) {
