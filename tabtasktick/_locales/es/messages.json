@@ -869,9 +869,6 @@
   "modal_collection_nameRequired": {
     "message": "Introduce un nombre para la colección"
   },
-  "modal_collection_createFailed": {
-    "message": "No se pudo crear la colección"
-  },
   "modal_collection_createdTitle": {
     "message": "Colección creada"
   },
@@ -900,15 +897,6 @@
   "modal_collection_noTabData": {
     "message": "No hay datos de la pestaña disponibles"
   },
-  "modal_collection_loadCollectionFailed": {
-    "message": "No se pudo cargar la colección"
-  },
-  "modal_collection_createFolderFailed": {
-    "message": "No se pudo crear la carpeta"
-  },
-  "modal_collection_addTabFailed": {
-    "message": "No se pudo añadir la pestaña"
-  },
   "modal_collection_errorMessage": {
     "message": "Error: $error$",
     "placeholders": {
@@ -916,6 +904,9 @@
         "content": "$1"
       }
     }
+  },
+  "collection_pageNotSavable": {
+    "message": "Las páginas propias de Chrome no se pueden guardar en una colección."
   },
   "modal_note_docTitle": {
     "message": "Añadir nota a la pestaña"
@@ -943,20 +934,33 @@
   "modal_note_noTab": {
     "message": "No se especificó ninguna pestaña"
   },
-  "modal_note_notFound": {
-    "message": "Pestaña no encontrada"
+  "modal_note_chooseCollection": {
+    "message": "Las notas se guardan con las pestañas de una colección. Esta pestaña aún no está en ninguna, así que se guarda junto con la nota."
   },
-  "modal_note_notInCollection": {
-    "message": "Esta pestaña no está en una colección. Usa primero \"Añadir a colección\"."
+  "modal_note_collectionPlaceholder": {
+    "message": "Elige una colección..."
   },
-  "modal_note_saveFailed": {
-    "message": "No se pudo guardar la nota"
+  "modal_note_inCollection": {
+    "message": "En la colección \"$name$\"",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "modal_note_savedTitle": {
     "message": "Nota guardada"
   },
   "modal_note_savedAdded": {
     "message": "Nota añadida a la pestaña"
+  },
+  "modal_note_savedInCollection": {
+    "message": "Pestaña y nota añadidas a $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "modal_note_savedRemoved": {
     "message": "Nota eliminada de la pestaña"
@@ -6313,8 +6317,8 @@
   "dashboard_rules_confirmPurge": {
     "message": "¿Seguro que quieres eliminar TODAS las reglas? Esta acción no se puede deshacer."
   },
-  "dashboard_rules_templateInstalled": {
-    "message": "Plantilla de regla instalada correctamente"
+  "dashboard_rules_templateAdded": {
+    "message": "Plantilla añadida, pero desactivada. Comprueba lo que hace y luego actívala."
   },
   "dashboard_rules_deleted": {
     "message": "Regla eliminada"

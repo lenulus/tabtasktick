@@ -822,9 +822,6 @@
   "modal_collection_nameRequired": {
     "message": "コレクション名を入力してください"
   },
-  "modal_collection_createFailed": {
-    "message": "コレクションの作成に失敗しました"
-  },
   "modal_collection_createdTitle": {
     "message": "コレクションを作成しました"
   },
@@ -853,15 +850,6 @@
   "modal_collection_noTabData": {
     "message": "利用可能なタブデータがありません"
   },
-  "modal_collection_loadCollectionFailed": {
-    "message": "コレクションの読み込みに失敗しました"
-  },
-  "modal_collection_createFolderFailed": {
-    "message": "フォルダの作成に失敗しました"
-  },
-  "modal_collection_addTabFailed": {
-    "message": "タブの追加に失敗しました"
-  },
   "modal_collection_errorMessage": {
     "message": "エラー: $error$",
     "placeholders": {
@@ -869,6 +857,9 @@
         "content": "$1"
       }
     }
+  },
+  "collection_pageNotSavable": {
+    "message": "Chrome 自体のページはコレクションに保存できません。"
   },
   "modal_note_docTitle": {
     "message": "タブにメモを追加"
@@ -896,20 +887,33 @@
   "modal_note_noTab": {
     "message": "タブが指定されていません"
   },
-  "modal_note_notFound": {
-    "message": "タブが見つかりません"
+  "modal_note_chooseCollection": {
+    "message": "メモはコレクションのタブと一緒に保存されます。このタブはまだどのコレクションにもないため、メモと一緒に保存します。"
   },
-  "modal_note_notInCollection": {
-    "message": "このタブはコレクションに含まれていません。先に「コレクションに追加」を使用してください。"
+  "modal_note_collectionPlaceholder": {
+    "message": "コレクションを選択..."
   },
-  "modal_note_saveFailed": {
-    "message": "メモの保存に失敗しました"
+  "modal_note_inCollection": {
+    "message": "コレクション「$name$」内",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "modal_note_savedTitle": {
     "message": "メモを保存しました"
   },
   "modal_note_savedAdded": {
     "message": "タブにメモを追加しました"
+  },
+  "modal_note_savedInCollection": {
+    "message": "タブとメモを $name$ に追加しました",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "modal_note_savedRemoved": {
     "message": "タブからメモを削除しました"
@@ -6204,8 +6208,8 @@
   "dashboard_rules_confirmPurge": {
     "message": "すべてのルールを削除してもよろしいですか？この操作は元に戻せません。"
   },
-  "dashboard_rules_templateInstalled": {
-    "message": "ルールテンプレートをインストールしました"
+  "dashboard_rules_templateAdded": {
+    "message": "テンプレートを無効の状態で追加しました。内容を確認してから有効にしてください。"
   },
   "dashboard_rules_deleted": {
     "message": "ルールを削除しました"

@@ -840,9 +840,6 @@
   "modal_collection_nameRequired": {
     "message": "Bitte geben Sie einen Sammlungsnamen ein"
   },
-  "modal_collection_createFailed": {
-    "message": "Sammlung konnte nicht erstellt werden"
-  },
   "modal_collection_createdTitle": {
     "message": "Sammlung erstellt"
   },
@@ -871,15 +868,6 @@
   "modal_collection_noTabData": {
     "message": "Keine Tab-Daten verfügbar"
   },
-  "modal_collection_loadCollectionFailed": {
-    "message": "Sammlung konnte nicht geladen werden"
-  },
-  "modal_collection_createFolderFailed": {
-    "message": "Ordner konnte nicht erstellt werden"
-  },
-  "modal_collection_addTabFailed": {
-    "message": "Tab konnte nicht hinzugefügt werden"
-  },
   "modal_collection_errorMessage": {
     "message": "Fehler: $error$",
     "placeholders": {
@@ -887,6 +875,9 @@
         "content": "$1"
       }
     }
+  },
+  "collection_pageNotSavable": {
+    "message": "Interne Seiten von Chrome können nicht in einer Sammlung gespeichert werden."
   },
   "modal_note_docTitle": {
     "message": "Notiz zum Tab hinzufügen"
@@ -914,20 +905,33 @@
   "modal_note_noTab": {
     "message": "Kein Tab angegeben"
   },
-  "modal_note_notFound": {
-    "message": "Tab nicht gefunden"
+  "modal_note_chooseCollection": {
+    "message": "Notizen werden bei den Tabs einer Sammlung gespeichert. Dieser Tab ist noch in keiner, deshalb wird er zusammen mit der Notiz gespeichert."
   },
-  "modal_note_notInCollection": {
-    "message": "Dieser Tab ist in keiner Sammlung. Verwenden Sie zuerst \"Zur Sammlung hinzufügen\"."
+  "modal_note_collectionPlaceholder": {
+    "message": "Sammlung auswählen..."
   },
-  "modal_note_saveFailed": {
-    "message": "Notiz konnte nicht gespeichert werden"
+  "modal_note_inCollection": {
+    "message": "In der Sammlung \"$name$\"",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "modal_note_savedTitle": {
     "message": "Notiz gespeichert"
   },
   "modal_note_savedAdded": {
     "message": "Notiz zum Tab hinzugefügt"
+  },
+  "modal_note_savedInCollection": {
+    "message": "Tab und Notiz zu $name$ hinzugefügt",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "modal_note_savedRemoved": {
     "message": "Notiz vom Tab entfernt"
@@ -6222,8 +6226,8 @@
   "dashboard_rules_confirmPurge": {
     "message": "Möchten Sie wirklich ALLE Regeln löschen? Diese Aktion kann nicht rückgängig gemacht werden."
   },
-  "dashboard_rules_templateInstalled": {
-    "message": "Regelvorlage erfolgreich installiert"
+  "dashboard_rules_templateAdded": {
+    "message": "Vorlage hinzugefügt, aber noch deaktiviert. Prüfen Sie, was sie tut, und aktivieren Sie sie dann."
   },
   "dashboard_rules_deleted": {
     "message": "Regel gelöscht"

@@ -278,9 +278,9 @@ graph TB
 | **emoji-suggestions** | Utility | None (pure functions) | UI surfaces (collection creation) |
 | **selectCollections** | Selection | storage-queries.js | UI surfaces, WindowService |
 | **selectTasks** | Selection | storage-queries.js, dueDate | UI surfaces |
-| **CollectionService** | Execution | storage-queries.js | WindowService, CaptureWindowService, background handlers, UI |
-| **FolderService** | Execution | storage-queries.js, collectionWindow | CollectionImportService, UI |
-| **TabService** | Execution | storage-queries.js | CollectionImportService, UI |
+| **CollectionService** | Execution | storage-queries.js, FolderService, TabService, windowCreation | WindowService, CaptureWindowService, background handlers, UI |
+| **FolderService** | Execution | storage-queries.js, collectionWindow | CollectionService, CollectionImportService, UI |
+| **TabService** | Execution | storage-queries.js, collectionWindow, chrome.tabs | CollectionService, CollectionImportService, UI |
 | **TaskService** | Execution | storage-queries.js, dueDate | CollectionImportService, TaskExecutionService, UI |
 | **CollectionExportService** | Execution | storage-queries.js, collectionExportBuilder, chrome.downloads | Background handlers, UI |
 | **CollectionImportService** | Execution | CollectionService, FolderService, TabService, TaskService | Background handlers, UI |
@@ -357,7 +357,7 @@ chrome.tabs (Chrome API)
 ```
 chrome.windows.onRemoved (Event)
   ↓
-WindowService.onRemoved listener (Orchestrator)
+ProgressiveSyncService.releaseWindow → WindowService.unbindCollectionFromWindow (Orchestrators)
   ↓
 CollectionService.unbindFromWindow (Execution)
   ↓
@@ -370,7 +370,7 @@ IndexedDB (Database)
 
 **Depth**: 5 layers (Event → Orchestrator → Execution → Storage Utilities → Database)
 
-**Why**: Requires event handling, state coordination, transaction management, and persistent storage. WindowService acts as orchestrator between Chrome events and execution services.
+**Why**: Requires event handling, state coordination, transaction management, and persistent storage. This is the only listener that may do it: whether the window was closed by the user or Chrome (`windowClosedAt`) is stored in the same transaction, because Chrome can end at any moment when it is quit.
 
 #### Task Query Chain
 

@@ -5,6 +5,7 @@
  * Uses real storage utilities with fake-indexeddb for integration testing.
  */
 
+import { jest } from '@jest/globals';
 import 'fake-indexeddb/auto';
 import { closeDB } from '../services/utils/db.js';
 import * as CollectionService from '../services/execution/CollectionService.js';
@@ -355,6 +356,43 @@ describe('TabService', () => {
 
       await expect(TabService.updateTab(created.id, { note: longNote }))
         .rejects.toThrow('Note must be 255 characters or less');
+    });
+  });
+
+  describe('findSavedTab', () => {
+    const save = params => TabService.createTab({
+      collectionId: testCollectionId, folderId: testFolderId, title: 'Page', position: 0, ...params
+    });
+    let openTabs;
+
+    beforeEach(() => {
+      openTabs = [];
+      jest.spyOn(chrome.tabs, 'get').mockImplementation(async id => {
+        const tab = openTabs.find(openTab => openTab.id === id);
+        if (!tab) throw new Error('No tab');
+        return tab;
+      });
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    test('finds the saved tab of an open tab, also if another one has the same page and a note', async () => {
+      openTabs = [{ id: 7, windowId: 1, url: 'https://a.com' }];
+      await save({ url: 'https://a.com', note: 'Other copy' });
+      const own = await save({ url: 'https://a.com', tabId: 7 });
+
+      expect(await TabService.findSavedTab(7)).toEqual(own);
+    });
+
+    test('finds a saved copy of the page, first one with a note', async () => {
+      openTabs = [{ id: 7, windowId: 1, url: 'https://a.com' }, { id: 8, windowId: 1, url: 'https://a.com/other' }];
+      await save({ url: 'https://a.com' });
+      const noted = await save({ url: 'https://a.com', note: 'Read this' });
+      await save({ url: 'https://a.com' });
+
+      expect(await TabService.findSavedTab(7)).toEqual(noted);
+      expect(await TabService.findSavedTab(8)).toBeNull();
+      expect(await TabService.findSavedTab(9)).toBeNull(); // Closed
     });
   });
 

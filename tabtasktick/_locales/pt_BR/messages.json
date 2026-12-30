@@ -1031,9 +1031,6 @@
   "modal_collection_nameRequired": {
     "message": "Insira um nome para a coleção"
   },
-  "modal_collection_createFailed": {
-    "message": "Falha ao criar coleção"
-  },
   "modal_collection_createdTitle": {
     "message": "Coleção criada"
   },
@@ -1062,15 +1059,6 @@
   "modal_collection_noTabData": {
     "message": "Nenhum dado de aba disponível"
   },
-  "modal_collection_loadCollectionFailed": {
-    "message": "Falha ao carregar coleção"
-  },
-  "modal_collection_createFolderFailed": {
-    "message": "Falha ao criar pasta"
-  },
-  "modal_collection_addTabFailed": {
-    "message": "Falha ao adicionar aba"
-  },
   "modal_collection_errorMessage": {
     "message": "Erro: $error$",
     "placeholders": {
@@ -1078,6 +1066,9 @@
         "content": "$1"
       }
     }
+  },
+  "collection_pageNotSavable": {
+    "message": "As páginas do próprio Chrome não podem ser salvas em uma coleção."
   },
   "modal_note_docTitle": {
     "message": "Adicionar nota à aba"
@@ -1105,20 +1096,33 @@
   "modal_note_noTab": {
     "message": "Nenhuma aba especificada"
   },
-  "modal_note_notFound": {
-    "message": "Aba não encontrada"
+  "modal_note_chooseCollection": {
+    "message": "As notas são guardadas com as abas de uma coleção. Esta aba ainda não está em nenhuma, por isso é salva junto com a nota."
   },
-  "modal_note_notInCollection": {
-    "message": "Esta aba não está em uma coleção. Use \"Adicionar à coleção\" primeiro."
+  "modal_note_collectionPlaceholder": {
+    "message": "Escolha uma coleção..."
   },
-  "modal_note_saveFailed": {
-    "message": "Falha ao salvar nota"
+  "modal_note_inCollection": {
+    "message": "Na coleção \"$name$\"",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "modal_note_savedTitle": {
     "message": "Nota salva"
   },
   "modal_note_savedAdded": {
     "message": "Nota adicionada à aba"
+  },
+  "modal_note_savedInCollection": {
+    "message": "Aba e nota adicionadas a $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "modal_note_savedRemoved": {
     "message": "Nota removida da aba"
@@ -6959,8 +6963,8 @@
   "dashboard_rules_confirmPurge": {
     "message": "Tem certeza de que deseja excluir TODAS as regras? Esta ação não pode ser desfeita."
   },
-  "dashboard_rules_templateInstalled": {
-    "message": "Modelo de regra instalado com sucesso"
+  "dashboard_rules_templateAdded": {
+    "message": "Modelo adicionado, mas desativado. Confira o que ele faz e depois ative-o."
   },
   "dashboard_rules_deleted": {
     "message": "Regra excluída"

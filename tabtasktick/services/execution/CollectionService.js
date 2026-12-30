@@ -22,7 +22,8 @@
  *
  * @architecture
  * - Layer: Execution Service
- * - Dependencies: storage-queries.js (CRUD utilities, no business logic)
+ * - Dependencies: storage-queries.js (CRUD utilities, no business logic), FolderService and TabService
+ *   (records of new folders and tabs), windowCreation (which pages can be opened again)
  * - Used By: CaptureWindowService, RestoreCollectionService, UI surfaces
  * - Storage: IndexedDB (via storage-queries.js)
  *
@@ -65,8 +66,19 @@ import {
   saveCollection,
   changeCollection,
   changeCompleteCollection,
+  saveCompleteCollection,
   deleteCollection as deleteCollectionStorage
 } from '../utils/storage-queries.js';
+import { isSystemTab } from '../utils/windowCreation.js';
+import { buildFolder } from './FolderService.js';
+import { buildTab } from './TabService.js';
+import { t } from '../utils/i18n.js';
+
+/**
+ * Folder for tabs that are added one at a time, if the collection has no folder yet
+ * @constant
+ */
+const DEFAULT_FOLDER = { name: 'Unsorted', color: 'grey' };
 
 /**
  * Real-time tracking settings that apply unless a collection has its own
@@ -264,6 +276,68 @@ export async function updateCollection(id, updates) {
 }
 
 /**
+ * Adds a page to a collection, or to a new one, in a single step: either all of it is stored or
+ * nothing is.
+ *
+ * The page goes to the end of the folder "Unsorted" if there is one, or else of the first folder.
+ *
+ * @param {Object} params
+ * @param {string} [params.collectionId] - Collection to add the page to
+ * @param {string} [params.newCollectionName] - Name of the collection to create instead
+ * @param {string} params.url - Address of the page
+ * @param {string} [params.title] - Title of the page
+ * @param {string} [params.note] - Note of the user
+ * @returns {Promise<{collection: Object, tab: Object}>} The collection as it is now, and the saved tab
+ * @throws {Error} If the collection does not exist, or the page cannot be opened again (chrome:// etc.)
+ *
+ * @example
+ * await addPage({ collectionId, url: 'https://example.com', title: 'Example', note: 'Read this' });
+ */
+export async function addPage({ collectionId, newCollectionName, url, title, note }) {
+  if (isSystemTab(url)) throw new Error(t('collection_pageNotSavable'));
+
+  const plan = ({ collection, folders, tabs }) => {
+    const [firstFolder] = [...folders].sort((a, b) => a.position - b.position);
+    const existingFolder = folders.find(folder => folder.name === DEFAULT_FOLDER.name) ?? firstFolder;
+    const folder = existingFolder ?? buildFolder({ ...DEFAULT_FOLDER, collectionId: collection.id, position: 0 });
+    const positions = tabs.filter(tab => tab.folderId === folder.id).map(tab => tab.position);
+    const tab = buildTab({
+      collectionId: collection.id,
+      folderId: folder.id,
+      url,
+      title: title || url,
+      note,
+      position: Math.max(-1, ...positions) + 1
+    });
+
+    return {
+      collection: {
+        ...collection,
+        metadata: {
+          ...collection.metadata,
+          tabCount: tabs.length + 1,
+          folderCount: folders.length + (existingFolder ? 0 : 1),
+          lastAccessed: Date.now()
+        }
+      },
+      savedFolders: existingFolder ? [] : [folder],
+      savedTabs: [tab]
+    };
+  };
+
+  let changes;
+  if (collectionId) {
+    changes = await changeCompleteCollection(collectionId, plan);
+    if (!changes) throw new Error(`Collection not found: ${collectionId}`);
+  } else {
+    changes = plan({ collection: buildCollection({ name: newCollectionName }), folders: [], tabs: [] });
+    await saveCompleteCollection({ collection: changes.collection, folders: changes.savedFolders, tabs: changes.savedTabs });
+  }
+
+  return { collection: changes.collection, tab: changes.savedTabs[0] };
+}
+
+/**
  * Deletes a collection with cascade delete.
  *
  * Deletes collection and all related entities:
@@ -341,6 +415,7 @@ export async function bindToWindow(collectionId, windowId, { tabIds = new Map(),
         ...collection,
         windowId,
         isActive: true,
+        windowClosedAt: undefined,
         metadata: {
           ...collection.metadata,
           tabCount: tabs.length,
@@ -377,6 +452,10 @@ export async function bindToWindow(collectionId, windowId, { tabIds = new Map(),
  * Idempotent: Safe to call on already-saved collections.
  *
  * @param {string} collectionId - Collection ID to unbind
+ * @param {Object} [options]
+ * @param {boolean} [options.windowClosed=false] - The window was closed, and not by the extension.
+ *   Maybe Chrome is being quit, so `windowClosedAt` says when: see connectRestoredWindows in
+ *   ProgressiveSyncService. It has to be stored in the same step, because Chrome can end any moment
  *
  * @returns {Promise<Object>} Updated collection object
  * @returns {null} return.windowId - Now null
@@ -396,12 +475,13 @@ export async function bindToWindow(collectionId, windowId, { tabIds = new Map(),
  * await unbindFromWindow('col_already_saved');
  * // No error, collection remains saved
  */
-export async function unbindFromWindow(collectionId) {
+export async function unbindFromWindow(collectionId, { windowClosed = false } = {}) {
   const changes = await changeCompleteCollection(collectionId, ({ collection, folders, tabs }) => ({
     collection: {
       ...collection,
       windowId: null,
       isActive: false,
+      windowClosedAt: windowClosed ? Date.now() : undefined,
       metadata: {
         ...collection.metadata,
         lastAccessed: Date.now()

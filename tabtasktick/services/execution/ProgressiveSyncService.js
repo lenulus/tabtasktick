@@ -43,7 +43,9 @@
 import {
   getCollection,
   getCollectionsByIndex,
+  getAllCollections,
   getCompleteCollection,
+  changeCollection,
   changeCompleteCollection
 } from '../utils/storage-queries.js';
 import { compareWithWindow, findRestoredWindow } from '../utils/collectionWindow.js';
@@ -100,12 +102,6 @@ const MOVED_TABS_KEY = 'movedCollectionTabs';
  * chrome.storage.session
  */
 const LOST_COLLECTIONS_KEY = 'lostCollections';
-
-/**
- * Collections whose windows were the last ones to be closed, as [{ id, closedAt }]. In
- * chrome.storage.local
- */
-const CLOSED_LAST_KEY = 'collectionsClosedLast';
 
 /**
  * How long Chrome may take to close all of its windows when it is quit
@@ -350,8 +346,7 @@ async function handleWindowCreated() {
 
 /** Handles window removed event */
 async function handleWindowRemoved(windowId) {
-  if (!state.windowsPutAway.delete(windowId)) await noteClosedLast(cachedCollectionsOf(windowId));
-  await releaseWindow(windowId);
+  await releaseWindow(windowId, { windowClosed: !state.windowsPutAway.delete(windowId) });
   state.closingWindows.delete(windowId);
 }
 
@@ -472,7 +467,7 @@ async function syncNow(collectionId, { onlyIfTracked }) {
 
     if (!await WindowService.windowExists(windowId)) {
       logAndBuffer('warn', `Window ${windowId} no longer exists for collection ${collectionId}, unbinding`);
-      await WindowService.unbindCollectionFromWindow(collectionId);
+      await WindowService.unbindCollectionFromWindow(collectionId, { windowClosed: !state.windowsPutAway.has(windowId) });
       forget(collectionId);
       return syncResult('Window no longer exists - collection unbound');
     }
@@ -677,13 +672,14 @@ export async function untrackCollection(collectionId) {
  * for something else.
  *
  * @param {number} windowId - Chrome window ID
+ * @param {Object} [options] - As for CollectionService.unbindFromWindow
  * @returns {Promise<void>}
  */
-export async function releaseWindow(windowId) {
+export async function releaseWindow(windowId, options) {
   const activeCollections = await getCollectionsByIndex('isActive', true);
   for (const { id } of activeCollections.filter(c => c.windowId === windowId)) {
     logAndBuffer('info', `Window ${windowId} is no longer used by collection ${id}, which is saved`);
-    await WindowService.unbindCollectionFromWindow(id);
+    await WindowService.unbindCollectionFromWindow(id, options);
   }
   cachedCollectionsOf(windowId).forEach(forget);
 }
@@ -699,37 +695,24 @@ export async function releaseWindow(windowId) {
  * @returns {Promise<void>}
  */
 export async function connectRestoredWindows() {
-  const [activeCollections, windows] = await Promise.all([
-    getCollectionsByIndex('isActive', true),
-    chrome.windows.getAll()
-  ]);
+  const [collections, windows] = await Promise.all([getAllCollections(), chrome.windows.getAll()]);
   const openWindowIds = new Set(windows.map(({ id }) => id));
-  const withoutWindow = activeCollections.filter(({ windowId }) => !openWindowIds.has(windowId));
-  const { [CLOSED_LAST_KEY]: closedLast = [] } = await chrome.storage.local.get(CLOSED_LAST_KEY);
-  await chrome.storage.local.remove(CLOSED_LAST_KEY);
+  const withoutWindow = collections.filter(({ isActive, windowId }) => isActive && !openWindowIds.has(windowId));
 
-  const lost = new Set([...withoutWindow, ...closedLast].map(({ id }) => id));
-  if (lost.size === 0) return;
+  // When Chrome is quit, it may or may not tell that its windows were closed before it ends the
+  // service worker, and it does not say that it is being quit. So the last ones count
+  const closed = collections.filter(({ windowClosedAt }) => windowClosedAt);
+  const lastClosedAt = Math.max(...closed.map(({ windowClosedAt }) => windowClosedAt));
+  const closedLast = closed.filter(({ windowClosedAt }) => lastClosedAt - windowClosedAt < QUIT_DURATION_MS);
 
-  await chrome.storage.session.set({ [LOST_COLLECTIONS_KEY]: [...lost] });
+  const lost = [...withoutWindow, ...closedLast].map(({ id }) => id);
+  if (lost.length === 0) return;
+
+  await chrome.storage.session.set({ [LOST_COLLECTIONS_KEY]: lost });
+  for (const { id } of closed) {
+    await changeCollection(id, collection => ({ ...collection, windowClosedAt: undefined }));
+  }
   await inTurn(connectLostCollections);
-}
-
-/**
- * Notes collections whose window was closed. When Chrome is quit, it may or may not tell so before
- * it ends the service worker, and it does not say that it is being quit.
- */
-async function noteClosedLast(collectionIds) {
-  if (collectionIds.length === 0) return;
-
-  const now = Date.now();
-  const { [CLOSED_LAST_KEY]: closedLast = [] } = await chrome.storage.local.get(CLOSED_LAST_KEY);
-  await chrome.storage.local.set({
-    [CLOSED_LAST_KEY]: [
-      ...closedLast.filter(({ closedAt }) => now - closedAt < QUIT_DURATION_MS),
-      ...collectionIds.map(id => ({ id, closedAt: now }))
-    ]
-  });
 }
 
 async function getLostCollections() {

@@ -417,7 +417,7 @@ Collections have two primary states: **Active** (browser window exists) and **Sa
                         ↓
               [User closes window]
                         ↓
-        WindowService detects chrome.windows.onRemoved
+   ProgressiveSyncService detects chrome.windows.onRemoved
                         ↓
          - Updates windowId = null
          - Updates isActive = false

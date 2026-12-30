@@ -300,6 +300,83 @@ test.describe('Right-click dialogs', () => {
     await testPage.evaluate(id => chrome.windows.remove(id), windowId);
   });
 
+  test('"Add Note to Tab" adds a tab that is in no collection to the chosen one', async ({ testPage, context, extensionId }) => {
+    const tab = await testPage.evaluate(url => chrome.tabs.create({ url, active: false }), `${base}/loose`);
+    const page = { id: tab.id, url: `${base}/loose`, title: TITLE };
+    const readCollections = async () => {
+      const { collections } = await send(testPage, { action: 'getCollections' });
+      const complete = await Promise.all(collections.map(({ id }) => send(testPage, { action: 'getCompleteCollection', id })));
+      return Object.fromEntries(complete.map(({ collection }) => [collection.name, collection.tabs.map(({ url, title, note }) => ({ url, title, note }))]));
+    };
+    const openNote = async () => {
+      const dialog = await openDialog(context, extensionId, 'note-modal', page);
+      await expect(dialog.locator('#note-textarea')).toBeFocused();
+      return dialog;
+    };
+
+    // Without any collection there is only a new one to choose. Cancel stores nothing
+    const cancelled = await openNote();
+    await expect(cancelled.locator('#collection-select')).toHaveValue('new');
+    await cancelled.fill('#note-textarea', 'Never mind');
+    await cancelled.fill('#collection-name', 'Never');
+    await Promise.all([cancelled.waitForEvent('close'), cancelled.click('#cancel-btn').catch(() => {})]); // Closes before the click returns
+    expect(await readCollections()).toEqual({});
+
+    // With collections, the user has to choose, and to write something
+    await send(testPage, { action: 'createCollection', params: { name: 'Shopping' } });
+    await send(testPage, { action: 'createCollection', params: { name: 'Work' } });
+    const dialog = await openNote();
+    await expect(dialog.locator('#collection-name')).toBeHidden();
+    await dialog.fill('#note-textarea', '   ');
+    await dialog.selectOption('#collection-select', { label: 'Shopping' });
+    await dialog.click('#save-btn');
+    await expect(dialog.locator('#note-textarea:invalid')).toBeFocused();
+    await dialog.fill('#note-textarea', 'Too expensive?');
+    await dialog.selectOption('#collection-select', '');
+    await dialog.click('#save-btn');
+    await expect(dialog.locator('#collection-select:invalid')).toBeFocused();
+    expect(await readCollections()).toEqual({ Shopping: [], Work: [] });
+
+    await dialog.selectOption('#collection-select', { label: 'Shopping' });
+    await Promise.all([dialog.waitForEvent('close'), dialog.locator('#save-btn').dblclick()]);
+    const saved = { url: page.url, title: TITLE, note: 'Too expensive?' };
+    expect(await readCollections()).toEqual({ Shopping: [saved], Work: [] });
+
+    // The next time, the note is there to be changed, and the tab is not added again
+    const again = await openNote();
+    await expect(again.locator('#collection-select')).toBeHidden();
+    await expect(again.locator('#tab-collection')).toHaveText('In the collection "Shopping"');
+    await expect(again.locator('#note-textarea')).toHaveValue('Too expensive?');
+    await again.fill('#note-textarea', 'Bought');
+    await Promise.all([again.waitForEvent('close'), again.press('#note-textarea', 'Control+Enter')]);
+    expect(await readCollections()).toEqual({ Shopping: [{ ...saved, note: 'Bought' }], Work: [] });
+
+    // It comes back with the collection
+    const [{ id }] = (await send(testPage, { action: 'getCollections' })).collections.filter(({ name }) => name === 'Shopping');
+    const { windowId } = await send(testPage, { action: 'restoreCollection', collectionId: id });
+    await send(testPage, { action: 'flushSync', collectionId: id });
+    expect(await readCollections()).toMatchObject({ Shopping: [{ url: page.url, note: 'Bought' }] });
+    await testPage.evaluate(ids => Promise.all([chrome.windows.remove(ids[0]), chrome.tabs.remove(ids[1])]), [windowId, tab.id]);
+  });
+
+  test('"Add Note to Tab" creates a collection, and knows a tab that was only just opened in one', async ({ testPage, context, extensionId }) => {
+    const loose = await testPage.evaluate(url => chrome.tabs.create({ url, active: false }), `${base}/first`);
+    const dialog = await openDialog(context, extensionId, 'note-modal', { id: loose.id, url: `${base}/first`, title: 'First' });
+    await dialog.fill('#note-textarea', 'Start here');
+    await dialog.fill('#collection-name', 'Course');
+    await Promise.all([dialog.waitForEvent('close'), dialog.press('#collection-name', 'Enter')]);
+    const [course] = (await send(testPage, { action: 'getCollections' })).collections;
+    expect(course).toMatchObject({ name: 'Course', metadata: { tabCount: 1 } });
+    await testPage.evaluate(id => chrome.tabs.remove(id), loose.id);
+
+    const { windowId } = await send(testPage, { action: 'restoreCollection', collectionId: course.id });
+    const added = await testPage.evaluate(options => chrome.tabs.create(options), { windowId, url: `${base}/second` });
+    const second = await openDialog(context, extensionId, 'note-modal', { id: added.id, url: `${base}/second`, title: 'Second' });
+    await expect(second.locator('#tab-collection')).toHaveText('In the collection "Course"');
+    await second.close();
+    await testPage.evaluate(id => chrome.windows.remove(id), windowId);
+  });
+
   test('"Create Task for Tab" and "Add to Collection" take any title', async ({ testPage, context, extensionId }) => {
     const tab = { id: 1, url: `${base}/a?discount=50%25&x=%zz`, title: TITLE };
 
@@ -312,5 +389,12 @@ test.describe('Right-click dialogs', () => {
     await collectionDialog.getByText('Shopping').click();
     const readTabs = async () => (await send(testPage, { action: 'getCompleteCollection', id: collection.id })).collection.folders.flatMap(folder => folder.tabs);
     await expect.poll(async () => (await readTabs()).map(({ url, title }) => ({ url, title }))).toEqual([{ url: tab.url, title: TITLE }]);
+
+    const another = await openDialog(context, extensionId, 'collection-selector', tab);
+    await another.locator('.new-collection').click();
+    await another.fill('#new-collection-name', 'Offers');
+    await Promise.all([another.waitForEvent('close'), another.click('#create-new-btn')]);
+    const { collections } = await send(testPage, { action: 'getCollections' });
+    expect(collections.map(({ name, metadata }) => [name, metadata.tabCount]).sort()).toEqual([['Offers', 1], ['Shopping', 1]]);
   });
 });

@@ -70,7 +70,7 @@ export async function loadRulesView() {
   watchRules();
 
   try {
-    // Initialize sample rules (not auto-enabled)
+    // Initialize sample rules
     state.set('sampleRules', getSampleRules());
 
     await refreshRules();
@@ -770,10 +770,10 @@ export async function installSampleRule({ id: originalSampleId, ...sample }) {
   const rule = {
     ...sample,
     originalSampleId,
-    enabled: true, // Enable by default when installing
+    enabled: false, // Some close tabs, so the user looks at the rule before it runs
     createdAt: Date.now()
   };
-  await changeRules({ action: 'addRule', rule }, t('dashboard_rules_templateInstalled'));
+  await changeRules({ action: 'addRule', rule }, t('dashboard_rules_templateAdded'));
 }
 
 // Store the conditions builder instance
