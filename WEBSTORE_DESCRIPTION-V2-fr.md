@@ -42,7 +42,7 @@ Les **Collections** enregistrent une fenêtre entière — URLs, notes et tâche
 
 ### ✓ Vous utilisez les onglets comme liste de choses à faire. Ils sont mauvais pour ça.
 Les **Tâches et Notes** vous permettent d'attacher de vraies tâches et du contexte à un onglet ou à toute une Collection — pour que trois semaines plus tard, vous sachiez encore *pourquoi* vous l'aviez gardé.
-*   **Tableau Kanban** dans le panneau latéral pour voir tout ce qui est en cours.
+*   **Tableau Kanban** dans le tableau de bord pour voir tout ce qui est en cours.
 *   Vos tâches vivent là où le travail vit, avec l'URL toujours attachée.
 
 ### 🤖 Votre navigateur ne devrait pas avoir besoin d'être surveillé.
@@ -54,7 +54,7 @@ Le **moteur de règles** maintient tout en ordre automatiquement.
 
 ### 📊 200 onglets dans 5 fenêtres ? Voyez tout d'un coup.
 Le **tableau de bord** vous donne la vue d'ensemble.
-*   Statistiques générales, principaux domaines et historique recherchable des onglets fermés.
+*   Statistiques générales, principaux domaines et journal de vos dernières actions et de celles de vos règles.
 *   Actions en masse — sélectionnez, déplacez, fermez ou groupez des onglets sur toutes les fenêtres à la fois.
 
 ### 💾 Ne perdez plus jamais une session.
@@ -85,8 +85,8 @@ Toutes les données — Collections, Tâches, Règles, historique — sont stock
 
 Les utilisateurs avancés vivent ici :
 *   **Ctrl/Cmd + Maj + S** — reporter rapidement l'onglet actuel
-*   **Ctrl/Cmd + Maj + G** — grouper tous les onglets par domaine
-*   **Ctrl/Cmd + Maj + D** — fermer les onglets dupliqués
+*   **Alt + Maj + G** — grouper tous les onglets par domaine
+*   **Alt + Maj + D** — fermer les onglets dupliqués
 
 Réassignez-les sur `chrome://extensions/shortcuts`.
 

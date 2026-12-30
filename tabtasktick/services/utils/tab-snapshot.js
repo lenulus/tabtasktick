@@ -19,6 +19,11 @@
  */
 
 /**
+ * Chrome tab ID that no tab has (chrome.tabs.TAB_ID_NONE)
+ */
+export const NO_OPEN_TAB = -1;
+
+/**
  * Get current active tab snapshot
  *
  * @returns {Promise<Object|null>} Tab snapshot or null if no active tab
@@ -67,6 +72,23 @@ async function createTabSnapshot(chromeTab) {
     title: chromeTab.title || 'Untitled',   // Fallback for tabs without titles
     url: chromeTab.url || '',               // Empty string for restricted URLs
     favIconUrl: chromeTab.favIconUrl || '', // Empty string if no favicon
+    associatedAt: Date.now()
+  };
+}
+
+/**
+ * Get a snapshot of a tab that is saved in a collection, open or not
+ *
+ * @param {Object} savedTab - Tab record
+ * @returns {Object} Tab snapshot
+ */
+export function getSavedTabSnapshot({ id, tabId, title, url, favicon }) {
+  return {
+    tabId: id,
+    chromeTabId: tabId ?? NO_OPEN_TAB,
+    title: title || url,
+    url,
+    favIconUrl: favicon || '',
     associatedAt: Date.now()
   };
 }

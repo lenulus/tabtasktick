@@ -4,7 +4,11 @@
 import { DOMAIN_CATEGORIES } from './domain-categories.js';
 import { CONDITION_SUBJECTS, findConditionProblem, isGroup, simplifyConditions } from '../services/selection/ruleConditions.js';
 import { parseDuration, splitDuration } from './utils/time.js';
+import {
+  describeCondition, describeConditions, getCategoryLabel, getJunctionLabel, getOperatorLabel, getOrigins, getSubjectLabel
+} from '../services/utils/conditionFormatter.js';
 import { escapeHtml } from '../services/utils/html.js';
+import { t } from '../services/utils/i18n.js';
 
 export class ConditionsBuilder {
   constructor(container, initialConditions = { all: [] }, options = {}) {
@@ -35,65 +39,19 @@ export class ConditionsBuilder {
   }
 
   getAvailableSubjects() {
-    return [
-      { value: 'url', label: 'URL' },
-      { value: 'title', label: 'Title' },
-      { value: 'domain', label: 'Domain' },
-      { value: 'domainCount', label: 'Domain Tab Count' },
-      { value: 'origin', label: 'Origin' },
-      { value: 'age', label: 'Tab Age' },
-      { value: 'last_access', label: 'Last Accessed' },
-      { value: 'pinned', label: 'Pinned' },
-      { value: 'audible', label: 'Playing Audio' },
-      { value: 'muted', label: 'Muted' },
-      { value: 'group', label: 'In Group' },
-      { value: 'group_name', label: 'Group Name' },
-      { value: 'window_id', label: 'Window ID' },
-      { value: 'duplicate', label: 'Is Duplicate' },
-      { value: 'category', label: 'Category' },
-      { value: 'index', label: 'Tab Index' },
-      { value: 'active', label: 'Is Active' }
-    ].map(subject => ({ ...subject, type: CONDITION_SUBJECTS[subject.value].type }));
+    return Object.entries(CONDITION_SUBJECTS).map(([value, { type }]) => ({ value, type, label: getSubjectLabel(value) }));
   }
 
   getOperatorsForType(type) {
     const operators = {
-      string: [
-        { value: 'eq', label: 'equals' },
-        { value: 'neq', label: 'not equals' },
-        { value: 'contains', label: 'contains' },
-        { value: 'notContains', label: 'does not contain' },
-        { value: 'startsWith', label: 'starts with' },
-        { value: 'endsWith', label: 'ends with' },
-        { value: 'regex', label: 'matches regex' }
-      ],
-      number: [
-        { value: 'eq', label: 'equals' },
-        { value: 'neq', label: 'not equals' },
-        { value: 'gt', label: 'greater than' },
-        { value: 'lt', label: 'less than' },
-        { value: 'gte', label: 'at least' },
-        { value: 'lte', label: 'at most' }
-      ],
-      duration: [
-        { value: 'gt', label: 'older than' },
-        { value: 'lt', label: 'newer than' },
-        { value: 'gte', label: 'at least' },
-        { value: 'lte', label: 'at most' }
-      ],
-      boolean: [
-        { value: 'is', label: 'is' }
-      ],
-      category: [
-        { value: 'in', label: 'is in' },
-        { value: 'nin', label: 'is not in' }
-      ],
-      origin: [
-        { value: 'eq', label: 'is' },
-        { value: 'neq', label: 'is not' }
-      ]
+      string: ['eq', 'neq', 'contains', 'notContains', 'startsWith', 'endsWith', 'regex'],
+      number: ['eq', 'neq', 'gt', 'lt', 'gte', 'lte'],
+      duration: ['gt', 'lt', 'gte', 'lte'],
+      boolean: ['is'],
+      category: ['in', 'nin'],
+      origin: ['eq', 'neq']
     };
-    return operators[type] || operators.string;
+    return (operators[type] || operators.string).map(value => ({ value, label: getOperatorLabel(value, type) }));
   }
 
   init() {
@@ -129,17 +87,17 @@ export class ConditionsBuilder {
     group.innerHTML = `
       <div class="group-header">
         <select class="junction-selector" ${depth === 0 ? 'data-root="true"' : ''}>
-          <option value="all" ${junction === 'all' ? 'selected' : ''}>ALL</option>
-          <option value="any" ${junction === 'any' ? 'selected' : ''}>ANY</option>
-          <option value="none" ${junction === 'none' ? 'selected' : ''}>NONE</option>
+          <option value="all" ${junction === 'all' ? 'selected' : ''}>${escapeHtml(getJunctionLabel('all'))}</option>
+          <option value="any" ${junction === 'any' ? 'selected' : ''}>${escapeHtml(getJunctionLabel('any'))}</option>
+          <option value="none" ${junction === 'none' ? 'selected' : ''}>${escapeHtml(getJunctionLabel('none'))}</option>
         </select>
-        <span class="group-description">of the following conditions:</span>
-        ${depth > 0 ? '<button class="btn-icon remove-group" title="Remove group">×</button>' : ''}
+        <span class="group-description">${escapeHtml(t('dashboard_rules_builder_ofConditions'))}</span>
+        ${depth > 0 ? `<button class="btn-icon remove-group" title="${escapeHtml(t('dashboard_rules_builder_removeGroup'))}">×</button>` : ''}
       </div>
       <div class="group-conditions"></div>
       <div class="group-actions">
-        <button class="btn btn-sm add-condition">+ Add Condition</button>
-        ${canAddGroup ? '<button class="btn btn-sm add-group">+ Add Group</button>' : ''}
+        <button class="btn btn-sm add-condition">${escapeHtml(t('dashboard_rules_builder_addCondition'))}</button>
+        ${canAddGroup ? `<button class="btn btn-sm add-group">${escapeHtml(t('dashboard_rules_builder_addGroup'))}</button>` : ''}
       </div>
     `;
     
@@ -181,7 +139,7 @@ export class ConditionsBuilder {
       const fields = splitDuration(value);
       return fields !== null && parseDuration(`${fields.value}${fields.unit}`) === parseDuration(value);
     }
-    if (type === 'origin') return ['user', 'link', 'redirect', 'typed', 'bookmark'].includes(value);
+    if (type === 'origin') return getOrigins().some(origin => origin.value === value);
     if (type === 'category') return [value].flat().every(category => Object.hasOwn(DOMAIN_CATEGORIES, category));
     return ['string', 'number'].includes(typeof value);
   }
@@ -192,8 +150,8 @@ export class ConditionsBuilder {
     row.className = 'condition-row';
     row.fixedCondition = condition;
     row.innerHTML = `
-      <code class="condition-fixed" title="This condition cannot be edited here">${escapeHtml(this.conditionToText(condition))}</code>
-      <button class="btn-icon remove-condition" title="Remove condition">×</button>
+      <code class="condition-fixed" title="${escapeHtml(t('dashboard_rules_builder_fixed'))}">${escapeHtml(getFixedText(condition))}</code>
+      <button class="btn-icon remove-condition" title="${escapeHtml(t('dashboard_rules_builder_removeCondition'))}">×</button>
     `;
     return row;
   }
@@ -206,27 +164,26 @@ export class ConditionsBuilder {
     
     const subject = this.subjects.find(s => s.value === condition.subject) || this.subjects[0];
     const operators = this.getOperatorsForType(subject.type);
-    const currentOperator = operators.find(op => op.value === condition.operator) || operators[0];
     
     row.innerHTML = `
-      <label class="not-toggle" title="Negate this condition">
+      <label class="not-toggle" title="${escapeHtml(t('dashboard_rules_builder_notTitle'))}">
         <input type="checkbox" class="not-checkbox" ${condition.not ? 'checked' : ''}>
-        <span>NOT</span>
+        <span>${escapeHtml(t('dashboard_rules_builder_not'))}</span>
       </label>
-      <select class="subject-select" title="What to check">
+      <select class="subject-select" title="${escapeHtml(t('dashboard_rules_builder_subject'))}">
         ${this.subjects.map(s => 
     `<option value="${escapeHtml(s.value)}" data-type="${escapeHtml(s.type)}" ${s.value === condition.subject ? 'selected' : ''}>${escapeHtml(s.label)}</option>`
   ).join('')}
       </select>
-      <select class="operator-select" title="How to compare">
+      <select class="operator-select" title="${escapeHtml(t('dashboard_rules_builder_operator'))}">
         ${operators.map(op => 
-    `<option value="${op.value}" ${op.value === condition.operator ? 'selected' : ''}>${op.label}</option>`
+    `<option value="${escapeHtml(op.value)}" ${op.value === condition.operator ? 'selected' : ''}>${escapeHtml(op.label)}</option>`
   ).join('')}
       </select>
       <div class="value-input-container">
         ${this.createValueInput(subject.type, condition.value)}
       </div>
-      <button class="btn-icon remove-condition" title="Remove condition">×</button>
+      <button class="btn-icon remove-condition" title="${escapeHtml(t('dashboard_rules_builder_removeCondition'))}">×</button>
     `;
     
     return row;
@@ -237,8 +194,8 @@ export class ConditionsBuilder {
     case 'boolean':
       return `
           <select class="value-input value-boolean">
-            <option value="true" ${value === true ? 'selected' : ''}>Yes</option>
-            <option value="false" ${value === false || value === undefined ? 'selected' : ''}>No</option>
+            <option value="true" ${value === true ? 'selected' : ''}>${escapeHtml(t('dashboard_rules_valueYes'))}</option>
+            <option value="false" ${value === false || value === undefined ? 'selected' : ''}>${escapeHtml(t('dashboard_rules_valueNo'))}</option>
           </select>
         `;
       
@@ -248,9 +205,9 @@ export class ConditionsBuilder {
           <div class="duration-input">
             <input type="number" class="value-input value-duration-number" value="${escapeHtml(duration.value)}" min="1">
             <select class="value-duration-unit">
-              <option value="m" ${duration.unit === 'm' ? 'selected' : ''}>minutes</option>
-              <option value="h" ${duration.unit === 'h' ? 'selected' : ''}>hours</option>
-              <option value="d" ${duration.unit === 'd' ? 'selected' : ''}>days</option>
+              <option value="m" ${duration.unit === 'm' ? 'selected' : ''}>${escapeHtml(t('dashboard_rules_builder_minutes'))}</option>
+              <option value="h" ${duration.unit === 'h' ? 'selected' : ''}>${escapeHtml(t('dashboard_rules_builder_hours'))}</option>
+              <option value="d" ${duration.unit === 'd' ? 'selected' : ''}>${escapeHtml(t('dashboard_rules_builder_days'))}</option>
             </select>
           </div>
         `;
@@ -259,12 +216,11 @@ export class ConditionsBuilder {
       const categories = [value ?? []].flat();
       // Generate options dynamically from DOMAIN_CATEGORIES
       const categoryOptions = Object.keys(DOMAIN_CATEGORIES)
-        .sort()
-        .map(key => {
-          const category = DOMAIN_CATEGORIES[key];
-          const isSelected = categories.includes(key);
-          return `<option value="${escapeHtml(key)}" ${isSelected ? 'selected' : ''}>${escapeHtml(category.name)}</option>`;
-        })
+        .map(key => ({ key, label: getCategoryLabel(key) }))
+        .sort((a, b) => a.label.localeCompare(b.label))
+        .map(({ key, label }) => (
+          `<option value="${escapeHtml(key)}" ${categories.includes(key) ? 'selected' : ''}>${escapeHtml(label)}</option>`
+        ))
         .join('\n            ');
 
       return `
@@ -276,11 +232,9 @@ export class ConditionsBuilder {
     case 'origin':
       return `
           <select class="value-input value-origin">
-            <option value="user" ${value === 'user' ? 'selected' : ''}>Opened by user</option>
-            <option value="link" ${value === 'link' ? 'selected' : ''}>Opened from link</option>
-            <option value="redirect" ${value === 'redirect' ? 'selected' : ''}>Redirect</option>
-            <option value="typed" ${value === 'typed' ? 'selected' : ''}>Typed URL</option>
-            <option value="bookmark" ${value === 'bookmark' ? 'selected' : ''}>From bookmark</option>
+            ${getOrigins().map(origin => (
+    `<option value="${escapeHtml(origin.value)}" ${value === origin.value ? 'selected' : ''}>${escapeHtml(origin.label)}</option>`
+  )).join('')}
           </select>
         `;
       
@@ -288,7 +242,7 @@ export class ConditionsBuilder {
       return `<input type="number" class="value-input value-number" value="${escapeHtml(value ?? '')}" min="0">`;
       
     default: // string
-      return `<input type="text" class="value-input value-string" value="${escapeHtml(value || '')}" placeholder="Enter value">`;
+      return `<input type="text" class="value-input value-string" value="${escapeHtml(value || '')}" placeholder="${escapeHtml(t('dashboard_rules_builder_value'))}">`;
     }
   }
 
@@ -425,7 +379,7 @@ export class ConditionsBuilder {
     // Update operators
     const operatorSelect = row.querySelector('.operator-select');
     operatorSelect.innerHTML = operators.map(op => 
-      `<option value="${op.value}">${op.label}</option>`
+      `<option value="${escapeHtml(op.value)}">${escapeHtml(op.label)}</option>`
     ).join('');
     
     // Update value input
@@ -515,62 +469,7 @@ export class ConditionsBuilder {
     const previewElement = document.querySelector(this.options.previewSelector);
     if (!previewElement) return;
     
-    const conditions = this.getConditions();
-    const previewText = this.generatePreview(conditions);
-    previewElement.textContent = previewText;
-  }
-
-  generatePreview(conditions) {
-    return this.conditionsToText(conditions);
-  }
-
-  conditionsToText(conditions, depth = 0) {
-    const junction = Object.keys(conditions)[0];
-    const items = conditions[junction];
-    
-    if (items.length === 0) {
-      return 'No conditions defined';
-    }
-    
-    const junctionText = junction.toUpperCase();
-    const parts = [];
-    
-    items.forEach(item => {
-      if (!isGroup(item)) {
-        parts.push(this.conditionToText(item));
-      } else {
-        // Nested group
-        const nestedText = this.conditionsToText(item, depth + 1);
-        parts.push(`(${nestedText})`);
-      }
-    });
-    
-    if (depth === 0) {
-      return `Match ${junctionText} of: ${parts.join(` ${junctionText} `)}`;
-    } else {
-      return parts.join(` ${junctionText} `);
-    }
-  }
-
-  conditionToText(condition) {
-    if (typeof condition?.subject !== 'string') return JSON.stringify(condition);
-
-    const subject = this.subjects.find(s => s.value === condition.subject);
-    const subjectLabel = subject?.label || condition.subject;
-    
-    const operators = this.getOperatorsForType(subject?.type);
-    const operator = operators.find(op => op.value === condition.operator);
-    const operatorLabel = operator?.label || condition.operator;
-    
-    let valueText = condition.value ?? '';
-    if (Array.isArray(valueText)) {
-      valueText = valueText.join(', ');
-    } else if (typeof valueText === 'boolean') {
-      valueText = valueText ? 'Yes' : 'No';
-    }
-    
-    const text = `${subjectLabel} ${operatorLabel} "${valueText}"`;
-    return condition.not ? `NOT (${text})` : text;
+    previewElement.textContent = describeConditions(this.getConditions());
   }
 
   triggerChange() {
@@ -626,4 +525,9 @@ export class ConditionsBuilder {
     this.changeHandler = null;
     this.inputHandler = null;
   }
+}
+
+/** What a row shows that cannot be edited. A condition that cannot be described is shown as it is stored */
+function getFixedText(condition) {
+  return typeof condition?.subject === 'string' ? describeCondition(condition) : JSON.stringify(condition);
 }

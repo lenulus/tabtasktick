@@ -16,6 +16,7 @@ import { RULES_VERSION, updateOldRules } from './lib/migrate-rules.js';
 // Phase 8.3: Import snooze operation services for proper message routing
 import { detectSnoozeOperations } from './services/selection/detectSnoozeOperations.js';
 import { executeSnoozeOperations } from './services/execution/executeSnoozeOperations.js';
+import { formatLeftOpen } from './services/utils/snoozeFormatters.js';
 
 // Phase 8.4: Import ScheduledExportService for automatic backups
 import * as ScheduledExportService from './services/execution/ScheduledExportService.js';
@@ -52,6 +53,7 @@ import * as CollectionExportService from './services/execution/CollectionExportS
 import * as CollectionImportService from './services/execution/CollectionImportService.js';
 
 import { initialize as initializeDB } from './services/utils/db.js';
+import { isBeingClosed } from './services/utils/closingTabs.js';
 import {
   getCollection,
   getCompleteCollection,
@@ -69,7 +71,8 @@ import * as ProgressiveSyncService from './services/execution/ProgressiveSyncSer
 import * as ReviewPromptService from './services/execution/ReviewPromptService.js';
 
 // Console log level filtering (reference swap approach - preserves caller info)
-import { initConsoleCapture } from './services/utils/console-capture.js';
+import { initConsoleCapture, startRecording, getRecordedLogs, clearRecordedLogs } from './services/utils/console-capture.js';
+startRecording({ keep: true }); // For problems that are hard to diagnose
 initConsoleCapture();
 
 console.log('Background service worker loaded with Rules Engine V2');
@@ -234,7 +237,7 @@ async function clearAllData() {
   await changeRules(() => []); // Also ends all schedules
   await ClearDataService.clearAllData();
   Object.assign(state, createInitialState());
-  consoleLogs.length = 0;
+  clearRecordedLogs();
 }
 
 /** Set everything on the options page back to how it was when the extension was installed */
@@ -250,82 +253,6 @@ async function resetSettings() {
 function reloadRules() {
   return ruleChanges(loadRules);
 }
-
-// ============================================================================
-// Console Logs
-// ============================================================================
-
-// Store console logs for debugging
-const consoleLogs = [];
-const MAX_CONSOLE_LOGS = 500;
-
-// Capture console logs
-const originalLog = console.log;
-const originalError = console.error;
-const originalWarn = console.warn;
-
-console.log = function(...args) {
-  consoleLogs.push({
-    type: 'log',
-    timestamp: new Date().toLocaleTimeString(),
-    message: args.map(arg => {
-      if (typeof arg === 'object') {
-        try {
-          return JSON.stringify(arg);
-        } catch (e) {
-          return String(arg);
-        }
-      }
-      return String(arg);
-    }).join(' ')
-  });
-  if (consoleLogs.length > MAX_CONSOLE_LOGS) {
-    consoleLogs.shift();
-  }
-  originalLog.apply(console, args);
-};
-
-console.error = function(...args) {
-  consoleLogs.push({
-    type: 'error',
-    timestamp: new Date().toLocaleTimeString(),
-    message: args.map(arg => {
-      if (typeof arg === 'object') {
-        try {
-          return JSON.stringify(arg);
-        } catch (e) {
-          return String(arg);
-        }
-      }
-      return String(arg);
-    }).join(' ')
-  });
-  if (consoleLogs.length > MAX_CONSOLE_LOGS) {
-    consoleLogs.shift();
-  }
-  originalError.apply(console, args);
-};
-
-console.warn = function(...args) {
-  consoleLogs.push({
-    type: 'warn',
-    timestamp: new Date().toLocaleTimeString(),
-    message: args.map(arg => {
-      if (typeof arg === 'object') {
-        try {
-          return JSON.stringify(arg);
-        } catch (e) {
-          return String(arg);
-        }
-      }
-      return String(arg);
-    }).join(' ')
-  });
-  if (consoleLogs.length > MAX_CONSOLE_LOGS) {
-    consoleLogs.shift();
-  }
-  originalWarn.apply(console, args);
-};
 
 // ============================================================================
 // Activity Tracking
@@ -350,7 +277,8 @@ async function trackTabHistory(action) {
   await chrome.storage.local.set({ tabHistory: recentHistory });
 }
 
-function logActivity(action, details, source = 'manual') {
+/** Never fails: what it notes has been done, whether it can be noted or not */
+async function logActivity(action, details, source = 'manual') {
   const activity = {
     id: Date.now(),
     action,
@@ -361,16 +289,13 @@ function logActivity(action, details, source = 'manual') {
     color: getActivityColor(action)
   };
   
-  // Add to front of array (most recent first)
-  state.activityLog.unshift(activity);
-  
-  // Keep only last 50 activities
-  if (state.activityLog.length > 50) {
-    state.activityLog = state.activityLog.slice(0, 50);
+  try {
+    await ensureStateLoaded(); // Otherwise this would replace the stored activities
+    state.activityLog = [activity, ...state.activityLog].slice(0, 50); // The latest first
+    await chrome.storage.local.set({ activityLog: state.activityLog });
+  } catch (error) {
+    console.error('Failed to store an activity:', error);
   }
-  
-  // Save to storage
-  chrome.storage.local.set({ activityLog: state.activityLog });
 }
 
 function getActivityIcon(action) {
@@ -424,15 +349,14 @@ chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
   await deleteOrphanedCollectionData(); // Left behind by collections deleted in earlier versions
   await TaskService.normalizeDueDates(); // Stored in several ways by earlier versions
+  await ProgressiveSyncService.connectRestoredWindows(); // Before the next step closes collections without a window
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
   await setupContextMenus();
   await loadSettings();
   await loadStatistics();
   await reloadRules();
-  await loadActivityLog();
   // Rule schedules are rebuilt on every worker start (see Startup)
-  await migrateRules();
 }));
 
 chrome.runtime.onStartup.addListener(safeAsyncListener(async () => {
@@ -442,9 +366,9 @@ chrome.runtime.onStartup.addListener(safeAsyncListener(async () => {
   await reloadRules();
   // SnoozeService and ScheduledExportService load on every worker start (see Startup)
   await initializeDB(); // TabTaskTick Phase 2.6: Initialize IndexedDB
+  await ProgressiveSyncService.connectRestoredWindows(); // Before the next step closes collections without a window
   await WindowService.rebuildCollectionCache(); // TabTaskTick Phase 2.6: Rebuild collection cache
   await ProgressiveSyncService.initialize(); // Phase 8: Initialize progressive collection sync
-  await loadActivityLog();
   // Rule schedules are rebuilt on every worker start (see Startup)
   await startMonitoring();
 }));
@@ -495,13 +419,13 @@ async function loadSettings() {
 let stateLoad = null;
 
 /**
- * Loads rules, settings and statistics once per service worker lifetime.
+ * Loads rules, settings, statistics and the activity log once per service worker lifetime.
  * An event can wake the worker and run its handler before the startup load has finished:
  * await this before exporting `state` or merging into it.
  */
 function ensureStateLoaded() {
   if (!stateLoad) {
-    stateLoad = Promise.all([loadRules(), loadSettings(), loadStatistics()]).catch(error => {
+    stateLoad = Promise.all([loadRules(), loadSettings(), loadStatistics(), loadActivityLog()]).catch(error => {
       stateLoad = null; // Let the next caller retry
       throw error;
     });
@@ -537,7 +461,8 @@ const byPriority = (a, b) => (a.priority || 999) - (b.priority || 999);
 
 /** The open tabs and windows as the engine needs them */
 async function getRuleContext() {
-  const [tabs, windows] = await Promise.all([chrome.tabs.query({}), chrome.windows.getAll()]);
+  const [allTabs, windows] = await Promise.all([chrome.tabs.query({}), chrome.windows.getAll()]);
+  const tabs = allTabs.filter(tab => !isBeingClosed(tab));
   return buildContextForEngine(await TabTimeService.addTabTimes(tabs), windows);
 }
 
@@ -1128,10 +1053,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         // Activity log
       case 'getActivityLog':
-        sendResponse(state.activityLog || []);
+        await ensureStateLoaded(); // This message may have just started the service worker
+        sendResponse(state.activityLog);
         break;
           
       case 'clearActivityLog':
+        await ensureStateLoaded();
         state.activityLog = [];
         await chrome.storage.local.set({ activityLog: [] });
         sendResponse({ success: true });
@@ -1171,12 +1098,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       case 'getTabInfo':
         const tabInfo = await getTabInfo();
         sendResponse(tabInfo);
-        break;
-
-      case 'getRecentLogs':
-        // Log buffer removed - using reference swap for log filtering preserves caller info
-        // but doesn't capture logs to a buffer
-        sendResponse({ logs: [], note: 'Log capture disabled to preserve caller info' });
         break;
 
         // Tab operations - all routed through engine for consistency
@@ -1225,15 +1146,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         // Convert minutes to milliseconds for backward compatibility
         const duration = request.minutes ? request.minutes * 60 * 1000 : request.duration;
         const snoozeUntil = Date.now() + duration;
-        // Get restoration mode from settings (explicit parameter passing)
-        const restorationMode = request.restorationMode || state.settings.tabRestorationMode || 'original';
-        await SnoozeService.snoozeTabs(request.tabIds, snoozeUntil, {
+        const { snoozed, leftOpen } = await SnoozeService.snoozeTabs(request.tabIds, snoozeUntil, {
           reason: request.reason,
-          restorationMode,
+          restorationMode: request.restorationMode || await getRestorationMode(),
           sourceWindowId: request.sourceWindowId,
           windowSnoozeId: request.windowSnoozeId
         });
-        sendResponse({ success: true });
+        sendResponse({ success: true, count: snoozed.length, leftOpen });
         break;
 
       case 'detectSnoozeOperations':
@@ -1250,7 +1169,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           ...request.options,
           // Apply settings for UI operations (convenience defaults)
           // Rules should pass explicit parameters and won't hit this path
-          restorationMode: request.options?.restorationMode || state.settings.tabRestorationMode || 'original'
+          restorationMode: request.options?.restorationMode || await getRestorationMode()
         };
         const snoozeExecResult = await executeSnoozeOperations({
           operations: request.operations,
@@ -1445,8 +1364,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'getConsoleLogs':
-        // Return captured console logs
-        sendResponse({ logs: consoleLogs });
+        sendResponse({ logs: await getRecordedLogs() });
         break;
           
       case 'getTestRuleExecutions':
@@ -2024,18 +1942,37 @@ async function findAndCloseDuplicates(windowId = null) {
   return closedCount;
 }
 
+/** Where a snoozed tab comes back, as set on the options page */
+async function getRestorationMode() {
+  await ensureStateLoaded(); // Without it, the setting would be the default if the worker has only just started
+  return state.settings.tabRestorationMode || 'original';
+}
+
+/** For actions without a page that could say which tabs were not snoozed */
+function notifyAboutLeftOpen(leftOpen) {
+  if (leftOpen?.length > 0) showNotification(t('snooze_leftOpen_title'), formatLeftOpen(leftOpen));
+}
+
+/** End of a snooze that was chosen from the right-click menu */
+function getMenuSnoozeEnd(choice) {
+  if (choice === '1h') return Date.now() + 60 * 60 * 1000;
+  if (choice === '3h') return Date.now() + 3 * 60 * 60 * 1000;
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return tomorrow.setHours(9, 0, 0, 0);
+}
+
 // Quick snooze current tab
 async function quickSnoozeCurrent(minutes = 120) {
   const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (activeTab) {
     const snoozeUntil = Date.now() + (minutes * 60 * 1000);
-    await SnoozeService.snoozeTabs([activeTab.id], snoozeUntil, {
+    const { snoozed, leftOpen } = await SnoozeService.snoozeTabs([activeTab.id], snoozeUntil, {
       reason: 'quick_action',
-      restorationMode: state.settings.tabRestorationMode || 'original',
-      sourceWindowId: activeTab.windowId
+      restorationMode: await getRestorationMode()
     });
-    logActivity('snooze', `Snoozed current tab for ${minutes} minutes`, 'manual');
-    return { success: true, tabId: activeTab.id };
+    if (snoozed.length > 0) logActivity('snooze', `Snoozed current tab for ${minutes} minutes`, 'manual');
+    return { success: true, tabId: activeTab.id, count: snoozed.length, leftOpen };
   }
   return { success: false, error: 'No active tab' };
 }
@@ -2069,7 +2006,7 @@ chrome.commands.onCommand.addListener(safeAsyncListener(async (command) => {
 
   switch (command) {
   case 'quick_snooze':
-    await quickSnoozeCurrent();
+    notifyAboutLeftOpen((await quickSnoozeCurrent()).leftOpen);
     break;
 
   case 'group_by_domain':
@@ -2164,10 +2101,17 @@ async function createRuleForTab(tab, mode = 'domain') {
     if (existingDashboard.length > 0) {
       // Focus existing dashboard and send the rule template
       await chrome.tabs.update(existingDashboard[0].id, { active: true });
-      await chrome.tabs.sendMessage(existingDashboard[0].id, {
-        action: 'openRuleModal',
-        rule: ruleTemplate
-      });
+      await chrome.windows.update(existingDashboard[0].windowId, { focused: true });
+      try {
+        await chrome.tabs.sendMessage(existingDashboard[0].id, {
+          action: 'openRuleModal',
+          rule: ruleTemplate
+        });
+      } catch {
+        // It is suspended, or did not load. It opens the template when it does
+        await chrome.storage.local.set({ pendingRuleTemplate: ruleTemplate });
+        await chrome.tabs.reload(existingDashboard[0].id);
+      }
     } else {
       // Open new dashboard tab
       const dashboardTab = await chrome.tabs.create({ url: dashboardUrl });
@@ -2272,30 +2216,16 @@ async function saveWindowFromContextMenu(windowId) {
 chrome.contextMenus.onClicked.addListener(safeAsyncListener(async (info, tab) => {
   switch (info.menuItemId) {
   case 'snooze-1h':
-    // Use new options signature with settings applied (convenience defaults)
-    await SnoozeService.snoozeTabs([tab.id], Date.now() + 60 * 60 * 1000, {
-      reason: 'context_menu_1h',
-      restorationMode: state.settings.tabRestorationMode || 'original',
-      sourceWindowId: tab.windowId
-    });
-    break;
   case 'snooze-3h':
-    await SnoozeService.snoozeTabs([tab.id], Date.now() + 3 * 60 * 60 * 1000, {
-      reason: 'context_menu_3h',
-      restorationMode: state.settings.tabRestorationMode || 'original',
-      sourceWindowId: tab.windowId
+  case 'snooze-tomorrow': {
+    const choice = info.menuItemId.replace('snooze-', '');
+    const { leftOpen } = await SnoozeService.snoozeTabs([tab.id], getMenuSnoozeEnd(choice), {
+      reason: `context_menu_${choice}`,
+      restorationMode: await getRestorationMode()
     });
+    notifyAboutLeftOpen(leftOpen);
     break;
-  case 'snooze-tomorrow':
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(9, 0, 0, 0);
-    await SnoozeService.snoozeTabs([tab.id], tomorrow.getTime(), {
-      reason: 'context_menu_tomorrow',
-      restorationMode: state.settings.tabRestorationMode || 'original',
-      sourceWindowId: tab.windowId
-    });
-    break;
+  }
   case 'create-rule-for-domain':
     await createRuleForTab(tab, 'domain');
     break;
@@ -2309,44 +2239,16 @@ chrome.contextMenus.onClicked.addListener(safeAsyncListener(async (info, tab) =>
     await exportFromContextMenu('all-windows');
     break;
   case 'snooze-window-1h':
-    // THIN - delegate to WindowService with options (settings applied)
-    await WindowService.snoozeWindow(
-      tab.windowId,
-      1000 * 60 * 60, // 1 hour
-      {
-        reason: 'context_menu_window_1h',
-        restorationMode: state.settings.tabRestorationMode || 'original'
-      }
-    );
-    console.log('Window snoozed for 1 hour');
-    break;
   case 'snooze-window-3h':
-    // THIN - delegate to WindowService with options (settings applied)
-    await WindowService.snoozeWindow(
-      tab.windowId,
-      1000 * 60 * 60 * 3, // 3 hours
-      {
-        reason: 'context_menu_window_3h',
-        restorationMode: state.settings.tabRestorationMode || 'original'
-      }
-    );
-    console.log('Window snoozed for 3 hours');
+  case 'snooze-window-tomorrow': {
+    const choice = info.menuItemId.replace('snooze-window-', '');
+    const { leftOpen } = await WindowService.snoozeWindow(tab.windowId, getMenuSnoozeEnd(choice) - Date.now(), {
+      reason: `context_menu_window_${choice}`,
+      restorationMode: await getRestorationMode()
+    });
+    notifyAboutLeftOpen(leftOpen);
     break;
-  case 'snooze-window-tomorrow':
-    // THIN - delegate to WindowService with options (settings applied)
-    const tomorrowWindow = new Date();
-    tomorrowWindow.setDate(tomorrowWindow.getDate() + 1);
-    tomorrowWindow.setHours(9, 0, 0, 0);
-    await WindowService.snoozeWindow(
-      tab.windowId,
-      tomorrowWindow.getTime() - Date.now(),
-      {
-        reason: 'context_menu_window_tomorrow',
-        restorationMode: state.settings.tabRestorationMode || 'original'
-      }
-    );
-    console.log('Window snoozed until tomorrow');
-    break;
+  }
   case 'dedupe-window':
     await findAndCloseDuplicates(tab.windowId);
     break;
@@ -2420,75 +2322,6 @@ chrome.alarms.onAlarm.addListener(safeAsyncListener(async (alarm) => {
 chrome.downloads.onChanged.addListener(safeAsyncListener(ScheduledExportService.handleDownloadChanged));
 
 // ============================================================================
-// Migration
-// ============================================================================
-
-async function migrateRules() {
-  await changeRules(
-    rules => (rules.some(rule => migrateRule(rule) !== rule) ? rules.map(migrateRule) : rules),
-    { runStarted: false }
-  );
-}
-
-/** Convert a rule from an older version. Returns the same object if there is nothing to convert. */
-function migrateRule(rule) {
-  const changes = {};
-
-  if (rule.conditions && !rule.when) {
-    const when = migrateConditions(rule.conditions);
-    if (when) Object.assign(changes, { when, conditions: undefined });
-  }
-  if (rule.actions && !rule.then) {
-    Object.assign(changes, { then: migrateActions(rule.actions), actions: undefined });
-  }
-  if (!rule.trigger) {
-    changes.trigger = { on_action: true };
-  }
-
-  return Object.keys(changes).length > 0 ? { ...rule, ...changes } : rule;
-}
-
-function migrateConditions(oldConditions) {
-  // Convert old condition format to new format, or return null if that is not possible
-  // This is a simplified migration - expand based on actual old format
-  switch (oldConditions.type) {
-  case 'domain':
-    return { eq: ['tab.domain', oldConditions.value] };
-  case 'age':
-    return { gte: ['tab.age', oldConditions.value] };
-  case 'duplicate':
-    return { is: ['tab.isDupe', true] };
-  default:
-    return null; // Not known here: the rule keeps its conditions
-  }
-}
-
-function migrateActions(oldActions) {
-  // Convert old action format to new format
-  const actions = [];
-  
-  switch (oldActions.type) {
-  case 'close':
-    actions.push({ action: 'close' });
-    break;
-  case 'group':
-    actions.push({ 
-      action: 'group',
-      name: oldActions.groupName
-    });
-    break;
-  case 'snooze':
-    actions.push({
-      action: 'snooze',
-      for: oldActions.duration || '2h'
-    });
-    break;
-  }
-  
-  return actions;
-}
-
-// ============================================================================
 // Export/Import Functions - Now handled by ExportImportService
 // ============================================================================
 // All export/import logic has been moved to /services/ExportImportService.js
@@ -2524,7 +2357,6 @@ TabTimeService.initialize().catch(error => {
 (async function initializeOnLoad() {
   try {
     await ensureStateLoaded();
-    await loadActivityLog();
     await loadDomainCategories();
     // CRITICAL: On every service worker load, not only in onStartup/onInstalled. Chrome clears
     // alarms when the extension updates, and "once" rules may have missed their time.

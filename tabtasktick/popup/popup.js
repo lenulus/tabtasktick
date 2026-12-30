@@ -15,6 +15,7 @@ import { t, tPlural, localizeDocument } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { getFaviconUrl } from '../services/utils/favicon.js';
 import { formatDuration } from '../services/utils/duration.js';
+import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 import { sendMessage } from '../services/utils/messages.js';
 import * as ReviewPromptService from '../services/execution/ReviewPromptService.js';
 
@@ -923,15 +924,17 @@ async function handleSnoozeTabs(snoozeData) {
     const duration = timestamp - Date.now();
     const minutes = Math.round(duration / 60000);
     
-    if (tabIds.length === 1 && tabIds[0] === currentTab?.id) {
-      // Single current tab
-      await sendMessage({ action: 'snoozeCurrent', minutes });
+    const isCurrentTab = tabIds.length === 1 && tabIds[0] === currentTab?.id;
+    const { count, leftOpen } = await sendMessage(isCurrentTab
+      ? { action: 'snoozeCurrent', minutes }
+      : { action: 'snoozeTabs', tabIds, minutes });
+
+    if (leftOpen.length > 0) {
+      showNotification(formatLeftOpen(leftOpen), 'warning');
+      if (count === 0) return;
     } else {
-      // Multiple tabs or specific tabs
-      await sendMessage({ action: 'snoozeTabs', tabIds, minutes });
+      showNotification(tPlural('popup_notify_tabsSnoozed', count, [formatDuration(duration)]), 'success');
     }
-    
-    showNotification(tPlural('popup_notify_tabsSnoozed', tabCount, [formatDuration(duration)]), 'success');
     
     // Clear selection if bulk snooze
     if (tabCount > 1) {
@@ -997,15 +1000,18 @@ async function handleSnoozeWindow() {
           }
         });
 
-        if (result.success) {
+        if (result.leftOpen.length > 0) {
+          showNotification(formatLeftOpen(result.leftOpen), 'warning');
+          await loadSnoozedTabs();
+        } else if (result.success) {
           const duration = formatDuration(timestamp - Date.now());
-          const { windowCount, individualTabCount, totalTabs } = summary;
+          const { windowCount, individualTabCount } = summary;
 
           let message;
           if (windowCount > 0 && individualTabCount === 0) {
             message = tPlural('popup_notify_windowsSnoozed', windowCount, [duration]);
           } else {
-            message = tPlural('popup_notify_totalTabsSnoozed', totalTabs, [duration]);
+            message = tPlural('popup_notify_totalTabsSnoozed', result.summary.tabsSnoozed, [duration]);
           }
 
           showNotification(message, 'success');
@@ -1365,13 +1371,11 @@ async function copyDebugInfo() {
       debugInfo.errors.push({ context: 'chrome.alarms', error: e.message });
     }
 
-    // Get recent console errors from background
+    // What the background has written to the console, also before it was last stopped
     try {
-      const logsResult = await sendMessage({ action: 'getRecentLogs' });
-      debugInfo.diagnostics.recentBackgroundLogs = logsResult?.logs || [];
+      debugInfo.diagnostics.recentBackgroundLogs = (await sendMessage({ action: 'getConsoleLogs' })).logs;
     } catch (e) {
-      // Background might not have this handler, which is OK
-      debugInfo.diagnostics.recentBackgroundLogs = 'Not available';
+      debugInfo.errors.push({ context: 'getConsoleLogs', error: e.message });
     }
 
 
@@ -1567,10 +1571,10 @@ function showNotification(message, type = 'info') {
   
   document.body.appendChild(notification);
   
-  // Remove after 3 seconds
+  // Remove after 3 seconds, or when a long text could be read
   setTimeout(() => {
     notification.remove();
-  }, 3000);
+  }, Math.max(3000, message.length * 60));
 }
 
 // Expose globally for FAB component

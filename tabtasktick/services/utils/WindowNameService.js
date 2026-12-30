@@ -1,78 +1,140 @@
 /**
- * @file WindowNameService - Window naming utilities
+ * @file WindowNameService - Names of windows
  *
- * Single source of truth for window name storage and retrieval.
- * Consolidates window name logic previously duplicated across
- * dashboard.js, tabs.js, and shared-utils.js.
+ * Only names that the user has given are stored. The names of all other windows are made up from
+ * what is open in them each time they are shown (`getDefaultWindowName`), so they are never outdated.
+ *
+ * Windows get new IDs when Chrome is restarted or a backup is restored. A name is therefore also
+ * stored with the websites of its window (`getWindowSignature`), to find that window again.
  */
 
-const STORAGE_KEY = 'windowNames';
-const SIGNATURES_KEY = 'windowSignatures';
+import { t } from './i18n.js';
 
-/**
- * Get all window names from storage.
- * @returns {Promise<Object>} Map of windowId -> name
- */
-export async function getWindowNames() {
-  const { [STORAGE_KEY]: names = {} } = await chrome.storage.local.get([STORAGE_KEY]);
-  return names;
+const NAMES_KEY = 'windowNames';
+const SIGNATURES_KEY = 'namedWindowSignatures';
+
+/** Where versions up to 1.4.16 stored signatures: also with the names that they had made up themselves */
+const OLD_SIGNATURES_KEY = 'windowSignatures';
+
+const getHostname = url => {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
+};
+
+/** "Github Window" for github.com */
+function getNameOfWebsite(hostname) {
+  const [name] = hostname.replace('www.', '').split('.');
+  return t('dashboard_tabs_smartWindowName', name.charAt(0).toUpperCase() + name.slice(1));
 }
 
 /**
- * Get window names and signatures from storage.
- * @returns {Promise<{windowNames: Object, windowSignatures: Object}>}
+ * What a window without a name is called: after the website that is open most often, or by its number
+ * @param {Array} tabs - Tabs of the window
+ * @param {number} number - Used if no website is open more than once
+ * @returns {string}
  */
-export async function getWindowNamesAndSignatures() {
-  const result = await chrome.storage.local.get([STORAGE_KEY, SIGNATURES_KEY]);
+export function getDefaultWindowName(tabs, number) {
+  const counts = new Map();
+  for (const hostname of tabs.map(tab => getHostname(tab.url).replace('www.', '')).filter(Boolean)) {
+    counts.set(hostname, (counts.get(hostname) ?? 0) + 1);
+  }
+  const [[hostname, count] = []] = [...counts].sort((a, b) => b[1] - a[1]);
+  return count >= 2 ? getNameOfWebsite(hostname) : t('dashboard_tabs_defaultWindowName', String(number));
+}
+
+/** @returns {Promise<{names: Object, signatures: Object}>} Stored names by window ID, and by signature */
+async function load() {
+  const stored = await chrome.storage.local.get([NAMES_KEY, SIGNATURES_KEY, OLD_SIGNATURES_KEY]);
+  const names = stored[NAMES_KEY] ?? {};
+  const oldSignatures = stored[OLD_SIGNATURES_KEY];
+  if (!oldSignatures) return { names, signatures: stored[SIGNATURES_KEY] ?? {} };
+
+  // Leave out the names that were not given by the user, as far as they can be told apart
+  const hostnames = Object.keys(oldSignatures).flatMap(signature => signature.split('|'));
+  const madeUp = new Set(hostnames.map(getNameOfWebsite));
+  const isByUser = ([, name]) =>
+    !madeUp.has(name) && name !== t('dashboard_tabs_defaultWindowName', name.match(/\d+/)?.[0] ?? '');
   return {
-    windowNames: result[STORAGE_KEY] || {},
-    windowSignatures: result[SIGNATURES_KEY] || {}
+    names: Object.fromEntries(Object.entries(names).filter(isByUser)),
+    signatures: Object.fromEntries(Object.entries(oldSignatures).filter(isByUser))
   };
 }
 
-/**
- * Save all window names to storage.
- * @param {Object} names - Map of windowId -> name
- */
-export async function setWindowNames(names) {
-  await chrome.storage.local.set({ [STORAGE_KEY]: names });
+async function save({ names, signatures }) {
+  await chrome.storage.local.set({ [NAMES_KEY]: names, [SIGNATURES_KEY]: signatures });
+  await chrome.storage.local.remove(OLD_SIGNATURES_KEY);
 }
 
 /**
- * Save window names and signatures to storage.
- * @param {Object} names - Map of windowId -> name
- * @param {Object} signatures - Map of signature -> name
+ * The names that the user has given to these windows
+ * @param {Array} windows
+ * @param {Array} tabs - Tabs of these windows, in their order
+ * @returns {Promise<Object>} Map of windowId -> name, without the windows that have no name
  */
-export async function setWindowNamesAndSignatures(names, signatures) {
-  await chrome.storage.local.set({
-    [STORAGE_KEY]: names,
-    [SIGNATURES_KEY]: signatures
-  });
+export async function getWindowNames(windows, tabs) {
+  return findNames(windows, tabs, await load());
 }
 
 /**
- * Set or delete a single window name.
- * @param {number} windowId - Chrome window ID
- * @param {string|null} name - Name to set, or null/empty to delete
+ * Like getWindowNames, and stores by which websites these windows can be recognized from now on
+ * @param {Array} windows - All open windows
+ * @param {Array} tabs - All open tabs
+ * @returns {Promise<Object>} Map of windowId -> name
  */
-export async function setWindowName(windowId, name) {
-  const names = await getWindowNames();
-  if (name && name.trim()) {
-    names[windowId] = name.trim();
-  } else {
-    delete names[windowId];
+export async function refreshWindowNames(windows, tabs) {
+  const stored = await load();
+  const names = findNames(windows, tabs, stored);
+
+  const given = new Set(Object.values(names));
+  const signatures = Object.fromEntries(Object.entries(stored.signatures).filter(([, name]) => !given.has(name)));
+  for (const { id, incognito } of windows) {
+    const signature = getWindowSignature(tabs.filter(tab => tab.windowId === id));
+    // Which websites are open in a private window must not be stored
+    if (names[id] && signature && !incognito) signatures[signature] = names[id];
   }
-  await setWindowNames(names);
+
+  await save({ names, signatures });
+  return names;
+}
+
+function findNames(windows, tabs, { names, signatures }) {
+  const found = {};
+  for (const { id } of windows) {
+    if (names[id]) found[id] = names[id];
+  }
+  // A window that still has its ID is not the one that is looked for
+  const taken = new Set(Object.values(found));
+  for (const { id, incognito } of windows) {
+    const name = signatures[getWindowSignature(tabs.filter(tab => tab.windowId === id))];
+    if (found[id] || !name || taken.has(name) || incognito) continue;
+    found[id] = name;
+  }
+  return found;
 }
 
 /**
- * Get name for a specific window.
- * @param {number} windowId - Chrome window ID
- * @returns {Promise<string|null>} Window name or null
+ * Give names to windows, or take them away
+ * @param {Object} updates - Map of windowId -> name (empty or null to remove it)
+ * @param {Object} [newSignatures={}] - Map of signature -> name, for windows from a backup
  */
-export async function getWindowName(windowId) {
-  const names = await getWindowNames();
-  return names[windowId] || null;
+export async function updateWindowNames(updates, newSignatures = {}) {
+  const { names, signatures } = await load();
+  for (const [windowId, value] of Object.entries(updates)) {
+    const name = value?.trim();
+    const oldName = names[windowId];
+    if (name === oldName) continue;
+
+    if (name) names[windowId] = name;
+    else delete names[windowId];
+    // Otherwise the window would be recognized, and get its old name back
+    for (const [signature, signatureName] of Object.entries(signatures)) {
+      if (signatureName === oldName) delete signatures[signature];
+    }
+  }
+  await save({ names, signatures: { ...signatures, ...newSignatures } });
 }
 
 /**
@@ -90,45 +152,17 @@ export function getWindowSignature(tabs) {
   const pinnedUrls = tabs
     .filter(t => t.pinned)
     .slice(0, 3)
-    .map(t => {
-      try {
-        return new URL(t.url).hostname;
-      } catch {
-        return '';
-      }
-    })
+    .map(tab => getHostname(tab.url))
     .filter(Boolean)
     .sort()
     .join('|');
 
   const topDomains = tabs
     .slice(0, 5)
-    .map(t => {
-      try {
-        return new URL(t.url).hostname;
-      } catch {
-        return '';
-      }
-    })
+    .map(tab => getHostname(tab.url))
     .filter(Boolean)
     .sort()
     .join('|');
 
   return pinnedUrls || topDomains;
-}
-
-/**
- * Update multiple window names at once.
- * @param {Object} updates - Map of windowId -> name (null to delete)
- */
-export async function updateWindowNames(updates) {
-  const names = await getWindowNames();
-  for (const [windowId, name] of Object.entries(updates)) {
-    if (name && name.trim()) {
-      names[windowId] = name.trim();
-    } else {
-      delete names[windowId];
-    }
-  }
-  await setWindowNames(names);
 }

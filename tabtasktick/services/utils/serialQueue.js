@@ -1,5 +1,5 @@
 /**
- * @file serialQueue - Runs async tasks one at a time
+ * @file serialQueue - Keeps async tasks from overlapping
  *
  * @module services/utils/serialQueue
  */
@@ -24,6 +24,30 @@ export function createSerialQueue({ maxWaitMs } = {}) {
     const result = waitFor(last, maxWaitMs).then(task);
     last = result.catch(() => {}); // The caller handles the error
     return result;
+  };
+}
+
+/**
+ * Wrap an async function so that calls are ignored while it is still running. For buttons that
+ * create something: the second click of a double click would create it twice.
+ *
+ * @param {function(...*): Promise} task
+ * @returns {function(...*): Promise} Resolves or rejects like the task, or with undefined if ignored
+ *
+ * @example
+ * button.addEventListener('click', ignoreWhileRunning(createCollection));
+ */
+export function ignoreWhileRunning(task) {
+  let isRunning = false;
+
+  return async function runUnlessRunning(...args) {
+    if (isRunning) return undefined;
+    isRunning = true;
+    try {
+      return await task(...args);
+    } finally {
+      isRunning = false;
+    }
   };
 }
 

@@ -15,6 +15,7 @@ import {
   handleTabSelection,
   setTabsSelected,
   selectAllTabs,
+  getSelectedTabIds,
   showSelection,
   showNotification,
   showRenameWindowsDialog,
@@ -25,9 +26,8 @@ import { openDialog, closeDialog } from '../core/dialog.js';
 import keyboardShortcuts from '../keyboard-shortcuts.js';
 
 import {
-  getWindowNamesAndSignatures,
-  setWindowNamesAndSignatures,
-  getWindowSignature
+  refreshWindowNames,
+  getDefaultWindowName
 } from '../../../services/utils/WindowNameService.js';
 
 import { t, tPlural } from '../../../services/utils/i18n.js';
@@ -70,13 +70,11 @@ export async function loadTabsView(filter = undefined) {
     const { tabs, windows } = await sendMessage({ action: 'getTabs' });
     const groups = await chrome.tabGroups.query({});
     
-    // Get custom window names from storage (keyed by window signature)
-    const { windowNames, windowSignatures } = await getWindowNamesAndSignatures();
+    const windowNames = await refreshWindowNames(windows, tabs); // Those that the user has given
     
     // Create window color map with better color generation for many windows
     const windowColorMap = new Map();
     const windowNameMap = new Map();
-    const windowSignatureMap = new Map();
     
     // Generate colors using HSL for even distribution
     
@@ -88,61 +86,11 @@ export async function loadTabsView(filter = undefined) {
     sortedWindows.forEach((window, index) => {
       // Get tabs for this window
       const windowTabs = tabs.filter(t => t.windowId === window.id);
-      const signature = getWindowSignature(windowTabs);
-      windowSignatureMap.set(window.id, signature);
       
       // Assign color
       windowColorMap.set(window.id, generateWindowColor(index, windows.length));
       
-      // Determine window name
-      let windowName;
-      
-      // First check if we have a name for this window ID
-      if (windowNames[window.id]) {
-        windowName = windowNames[window.id];
-      }
-      // Then check if we recognize this window by its signature
-      else if (signature && windowSignatures[signature]) {
-        windowName = windowSignatures[signature];
-        // Update the windowNames with current ID
-        windowNames[window.id] = windowName;
-      }
-      // Otherwise generate smart default name based on content
-      // Note: current window indicator is shown in dropdown as "(current, X tabs)"
-      else {
-        if (windowTabs.length > 0) {
-          // Try to generate a smart name based on window content
-          const domains = windowTabs.map(t => {
-            try {
-              return new URL(t.url).hostname.replace('www.', '');
-            } catch {
-              return '';
-            }
-          }).filter(d => d);
-          
-          // Find most common domain
-          const domainCounts = {};
-          domains.forEach(d => {
-            domainCounts[d] = (domainCounts[d] || 0) + 1;
-          });
-          
-          const topDomain = Object.entries(domainCounts)
-            .sort((a, b) => b[1] - a[1])[0];
-          
-          if (topDomain && topDomain[1] >= 2) {
-            // If one domain appears multiple times, use it as the name
-            const domainBase = topDomain[0].split('.')[0];
-            windowName = t('dashboard_tabs_smartWindowName',
-              domainBase.charAt(0).toUpperCase() + domainBase.slice(1));
-          } else {
-            windowName = t('dashboard_tabs_defaultWindowName', String(index + 1));
-          }
-        } else {
-          windowName = t('dashboard_tabs_defaultWindowName', String(index + 1));
-        }
-      }
-      
-      windowNameMap.set(window.id, windowName);
+      windowNameMap.set(window.id, windowNames[window.id] ?? getDefaultWindowName(windowTabs, index + 1));
     });
     
     // Create group map
@@ -182,15 +130,6 @@ export async function loadTabsView(filter = undefined) {
     updateWindowFilterDropdown(sortedWindows, windowNameMap, currentWindowId);
     windowInput.value = windows.some(w => String(w.id) === shownWindow) ? shownWindow : 'all';
 
-    // Save updated window mappings via service
-    const updatedSignatures = Object.fromEntries(
-      Array.from(windowSignatureMap.entries()).map(([id, sig]) => {
-        const name = windowNameMap.get(id);
-        return [sig, name];
-      }).filter(([sig, name]) => sig && !name.startsWith('Window '))
-    );
-    await setWindowNamesAndSignatures(windowNames, updatedSignatures);
-    
     filterTabs();
   } catch (error) {
     console.error('Failed to load tabs:', error);
@@ -707,8 +646,8 @@ function createTreeTab(tab) {
   // Add drag and drop handlers
   tabEl.addEventListener('dragstart', (e) => {
     // If multiple tabs selected, drag them all
-    const selectedTabs = state.get('selectedTabs');
-    const tabsToMove = selectedTabs.has(tab.id) ? [...selectedTabs] : [tab.id];
+    const selectedTabIds = getSelectedTabIds();
+    const tabsToMove = selectedTabIds.includes(tab.id) ? selectedTabIds : [tab.id];
     
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('application/json', JSON.stringify({

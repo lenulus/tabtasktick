@@ -539,6 +539,165 @@ describe('Deleting a collection', () => {
   });
 });
 
+describe('Notes of tabs that leave the window for a while', () => {
+  let id, windowId, tabIds, SnoozeService;
+  beforeEach(async () => {
+    ({ id: windowId, tabIds } = browser.openWindow([url('a'), url('b'), url('c')]));
+    id = await save(windowId, 'Research');
+    await addNote(id, 'b', 'Read chapter 2');
+    SnoozeService = await import('../services/execution/SnoozeService.js');
+  });
+
+  test('a snoozed tab stays in the collection, and is the same one when it comes back', async () => {
+    const before = (await storage.getCompleteCollection(id)).tabs.find(tab => nameOf(tab) === 'b').id;
+
+    await SnoozeService.snoozeTabs([tabIds[1]], Date.now() + 1000);
+    await saved();
+    const whileSnoozed = await contents(id);
+    expect(whileSnoozed.tabs.sort()).toEqual(['a', 'b', 'c']);
+    expect(whileSnoozed.notes).toEqual(['b: Read chapter 2']);
+
+    await startWorker();
+    SnoozeService = await import('../services/execution/SnoozeService.js');
+    await Sync.initialize();
+    await SnoozeService.wakeAllSnoozed();
+    await saved();
+    expect((await contents(id)).tabs.sort()).toEqual(['a', 'b', 'c']);
+    const after = (await storage.getCompleteCollection(id)).tabs.find(tab => nameOf(tab) === 'b');
+    expect(after).toMatchObject({ id: before, note: 'Read chapter 2', tabId: expect.any(Number) });
+  });
+
+  test('a tab that is closed is removed, as before', async () => {
+    await chrome.tabs.remove(tabIds[1]);
+    await saved();
+    expect(await contents(id)).toMatchObject({ tabs: ['a', 'c'], notes: [] });
+  });
+
+  test('a tab that is moved out and comes back has its note, also if the worker was stopped', async () => {
+    const other = browser.openWindow([url('x')]);
+    await chrome.tabs.move(tabIds[1], { windowId: other.id, index: -1 });
+    await saved();
+    expect(await contents(id)).toMatchObject({ tabs: ['a', 'c'], notes: [] });
+
+    await startWorker();
+    await Sync.initialize();
+    await chrome.tabs.move(tabIds[1], { windowId, index: 0 });
+    await saved();
+    expect(await contents(id)).toMatchObject({ tabs: ['b', 'a', 'c'], notes: ['b: Read chapter 2'] });
+  });
+
+  test('a tab that is moved to another collection takes its note along', async () => {
+    const other = browser.openWindow([url('x')]);
+    const otherId = await save(other.id, 'Later');
+
+    await chrome.tabs.move(tabIds[1], { windowId: other.id, index: -1 });
+    await saved();
+    await saved();
+
+    expect(await contents(id)).toMatchObject({ tabs: ['a', 'c'], notes: [] });
+    expect(await contents(otherId)).toMatchObject({ tabs: ['x', 'b'], notes: ['b: Read chapter 2'] });
+  });
+});
+
+describe('After a restart of Chrome', () => {
+  let id;
+  beforeEach(async () => {
+    const { id: windowId } = browser.openWindow([url('a'), url('b'), url('c')], { group: { title: 'Group' }, grouped: 2 });
+    browser.openWindow([url('x'), url('y')]);
+    id = await save(windowId, 'Research');
+    await addNote(id, 'b', 'Read chapter 2');
+  });
+
+  /** Ends Chrome and starts it again. All windows and tabs have new ids */
+  async function restartChrome(openWindows = () => {}) {
+    browser.removeListeners(); // Chrome is gone before the extension hears of it
+    browser.closeAllWindows();
+    await chrome.storage.session.clear();
+    const windows = openWindows();
+    await startWorker();
+    const WindowService = await import('../services/execution/WindowService.js');
+    await Sync.connectRestoredWindows();
+    await WindowService.rebuildCollectionCache();
+    await Sync.initialize();
+    await saved();
+    return windows;
+  }
+
+  test('a collection belongs to its window again, and changes in it are saved', async () => {
+    const { id: windowId } = await restartChrome(() => {
+      browser.openWindow([url('x'), url('y')]);
+      return browser.openWindow([url('a'), url('b'), url('c')], { group: { title: 'Group' }, grouped: 2 });
+    });
+    await chrome.tabs.create({ windowId, url: url('d') });
+    await saved();
+
+    expect(await contents(id)).toEqual({
+      active: true, tabs: ['a', 'b', 'c', 'd'], folders: ['Group(2)'], notes: ['b: Read chapter 2']
+    });
+    expect(await Restore.restoreCollection({ collectionId: id })).toMatchObject({ windowId, alreadyOpen: true });
+  });
+
+  test('also if Chrome still told that the windows were closed', async () => {
+    const window2 = browser.openWindow([url('m'), url('n')]);
+    const id2 = await save(window2.id, 'Second');
+    for (const collectionId of [id, id2]) {
+      await chrome.windows.remove((await storage.getCompleteCollection(collectionId)).windowId);
+    }
+    await saved();
+    expect([(await contents(id)).active, (await contents(id2)).active]).toEqual([false, false]);
+
+    await restartChrome(() => {
+      browser.openWindow([url('m'), url('n')]);
+      browser.openWindow([url('a'), url('b'), url('c')]);
+    });
+    expect(await contents(id)).toMatchObject({ active: true, tabs: ['a', 'b', 'c'], notes: ['b: Read chapter 2'] });
+    expect(await contents(id2)).toMatchObject({ active: true, tabs: ['m', 'n'] });
+  });
+
+  test('a page that has changed its address on the way does not matter', async () => {
+    await restartChrome(() => browser.openWindow([url('login'), url('b'), url('c')]));
+    expect(await contents(id)).toMatchObject({ active: true, notes: ['b: Read chapter 2'] });
+    expect((await contents(id)).tabs).toEqual(expect.arrayContaining(['a', 'b', 'c', 'login']));
+  });
+
+  test('without its window, the collection is closed, and keeps its tabs', async () => {
+    await restartChrome(() => {
+      browser.openWindow([url('x'), url('y')]);
+      browser.openWindow([url('a'), url('1'), url('2'), url('3')]); // Has one of the pages
+      browser.openWindow([url('a'), url('b'), url('c'), url('1'), url('2'), url('3'), url('4')]); // Has them all, and more others
+    });
+    expect(await contents(id)).toMatchObject({ active: false, tabs: ['a', 'b', 'c'] });
+  });
+
+  test('two collections with the same pages get a window each', async () => {
+    const twin = browser.openWindow([url('a'), url('b'), url('c')]);
+    const twinId = await save(twin.id, 'Twin');
+    await restartChrome(() => [1, 2].forEach(() => browser.openWindow([url('a'), url('b'), url('c')])));
+
+    const windowIds = await Promise.all([id, twinId].map(async each => (await storage.getCompleteCollection(each)).windowId));
+    expect(new Set(windowIds).size).toBe(2);
+    expect(windowIds.every(Boolean)).toBe(true);
+  });
+
+  test('a window that is opened again later is recognized, as after a crash', async () => {
+    await restartChrome(() => browser.openWindow([url('start')]));
+    expect(await contents(id)).toMatchObject({ active: false });
+
+    const { id: windowId } = browser.openWindow([url('a'), url('b'), url('c')]);
+    await wait(1200);
+    await chrome.tabs.create({ windowId, url: url('d') });
+    await saved();
+    expect(await contents(id)).toMatchObject({ active: true, tabs: ['a', 'b', 'c', 'd'] });
+  });
+
+  test('a window is not taken for a collection that the user had closed', async () => {
+    await Sync.closeWindow((await storage.getCompleteCollection(id)).windowId);
+    await saved();
+    await restartChrome(() => browser.openWindow([url('a'), url('b'), url('c')]));
+    expect(await contents(id)).toMatchObject({ active: false });
+  });
+});
+
 describe('compareWithWindow', () => {
   const open = (id, name, extra) => ({ id, url: url(name), title: name, index: 0, groupId: -1, pinned: false, status: 'complete', ...extra });
   const stored = (id, name, extra) => ({ id, url: url(name), title: name, position: 0, folderId: null, isPinned: false, collectionId: 'c', ...extra });
@@ -556,7 +715,7 @@ describe('compareWithWindow', () => {
       chromeGroups: [{ id: 9, title: 'G', color: 'red', collapsed: false }]
     });
     expect(second).toEqual({
-      addedFolders: [], changedFolders: [], deletedFolderIds: [], addedTabs: [], changedTabs: [], deletedTabIds: [], tabCount: 2, folderCount: 1
+      addedFolders: [], changedFolders: [], deletedFolderIds: [], addedTabs: [], changedTabs: [], deletedTabs: [], tabCount: 2, folderCount: 1
     });
   });
 
@@ -565,7 +724,7 @@ describe('compareWithWindow', () => {
       tabs: [stored('x', 'a', { tabId: 1 }), stored('y', 'a', { tabId: 1, note: 'n' })],
       chromeTabs: [open(1, 'a')]
     });
-    expect(changes).toMatchObject({ addedTabs: [], deletedTabIds: ['x'], tabCount: 1 });
+    expect(changes).toMatchObject({ addedTabs: [], deletedTabs: [{ id: 'x' }], tabCount: 1 });
   });
 
   test('merges folders that an earlier version split or copied', () => {
@@ -582,8 +741,8 @@ describe('compareWithWindow', () => {
 
   test('two tabs with the same address stay two tabs', () => {
     const tabs = [stored('x', 'a', { tabId: 1, note: 'first' }), stored('y', 'a', { tabId: 2, note: 'second' })];
-    expect(compare({ tabs, chromeTabs: [open(1, 'a'), open(2, 'a')] })).toMatchObject({ addedTabs: [], changedTabs: [], deletedTabIds: [] });
-    expect(compare({ tabs, chromeTabs: [open(2, 'a')] }).deletedTabIds).toEqual(['x']);
+    expect(compare({ tabs, chromeTabs: [open(1, 'a'), open(2, 'a')] })).toMatchObject({ addedTabs: [], changedTabs: [], deletedTabs: [] });
+    expect(compare({ tabs, chromeTabs: [open(2, 'a')] }).deletedTabs).toMatchObject([{ id: 'x' }]);
   });
 
   test('keeps title and favicon while the same page reloads', () => {

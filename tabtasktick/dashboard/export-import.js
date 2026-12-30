@@ -71,7 +71,7 @@ async function updateTabCounts() {
   try {
     const currentWindow = await chrome.windows.getCurrent();
     const currentWindowTabs = await chrome.tabs.query({ windowId: currentWindow.id });
-    const allTabs = await chrome.tabs.query({});
+    const allTabs = (await chrome.tabs.query({})).filter(tab => !tab.incognito); // Private ones are not saved
 
     const currentWindowLabel = document.getElementById('currentWindowScopeLabel');
     const allWindowsLabel = document.getElementById('allWindowsScopeLabel');
@@ -323,7 +323,7 @@ async function handleImport() {
     };
 
     if (options.scope === 'replace-all') {
-      const openTabs = await chrome.tabs.query({});
+      const openTabs = (await chrome.tabs.query({})).filter(tab => !tab.incognito); // Private ones stay open
       if (!confirm(tPlural('dashboard_backup_confirmReplaceAll', openTabs.length))) return;
     }
 

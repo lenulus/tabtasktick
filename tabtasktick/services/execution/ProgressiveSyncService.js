@@ -43,13 +43,15 @@
 import {
   getCollection,
   getCollectionsByIndex,
+  getCompleteCollection,
   changeCompleteCollection
 } from '../utils/storage-queries.js';
-import { compareWithWindow } from '../utils/collectionWindow.js';
+import { compareWithWindow, findRestoredWindow } from '../utils/collectionWindow.js';
 import { safeAsyncListener } from '../utils/listeners.js';
 import { createSerialQueue } from '../utils/serialQueue.js';
 import { DEFAULT_TRACKING_SETTINGS } from './CollectionService.js';
 import * as WindowService from './WindowService.js';
+import { getSnoozedTabs } from './SnoozeService.js';
 
 // ============================================================================
 // STATE MANAGEMENT
@@ -64,6 +66,9 @@ import * as WindowService from './WindowService.js';
  * - lastSyncTimes: Map of collectionId → time of the last sync
  * - closingWindows: Windows that Chrome is closing. Their tabs go one after another. Chrome only
  *   starts with that when no page asks the user to stay, so there is no way back
+ * - windowsPutAway: Windows that the user is closing from a page of the extension
+ * - movedTabs: Map of Chrome tab id → saved tab that was deleted because its tab moved to another
+ *   window. It has the note of the user, which goes with the tab. Also in chrome.storage.session
  * - logBuffer: Ring buffer for recent logs (for debugging)
  */
 const state = {
@@ -73,6 +78,8 @@ const state = {
   syncTimers: new Map(),
   lastSyncTimes: new Map(),
   closingWindows: new Set(),
+  windowsPutAway: new Set(),
+  movedTabs: new Map(),
   logBuffer: []
 };
 
@@ -85,6 +92,30 @@ let initialization = null;
  * Syncs run one at a time, so each one compares with what the one before it has saved
  */
 const inTurn = createSerialQueue();
+
+const MOVED_TABS_KEY = 'movedCollectionTabs';
+
+/**
+ * Ids of collections that were open when Chrome was closed, and whose window is not back yet. In
+ * chrome.storage.session
+ */
+const LOST_COLLECTIONS_KEY = 'lostCollections';
+
+/**
+ * Collections whose windows were the last ones to be closed, as [{ id, closedAt }]. In
+ * chrome.storage.local
+ */
+const CLOSED_LAST_KEY = 'collectionsClosedLast';
+
+/**
+ * How long Chrome may take to close all of its windows when it is quit
+ */
+const QUIT_DURATION_MS = 10000;
+
+/**
+ * How long a new window has time to get its tabs before they are looked at
+ */
+const RESTORED_TABS_DELAY_MS = 1000;
 
 /**
  * Maximum number of log entries to keep in buffer
@@ -162,6 +193,8 @@ export async function initialize() {
  */
 async function loadSettingsCache() {
   const activeCollections = await getCollectionsByIndex('isActive', true);
+  const { [MOVED_TABS_KEY]: movedTabs = [] } = await chrome.storage.session.get(MOVED_TABS_KEY);
+  state.movedTabs = new Map(movedTabs);
 
   state.settingsCache.clear();
   activeCollections.forEach(cacheSettings);
@@ -252,6 +285,7 @@ function registerEventListeners() {
   chrome.tabGroups.onMoved.addListener(group => groupChanged(group, 'group_moved'));
   chrome.tabGroups.onRemoved.addListener(group => groupChanged(group, 'group_removed'));
 
+  chrome.windows.onCreated.addListener(listen(handleWindowCreated));
   chrome.windows.onRemoved.addListener(listen(handleWindowRemoved));
 }
 
@@ -292,6 +326,11 @@ async function recordChange(windowId, key, change) {
  * @param {number} removedTabId - Its ID until now
  */
 async function handleTabReplaced(addedTabId, removedTabId) {
+  if (state.movedTabs.has(removedTabId)) {
+    state.movedTabs.set(addedTabId, state.movedTabs.get(removedTabId));
+    await forgetMovedTabs([removedTabId]);
+  }
+
   const { windowId } = await chrome.tabs.get(addedTabId);
   const collectionId = await findCollectionByWindowId(windowId);
   if (!collectionId) return;
@@ -301,8 +340,17 @@ async function handleTabReplaced(addedTabId, removedTabId) {
   })));
 }
 
+/** Handles window created event: after a crash, Chrome opens the windows again when the user asks for it */
+async function handleWindowCreated() {
+  if ((await getLostCollections()).length === 0) return;
+
+  await new Promise(resolve => setTimeout(resolve, RESTORED_TABS_DELAY_MS));
+  await inTurn(connectLostCollections);
+}
+
 /** Handles window removed event */
 async function handleWindowRemoved(windowId) {
+  if (!state.windowsPutAway.delete(windowId)) await noteClosedLast(cachedCollectionsOf(windowId));
   await releaseWindow(windowId);
   state.closingWindows.delete(windowId);
 }
@@ -434,23 +482,31 @@ async function syncNow(collectionId, { onlyIfTracked }) {
       return syncResult('Tracking is turned off');
     }
 
-    const [chromeTabs, chromeGroups] = await Promise.all([
+    const [chromeTabs, chromeGroups, snoozedTabs] = await Promise.all([
       chrome.tabs.query({ windowId }),
-      chrome.tabGroups.query({ windowId })
+      chrome.tabGroups.query({ windowId }),
+      getSnoozedTabs()
     ]);
+    const snoozedTabIds = new Set(snoozedTabs.map(tab => tab.originalTabId));
+    const { movedTabs } = state;
 
     let result = null;
+    let deletedTabs = [];
     await changeCompleteCollection(collectionId, ({ collection: stored, folders, tabs }) => {
       // A window that is closing has lost some of its tabs already. They must stay saved
       const isClosing = chromeTabs.length === 0 || state.closingWindows.has(windowId);
       if (isClosing || stored.windowId !== windowId) return null;
 
-      const changes = compareWithWindow({ collectionId, folders, tabs, chromeTabs, chromeGroups });
+      const changes = compareWithWindow({ collectionId, folders, tabs, chromeTabs, chromeGroups, snoozedTabIds, movedTabs });
       result = syncResult(null, changes);
+      ({ deletedTabs } = changes);
       return toStoredChanges(stored, changes);
     });
 
     if (!result) return syncResult('Window is being closed');
+
+    await forgetMovedTabs(chromeTabs.map(tab => tab.id)); // They have been saved with what they had
+    await rememberMovedTabs(deletedTabs.filter(tab => tab.note));
 
     state.lastSyncTimes.set(collectionId, Date.now());
     logAndBuffer('info', `Synced collection ${collectionId}`, result);
@@ -459,6 +515,30 @@ async function syncNow(collectionId, { onlyIfTracked }) {
     logAndBuffer('error', `Sync failed for ${collectionId}:`, error);
     throw error;
   }
+}
+
+/**
+ * Keeps the saved tabs whose tabs are open in another window now, in case they come back or that
+ * window has a collection as well.
+ */
+async function rememberMovedTabs(deletedTabs) {
+  for (const saved of deletedTabs) {
+    const chromeTab = await chrome.tabs.get(saved.tabId).catch(() => null); // Closed
+    if (!chromeTab) continue;
+    state.movedTabs.set(saved.tabId, saved);
+    // The collection of that window may have been synced already
+    await recordChange(chromeTab.windowId, `tab_${saved.tabId}`, { type: 'tab_moved', tabId: saved.tabId });
+  }
+  if (deletedTabs.length > 0) await saveMovedTabs();
+}
+
+async function forgetMovedTabs(tabIds) {
+  const wasRemembered = tabIds.filter(id => state.movedTabs.delete(id)).length > 0;
+  if (wasRemembered) await saveMovedTabs();
+}
+
+function saveMovedTabs() {
+  return chrome.storage.session.set({ [MOVED_TABS_KEY]: [...state.movedTabs] });
 }
 
 /**
@@ -475,7 +555,7 @@ function toStoredChanges(collection, changes) {
     savedFolders: [...changes.addedFolders, ...changes.changedFolders],
     savedTabs: [...changes.addedTabs, ...changes.changedTabs],
     deletedFolderIds: changes.deletedFolderIds,
-    deletedTabIds: changes.deletedTabIds
+    deletedTabIds: changes.deletedTabs.map(tab => tab.id)
   };
 }
 
@@ -484,7 +564,7 @@ function syncResult(reason, changes) {
     success: !reason,
     ...(reason && { reason }),
     tabsAdded: changes?.addedTabs.length ?? 0,
-    tabsRemoved: changes?.deletedTabIds.length ?? 0,
+    tabsRemoved: changes?.deletedTabs.length ?? 0,
     tabsUpdated: changes?.changedTabs.length ?? 0,
     foldersAdded: changes?.addedFolders.length ?? 0,
     foldersRemoved: changes?.deletedFolderIds.length ?? 0
@@ -531,7 +611,10 @@ export async function closeWindow(windowId) {
   } catch (error) {
     return { success: false, error: error.message };
   }
-  return WindowService.closeWindow(windowId);
+  state.windowsPutAway.add(windowId);
+  const result = await WindowService.closeWindow(windowId);
+  if (!result.success) state.windowsPutAway.delete(windowId);
+  return result;
 }
 
 /**
@@ -603,6 +686,82 @@ export async function releaseWindow(windowId) {
     await WindowService.unbindCollectionFromWindow(id);
   }
   cachedCollectionsOf(windowId).forEach(forget);
+}
+
+/**
+ * Connects the collections that were open when Chrome was closed with the windows that Chrome has
+ * opened again. Call this when Chrome has started, before the collections without a window are
+ * closed (WindowService.rebuildCollectionCache).
+ *
+ * Chrome does not say that a window is an old one, and gives it a new id. Without this, changes
+ * in it would not be saved any more, and opening the collection would open its tabs twice.
+ *
+ * @returns {Promise<void>}
+ */
+export async function connectRestoredWindows() {
+  const [activeCollections, windows] = await Promise.all([
+    getCollectionsByIndex('isActive', true),
+    chrome.windows.getAll()
+  ]);
+  const openWindowIds = new Set(windows.map(({ id }) => id));
+  const withoutWindow = activeCollections.filter(({ windowId }) => !openWindowIds.has(windowId));
+  const { [CLOSED_LAST_KEY]: closedLast = [] } = await chrome.storage.local.get(CLOSED_LAST_KEY);
+  await chrome.storage.local.remove(CLOSED_LAST_KEY);
+
+  const lost = new Set([...withoutWindow, ...closedLast].map(({ id }) => id));
+  if (lost.size === 0) return;
+
+  await chrome.storage.session.set({ [LOST_COLLECTIONS_KEY]: [...lost] });
+  await inTurn(connectLostCollections);
+}
+
+/**
+ * Notes collections whose window was closed. When Chrome is quit, it may or may not tell so before
+ * it ends the service worker, and it does not say that it is being quit.
+ */
+async function noteClosedLast(collectionIds) {
+  if (collectionIds.length === 0) return;
+
+  const now = Date.now();
+  const { [CLOSED_LAST_KEY]: closedLast = [] } = await chrome.storage.local.get(CLOSED_LAST_KEY);
+  await chrome.storage.local.set({
+    [CLOSED_LAST_KEY]: [
+      ...closedLast.filter(({ closedAt }) => now - closedAt < QUIT_DURATION_MS),
+      ...collectionIds.map(id => ({ id, closedAt: now }))
+    ]
+  });
+}
+
+async function getLostCollections() {
+  const { [LOST_COLLECTIONS_KEY]: lost = [] } = await chrome.storage.session.get(LOST_COLLECTIONS_KEY);
+  return lost;
+}
+
+async function connectLostCollections() {
+  const [lost, chromeTabs, activeCollections] = await Promise.all([
+    getLostCollections(),
+    chrome.tabs.query({}),
+    getCollectionsByIndex('isActive', true)
+  ]);
+  const openWindowIds = new Set(chromeTabs.map(({ windowId }) => windowId));
+  const takenWindowIds = new Set(activeCollections.map(({ windowId }) => windowId));
+  const stillLost = [];
+
+  for (const id of lost) {
+    const collection = await getCompleteCollection(id);
+    if (!collection || openWindowIds.has(collection.windowId)) continue; // Deleted, or opened by the user
+
+    const restored = findRestoredWindow(collection.tabs, chromeTabs.filter(tab => !takenWindowIds.has(tab.windowId)));
+    if (!restored) {
+      stillLost.push(id);
+      continue;
+    }
+    logAndBuffer('info', `Window ${restored.windowId} has the tabs of collection ${id} from before the restart`);
+    await WindowService.bindCollectionToWindow(id, restored.windowId, { tabIds: restored.tabIds });
+    takenWindowIds.add(restored.windowId);
+    await trackCollection(id);
+  }
+  await chrome.storage.session.set({ [LOST_COLLECTIONS_KEY]: stillLost });
 }
 
 // ============================================================================

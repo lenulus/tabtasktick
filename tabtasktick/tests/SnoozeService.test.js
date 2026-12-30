@@ -68,6 +68,57 @@ describe('snoozing tabs', () => {
     expect(browser.allUrls()).toEqual(['https://a.test/2']);
   });
 
+  describe('tabs that could not come back', () => {
+    const file = 'file:///home/me/notes.html';
+
+    test('local files stay open, unless the user allows access to them', async () => {
+      const { id: windowId, tabIds } = browser.openWindow([file, ...urls('a', 2)]);
+
+      const first = await SnoozeService.snoozeTabs(tabIds.slice(0, 2), Date.now() + HOUR);
+      expect(first).toMatchObject({ snoozed: [{ url: 'https://a.test/1' }], leftOpen: [{ tabId: tabIds[0], reason: 'localFile' }] });
+      expect(browser.allUrls()).toEqual([file, 'https://a.test/2']);
+
+      browser.canOpenFiles = true;
+      expect((await SnoozeService.snoozeTabs([tabIds[0]], Date.now() + HOUR)).leftOpen).toEqual([]);
+      advance(HOUR);
+      await SnoozeService.handleAlarm(alarm());
+      expect(browser.view().find(win => win.id === windowId).urls).toContain(file);
+      expect(snoozedUrls()).toEqual([]);
+    });
+
+    test('private tabs stay open, and nothing about them is stored', async () => {
+      const { id: windowId, tabIds } = browser.openWindow(['https://secret.test/1', 'https://secret.test/2']);
+      for (const id of tabIds) await browser.chrome.tabs.update(id, { incognito: true });
+
+      expect(await SnoozeService.snoozeTabs([tabIds[0]], Date.now() + HOUR))
+        .toEqual({ snoozed: [], leftOpen: [{ tabId: tabIds[0], reason: 'private' }] });
+      expect(await WindowService.snoozeWindow(windowId, HOUR)).toMatchObject({ tabCount: 0, leftOpen: [{}, {}] });
+
+      expect(browser.allUrls()).toHaveLength(2);
+      expect(JSON.stringify(browser.storage)).not.toContain('secret');
+      expect(browser.storage.windowMetadata ?? {}).toEqual({});
+    });
+
+    test('the rest of a window is snoozed', async () => {
+      const { id: windowId } = browser.openWindow([file, ...urls('a', 2)]);
+
+      expect(await WindowService.snoozeWindow(windowId, HOUR)).toMatchObject({ tabCount: 2, leftOpen: [{ reason: 'localFile' }] });
+
+      expect(browser.allUrls()).toEqual([file]);
+    });
+  });
+
+  test('a tab comes back to the window it was in, also if a rule snoozed it', async () => {
+    const first = browser.openWindow(urls('a', 2));
+    browser.openWindow(urls('b', 1), { focused: true });
+
+    await SnoozeService.snoozeTabs([first.tabIds[0]], Date.now() + HOUR, 'rule: Later');
+    advance(HOUR);
+    await SnoozeService.handleAlarm(alarm());
+
+    expect(browser.view().find(win => win.id === first.id).urls.sort()).toEqual(urls('a', 2));
+  });
+
   test('keeps every tab when snoozes overlap on a cold worker', async () => {
     const { tabIds } = browser.openWindow(urls('a', 5));
 
@@ -205,7 +256,7 @@ describe('alarms', () => {
 
   test('are removed when nothing is snoozed', async () => {
     const { tabIds } = browser.openWindow(urls('a', 1));
-    const [entry] = await SnoozeService.snoozeTabs(tabIds, Date.now() + HOUR);
+    const { snoozed: [entry] } = await SnoozeService.snoozeTabs(tabIds, Date.now() + HOUR);
 
     await SnoozeService.deleteSnoozedTab(entry.id);
 
@@ -216,7 +267,7 @@ describe('alarms', () => {
 describe('rescheduling', () => {
   test('works on a worker that has not loaded the list yet', async () => {
     const { tabIds } = browser.openWindow(urls('a', 1));
-    const [entry] = await SnoozeService.snoozeTabs(tabIds, Date.now() + HOUR);
+    const { snoozed: [entry] } = await SnoozeService.snoozeTabs(tabIds, Date.now() + HOUR);
     const newTime = Date.now() + 5 * HOUR;
 
     await startWorker();

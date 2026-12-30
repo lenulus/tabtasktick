@@ -4,7 +4,7 @@
 // Import state for managing selection state
 import state from './state.js';
 import { openDialog, closeDialog } from './dialog.js';
-import { getWindowNames, setWindowNames } from '../../../services/utils/WindowNameService.js';
+import { getWindowNames, updateWindowNames, getDefaultWindowName } from '../../../services/utils/WindowNameService.js';
 import { t } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 
@@ -48,6 +48,16 @@ export function selectAllTabs() {
   setTabsSelected(getShownTabIds(), true);
 }
 
+/**
+ * Selected tabs that are shown. Those that a search or filter hides stay selected, but the user
+ * does not see them, so nothing may be done with them.
+ * @returns {number[]}
+ */
+export function getSelectedTabIds() {
+  const selectedTabs = state.get('selectedTabs');
+  return getShownTabIds().filter(id => selectedTabs.has(id));
+}
+
 export function clearSelection() {
   state.set('selectedTabs', new Set());
   rangeStartId = null;
@@ -73,8 +83,9 @@ export function showSelection() {
     checkbox.indeterminate = selectedCount > 0 && selectedCount < count;
   });
 
-  document.getElementById('bulkToolbar').hidden = selectedTabs.size === 0;
-  document.getElementById('selectedCount').textContent = selectedTabs.size;
+  const { length } = getSelectedTabIds();
+  document.getElementById('bulkToolbar').hidden = length === 0;
+  document.getElementById('selectedCount').textContent = length;
 }
 
 function getShownTabIds() {
@@ -93,20 +104,19 @@ export function showNotification(message, type = 'success') {
   // Trigger animation
   setTimeout(() => notification.classList.add('show'), 10);
   
-  // Remove after 3 seconds
+  // Remove after 3 seconds, or when a long text could be read
   setTimeout(() => {
     notification.classList.remove('show');
     setTimeout(() => notification.remove(), 300);
-  }, 3000);
+  }, Math.max(3000, message.length * 60));
 }
 
 // Show rename windows dialog
 export async function showRenameWindowsDialog() {
   try {
-    const windows = await chrome.windows.getAll({ populate: false });
-
-    // Load existing window names from storage
-    const windowNames = await getWindowNames();
+    // In the same order as in the list of windows, which numbers them
+    const windows = (await chrome.windows.getAll({ populate: true })).sort((a, b) => a.id - b.id);
+    const windowNames = await getWindowNames(windows, windows.flatMap(win => win.tabs));
 
     const modal = document.createElement('div');
     modal.className = 'modal';
@@ -121,13 +131,13 @@ export async function showRenameWindowsDialog() {
         <button class="modal-close" id="closeRenameModal">&times;</button>
       </div>
       <div class="modal-body">
-        ${windows.map(win => `
+        ${windows.map((win, index) => `
           <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
-            <label style="min-width: 100px; color: #6c757d; font-size: 14px;">${t('dashboard_rename_windowLabel', [String(windows.indexOf(win) + 1)])}</label>
+            <label style="min-width: 100px; color: #6c757d; font-size: 14px;">${t('dashboard_rename_windowLabel', [escapeHtml(index + 1)])}</label>
             <input type="text"
                    class="rename-input"
                    data-window-id="${escapeHtml(win.id)}"
-                   placeholder="${t('dashboard_rename_placeholder')}"
+                   placeholder="${escapeHtml(getDefaultWindowName(win.tabs, index + 1))}"
                    value="${escapeHtml(windowNames[win.id] || '')}"
                    style="flex: 1; padding: 8px 12px; border: 1px solid #e9ecef; border-radius: 6px; font-size: 14px;">
           </div>
@@ -146,21 +156,7 @@ export async function showRenameWindowsDialog() {
     // Handle save
     document.getElementById('saveWindowNames').addEventListener('click', async () => {
       const inputs = modal.querySelectorAll('.rename-input');
-      const updatedNames = { ...windowNames };
-
-      inputs.forEach(input => {
-        const windowId = parseInt(input.dataset.windowId);
-        const name = input.value.trim();
-
-        if (name) {
-          updatedNames[windowId] = name;
-        } else {
-          delete updatedNames[windowId];
-        }
-      });
-
-      // Save to storage via service
-      await setWindowNames(updatedNames);
+      await updateWindowNames(Object.fromEntries([...inputs].map(input => [input.dataset.windowId, input.value])));
 
       close();
       showNotification(t('dashboard_notify_windowNamesSaved'), 'success');

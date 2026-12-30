@@ -1208,6 +1208,14 @@
   "modal_task_referencedTabs": {
     "message": "Onglets référencés"
   },
+  "modal_task_thisTab": {
+    "message": "Cet onglet : $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "Sélectionnez une collection pour voir les onglets"
   },
@@ -1351,7 +1359,7 @@
     "message": "Report rapide"
   },
   "options_shortcut_snooze_desc": {
-    "message": "Reporter l'onglet actuel avec une boîte de dialogue"
+    "message": "Reporter l'onglet actuel de 2 heures"
   },
   "options_shortcut_group_title": {
     "message": "Regrouper par domaine"
@@ -1364,6 +1372,9 @@
   },
   "options_shortcut_dupes_desc": {
     "message": "Supprimer tous les onglets en double"
+  },
+  "options_shortcut_notSet": {
+    "message": "Non défini"
   },
   "options_section_data": {
     "message": "Gestion des données"
@@ -1672,6 +1683,15 @@
   },
   "snooze_desc_join": {
     "message": " et "
+  },
+  "snooze_leftOpen_title": {
+    "message": "Tout n'a pas été reporté"
+  },
+  "snooze_leftOpen_private": {
+    "message": "Les onglets de navigation privée restent ouverts : les reporter enregistrerait leurs adresses."
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "Les fichiers locaux restent ouverts, car Chrome ne permettrait pas de les rouvrir. Pour les reporter, activez « Autoriser l'accès aux URL de fichier » pour cette extension dans chrome://extensions."
   },
   "snooze_desc_prefix": {
     "message": "Cela reportera $parts$",
@@ -4848,6 +4868,9 @@
   "dashboard_notify_noTabsToSnooze": {
     "message": "Aucun onglet à reporter"
   },
+  "dashboard_notify_tabsGone": {
+    "message": "Les onglets sélectionnés ne sont plus ouverts"
+  },
   "dashboard_notify_snoozeUnavailable": {
     "message": "La fonction de report n'est pas disponible"
   },
@@ -5037,17 +5060,6 @@
       }
     }
   },
-  "dashboard_moveDialog_currentWindow": {
-    "message": "Fenêtre actuelle"
-  },
-  "dashboard_moveDialog_windowName": {
-    "message": "Fenêtre $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_moveDialog_currentLocation": {
     "message": "(emplacement actuel)"
   },
@@ -5115,9 +5127,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rename_placeholder": {
-    "message": "Saisir un nom..."
   },
   "dashboard_rename_save": {
     "message": "Enregistrer les noms"
@@ -6729,9 +6738,6 @@
   "dashboard_rules_op_neq": {
     "message": "n'est pas égal à"
   },
-  "dashboard_rules_op_equals": {
-    "message": "est"
-  },
   "dashboard_rules_op_gt": {
     "message": "supérieur à"
   },
@@ -6743,12 +6749,6 @@
   },
   "dashboard_rules_op_lte": {
     "message": "au plus"
-  },
-  "dashboard_rules_op_greaterThan": {
-    "message": "plus de"
-  },
-  "dashboard_rules_op_lessThan": {
-    "message": "inférieur à"
   },
   "dashboard_rules_op_contains": {
     "message": "contient"
@@ -6774,70 +6774,137 @@
   "dashboard_rules_op_is": {
     "message": "est"
   },
-  "dashboard_rules_condDuplicate": {
-    "message": "Onglets en double"
+  "dashboard_rules_op_isNot": {
+    "message": "n'est pas"
   },
-  "dashboard_rules_condDomainCount": {
-    "message": "$count$+ onglets du même domaine",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_op_olderThan": {
+    "message": "il y a plus de"
   },
-  "dashboard_rules_condAllTabs": {
-    "message": "Tous les onglets"
+  "dashboard_rules_op_newerThan": {
+    "message": "il y a moins de"
   },
-  "dashboard_rules_condTabsFrom": {
-    "message": "Onglets de $patterns$",
-    "placeholders": {
-      "patterns": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_ofConditions": {
+    "message": "des conditions suivantes :"
   },
-  "dashboard_rules_condUrlsMatching": {
-    "message": "URL correspondant à « $pattern$ »",
-    "placeholders": {
-      "pattern": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_not": {
+    "message": "NON"
   },
-  "dashboard_rules_condSitesInCategories": {
-    "message": "Sites dans les catégories : $categories$",
-    "placeholders": {
-      "categories": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_notTitle": {
+    "message": "Inverser cette condition"
   },
-  "dashboard_rules_condNoneCategories": {
-    "message": "aucune"
+  "dashboard_rules_builder_addCondition": {
+    "message": "+ Ajouter une condition"
   },
-  "dashboard_rules_condInactiveFor": {
-    "message": "inactif depuis $minutes$ min",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_addGroup": {
+    "message": "+ Ajouter un groupe"
   },
-  "dashboard_rules_condOlderThan": {
-    "message": "plus ancien que $minutes$ min",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeCondition": {
+    "message": "Supprimer la condition"
   },
-  "dashboard_rules_condNotAccessedFor": {
-    "message": "non consulté depuis $minutes$ min",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeGroup": {
+    "message": "Supprimer le groupe"
+  },
+  "dashboard_rules_builder_fixed": {
+    "message": "Cette condition ne peut pas être modifiée ici"
+  },
+  "dashboard_rules_builder_subject": {
+    "message": "Élément à vérifier"
+  },
+  "dashboard_rules_builder_operator": {
+    "message": "Mode de comparaison"
+  },
+  "dashboard_rules_builder_value": {
+    "message": "Saisir une valeur"
+  },
+  "dashboard_rules_builder_minutes": {
+    "message": "minutes"
+  },
+  "dashboard_rules_builder_hours": {
+    "message": "heures"
+  },
+  "dashboard_rules_builder_days": {
+    "message": "jours"
+  },
+  "dashboard_rules_origin_user": {
+    "message": "Ouvert par l'utilisateur"
+  },
+  "dashboard_rules_origin_link": {
+    "message": "Ouvert depuis un lien"
+  },
+  "dashboard_rules_origin_redirect": {
+    "message": "Redirection"
+  },
+  "dashboard_rules_origin_typed": {
+    "message": "URL saisie"
+  },
+  "dashboard_rules_origin_bookmark": {
+    "message": "Depuis un favori"
+  },
+  "dashboard_rules_category_social": {
+    "message": "Réseaux sociaux"
+  },
+  "dashboard_rules_category_video": {
+    "message": "Streaming et vidéo"
+  },
+  "dashboard_rules_category_news": {
+    "message": "Actualités et médias"
+  },
+  "dashboard_rules_category_shopping": {
+    "message": "Achats"
+  },
+  "dashboard_rules_category_productivity": {
+    "message": "Productivité"
+  },
+  "dashboard_rules_category_reference": {
+    "message": "Référence et recherche"
+  },
+  "dashboard_rules_category_dev": {
+    "message": "Technologie et développement"
+  },
+  "dashboard_rules_category_gaming": {
+    "message": "Jeux vidéo"
+  },
+  "dashboard_rules_category_finance": {
+    "message": "Finance"
+  },
+  "dashboard_rules_category_communication": {
+    "message": "Communication"
+  },
+  "dashboard_rules_category_entertainment": {
+    "message": "Divertissement"
+  },
+  "dashboard_rules_category_education": {
+    "message": "Éducation"
+  },
+  "dashboard_rules_category_travel": {
+    "message": "Voyages"
+  },
+  "dashboard_rules_category_food_delivery": {
+    "message": "Repas et livraison"
+  },
+  "dashboard_rules_category_health_fitness": {
+    "message": "Santé et forme"
+  },
+  "dashboard_rules_category_government": {
+    "message": "Administration publique"
+  },
+  "dashboard_rules_category_adult": {
+    "message": "Contenu pour adultes"
+  },
+  "dashboard_rules_category_crypto": {
+    "message": "Cryptomonnaies"
+  },
+  "dashboard_rules_category_sports": {
+    "message": "Sports"
+  },
+  "dashboard_rules_category_music": {
+    "message": "Musique"
+  },
+  "dashboard_rules_category_search": {
+    "message": "Recherche et découverte"
+  },
+  "dashboard_rules_category_test": {
+    "message": "Test"
   },
   "dashboard_rules_action_close": {
     "message": "Fermer les onglets"
@@ -6872,9 +6939,6 @@
   "dashboard_rules_actionNoActions": {
     "message": "Aucune action"
   },
-  "dashboard_rules_actionUnknown": {
-    "message": "Action inconnue"
-  },
   "dashboard_rules_actionKeep": {
     "message": "(garder $keep$)",
     "placeholders": {
@@ -6906,33 +6970,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rules_actionGroupByOld": {
-    "message": "Regrouper les onglets par $by$",
-    "placeholders": {
-      "by": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSnoozeMinutesOld": {
-    "message": "Reporter pendant $minutes$ minutes",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendOld": {
-    "message": "Suspendre les onglets $excludePinned$",
-    "placeholders": {
-      "excludePinned": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendExcludePinned": {
-    "message": "(exclure les épinglés)"
   },
   "dashboard_rules_confirmDelete": {
     "message": "Voulez-vous vraiment supprimer cette règle ?"

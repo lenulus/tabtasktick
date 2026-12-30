@@ -42,7 +42,7 @@ TabTaskTick ist ein Tab-Manager mit integrierter To-do-Liste. Speichere ganze Fe
 
 ### ✓ Du benutzt Tabs als To-do-Liste. Sie sind dafür ungeeignet.
 **Aufgaben und Notizen** lassen dich echte To-dos und Kontext an einen Tab oder eine ganze Sammlung hängen — damit du auch drei Wochen später noch weißt, *warum* du ihn behalten hast.
-*   **Kanban-Board** in der Seitenleiste, um alles im Blick zu behalten.
+*   **Kanban-Board** im Dashboard, um alles im Blick zu behalten.
 *   Deine To-dos leben dort, wo die Arbeit lebt — mit der URL noch dran.
 
 ### 🤖 Dein Browser sollte nicht ständig betreut werden müssen.
@@ -54,7 +54,7 @@ Die **Regel-Engine** hält automatisch Ordnung.
 
 ### 📊 200 Tabs in 5 Fenstern? Sieh alles auf einen Blick.
 Das **Dashboard** gibt dir die Vogelperspektive.
-*   Übersichtsstatistiken, Top-Domains und eine durchsuchbare Historie geschlossener Tabs.
+*   Übersichtsstatistiken, Top-Domains und ein Protokoll der letzten Aktionen – deiner eigenen und der deiner Regeln.
 *   Massenaktionen — auswählen, verschieben, schließen oder gruppieren über alle Fenster hinweg.
 
 ### 💾 Verliere nie wieder eine Session.
@@ -85,8 +85,8 @@ Alle Daten — Sammlungen, Aufgaben, Regeln, Historie — werden lokal in deinem
 
 Hier leben die Power-User:
 *   **Strg/Cmd + Umschalt + S** — aktuellen Tab schnell zurückstellen
-*   **Strg/Cmd + Umschalt + G** — alle Tabs nach Domain gruppieren
-*   **Strg/Cmd + Umschalt + D** — doppelte Tabs schließen
+*   **Alt + Umschalt + G** — alle Tabs nach Domain gruppieren
+*   **Alt + Umschalt + D** — doppelte Tabs schließen
 
 Belege sie unter `chrome://extensions/shortcuts` neu.
 

@@ -242,6 +242,7 @@ case 'getRecentLogs':
 
 ## Limitations (Accepted)
 
+- **Update:** the background and the test panel record again (`startRecording`), because extracted logs are needed for problems that are hard to diagnose. Each recorded message has its file:line. The other pages still use the reference swap only.
 - **No buffer capture** - The original plan included a `recentLogs` buffer, but this was removed in favor of preserving caller info in DevTools. Wrapping console methods causes DevTools to show `console-capture.js:XX` instead of the actual caller file:line. The reference swap approach (swapping console methods between bound originals and `noop`) preserves caller info.
 - **DevTools for all debugging** - Open DevTools on service worker (`chrome://extensions` → "service worker" link) or UI surfaces for full console access. No in-app log viewer.
 

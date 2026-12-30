@@ -46,7 +46,9 @@ export function getSavableUrl(chromeTab) {
  * - An open tab is matched with the saved tab that has its id. Otherwise with one that has the
  *   same address and whose own tab is gone: Chrome gives a tab a new id when it is suspended or
  *   reopened, and the saved tab holds the user's note.
- * - A saved tab whose tab is gone was closed or moved away, so it is deleted.
+ * - A saved tab whose tab is gone was closed or moved away, so it is deleted. If it was snoozed, it
+ *   is kept without its tab, and is matched by its address when the tab comes back.
+ * - A tab that comes from a collection brings the saved tab along that it had there.
  * - A saved tab that was never opened in this window (no tabId) is kept.
  * - A saved tab that now shows a browser page keeps the address it was saved with.
  *
@@ -62,17 +64,22 @@ export function getSavableUrl(chromeTab) {
  * @param {Object[]} data.tabs - Saved tabs
  * @param {chrome.tabs.Tab[]} data.chromeTabs - All tabs of the window
  * @param {chrome.tabGroups.TabGroup[]} data.chromeGroups - All tab groups of the window
+ * @param {Set<number>} [data.snoozedTabIds] - Ids that snoozed tabs had while they were open
+ * @param {Map<number, Object>} [data.movedTabs] - Chrome tab id → saved tab that was deleted from a
+ *   collection because its tab moved to another window
  * @returns {Object} Changes
  * @returns {Object[]} return.addedFolders - New folder records
  * @returns {Object[]} return.changedFolders - Folder records with new values
  * @returns {string[]} return.deletedFolderIds
  * @returns {Object[]} return.addedTabs - New tab records
  * @returns {Object[]} return.changedTabs - Tab records with new values
- * @returns {string[]} return.deletedTabIds
+ * @returns {Object[]} return.deletedTabs - Records of saved tabs to delete
  * @returns {number} return.tabCount - Tabs that the collection has afterwards
  * @returns {number} return.folderCount - Folders that the collection has afterwards
  */
-export function compareWithWindow({ collectionId, folders, tabs, chromeTabs, chromeGroups }) {
+export function compareWithWindow({
+  collectionId, folders, tabs, chromeTabs, chromeGroups, snoozedTabIds = new Set(), movedTabs = new Map()
+}) {
   const savedTabFor = matchTabs(tabs, chromeTabs);
   const openTabs = chromeTabs.filter(chromeTab => savedTabFor.has(chromeTab.id) || getSavableUrl(chromeTab));
   const savedFolderFor = matchFolders(folders, chromeGroups, openTabs, savedTabFor);
@@ -108,9 +115,11 @@ export function compareWithWindow({ collectionId, folders, tabs, chromeTabs, chr
 
   for (const chromeTab of openTabs) {
     const saved = savedTabFor.get(chromeTab.id);
+    const moved = movedTabs.get(chromeTab.id);
     const tab = {
-      ...(saved ?? { id: crypto.randomUUID(), lastAccess: chromeTab.lastAccessed }),
-      ...describePage(chromeTab, saved),
+      ...(saved ?? moved ?? { id: crypto.randomUUID(), lastAccess: chromeTab.lastAccessed }),
+      ...describePage(chromeTab, saved ?? moved),
+      ...(moved && { note: saved?.note || moved.note }),
       collectionId,
       folderId: folderIdFor.get(chromeTab.groupId) ?? null,
       position: chromeTab.index,
@@ -124,13 +133,15 @@ export function compareWithWindow({ collectionId, folders, tabs, chromeTabs, chr
 
   // What is left of the saved tabs and folders
   const openSavedTabs = new Set(savedTabFor.values());
-  const isClosed = tab => !openSavedTabs.has(tab) && tab.tabId;
-  const deletedTabIds = tabs.filter(isClosed).map(tab => tab.id);
-  const neverOpenedTabs = tabs.filter(tab => !openSavedTabs.has(tab) && !tab.tabId);
+  const withoutTab = tabs.filter(tab => !openSavedTabs.has(tab));
+  const isKept = tab => !tab.tabId || snoozedTabIds.has(tab.tabId);
+  const deletedTabs = withoutTab.filter(tab => !isKept(tab));
+  const keptTabs = withoutTab.filter(isKept);
+  changedTabs.push(...keptTabs.filter(tab => tab.tabId).map(tab => ({ ...tab, tabId: null })));
 
   const usedFolderIds = new Set([
     ...[...savedFolderFor.values()].map(folder => folder.id),
-    ...neverOpenedTabs.map(tab => tab.folderId)
+    ...keptTabs.map(tab => tab.folderId)
   ]);
   const hadTabs = new Set(tabs.map(tab => tab.folderId));
   const groupNames = new Set([...savedFolderFor.values()].map(folder => folder.name));
@@ -145,10 +156,35 @@ export function compareWithWindow({ collectionId, folders, tabs, chromeTabs, chr
     deletedFolderIds,
     addedTabs,
     changedTabs,
-    deletedTabIds,
-    tabCount: tabs.length + addedTabs.length - deletedTabIds.length,
+    deletedTabs,
+    tabCount: tabs.length + addedTabs.length - deletedTabs.length,
     folderCount: folders.length + addedFolders.length - deletedFolderIds.length
   };
+}
+
+/**
+ * Finds the window in which Chrome has opened the tabs of a collection again after a restart. All
+ * windows and tabs have new ids then, so they are recognized by their pages: most of those that
+ * are saved have to be there, and hardly any others.
+ *
+ * @param {Object[]} tabs - Saved tabs
+ * @param {chrome.tabs.Tab[]} chromeTabs - Open tabs that may be the ones, of any number of windows
+ * @returns {{windowId: number, tabIds: Map<string, number>}|null} The window, and saved tab id →
+ *   Chrome tab id
+ */
+export function findRestoredWindow(tabs, chromeTabs) {
+  const savedTabs = tabs.map(tab => ({ ...tab, tabId: null }));
+  const [best] = [...new Set(chromeTabs.map(chromeTab => chromeTab.windowId))]
+    .map(windowId => {
+      const openTabs = chromeTabs.filter(chromeTab => chromeTab.windowId === windowId && getSavableUrl(chromeTab));
+      return { windowId, matches: matchTabs(savedTabs, openTabs), size: openTabs.length };
+    })
+    .filter(({ matches, size }) => matches.size > savedTabs.length / 2 && matches.size > size / 2)
+    .sort((a, b) => b.matches.size - a.matches.size);
+
+  return best
+    ? { windowId: best.windowId, tabIds: new Map([...best.matches].map(([chromeTabId, saved]) => [saved.id, chromeTabId])) }
+    : null;
 }
 
 /**

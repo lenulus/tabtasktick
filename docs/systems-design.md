@@ -44,7 +44,7 @@ TabTaskTick is a Chrome extension for advanced tab management (200+ tabs), built
 │  ┌────────────────────────────┴────────────────────────────────┐   │
 │  │  In-Memory State:                                           │   │
 │  │  • state.rules[], state.settings, state.statistics          │   │
-│  │  • state.activityLog[], consoleLogs[]                       │   │
+│  │  • state.activityLog[]                                      │   │
 │  │  • Scheduler instance (alarm coordination)                  │   │
 │  └─────────────────────────────────────────────────────────────┘   │
 └───────────────────────────────┬─────────────────────────────────────┘
@@ -255,7 +255,7 @@ Background (context menu click)
 | `tabs.onRemoved` | Track closure in history |
 | `windows.onRemoved` | Unbind collections from closed windows |
 | `windows.onFocusChanged` | Update collection `lastAccessed` timestamps |
-| `commands.onCommand` | Keyboard shortcuts (Ctrl+Shift+S/G/D) |
+| `commands.onCommand` | Keyboard shortcuts (Ctrl+Shift+S, Alt+Shift+G, Alt+Shift+D) |
 | `contextMenus.onClicked` | Context menu actions (snooze, group, rule, export) |
 | `alarms.onAlarm` | Snooze wake-ups, scheduled backups, rule repeat triggers |
 | `storage.onChanged` | Test mode enter/exit (snapshot + restore production rules) |
@@ -601,14 +601,14 @@ Service worker script loads
   │
   ├─ runtime.onInstalled (first install only)
   │   ├─ initializeDB() → IndexedDB schema setup/migration
+  │   ├─ ProgressiveSyncService.connectRestoredWindows() → finds the windows of open collections again
   │   ├─ WindowService.rebuildCollectionCache()
   │   ├─ ProgressiveSyncService.initialize()
-  │   ├─ setupContextMenus()
-  │   └─ migrateRules() → legacy rule format migration
+  │   └─ setupContextMenus()
   │
   └─ runtime.onStartup (every browser launch)
       ├─ setupContextMenus()
-      ├─ initializeDB(), rebuildCollectionCache()
+      ├─ initializeDB(), connectRestoredWindows(), rebuildCollectionCache()
       ├─ ProgressiveSyncService.initialize()
       └─ startMonitoring()
 ```

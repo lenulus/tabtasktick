@@ -697,7 +697,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 1. **Execution → Chrome APIs**
    - Direct Chrome API usage for operations
-   - Example: `SnoozeService` → `chrome.tabs.remove()`
+   - Example: `SnoozeService` → `chrome.tabs.create()`
 
 2. **Orchestrator → Execution Services**
    - Orchestrators coordinate execution services

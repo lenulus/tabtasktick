@@ -446,6 +446,10 @@
   "modal_task_tagPlaceholder": { "message": "Enter tag..." },
   "modal_task_addTag": { "message": "Add Tag" },
   "modal_task_referencedTabs": { "message": "Referenced Tabs" },
+  "modal_task_thisTab": {
+    "message": "This tab: $title$",
+    "placeholders": { "title": { "content": "$1" } }
+  },
   "modal_task_selectCollection": { "message": "Select a collection to see tabs" },
   "modal_task_create": { "message": "Create Task" },
   "modal_task_creating": { "message": "Creating..." },
@@ -497,11 +501,12 @@
   "options_shortcut_popup_title": { "message": "Open Popup" },
   "options_shortcut_popup_desc": { "message": "Open the TabTaskTick popup" },
   "options_shortcut_snooze_title": { "message": "Quick Snooze" },
-  "options_shortcut_snooze_desc": { "message": "Snooze the current tab with dialog" },
+  "options_shortcut_snooze_desc": { "message": "Snooze the current tab for 2 hours" },
   "options_shortcut_group_title": { "message": "Group by Domain" },
   "options_shortcut_group_desc": { "message": "Organize all tabs into domain groups" },
   "options_shortcut_dupes_title": { "message": "Close Duplicates" },
   "options_shortcut_dupes_desc": { "message": "Remove all duplicate tabs" },
+  "options_shortcut_notSet": { "message": "Not set" },
   "options_section_data": { "message": "Data Management" },
   "options_data_desc": { "message": "Manage your extension data and reset settings" },
   "options_clearHistory_label": { "message": "Clear Activity History" },
@@ -611,6 +616,9 @@
     "placeholders": { "tabs": { "content": "$1" } }
   },
   "snooze_desc_join": { "message": " and " },
+  "snooze_leftOpen_title": { "message": "Not everything was snoozed" },
+  "snooze_leftOpen_private": { "message": "Incognito tabs stay open: snoozing them would save their addresses." },
+  "snooze_leftOpen_localFile": { "message": "Local files stay open, because Chrome would not let them come back. To snooze them, turn on “Allow access to file URLs” for this extension at chrome://extensions." },
   "snooze_desc_prefix": {
     "message": "This will snooze $parts$",
     "placeholders": { "parts": { "content": "$1" } }
@@ -1669,6 +1677,7 @@
     "placeholders": { "name": { "content": "$1" }, "count": { "content": "$2" } }
   },
   "dashboard_notify_noTabsToSnooze": { "message": "No tabs to snooze" },
+  "dashboard_notify_tabsGone": { "message": "The selected tabs are no longer open" },
   "dashboard_notify_snoozeUnavailable": { "message": "Snooze feature is not available" },
   "dashboard_notify_snoozedWindows": {
     "message": "Snoozed $windows$ for $duration$",
@@ -1740,11 +1749,6 @@
     "message": "Move $count$ to...",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "dashboard_moveDialog_currentWindow": { "message": "Current Window" },
-  "dashboard_moveDialog_windowName": {
-    "message": "Window $id$",
-    "placeholders": { "id": { "content": "$1" } }
-  },
   "dashboard_moveDialog_currentLocation": { "message": "(current location)" },
   "dashboard_moveDialog_createNew": { "message": "Create New Window" },
   "dashboard_moveDialog_newWindow": { "message": "new window" },
@@ -1771,7 +1775,6 @@
     "message": "Window $index$",
     "placeholders": { "index": { "content": "$1" } }
   },
-  "dashboard_rename_placeholder": { "message": "Enter name..." },
   "dashboard_rename_save": { "message": "Save Names" },
 
   "dashboard_state_selectedCount": {
@@ -2321,13 +2324,10 @@
 
   "dashboard_rules_op_eq": { "message": "equals" },
   "dashboard_rules_op_neq": { "message": "not equals" },
-  "dashboard_rules_op_equals": { "message": "is" },
   "dashboard_rules_op_gt": { "message": "greater than" },
   "dashboard_rules_op_gte": { "message": "at least" },
   "dashboard_rules_op_lt": { "message": "less than" },
   "dashboard_rules_op_lte": { "message": "at most" },
-  "dashboard_rules_op_greaterThan": { "message": "more than" },
-  "dashboard_rules_op_lessThan": { "message": "less than" },
   "dashboard_rules_op_contains": { "message": "contains" },
   "dashboard_rules_op_notContains": { "message": "does not contain" },
   "dashboard_rules_op_startsWith": { "message": "starts with" },
@@ -2336,38 +2336,51 @@
   "dashboard_rules_op_in": { "message": "in" },
   "dashboard_rules_op_nin": { "message": "not in" },
   "dashboard_rules_op_is": { "message": "is" },
+  "dashboard_rules_op_isNot": { "message": "is not" },
+  "dashboard_rules_op_olderThan": { "message": "older than" },
+  "dashboard_rules_op_newerThan": { "message": "newer than" },
+  "dashboard_rules_builder_ofConditions": { "message": "of the following conditions:" },
+  "dashboard_rules_builder_not": { "message": "NOT" },
+  "dashboard_rules_builder_notTitle": { "message": "Negate this condition" },
+  "dashboard_rules_builder_addCondition": { "message": "+ Add Condition" },
+  "dashboard_rules_builder_addGroup": { "message": "+ Add Group" },
+  "dashboard_rules_builder_removeCondition": { "message": "Remove condition" },
+  "dashboard_rules_builder_removeGroup": { "message": "Remove group" },
+  "dashboard_rules_builder_fixed": { "message": "This condition cannot be edited here" },
+  "dashboard_rules_builder_subject": { "message": "What to check" },
+  "dashboard_rules_builder_operator": { "message": "How to compare" },
+  "dashboard_rules_builder_value": { "message": "Enter value" },
+  "dashboard_rules_builder_minutes": { "message": "minutes" },
+  "dashboard_rules_builder_hours": { "message": "hours" },
+  "dashboard_rules_builder_days": { "message": "days" },
+  "dashboard_rules_origin_user": { "message": "Opened by user" },
+  "dashboard_rules_origin_link": { "message": "Opened from link" },
+  "dashboard_rules_origin_redirect": { "message": "Redirect" },
+  "dashboard_rules_origin_typed": { "message": "Typed URL" },
+  "dashboard_rules_origin_bookmark": { "message": "From bookmark" },
+  "dashboard_rules_category_social": { "message": "Social Media" },
+  "dashboard_rules_category_video": { "message": "Streaming & Video" },
+  "dashboard_rules_category_news": { "message": "News & Media" },
+  "dashboard_rules_category_shopping": { "message": "Shopping" },
+  "dashboard_rules_category_productivity": { "message": "Productivity" },
+  "dashboard_rules_category_reference": { "message": "Reference & Research" },
+  "dashboard_rules_category_dev": { "message": "Tech & Development" },
+  "dashboard_rules_category_gaming": { "message": "Gaming" },
+  "dashboard_rules_category_finance": { "message": "Finance" },
+  "dashboard_rules_category_communication": { "message": "Communication" },
+  "dashboard_rules_category_entertainment": { "message": "Entertainment" },
+  "dashboard_rules_category_education": { "message": "Education" },
+  "dashboard_rules_category_travel": { "message": "Travel" },
+  "dashboard_rules_category_food_delivery": { "message": "Food & Delivery" },
+  "dashboard_rules_category_health_fitness": { "message": "Health & Fitness" },
+  "dashboard_rules_category_government": { "message": "Government" },
+  "dashboard_rules_category_adult": { "message": "Adult Content" },
+  "dashboard_rules_category_crypto": { "message": "Cryptocurrency" },
+  "dashboard_rules_category_sports": { "message": "Sports" },
+  "dashboard_rules_category_music": { "message": "Music" },
+  "dashboard_rules_category_search": { "message": "Search & Discovery" },
+  "dashboard_rules_category_test": { "message": "Test" },
 
-  "dashboard_rules_condDuplicate": { "message": "Duplicate tabs" },
-  "dashboard_rules_condDomainCount": {
-    "message": "$count$+ tabs from same domain",
-    "placeholders": { "count": { "content": "$1" } }
-  },
-  "dashboard_rules_condAllTabs": { "message": "All tabs" },
-  "dashboard_rules_condTabsFrom": {
-    "message": "Tabs from $patterns$",
-    "placeholders": { "patterns": { "content": "$1" } }
-  },
-  "dashboard_rules_condUrlsMatching": {
-    "message": "URLs matching \"$pattern$\"",
-    "placeholders": { "pattern": { "content": "$1" } }
-  },
-  "dashboard_rules_condSitesInCategories": {
-    "message": "Sites in categories: $categories$",
-    "placeholders": { "categories": { "content": "$1" } }
-  },
-  "dashboard_rules_condNoneCategories": { "message": "none" },
-  "dashboard_rules_condInactiveFor": {
-    "message": "inactive for $minutes$ min",
-    "placeholders": { "minutes": { "content": "$1" } }
-  },
-  "dashboard_rules_condOlderThan": {
-    "message": "older than $minutes$ min",
-    "placeholders": { "minutes": { "content": "$1" } }
-  },
-  "dashboard_rules_condNotAccessedFor": {
-    "message": "not accessed for $minutes$ min",
-    "placeholders": { "minutes": { "content": "$1" } }
-  },
 
   "dashboard_rules_action_close": { "message": "Close tabs" },
   "dashboard_rules_action_closeDuplicates": { "message": "Close duplicates" },
@@ -2380,7 +2393,6 @@
   "dashboard_rules_action_unmute": { "message": "Unmute tabs" },
   "dashboard_rules_action_suspend": { "message": "Suspend tabs" },
   "dashboard_rules_actionNoActions": { "message": "No actions" },
-  "dashboard_rules_actionUnknown": { "message": "Unknown action" },
   "dashboard_rules_actionKeep": {
     "message": "(keep $keep$)",
     "placeholders": { "keep": { "content": "$1" } }
@@ -2397,19 +2409,6 @@
     "message": "for $duration$",
     "placeholders": { "duration": { "content": "$1" } }
   },
-  "dashboard_rules_actionGroupByOld": {
-    "message": "Group tabs by $by$",
-    "placeholders": { "by": { "content": "$1" } }
-  },
-  "dashboard_rules_actionSnoozeMinutesOld": {
-    "message": "Snooze for $minutes$ minutes",
-    "placeholders": { "minutes": { "content": "$1" } }
-  },
-  "dashboard_rules_actionSuspendOld": {
-    "message": "Suspend tabs $excludePinned$",
-    "placeholders": { "excludePinned": { "content": "$1" } }
-  },
-  "dashboard_rules_actionSuspendExcludePinned": { "message": "(exclude pinned)" },
 
   "dashboard_rules_confirmDelete": { "message": "Are you sure you want to delete this rule?" },
   "dashboard_rules_confirmPurge": { "message": "Are you sure you want to delete ALL rules? This action cannot be undone." },

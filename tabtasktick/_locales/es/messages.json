@@ -1046,6 +1046,14 @@
   "modal_task_referencedTabs": {
     "message": "Pestañas referenciadas"
   },
+  "modal_task_thisTab": {
+    "message": "Esta pestaña: $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "Selecciona una colección para ver las pestañas"
   },
@@ -1189,7 +1197,7 @@
     "message": "Posponer rápido"
   },
   "options_shortcut_snooze_desc": {
-    "message": "Pospone la pestaña actual con un diálogo"
+    "message": "Pospone la pestaña actual durante 2 horas"
   },
   "options_shortcut_group_title": {
     "message": "Agrupar por dominio"
@@ -1202,6 +1210,9 @@
   },
   "options_shortcut_dupes_desc": {
     "message": "Elimina todas las pestañas duplicadas"
+  },
+  "options_shortcut_notSet": {
+    "message": "Sin asignar"
   },
   "options_section_data": {
     "message": "Gestión de datos"
@@ -1462,6 +1473,15 @@
   },
   "snooze_desc_join": {
     "message": " y "
+  },
+  "snooze_leftOpen_title": {
+    "message": "No se pospuso todo"
+  },
+  "snooze_leftOpen_private": {
+    "message": "Las pestañas de incógnito quedan abiertas: posponerlas guardaría sus direcciones."
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "Los archivos locales quedan abiertos, porque Chrome no permitiría volver a abrirlos. Para posponerlos, activa «Permitir acceso a URL de archivo» para esta extensión en chrome://extensions."
   },
   "snooze_desc_prefix": {
     "message": "Esto pospondrá $parts$",
@@ -4482,6 +4502,9 @@
   "dashboard_notify_noTabsToSnooze": {
     "message": "No hay pestañas para posponer"
   },
+  "dashboard_notify_tabsGone": {
+    "message": "Las pestañas seleccionadas ya no están abiertas"
+  },
   "dashboard_notify_snoozeUnavailable": {
     "message": "La función de posposición no está disponible"
   },
@@ -4671,17 +4694,6 @@
       }
     }
   },
-  "dashboard_moveDialog_currentWindow": {
-    "message": "Ventana actual"
-  },
-  "dashboard_moveDialog_windowName": {
-    "message": "Ventana $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_moveDialog_currentLocation": {
     "message": "(ubicación actual)"
   },
@@ -4733,9 +4745,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rename_placeholder": {
-    "message": "Introduce un nombre..."
   },
   "dashboard_rename_save": {
     "message": "Guardar nombres"
@@ -6083,9 +6092,6 @@
   "dashboard_rules_op_neq": {
     "message": "no es igual a"
   },
-  "dashboard_rules_op_equals": {
-    "message": "es"
-  },
   "dashboard_rules_op_gt": {
     "message": "mayor que"
   },
@@ -6097,12 +6103,6 @@
   },
   "dashboard_rules_op_lte": {
     "message": "como máximo"
-  },
-  "dashboard_rules_op_greaterThan": {
-    "message": "más de"
-  },
-  "dashboard_rules_op_lessThan": {
-    "message": "menos de"
   },
   "dashboard_rules_op_contains": {
     "message": "contiene"
@@ -6128,70 +6128,137 @@
   "dashboard_rules_op_is": {
     "message": "es"
   },
-  "dashboard_rules_condDuplicate": {
-    "message": "Pestañas duplicadas"
+  "dashboard_rules_op_isNot": {
+    "message": "no es"
   },
-  "dashboard_rules_condDomainCount": {
-    "message": "$count$+ pestañas del mismo dominio",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_op_olderThan": {
+    "message": "hace más de"
   },
-  "dashboard_rules_condAllTabs": {
-    "message": "Todas las pestañas"
+  "dashboard_rules_op_newerThan": {
+    "message": "hace menos de"
   },
-  "dashboard_rules_condTabsFrom": {
-    "message": "Pestañas de $patterns$",
-    "placeholders": {
-      "patterns": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_ofConditions": {
+    "message": "de las siguientes condiciones:"
   },
-  "dashboard_rules_condUrlsMatching": {
-    "message": "URL que coinciden con \"$pattern$\"",
-    "placeholders": {
-      "pattern": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_not": {
+    "message": "NO"
   },
-  "dashboard_rules_condSitesInCategories": {
-    "message": "Sitios en las categorías: $categories$",
-    "placeholders": {
-      "categories": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_notTitle": {
+    "message": "Negar esta condición"
   },
-  "dashboard_rules_condNoneCategories": {
-    "message": "ninguna"
+  "dashboard_rules_builder_addCondition": {
+    "message": "+ Añadir condición"
   },
-  "dashboard_rules_condInactiveFor": {
-    "message": "inactivas durante $minutes$ min",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_addGroup": {
+    "message": "+ Añadir grupo"
   },
-  "dashboard_rules_condOlderThan": {
-    "message": "con más de $minutes$ min",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeCondition": {
+    "message": "Quitar condición"
   },
-  "dashboard_rules_condNotAccessedFor": {
-    "message": "sin acceder durante $minutes$ min",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeGroup": {
+    "message": "Quitar grupo"
+  },
+  "dashboard_rules_builder_fixed": {
+    "message": "Esta condición no se puede editar aquí"
+  },
+  "dashboard_rules_builder_subject": {
+    "message": "Qué comprobar"
+  },
+  "dashboard_rules_builder_operator": {
+    "message": "Cómo comparar"
+  },
+  "dashboard_rules_builder_value": {
+    "message": "Introduce un valor"
+  },
+  "dashboard_rules_builder_minutes": {
+    "message": "minutos"
+  },
+  "dashboard_rules_builder_hours": {
+    "message": "horas"
+  },
+  "dashboard_rules_builder_days": {
+    "message": "días"
+  },
+  "dashboard_rules_origin_user": {
+    "message": "Abierta por el usuario"
+  },
+  "dashboard_rules_origin_link": {
+    "message": "Abierta desde un enlace"
+  },
+  "dashboard_rules_origin_redirect": {
+    "message": "Redirección"
+  },
+  "dashboard_rules_origin_typed": {
+    "message": "URL escrita"
+  },
+  "dashboard_rules_origin_bookmark": {
+    "message": "Desde un marcador"
+  },
+  "dashboard_rules_category_social": {
+    "message": "Redes sociales"
+  },
+  "dashboard_rules_category_video": {
+    "message": "Streaming y vídeo"
+  },
+  "dashboard_rules_category_news": {
+    "message": "Noticias y medios"
+  },
+  "dashboard_rules_category_shopping": {
+    "message": "Compras"
+  },
+  "dashboard_rules_category_productivity": {
+    "message": "Productividad"
+  },
+  "dashboard_rules_category_reference": {
+    "message": "Referencia e investigación"
+  },
+  "dashboard_rules_category_dev": {
+    "message": "Tecnología y desarrollo"
+  },
+  "dashboard_rules_category_gaming": {
+    "message": "Videojuegos"
+  },
+  "dashboard_rules_category_finance": {
+    "message": "Finanzas"
+  },
+  "dashboard_rules_category_communication": {
+    "message": "Comunicación"
+  },
+  "dashboard_rules_category_entertainment": {
+    "message": "Entretenimiento"
+  },
+  "dashboard_rules_category_education": {
+    "message": "Educación"
+  },
+  "dashboard_rules_category_travel": {
+    "message": "Viajes"
+  },
+  "dashboard_rules_category_food_delivery": {
+    "message": "Comida y reparto"
+  },
+  "dashboard_rules_category_health_fitness": {
+    "message": "Salud y fitness"
+  },
+  "dashboard_rules_category_government": {
+    "message": "Gobierno"
+  },
+  "dashboard_rules_category_adult": {
+    "message": "Contenido para adultos"
+  },
+  "dashboard_rules_category_crypto": {
+    "message": "Criptomonedas"
+  },
+  "dashboard_rules_category_sports": {
+    "message": "Deportes"
+  },
+  "dashboard_rules_category_music": {
+    "message": "Música"
+  },
+  "dashboard_rules_category_search": {
+    "message": "Búsqueda y descubrimiento"
+  },
+  "dashboard_rules_category_test": {
+    "message": "Pruebas"
   },
   "dashboard_rules_action_close": {
     "message": "Cerrar pestañas"
@@ -6226,9 +6293,6 @@
   "dashboard_rules_actionNoActions": {
     "message": "Sin acciones"
   },
-  "dashboard_rules_actionUnknown": {
-    "message": "Acción desconocida"
-  },
   "dashboard_rules_actionKeep": {
     "message": "(conservar $keep$)",
     "placeholders": {
@@ -6260,33 +6324,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rules_actionGroupByOld": {
-    "message": "Agrupar pestañas por $by$",
-    "placeholders": {
-      "by": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSnoozeMinutesOld": {
-    "message": "Posponer durante $minutes$ minutos",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendOld": {
-    "message": "Suspender pestañas $excludePinned$",
-    "placeholders": {
-      "excludePinned": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendExcludePinned": {
-    "message": "(excluir fijadas)"
   },
   "dashboard_rules_confirmDelete": {
     "message": "¿Seguro que quieres eliminar esta regla?"

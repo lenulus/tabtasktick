@@ -6,7 +6,7 @@
 // Rules Engine - Thin orchestrator for rule evaluation and action execution
 // Delegates selection to SelectionService, only handles orchestration
 
-import { selectLastCopies, selectTabsMatchingRule } from '../services/selection/selectTabs.js';
+import { selectLastCopies, selectTabsMatchingRule, selectTabsToKeepGrouped } from '../services/selection/selectTabs.js';
 import * as SnoozeService from '../services/execution/SnoozeService.js';
 import * as SuspensionService from '../services/execution/SuspensionService.js';
 import { validateActionList, sortActionsByPriority, getSnoozeDuration, normalizeAction } from './action-validator.js';
@@ -14,6 +14,7 @@ import { groupTabs } from '../services/execution/groupTabs.js';
 import { closeTabs, pinTabs, unpinTabs, muteTabs, unmuteTabs, moveTabsToWindow } from '../services/execution/TabActionsService.js';
 import { parseDuration } from './utils/time.js';
 import { deduplicate } from '../services/execution/DeduplicationOrchestrator.js';
+import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 
 /**
  * Run all enabled rules against the current context
@@ -59,9 +60,14 @@ export async function runRules(rules, context, options = {}) {
         context.ruleName = rule.name;
 
         // A rule that closes duplicates leaves one copy of each page open
-        const isClosing = [ruleActions].flat().some(action => normalizeAction(action).type === 'close');
+        const actionTypes = [ruleActions].flat().map(action => normalizeAction(action).type);
+        const isClosing = actionTypes.includes('close');
         const lastCopies = isClosing ? await selectLastCopies(rule, matches, context.tabs, context.windows) : [];
         context.keepOpen = new Set(lastCopies.map(tab => tab.id));
+
+        // And one that groups tabs leaves the groups of the user and of other rules alone
+        const settled = actionTypes.includes('group') ? await selectTabsToKeepGrouped(rule, matches) : [];
+        context.keepGrouped = new Set(settled.map(tab => tab.id));
 
         // 2. Execute actions on matched tabs
         const actions = await executeActions(
@@ -102,7 +108,7 @@ export async function runRules(rules, context, options = {}) {
  * @param {Array} actions - Array of action definitions
  * @param {Array} tabs - Array of tabs to act on
  * @param {object} context - Execution context with chrome API, and optionally `keepOpen` (Set of IDs
- *   of tabs that must not be closed) and `ruleName`
+ *   of tabs that must not be closed), `keepGrouped` (of tabs that stay in their groups) and `ruleName`
  * @param {boolean} dryRun - Whether to simulate without executing
  * @returns {Array} Array of execution results
  */
@@ -153,9 +159,10 @@ export async function executeActions(actions, tabs, context, dryRun = false) {
         minTabsPerGroup: action.minTabsPerGroup
       };
 
-      const { plan, results: steps, error, summary } = await groupTabs(tabs.map(t => t.id), options);
+      const tabIds = tabs.map(tab => tab.id).filter(id => !context.keepGrouped?.has(id));
+      const { plan, results: steps, error, summary } = await groupTabs(tabIds, options);
 
-      // Tabs that are in their group already, or alone with their domain, are not in the plan
+      // Tabs that are in a group already, or alone with their domain, are not in the plan
       plan.forEach((step, index) => {
         const { success, error } = dryRun ? { success: true } : steps[index];
         for (const tabId of step.tabIds) {
@@ -265,7 +272,10 @@ async function executeAction(action, tab, context, dryRun) {
       return { success: false, error: `Invalid snooze duration: ${getSnoozeDuration(action)}` };
     }
     const snoozeUntil = Date.now() + duration;
-    await SnoozeService.snoozeTabs([tab.id], snoozeUntil, `rule: ${context.ruleName || 'v2_rule'}`);
+    const { leftOpen } = await SnoozeService.snoozeTabs([tab.id], snoozeUntil, `rule: ${context.ruleName || 'v2_rule'}`);
+    if (leftOpen.length > 0) {
+      return { success: false, error: formatLeftOpen(leftOpen) };
+    }
     return { success: true, details: { snoozed: tab.id, until: new Date(snoozeUntil).toISOString() } };
 
   default:

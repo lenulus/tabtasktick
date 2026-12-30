@@ -190,6 +190,39 @@ test.describe('"Create Rule" in the right-click menu', () => {
     }));
   }, urls);
 
+  test('shows the dashboard if that is open in another window', async ({ testPage, context, extensionId }) => {
+    const { dashboardId, windowId, page } = await testPage.evaluate(async ([url, dashboardUrl]) => {
+      const { id: dashboardWindow, tabs } = await chrome.windows.create({ url: dashboardUrl });
+      await chrome.tabs.create({ windowId: dashboardWindow, url: 'about:blank' });
+      const other = await chrome.windows.create({ url, focused: true });
+      return { dashboardId: tabs[0].id, windowId: dashboardWindow, page: { ...other.tabs[0], url } };
+    }, [`${website.base}/shop/1`, `chrome-extension://${extensionId}/dashboard/dashboard.html`]);
+    const isShown = () => testPage.evaluate(async ([tabId, id]) => {
+      const [{ active }, { focused }] = await Promise.all([chrome.tabs.get(tabId), chrome.windows.get(id)]);
+      return active && focused;
+    }, [dashboardId, windowId]);
+    const clickMenu = () => context.serviceWorkers()[0].evaluate(
+      clicked => chrome.contextMenus.onClicked.dispatch({ menuItemId: 'create-rule-for-domain' }, clicked), page
+    );
+    const getDashboard = () => context.pages().find(p => p.url().includes('dashboard.html'));
+    await expect.poll(() => getDashboard()?.evaluate(() => document.readyState)).toBe('complete');
+    expect(await isShown()).toBe(false);
+
+    await clickMenu();
+    await expect.poll(isShown).toBe(true);
+    await expect(getDashboard().locator('#ruleModal')).toBeVisible();
+
+    // Also if Chrome has suspended it
+    await testPage.evaluate(async ([tabId, id]) => {
+      const [, blank] = await chrome.tabs.query({ windowId: id });
+      await chrome.tabs.update(blank.id, { active: true });
+      await chrome.tabs.discard(tabId);
+    }, [dashboardId, windowId]);
+    await clickMenu();
+    await expect.poll(() => getDashboard()?.locator('#ruleModal').isVisible()).toBe(true);
+    await testPage.evaluate(async ids => { for (const id of ids) await chrome.windows.remove(id); }, [windowId, page.windowId]);
+  });
+
   for (const [item, matching] of [['create-rule-for-domain', ['/shop/1', '/shop/1?b', '/other']], ['create-rule-for-url', ['/shop/1', '/shop/1?b']]]) {
     test(`${item} makes a rule for the right tabs`, async ({ testPage, context, extensionId }) => {
       const paths = ['/shop/1', '/shop/1?b', '/other'];

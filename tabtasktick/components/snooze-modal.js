@@ -149,6 +149,7 @@ class SnoozeModal {
       this.selectedTabs = []; // Not used in new format
     }
 
+    this.isConfirmed = false;
     this.create();
     this.attachEventListeners();
 
@@ -542,7 +543,8 @@ class SnoozeModal {
   }
   
   handleConfirm() {
-    if (!this.selectedTime || !this.onSnooze) return;
+    if (!this.selectedTime || !this.onSnooze || this.isConfirmed) return;
+    this.isConfirmed = true; // The dialog fades out, so a double click reaches it twice
 
     const snoozeData = {
       timestamp: this.selectedTime,

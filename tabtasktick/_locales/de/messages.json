@@ -1017,6 +1017,14 @@
   "modal_task_referencedTabs": {
     "message": "Referenzierte Tabs"
   },
+  "modal_task_thisTab": {
+    "message": "Dieser Tab: $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "Wählen Sie eine Sammlung, um Tabs anzuzeigen"
   },
@@ -1160,7 +1168,7 @@
     "message": "Schnell zurückstellen"
   },
   "options_shortcut_snooze_desc": {
-    "message": "Aktuellen Tab mit Dialog zurückstellen"
+    "message": "Den aktuellen Tab für 2 Stunden zurückstellen"
   },
   "options_shortcut_group_title": {
     "message": "Nach Domain gruppieren"
@@ -1173,6 +1181,9 @@
   },
   "options_shortcut_dupes_desc": {
     "message": "Alle doppelten Tabs entfernen"
+  },
+  "options_shortcut_notSet": {
+    "message": "Nicht festgelegt"
   },
   "options_section_data": {
     "message": "Datenverwaltung"
@@ -1433,6 +1444,15 @@
   },
   "snooze_desc_join": {
     "message": " und "
+  },
+  "snooze_leftOpen_title": {
+    "message": "Nicht alles schlummert"
+  },
+  "snooze_leftOpen_private": {
+    "message": "Inkognito-Tabs bleiben offen: Beim Schlummern würden ihre Adressen gespeichert."
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "Lokale Dateien bleiben offen, weil Chrome sie nicht wieder öffnen ließe. Damit sie schlummern können, aktiviere „Zugriff auf Datei-URLs zulassen“ für diese Erweiterung unter chrome://extensions."
   },
   "snooze_desc_prefix": {
     "message": "Dadurch werden $parts$ geschlummert",
@@ -4437,6 +4457,9 @@
   "dashboard_notify_noTabsToSnooze": {
     "message": "Keine Tabs zum Schlummern"
   },
+  "dashboard_notify_tabsGone": {
+    "message": "Die ausgewählten Tabs sind nicht mehr geöffnet"
+  },
   "dashboard_notify_snoozeUnavailable": {
     "message": "Schlummerfunktion ist nicht verfügbar"
   },
@@ -4599,17 +4622,6 @@
       }
     }
   },
-  "dashboard_moveDialog_currentWindow": {
-    "message": "Aktuelles Fenster"
-  },
-  "dashboard_moveDialog_windowName": {
-    "message": "Fenster $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_moveDialog_currentLocation": {
     "message": "(aktueller Ort)"
   },
@@ -4661,9 +4673,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rename_placeholder": {
-    "message": "Name eingeben..."
   },
   "dashboard_rename_save": {
     "message": "Namen speichern"
@@ -6000,9 +6009,6 @@
   "dashboard_rules_op_neq": {
     "message": "ist ungleich"
   },
-  "dashboard_rules_op_equals": {
-    "message": "ist"
-  },
   "dashboard_rules_op_gt": {
     "message": "größer als"
   },
@@ -6014,12 +6020,6 @@
   },
   "dashboard_rules_op_lte": {
     "message": "höchstens"
-  },
-  "dashboard_rules_op_greaterThan": {
-    "message": "mehr als"
-  },
-  "dashboard_rules_op_lessThan": {
-    "message": "weniger als"
   },
   "dashboard_rules_op_contains": {
     "message": "enthält"
@@ -6045,70 +6045,137 @@
   "dashboard_rules_op_is": {
     "message": "ist"
   },
-  "dashboard_rules_condDuplicate": {
-    "message": "Doppelte Tabs"
+  "dashboard_rules_op_isNot": {
+    "message": "ist nicht"
   },
-  "dashboard_rules_condDomainCount": {
-    "message": "$count$+ Tabs von derselben Domain",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_op_olderThan": {
+    "message": "älter als"
   },
-  "dashboard_rules_condAllTabs": {
-    "message": "Alle Tabs"
+  "dashboard_rules_op_newerThan": {
+    "message": "neuer als"
   },
-  "dashboard_rules_condTabsFrom": {
-    "message": "Tabs von $patterns$",
-    "placeholders": {
-      "patterns": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_ofConditions": {
+    "message": "der folgenden Bedingungen:"
   },
-  "dashboard_rules_condUrlsMatching": {
-    "message": "URLs, die \"$pattern$\" entsprechen",
-    "placeholders": {
-      "pattern": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_not": {
+    "message": "NICHT"
   },
-  "dashboard_rules_condSitesInCategories": {
-    "message": "Websites in Kategorien: $categories$",
-    "placeholders": {
-      "categories": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_notTitle": {
+    "message": "Diese Bedingung umkehren"
   },
-  "dashboard_rules_condNoneCategories": {
-    "message": "keine"
+  "dashboard_rules_builder_addCondition": {
+    "message": "+ Bedingung hinzufügen"
   },
-  "dashboard_rules_condInactiveFor": {
-    "message": "inaktiv seit $minutes$ Min.",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_addGroup": {
+    "message": "+ Gruppe hinzufügen"
   },
-  "dashboard_rules_condOlderThan": {
-    "message": "älter als $minutes$ Min.",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeCondition": {
+    "message": "Bedingung entfernen"
   },
-  "dashboard_rules_condNotAccessedFor": {
-    "message": "nicht aufgerufen seit $minutes$ Min.",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeGroup": {
+    "message": "Gruppe entfernen"
+  },
+  "dashboard_rules_builder_fixed": {
+    "message": "Diese Bedingung kann hier nicht bearbeitet werden"
+  },
+  "dashboard_rules_builder_subject": {
+    "message": "Was geprüft wird"
+  },
+  "dashboard_rules_builder_operator": {
+    "message": "Wie verglichen wird"
+  },
+  "dashboard_rules_builder_value": {
+    "message": "Wert eingeben"
+  },
+  "dashboard_rules_builder_minutes": {
+    "message": "Minuten"
+  },
+  "dashboard_rules_builder_hours": {
+    "message": "Stunden"
+  },
+  "dashboard_rules_builder_days": {
+    "message": "Tage"
+  },
+  "dashboard_rules_origin_user": {
+    "message": "Vom Nutzer geöffnet"
+  },
+  "dashboard_rules_origin_link": {
+    "message": "Über einen Link geöffnet"
+  },
+  "dashboard_rules_origin_redirect": {
+    "message": "Weiterleitung"
+  },
+  "dashboard_rules_origin_typed": {
+    "message": "Eingegebene URL"
+  },
+  "dashboard_rules_origin_bookmark": {
+    "message": "Aus Lesezeichen"
+  },
+  "dashboard_rules_category_social": {
+    "message": "Soziale Medien"
+  },
+  "dashboard_rules_category_video": {
+    "message": "Streaming und Video"
+  },
+  "dashboard_rules_category_news": {
+    "message": "Nachrichten und Medien"
+  },
+  "dashboard_rules_category_shopping": {
+    "message": "Einkaufen"
+  },
+  "dashboard_rules_category_productivity": {
+    "message": "Produktivität"
+  },
+  "dashboard_rules_category_reference": {
+    "message": "Nachschlagewerke und Recherche"
+  },
+  "dashboard_rules_category_dev": {
+    "message": "Technik und Entwicklung"
+  },
+  "dashboard_rules_category_gaming": {
+    "message": "Spiele"
+  },
+  "dashboard_rules_category_finance": {
+    "message": "Finanzen"
+  },
+  "dashboard_rules_category_communication": {
+    "message": "Kommunikation"
+  },
+  "dashboard_rules_category_entertainment": {
+    "message": "Unterhaltung"
+  },
+  "dashboard_rules_category_education": {
+    "message": "Bildung"
+  },
+  "dashboard_rules_category_travel": {
+    "message": "Reisen"
+  },
+  "dashboard_rules_category_food_delivery": {
+    "message": "Essen und Lieferdienste"
+  },
+  "dashboard_rules_category_health_fitness": {
+    "message": "Gesundheit und Fitness"
+  },
+  "dashboard_rules_category_government": {
+    "message": "Behörden"
+  },
+  "dashboard_rules_category_adult": {
+    "message": "Inhalte für Erwachsene"
+  },
+  "dashboard_rules_category_crypto": {
+    "message": "Kryptowährungen"
+  },
+  "dashboard_rules_category_sports": {
+    "message": "Sport"
+  },
+  "dashboard_rules_category_music": {
+    "message": "Musik"
+  },
+  "dashboard_rules_category_search": {
+    "message": "Suche und Entdecken"
+  },
+  "dashboard_rules_category_test": {
+    "message": "Test"
   },
   "dashboard_rules_action_close": {
     "message": "Tabs schließen"
@@ -6143,9 +6210,6 @@
   "dashboard_rules_actionNoActions": {
     "message": "Keine Aktionen"
   },
-  "dashboard_rules_actionUnknown": {
-    "message": "Unbekannte Aktion"
-  },
   "dashboard_rules_actionKeep": {
     "message": "($keep$ behalten)",
     "placeholders": {
@@ -6177,33 +6241,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rules_actionGroupByOld": {
-    "message": "Tabs nach $by$ gruppieren",
-    "placeholders": {
-      "by": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSnoozeMinutesOld": {
-    "message": "Für $minutes$ Minuten schlummern",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendOld": {
-    "message": "Tabs aussetzen $excludePinned$",
-    "placeholders": {
-      "excludePinned": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendExcludePinned": {
-    "message": "(angeheftete ausschließen)"
   },
   "dashboard_rules_confirmDelete": {
     "message": "Möchten Sie diese Regel wirklich löschen?"

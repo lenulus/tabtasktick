@@ -999,6 +999,14 @@
   "modal_task_referencedTabs": {
     "message": "참조된 탭"
   },
+  "modal_task_thisTab": {
+    "message": "이 탭: $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "탭을 보려면 컬렉션을 선택하세요"
   },
@@ -1142,7 +1150,7 @@
     "message": "빠른 미루기"
   },
   "options_shortcut_snooze_desc": {
-    "message": "대화 상자로 현재 탭 미루기"
+    "message": "현재 탭을 2시간 동안 미루기"
   },
   "options_shortcut_group_title": {
     "message": "도메인별 그룹화"
@@ -1155,6 +1163,9 @@
   },
   "options_shortcut_dupes_desc": {
     "message": "모든 중복 탭 제거"
+  },
+  "options_shortcut_notSet": {
+    "message": "설정되지 않음"
   },
   "options_section_data": {
     "message": "데이터 관리"
@@ -1415,6 +1426,15 @@
   },
   "snooze_desc_join": {
     "message": " 및 "
+  },
+  "snooze_leftOpen_title": {
+    "message": "일부 탭은 미루지 못했습니다"
+  },
+  "snooze_leftOpen_private": {
+    "message": "시크릿 탭은 열린 상태로 유지됩니다. 미루면 주소가 저장되기 때문입니다."
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "로컬 파일은 열린 상태로 유지됩니다. Chrome에서 다시 여는 것을 허용하지 않기 때문입니다. 미루려면 chrome://extensions에서 이 확장 프로그램의 ‘파일 URL에 대한 액세스 허용’을 켜세요."
   },
   "snooze_desc_prefix": {
     "message": "$parts$을(를) 미룹니다",
@@ -4419,6 +4439,9 @@
   "dashboard_notify_noTabsToSnooze": {
     "message": "미룰 탭이 없습니다"
   },
+  "dashboard_notify_tabsGone": {
+    "message": "선택한 탭이 더 이상 열려 있지 않습니다"
+  },
   "dashboard_notify_snoozeUnavailable": {
     "message": "미루기 기능을 사용할 수 없습니다"
   },
@@ -4581,17 +4604,6 @@
       }
     }
   },
-  "dashboard_moveDialog_currentWindow": {
-    "message": "현재 창"
-  },
-  "dashboard_moveDialog_windowName": {
-    "message": "창 $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_moveDialog_currentLocation": {
     "message": "(현재 위치)"
   },
@@ -4643,9 +4655,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rename_placeholder": {
-    "message": "이름 입력..."
   },
   "dashboard_rename_save": {
     "message": "이름 저장"
@@ -5982,9 +5991,6 @@
   "dashboard_rules_op_neq": {
     "message": "같지 않음"
   },
-  "dashboard_rules_op_equals": {
-    "message": "임"
-  },
   "dashboard_rules_op_gt": {
     "message": "보다 큼"
   },
@@ -5996,12 +6002,6 @@
   },
   "dashboard_rules_op_lte": {
     "message": "이하"
-  },
-  "dashboard_rules_op_greaterThan": {
-    "message": "초과"
-  },
-  "dashboard_rules_op_lessThan": {
-    "message": "미만"
   },
   "dashboard_rules_op_contains": {
     "message": "포함"
@@ -6027,70 +6027,137 @@
   "dashboard_rules_op_is": {
     "message": "임"
   },
-  "dashboard_rules_condDuplicate": {
-    "message": "중복 탭"
+  "dashboard_rules_op_isNot": {
+    "message": "아님"
   },
-  "dashboard_rules_condDomainCount": {
-    "message": "같은 도메인에서 탭 $count$개 이상",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_op_olderThan": {
+    "message": "보다 오래됨"
   },
-  "dashboard_rules_condAllTabs": {
-    "message": "모든 탭"
+  "dashboard_rules_op_newerThan": {
+    "message": "보다 최근"
   },
-  "dashboard_rules_condTabsFrom": {
-    "message": "$patterns$의 탭",
-    "placeholders": {
-      "patterns": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_ofConditions": {
+    "message": "다음 조건 중:"
   },
-  "dashboard_rules_condUrlsMatching": {
-    "message": "\"$pattern$\"과 일치하는 URL",
-    "placeholders": {
-      "pattern": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_not": {
+    "message": "NOT"
   },
-  "dashboard_rules_condSitesInCategories": {
-    "message": "카테고리의 사이트: $categories$",
-    "placeholders": {
-      "categories": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_notTitle": {
+    "message": "이 조건 반대로"
   },
-  "dashboard_rules_condNoneCategories": {
-    "message": "없음"
+  "dashboard_rules_builder_addCondition": {
+    "message": "+ 조건 추가"
   },
-  "dashboard_rules_condInactiveFor": {
-    "message": "$minutes$분 동안 비활성",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_addGroup": {
+    "message": "+ 그룹 추가"
   },
-  "dashboard_rules_condOlderThan": {
-    "message": "$minutes$분보다 오래됨",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeCondition": {
+    "message": "조건 제거"
   },
-  "dashboard_rules_condNotAccessedFor": {
-    "message": "$minutes$분 동안 접근하지 않음",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeGroup": {
+    "message": "그룹 제거"
+  },
+  "dashboard_rules_builder_fixed": {
+    "message": "이 조건은 여기에서 편집할 수 없습니다"
+  },
+  "dashboard_rules_builder_subject": {
+    "message": "확인할 항목"
+  },
+  "dashboard_rules_builder_operator": {
+    "message": "비교 방법"
+  },
+  "dashboard_rules_builder_value": {
+    "message": "값 입력"
+  },
+  "dashboard_rules_builder_minutes": {
+    "message": "분"
+  },
+  "dashboard_rules_builder_hours": {
+    "message": "시간"
+  },
+  "dashboard_rules_builder_days": {
+    "message": "일"
+  },
+  "dashboard_rules_origin_user": {
+    "message": "사용자가 열음"
+  },
+  "dashboard_rules_origin_link": {
+    "message": "링크로 열림"
+  },
+  "dashboard_rules_origin_redirect": {
+    "message": "리디렉션"
+  },
+  "dashboard_rules_origin_typed": {
+    "message": "입력한 URL"
+  },
+  "dashboard_rules_origin_bookmark": {
+    "message": "북마크에서"
+  },
+  "dashboard_rules_category_social": {
+    "message": "소셜 미디어"
+  },
+  "dashboard_rules_category_video": {
+    "message": "스트리밍 및 동영상"
+  },
+  "dashboard_rules_category_news": {
+    "message": "뉴스 및 미디어"
+  },
+  "dashboard_rules_category_shopping": {
+    "message": "쇼핑"
+  },
+  "dashboard_rules_category_productivity": {
+    "message": "생산성"
+  },
+  "dashboard_rules_category_reference": {
+    "message": "참고 자료 및 연구"
+  },
+  "dashboard_rules_category_dev": {
+    "message": "기술 및 개발"
+  },
+  "dashboard_rules_category_gaming": {
+    "message": "게임"
+  },
+  "dashboard_rules_category_finance": {
+    "message": "금융"
+  },
+  "dashboard_rules_category_communication": {
+    "message": "커뮤니케이션"
+  },
+  "dashboard_rules_category_entertainment": {
+    "message": "엔터테인먼트"
+  },
+  "dashboard_rules_category_education": {
+    "message": "교육"
+  },
+  "dashboard_rules_category_travel": {
+    "message": "여행"
+  },
+  "dashboard_rules_category_food_delivery": {
+    "message": "음식 및 배달"
+  },
+  "dashboard_rules_category_health_fitness": {
+    "message": "건강 및 피트니스"
+  },
+  "dashboard_rules_category_government": {
+    "message": "정부"
+  },
+  "dashboard_rules_category_adult": {
+    "message": "성인 콘텐츠"
+  },
+  "dashboard_rules_category_crypto": {
+    "message": "암호화폐"
+  },
+  "dashboard_rules_category_sports": {
+    "message": "스포츠"
+  },
+  "dashboard_rules_category_music": {
+    "message": "음악"
+  },
+  "dashboard_rules_category_search": {
+    "message": "검색 및 탐색"
+  },
+  "dashboard_rules_category_test": {
+    "message": "테스트"
   },
   "dashboard_rules_action_close": {
     "message": "탭 닫기"
@@ -6125,9 +6192,6 @@
   "dashboard_rules_actionNoActions": {
     "message": "작업 없음"
   },
-  "dashboard_rules_actionUnknown": {
-    "message": "알 수 없는 작업"
-  },
   "dashboard_rules_actionKeep": {
     "message": "($keep$ 유지)",
     "placeholders": {
@@ -6159,33 +6223,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rules_actionGroupByOld": {
-    "message": "$by$ 기준으로 탭 그룹화",
-    "placeholders": {
-      "by": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSnoozeMinutesOld": {
-    "message": "$minutes$분 동안 미루기",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendOld": {
-    "message": "탭 정지 $excludePinned$",
-    "placeholders": {
-      "excludePinned": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendExcludePinned": {
-    "message": "(고정된 탭 제외)"
   },
   "dashboard_rules_confirmDelete": {
     "message": "이 규칙을 삭제하시겠습니까?"

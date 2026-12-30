@@ -3,7 +3,7 @@
  */
 
 import { jest } from '@jest/globals';
-import { createSerialQueue } from '../services/utils/serialQueue.js';
+import { createSerialQueue, ignoreWhileRunning } from '../services/utils/serialQueue.js';
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -42,4 +42,24 @@ test('with a limit, a task that hangs holds up the next one only so long', async
   await jest.advanceTimersByTimeAsync(1);
   expect(log).toEqual(['b', 'c']);
   expect(jest.getTimerCount()).toBe(0);
+});
+
+test('a call is ignored while the one before it is still running, also after a failure', async () => {
+  const calls = [];
+  const save = ignoreWhileRunning(async name => {
+    calls.push(name);
+    await wait(50);
+    if (name === 'bad') throw new Error('broken');
+    return name;
+  });
+
+  const first = save('bad').catch(error => error.message);
+  const second = save('ignored');
+  await jest.advanceTimersByTimeAsync(60);
+  expect([await first, await second]).toEqual(['broken', undefined]);
+
+  const third = save('good');
+  await jest.advanceTimersByTimeAsync(60);
+  expect(await third).toBe('good');
+  expect(calls).toEqual(['bad', 'good']);
 });

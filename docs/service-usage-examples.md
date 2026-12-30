@@ -308,7 +308,7 @@ console.log(`Errors: ${closeResult.errors.length}`);
 5. Creates bookmark for each tab with URL and title
 6. Returns array of successfully bookmarked tab IDs
 7. `TabActionsService.closeTabs()` iterates through IDs
-8. Calls `chrome.tabs.remove(tabId)` for each
+8. Calls `removeTabs(tabId)` for each
 9. Returns detailed results with successes and errors
 
 ---
@@ -376,7 +376,7 @@ WindowService.snoozeWindow (orchestrator)
   ↓
 SnoozeService.snoozeTabs (execution)
   ↓
-chrome.tabs.remove (Chrome API)
+removeTabs (closingTabs) → chrome.tabs.remove
 ```
 
 ### Scheduled Backup
@@ -400,7 +400,7 @@ DeduplicationOrchestrator.deduplicate (orchestrator)
   ↓
 closeDuplicatesCore (internal)
   ↓
-chrome.tabs.remove (Chrome API)
+removeTabs (closingTabs) → chrome.tabs.remove
 ```
 
 ---

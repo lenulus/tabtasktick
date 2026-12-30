@@ -117,6 +117,10 @@ export const chromeMock = {
     create: jest.fn(() => Promise.resolve({ id: 1 })),
     update: jest.fn(() => Promise.resolve()),
     // Event listener for ProgressiveSyncService
+    onCreated: {
+      addListener: jest.fn(),
+      removeListener: jest.fn()
+    },
     onRemoved: {
       addListener: jest.fn(),
       removeListener: jest.fn()
@@ -128,6 +132,11 @@ export const chromeMock = {
       get: jest.fn(() => Promise.resolve({})),
       set: jest.fn(() => Promise.resolve()),
       remove: jest.fn(() => Promise.resolve()),
+      clear: jest.fn(() => Promise.resolve())
+    },
+    session: {
+      get: jest.fn(() => Promise.resolve({})),
+      set: jest.fn(() => Promise.resolve()),
       clear: jest.fn(() => Promise.resolve())
     },
     
@@ -148,6 +157,10 @@ export const chromeMock = {
     }
   },
   
+  extension: {
+    isAllowedFileSchemeAccess: async () => true
+  },
+
   runtime: {
     lastError: null,
     id: 'test-extension-id',

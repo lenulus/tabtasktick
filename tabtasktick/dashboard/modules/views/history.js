@@ -98,7 +98,7 @@ function renderHistory(history, isFiltered) {
       historyItem.className = 'history-item';
       
       const badge = item.source === 'auto' ? `<span class="source-badge auto">${t('dashboard_history_badgeAuto')}</span>` :
-        item.source === 'rule' ? `<span class="source-badge rule">${t('dashboard_history_badgeRule')}</span>` : '';
+        item.action === 'rule' ? `<span class="source-badge rule">${t('dashboard_history_badgeRule')}</span>` : '';
       
       historyItem.innerHTML = `
         <div class="history-icon" style="color: ${safeColor(item.color, '#666')};">

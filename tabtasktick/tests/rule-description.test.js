@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-import { getNewFormatConditionDescription } from '../dashboard/modules/views/rules.js';
+import { describeConditions } from '../services/utils/conditionFormatter.js';
 
 describe('Rule Description Formatting', () => {
   test('should format startsWith operator as human-readable', () => {
@@ -12,7 +12,7 @@ describe('Rule Description Formatting', () => {
       ]
     };
 
-    const description = getNewFormatConditionDescription(conditions);
+    const description = describeConditions(conditions);
 
     // Should show "starts with" not "startsWith"
     expect(description).toContain('starts with');
@@ -26,10 +26,10 @@ describe('Rule Description Formatting', () => {
       ]
     };
 
-    const description = getNewFormatConditionDescription(conditions);
+    const description = describeConditions(conditions);
 
-    // Should show "greater than" not "gt"
-    expect(description).toContain('greater than');
+    // Should show "older than" not "gt"
+    expect(description).toContain('older than');
     expect(description).not.toContain(' gt ');
   });
 
@@ -40,7 +40,7 @@ describe('Rule Description Formatting', () => {
       ]
     };
 
-    const description = getNewFormatConditionDescription(conditions);
+    const description = describeConditions(conditions);
 
     // Should show "Last Accessed" not "last_access"
     expect(description).toContain('Last Accessed');
@@ -55,12 +55,12 @@ describe('Rule Description Formatting', () => {
       ]
     };
 
-    const description = getNewFormatConditionDescription(conditions);
+    const description = describeConditions(conditions);
 
-    // Should be human-readable: "ALL of: URL starts with ..., Last Accessed greater than 1h"
+    // Should be human-readable: "ALL of: URL starts with ..., Last Accessed older than 1h"
     expect(description).toContain('ALL of:');
     expect(description).toContain('URL starts with');
-    expect(description).toContain('Last Accessed greater than');
+    expect(description).toContain('Last Accessed older than');
 
     // Should NOT contain internal representation
     expect(description).not.toContain('startsWith');
@@ -84,7 +84,7 @@ describe('Rule Description Formatting', () => {
         all: [{ subject: 'url', operator, value: 'test' }]
       };
 
-      const description = getNewFormatConditionDescription(conditions);
+      const description = describeConditions(conditions);
 
       expect(description).toContain(expected);
     });

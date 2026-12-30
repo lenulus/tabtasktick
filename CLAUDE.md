@@ -99,6 +99,10 @@
       ├── dueDate.js      # Due dates of tasks: days, not moments
       ├── changedFields.js # What the user has changed in a form
       ├── serialQueue.js  # Runs async tasks one at a time
+      ├── closingTabs.js  # Closes tabs, and knows which ones wait for "Leave site?"
+      ├── conditionFormatter.js # Rule conditions in words
+      ├── WindowNameService.js # Names of windows
+      ├── console-capture.js # Log level and debug recorder
       └── listeners.js    # Safe async listener wrapper
 
 /popup/                  # THIN presentation layer
@@ -124,8 +128,9 @@ Comprehensive catalog of all services in TabTaskTick. See `/docs/service-depende
 - `minAge` and `maxAge` mean the time since the last use (`getLastUse`)
 - Tab statistics calculation (single-pass optimization)
 - Rule engine integration (legacy and modern rule formats), with optional protection of pinned tabs (`skipPinned`)
-- Tabs that are still loading are never duplicates (`getDuplicateKey`)
+- Tabs that are still loading are never duplicates, and private tabs are no duplicates of normal ones (`getDuplicateKey`)
 - `selectLastCopies` picks the tabs that a rule with "Is Duplicate" and "Close" leaves open, so that it does not close every copy of a page
+- `selectTabsToKeepGrouped` picks the tabs that a rule leaves in their groups: those of the user and of other rules. Only a tab in the group of another domain is moved, because links open in the group of their page. Rules with a condition about groups decide themselves
 
 **When to Use**: Any time you need to select tabs based on criteria, whether for bulk operations, rule matching, or UI filtering
 
@@ -144,7 +149,7 @@ const tabs = await selectTabs({
 
 **Dependencies**: chrome.tabs, chrome.tabGroups (statistics and group names in rules), chrome.windows, ruleConditions, selectDuplicates, lastUse, TabTimeService (reads the times)
 
-**Exports**: selectTabs, selectTabsMatchingRule, selectLastCopies, getCurrentWindowId, getLastFocusedWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
+**Exports**: selectTabs, selectTabsMatchingRule, selectLastCopies, selectTabsToKeepGrouped, getCurrentWindowId, getLastFocusedWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
 
 ---
 
@@ -169,7 +174,7 @@ const tabs = await selectTabs({
 - The editor uses the same check (`findConditionProblem`) to refuse conditions that could never match
 - `simplifyConditions` rewrites older names and forms of conditions into the current ones, without changing what matches. The editor shows the result; conditions that it has no fields for are shown as text and saved as they are
 
-**When to Use**: To add or change a condition subject or operator. Add it here first, then its label in `lib/conditions-builder.js`; a test checks that both sides agree
+**When to Use**: To add or change a condition subject or operator. Add it here first, then its label in `services/utils/conditionFormatter.js` and its operators in `lib/conditions-builder.js`; a test checks that all of them agree
 
 **Example**:
 ```javascript
@@ -193,6 +198,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 **Rules**:
 - Sort with `sortTasks(tasks, sortBy, sortOrder, { collectionNames })`. It knows that "critical" is above "high", and puts tasks without a value last
+- The tabs of a task are snapshots in `tabReferences` (`tab-snapshot.js`), so they can be opened again after they were closed. Do not write the old `tabIds`: they are ignored if there are snapshots
 - `reorderTasks(taskIds)` stores the order into which the user has dragged the tasks that are shown. Tasks that a filter hides keep their places. Sorting by `'position'` shows this order
 - `completedAt` is set when a task is completed and removed when it is opened again
 
@@ -270,6 +276,7 @@ console.log(`Closed ${result.closed.length}, errors: ${result.errors.length}`);
 - Stored list is the source of truth; one alarm (`snooze_next_wake`) is derived from it, so alarms lost in an extension update are rebuilt on worker start
 - An entry is removed only after its tab has opened; a tab that cannot be opened stays snoozed with a `wakeError` and is retried by the periodic check
 - Snoozed windows always wake as windows (via WindowService.restoreWindow)
+- Tabs that could not come back the way they were stay open, and `snoozeTabs` returns them as `leftOpen`: private tabs (their addresses must not be stored), and local files unless the user allows access to them. Every surface tells the user, with `formatLeftOpen`
 - Flexible restoration modes for individual tabs (original/current/new window)
 - Lazy initialization (handles service worker restarts)
 
@@ -282,13 +289,13 @@ import * as SnoozeService from './services/execution/SnoozeService.js';
 await SnoozeService.initialize(); // On worker start: loads the list and rebuilds alarms
 
 const snoozeUntil = Date.now() + (60 * 60 * 1000); // 1 hour
-await SnoozeService.snoozeTabs([123, 456], snoozeUntil, {
+const { snoozed, leftOpen } = await SnoozeService.snoozeTabs([123, 456], snoozeUntil, {
   reason: 'manual',
   restorationMode: 'original'
 });
 ```
 
-**Dependencies**: chrome.tabs, chrome.alarms, chrome.storage, windowCreation, WindowService (waking windows and metadata cleanup)
+**Dependencies**: chrome.tabs, chrome.alarms, chrome.storage, chrome.extension, windowCreation, WindowService (waking windows and metadata cleanup)
 
 **Exports**: initialize, snoozeTabs, addSnoozedTabs, wakeTabs, wakeAllSnoozed, claimForWaking, finishWaking, releaseFromWaking, getSnoozedTabs, deleteSnoozedTab, rescheduleSnoozedTab, handleAlarm
 
@@ -545,6 +552,8 @@ console.log(backup.success ? `Backup: ${backup.filename}` : `Failed: ${backup.er
 - `success` is false if any tab could not be opened; `failed.tabs` has the count
 - replace-all restores first, then closes the tabs that were open before, and only if every tab opened. It closes whole windows, so that collections that are open in them keep all their tabs
 - An imported rule replaces the same rule, not one that only has the same name (`isSameRule`)
+- Snoozed tabs of a backup that are still snoozed are not added again
+- Private windows are not saved, unless the user asks for that very window
 - Backups have a `rulesVersion`. The rules of older backups are updated like those of an older version (see Rule Scheduling)
 
 **When to Use**: For manual exports, imports, or session restoration
@@ -582,6 +591,8 @@ console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs
 - Whether tracking is on is read from the database at every sync, not from memory
 - Closing a window saves nothing: the collection keeps the tabs that it had. Closing its tabs one by one removes them from the collection, so use `ProgressiveSyncService.closeWindow` to put a window away (it saves the last changes first), or `releaseWindow` first if the window has to stay
 - A window has one collection at most, and a collection has one window at most. Opening an open collection focuses its window (`alreadyOpen: true`)
+- A tab that is snoozed stays in its collection. A tab that is moved to another window is removed, and brings its note along if it comes back or if that window has a collection (`movedTabs`)
+- After a restart of Chrome all windows have new IDs. `connectRestoredWindows` finds the window of each collection that was open by its pages (`findRestoredWindow`), before `WindowService.rebuildCollectionCache` closes the collections that have none
 - `tab.tabId` and `folder.groupId` are only stored while the collection is open. `bindToWindow` sets them and `unbindFromWindow` clears them
 
 **When to Use**: `captureWindow` and `restoreCollection` for saving and opening, followed by `trackCollection`. Call `refreshSettings` after changing a collection's settings, and `untrackCollection` before deleting it
@@ -600,9 +611,9 @@ const { collection } = await CaptureWindowService.captureWindow({ windowId, meta
 await ProgressiveSyncService.trackCollection(collection.id);
 ```
 
-**Dependencies**: WindowService, CollectionService, collectionWindow, windowCreation, storage-queries, chrome.tabs, chrome.tabGroups, chrome.windows
+**Dependencies**: WindowService, SnoozeService, CollectionService, collectionWindow, windowCreation, storage-queries, chrome.tabs, chrome.tabGroups, chrome.windows, chrome.storage.session
 
-**Exports**: captureWindow, suggestCollectionName; restoreCollection; initialize, trackCollection, untrackCollection, closeWindow, releaseWindow, refreshSettings, syncCollectionFromWindow, flush, getSyncStatus and diagnostics
+**Exports**: captureWindow, suggestCollectionName; restoreCollection; initialize, connectRestoredWindows, trackCollection, untrackCollection, closeWindow, releaseWindow, refreshSettings, syncCollectionFromWindow, flush, getSyncStatus and diagnostics
 
 ---
 
@@ -706,8 +717,47 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 - Send messages to the background with `sendMessage` (`services/utils/messages.js`). It throws if the background reports an error; `chrome.runtime.sendMessage` returns `{ error }` like a success. Show the success message after it, and report a caught error to the user
 - Show durations with `formatDuration(ms)` (`services/utils/duration.js`), in the language of the user
 - Show dialogs of the dashboard with `openDialog(element, onDismiss)` and hide them with `closeDialog(element)` (`core/dialog.js`). They handle Escape, the focus, the Tab key and the ARIA roles, also for a dialog on top of another. Page shortcuts do not run while `isDialogOpen()`
-- Change which tabs are selected through `handleTabSelection`, `setTabsSelected`, `selectAllTabs` and `clearSelection` (`core/shared-utils.js`), never through the checkboxes
+- Change which tabs are selected through `handleTabSelection`, `setTabsSelected`, `selectAllTabs` and `clearSelection` (`core/shared-utils.js`), never through the checkboxes. Act on `getSelectedTabIds()`: it leaves out selected tabs that a search or filter hides
 - Register shortcuts in `keyboard-shortcuts.js` with a translated description. The help dialog lists what is registered
+
+---
+
+#### console-capture.js
+
+**Purpose**: Hides console messages below the log level, and records the last 500 of the background and the test panel (`startRecording`, `getRecordedLogs`)
+
+**Rules**:
+- The recorder is how logs are extracted when a problem is hard to diagnose: "Copy All Logs" in the test panel and "Copy Debug Info" in the popup (developer mode). Keep it working; it is not dead code
+- It has every message, also those that the log level hides, and where it came from. It survives the end of the service worker, and is gone when Chrome is closed
+- Nothing else may replace `console.log` and the like: the last one to do so silences the others
+
+---
+
+#### closingTabs.js
+
+**Purpose**: Closes tabs, and knows which ones are still being closed (`removeTabs`, `isBeingClosed`)
+
+**Rules**:
+- Use `removeTabs(ids)` in place of `chrome.tabs.remove`. If a page asks "Leave site?", Chrome waits for the answer, and never reports it if the user stays
+- Code that looks for copies of a page leaves out tabs that are being closed (`isBeingClosed(tab)`). Otherwise it closes the other copy, and there is none left once the user leaves the page
+
+---
+
+#### conditionFormatter.js
+
+**Purpose**: Rule conditions in the language of the user: `describeConditions(conditions)`, and the labels of subjects, operators, categories and origins
+
+**When to Use**: Wherever a condition is shown. The list of rules and the rule editor both use it, so they call everything the same. Stored rules can have older forms: pass them through `convertOldConditions` (`lib/migrate-rules.js`) and `simplifyConditions` first
+
+---
+
+#### WindowNameService.js
+
+**Purpose**: Names of windows: those that the user has given (`getWindowNames`, `updateWindowNames`), and what the others are called (`getDefaultWindowName`)
+
+**Rules**:
+- Store only names that the user has given. The others are made up from what is open each time they are shown; stored ones would be outdated, and come back after the user has removed them
+- Chrome gives windows new IDs after a restart. `refreshWindowNames` finds them again by their websites, and stores those for the next time. The websites of private windows must not be stored
 
 ---
 
@@ -739,7 +789,7 @@ const description = formatSnoozeDescription({ operations, summary });
 
 **Dependencies**: None (pure functions)
 
-**Exports**: formatSnoozeTitle, formatSnoozeDescription, formatOperationCount, formatRestorationMode
+**Exports**: formatSnoozeTitle, formatSnoozeDescription, formatOperationCount, formatRestorationMode, formatLeftOpen
 
 ---
 
@@ -749,6 +799,7 @@ const description = formatSnoozeDescription({ operations, summary });
 
 **Key Features**:
 - A task that fails does not affect the next one; its error goes to its caller
+- `ignoreWhileRunning(fn)` is for buttons that create something: the second click of a double click is ignored
 - `maxWaitMs` limits how long a task waits for the one before it, for tasks that can hang (closing a tab waits for the user while the page asks "Leave site?")
 
 **When to Use**: When overlapping runs would work on outdated data. The background runs rules one at a time, each on the tabs that the one before left, so that two rules cannot close both copies of a page. It changes the stored rules the same way
@@ -764,7 +815,7 @@ await inTurn(() => runSecondRule()); // Starts when the first has ended
 
 **Dependencies**: None
 
-**Exports**: createSerialQueue
+**Exports**: createSerialQueue, ignoreWhileRunning
 
 ---
 
@@ -776,7 +827,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 - `getTrigger(rule)` says when a rule runs, also for older rules whose trigger has no `type`. `normalizeAction(action)` (`lib/action-validator.js`) does the same for older names of actions
 - **Never write `rules` to storage directly in the background.** Use `changeRules(rules => newRules)` in `background-integrated.js`: it stores them, brings the alarms in line and switches off "once" rules whose time has been used. Return new objects; the scheduler compares old and new rules
 - Saving rules never runs a rule, unless it was just switched on (repeat) or given a time that has passed (once). Pass `{ runStarted: false }` if not even those may run, as for imports
-- **When you change what stored rules mean**, raise `RULES_VERSION` in `lib/migrate-rules.js` and extend `updateOldRules`. It runs once, when the rules are loaded and before any of them can run. Rules that would act on tabs they left alone before are switched off with the mark `switchedOffByUpdate`, and the user is told: a rule that never did anything must not start to close tabs because of an update
+- **When you change what stored rules mean**, raise `RULES_VERSION` in `lib/migrate-rules.js` and extend `updateOldRules`. It runs once, when the rules are loaded and before any of them can run. Rules that would act on tabs they left alone before are switched off with the mark `switchedOffByUpdate`, and the user is told: a rule that never did anything must not start to close tabs because of an update. `convertOldConditions` reads the forms that early versions wrote, such as `{ eq: ['tab.domain', 'x.com'] }`
 - Every time of a "once" rule is used at most once. A time missed while Chrome was closed is made up for at the next start
 
 ---
@@ -807,6 +858,9 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Close a window that may have a collection | `closeWindow` (in `ProgressiveSyncService`) |
 | Map a window to folders and tabs | `collectionWindow` |
 | Format snooze UI text | `snoozeFormatters` |
+| Show or change the name of a window | `WindowNameService` |
+| Describe a rule condition | `describeConditions` (in `conditionFormatter`) |
+| Close tabs in a service | `removeTabs` (in `closingTabs`) |
 | Insert a value into HTML | `escapeHtml` / `safeColor` (in `html.js`) |
 | Show the icon of a page | `getFaviconUrl` (in `favicon.js`) |
 | Show, edit or compare a due date | `dueDate` |

@@ -74,8 +74,8 @@ import * as CollectionImportService from './execution/CollectionImportService.js
 import { buildMultipleCollectionExports, buildUncategorizedTasksExport } from './utils/collectionExportBuilder.js';
 import { RULES_VERSION, updateOldRules } from '../lib/migrate-rules.js';
 import {
-  getWindowNamesAndSignatures,
-  setWindowNamesAndSignatures,
+  getWindowNames,
+  updateWindowNames,
   getWindowSignature
 } from './utils/WindowNameService.js';
 
@@ -162,16 +162,15 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
   const exportDateReadable = now.toLocaleString();
 
   const windowsArray = Array.isArray(windows) ? windows : [windows];
-  const { windowNames, windowSignatures } = await getWindowNamesAndSignatures();
+  const windowNames = await getWindowNames(windowsArray, tabs);
   const sessionWindows = windowsArray.map(window => {
     const windowTabs = tabs.filter(t => t.windowId === window.id);
     const signature = getWindowSignature(windowTabs);
-    const customName = windowNames[window.id] || (signature ? windowSignatures[signature] : null) || null;
     return {
       id: `w${window.id}`,
       windowId: window.id,
       title: `Window ${window.id} - ${windowTabs.length} tabs`,
-      name: customName,
+      name: windowNames[window.id] ?? null,
       signature,
       focused: window.focused,
       state: window.state,
@@ -339,7 +338,7 @@ async function buildCSVExport(tabs, groups) {
 
 async function buildMarkdownExport(tabs, windows, groups, options, state) {
   const windowsArray = Array.isArray(windows) ? windows : [windows];
-  const { windowNames, windowSignatures } = await getWindowNamesAndSignatures();
+  const windowNames = await getWindowNames(windowsArray, tabs);
   let markdown = '# TabMaster Export - ' + new Date().toLocaleDateString() + '\n\n';
 
   markdown += '## Summary\n';
@@ -360,9 +359,7 @@ async function buildMarkdownExport(tabs, windows, groups, options, state) {
     const windowTabs = tabs.filter(t => t.windowId === window.id);
     const windowGroups = groups.filter(g => g.windowId === window.id);
 
-    const signature = getWindowSignature(windowTabs);
-    const customName = windowNames[window.id] || (signature ? windowSignatures[signature] : null);
-    const heading = customName || `Window ${window.id}`;
+    const heading = windowNames[window.id] ?? `Window ${window.id}`;
     markdown += `### ${heading} (${windowTabs.length} tabs)\n`;
 
     if (windowGroups.length > 0) {
@@ -493,15 +490,19 @@ export async function exportData(options = {}, state) {
     currentWindowId = null
   } = options;
 
-  const query = scope === 'current-window' && currentWindowId
-    ? { windowId: currentWindowId }
-    : {};
+  const isOneWindow = scope === 'current-window' && currentWindowId;
+  const query = isOneWindow ? { windowId: currentWindowId } : {};
 
-  const tabs = await chrome.tabs.query(query);
-  const windows = scope === 'current-window' && currentWindowId
+  // Private windows are only saved if the user asks for that very window
+  const isWanted = item => isOneWindow || !item.incognito;
+  const tabs = (await chrome.tabs.query(query)).filter(isWanted).map(tab => (
+    tab.url ? tab : { ...tab, url: tab.pendingUrl } // Until its page answers, a new tab has no address of its own
+  ));
+  const windows = isOneWindow
     ? await chrome.windows.get(currentWindowId)
-    : await chrome.windows.getAll();
-  const groups = await chrome.tabGroups.query(query);
+    : (await chrome.windows.getAll()).filter(isWanted);
+  const tabGroupIds = new Set(tabs.map(tab => tab.groupId));
+  const groups = (await chrome.tabGroups.query(query)).filter(group => tabGroupIds.has(group.id));
 
   switch (format) {
   case 'json':
@@ -636,7 +637,8 @@ async function restoreWindowNames(windows, windowIdMap, tabs) {
     const namedWindows = windows.filter(w => w && w.name);
     if (namedWindows.length === 0) return;
 
-    const { windowNames, windowSignatures } = await getWindowNamesAndSignatures();
+    const windowNames = {};
+    const windowSignatures = {};
 
     for (const windowData of namedWindows) {
       const newId = windowIdMap.get(getExportWindowId(windowData));
@@ -655,7 +657,7 @@ async function restoreWindowNames(windows, windowIdMap, tabs) {
       if (signature) windowSignatures[signature] = windowData.name;
     }
 
-    await setWindowNamesAndSignatures(windowNames, windowSignatures);
+    await updateWindowNames(windowNames, windowSignatures);
   } catch (error) {
     console.error('Failed to restore window names:', error);
   }
@@ -736,9 +738,16 @@ async function importRules({ rules: importedRules, rulesVersion }, changeRules) 
   return result;
 }
 
+/** Adds the snoozed tabs of a backup, except those that are still snoozed */
 async function importSnoozedTabs(snoozedTabs) {
   const result = { imported: 0, errors: [] };
   const entries = [];
+  const present = await SnoozeService.getSnoozedTabs();
+  // Imported tabs used to get new IDs, so the ID alone does not tell. Each tab stands for one in the backup
+  const takePresent = isSame => {
+    const index = present.findIndex(isSame);
+    return index !== -1 && present.splice(index, 1).length > 0;
+  };
 
   for (const tabData of snoozedTabs) {
     if (!tabData?.url) {
@@ -749,9 +758,13 @@ async function importSnoozedTabs(snoozedTabs) {
       result.errors.push(`Skipped restricted snoozed URL: ${tabData.url}`);
       continue;
     }
+    if (takePresent(tab => tab.id === tabData.id) || takePresent(tab =>
+      tab.url === tabData.url && tab.snoozeUntil === tabData.snoozeUntil && tab.windowSnoozeId === tabData.windowSnoozeId)) {
+      continue;
+    }
     entries.push({
       ...tabData,
-      id: `snoozed_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: tabData.id || `snoozed_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
       createdAt: tabData.createdAt || Date.now()
     });
   }
@@ -892,7 +905,7 @@ export async function importData(data, options = {}, state, changeRules) {
 
     // Remember tabs, not windows: anything opened while importing must survive
     const existingTabIds = scope === 'replace-all'
-      ? (await chrome.tabs.query({})).map(tab => tab.id)
+      ? (await chrome.tabs.query({})).filter(tab => !tab.incognito).map(tab => tab.id) // Backups have no private tabs
       : [];
 
     if (data.session && data.session.tabs && data.session.tabs.length > 0) {

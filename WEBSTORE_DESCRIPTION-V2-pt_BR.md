@@ -42,7 +42,7 @@ TabTaskTick é um gerenciador de abas com lista de tarefas integrada. Salve jane
 
 ### ✓ Você tem usado abas como lista de tarefas. Elas são terríveis para isso.
 **Tarefas e Notas** permitem anexar to-dos reais e contexto a uma aba ou Coleção inteira — para que três semanas depois você ainda saiba *por que* a manteve.
-*   **Quadro Kanban** no painel lateral para ver tudo em andamento.
+*   **Quadro Kanban** no painel de controle para ver tudo em andamento.
 *   Seus to-dos vivem onde o trabalho vive, com a URL ainda anexada.
 
 ### 🤖 Seu navegador não deveria precisar de babá.
@@ -54,7 +54,7 @@ O **motor de regras** mantém tudo organizado automaticamente.
 
 ### 📊 200 abas em 5 janelas? Veja tudo de uma vez.
 O **painel** oferece a visão geral.
-*   Estatísticas, principais domínios e um histórico pesquisável de abas fechadas.
+*   Estatísticas, principais domínios e um registro do que você e suas regras fizeram por último.
 *   Ações em massa — selecione, mova, feche ou agrupe abas em todas as janelas de uma vez.
 
 ### 💾 Nunca mais perca uma sessão.
@@ -85,8 +85,8 @@ Todos os dados — Coleções, Tarefas, Regras, histórico — são armazenados 
 
 Atalhos para usuários avançados:
 *   **Ctrl/Cmd + Shift + S** — adiar rapidamente a aba atual
-*   **Ctrl/Cmd + Shift + G** — agrupar todas as abas por domínio
-*   **Ctrl/Cmd + Shift + D** — fechar abas duplicadas
+*   **Alt + Shift + G** — agrupar todas as abas por domínio
+*   **Alt + Shift + D** — fechar abas duplicadas
 
 Reatribua qualquer um em `chrome://extensions/shortcuts`.
 

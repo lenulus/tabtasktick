@@ -23,7 +23,7 @@ Don't clutter your bookmark bar. Save entire windows as named Collections.
 Stop using tabs as a to-do list.
 *   **Task Tracking:** Attach tasks directly to tabs or collections.
 *   **Integrated Notes:** Add context to why you saved a tab, so you don't wonder "why did I keep this?" three weeks later.
-*   **Kanban View:** Visualize your tasks and progress directly in the side panel.
+*   **Kanban View:** Visualize your tasks and progress in the dashboard.
 
 ### 💾 **Backup & Recovery**
 Never lose your browser session again.
@@ -41,7 +41,7 @@ Let TabTaskTick keep your browser clean automatically.
 ### 📊 **Dashboard & Analytics**
 Get a birds-eye view of your browsing habits.
 *   **Overview Stats:** See how many tabs you have, how many you've closed, and your top domains.
-*   **History:** Searchable history of your closed tabs.
+*   **History:** See what you and your rules did last.
 *   **Bulk Actions:** Select, move, close, or group tabs across multiple windows instantly.
 
 ### 🛡️ **Privacy-First & Local-Only**

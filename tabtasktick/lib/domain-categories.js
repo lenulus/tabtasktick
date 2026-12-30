@@ -126,6 +126,28 @@ export const CATEGORIZED_DOMAINS = [
   { domain: 'duckduckgo.com', rank: 150, categories: ['search'] },
   { domain: 'ask.com', rank: 800, categories: ['search'] },
   { domain: 'aol.com', rank: 400, categories: ['search', 'news'] },
+
+  // Other services of search engines. Without an entry they would count as their search engine
+  { domain: 'mail.google.com', rank: 1, categories: ['communication', 'productivity'] },
+  { domain: 'meet.google.com', rank: 1, categories: ['communication', 'productivity'] },
+  { domain: 'chat.google.com', rank: 1, categories: ['communication', 'productivity'] },
+  { domain: 'voice.google.com', rank: 1, categories: ['communication'] },
+  { domain: 'calendar.google.com', rank: 1, categories: ['productivity'] },
+  { domain: 'drive.google.com', rank: 1, categories: ['productivity'] },
+  { domain: 'keep.google.com', rank: 1, categories: ['productivity'] },
+  { domain: 'classroom.google.com', rank: 1, categories: ['education'] },
+  { domain: 'maps.google.com', rank: 1, categories: ['travel', 'reference'] },
+  { domain: 'news.google.com', rank: 1, categories: ['news'] },
+  { domain: 'images.google.com', rank: 1, categories: ['search'] },
+  { domain: 'search.google.com', rank: 1, categories: ['dev', 'productivity'] }, // Search Console
+  { domain: 'developers.google.com', rank: 1, categories: ['dev', 'reference'] },
+  { domain: 'play.google.com', rank: 1, categories: ['shopping', 'entertainment'] },
+  { domain: 'mail.yahoo.com', rank: 12, categories: ['communication', 'productivity'] },
+  { domain: 'finance.yahoo.com', rank: 12, categories: ['finance', 'news'] },
+  { domain: 'sports.yahoo.com', rank: 12, categories: ['sports', 'news'] },
+  { domain: 'search.yahoo.com', rank: 12, categories: ['search'] },
+  { domain: 'mail.yandex.ru', rank: 14, categories: ['communication', 'productivity'] },
+  { domain: 'mail.aol.com', rank: 400, categories: ['communication', 'productivity'] },
   
   // Social Media
   { domain: 'facebook.com', rank: 3, categories: ['social'] },
@@ -460,13 +482,14 @@ export function getCategoriesForDomain(domain) {
     return exactMatch.categories;
   }
   
-  // Check for subdomain matches (e.g., mail.google.com matches google.com)
+  // Check for subdomain matches (e.g., gist.github.com matches github.com)
   const parts = cleanDomain.split('.');
   if (parts.length > 2) {
     const baseDomain = parts.slice(-2).join('.');
     const baseMatch = CATEGORIZED_DOMAINS.find(d => d.domain === baseDomain);
     if (baseMatch) {
-      return baseMatch.categories;
+      // Search engines have many other services, and only those listed above are known
+      return baseMatch.categories.filter(category => category !== 'search');
     }
   }
   

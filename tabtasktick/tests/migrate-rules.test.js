@@ -418,4 +418,79 @@ describe('updateOldRules', () => {
       expect(updateOldRules([...rules, ...rules.map(rule => ({ ...rule, originalSampleId: 'sample_6' }))])).toHaveLength(2 * rules.length);
     });
   });
+
+  describe('converts what early versions wrote', () => {
+    const c = (subject, operator, value) => ({ subject, operator, value });
+    const MINUTE = 60 * 1000;
+    const tabs = () => [
+      { id: 1, url: 'https://www.reddit.com/r/a', title: 'Reddit', windowId: 1, pinned: false, groupId: -1, createdAt: Date.now() - 90 * MINUTE, lastAccessed: Date.now() - 90 * MINUTE },
+      { id: 2, url: 'https://github.com/x', title: 'Code', windowId: 1, pinned: true, groupId: 4, createdAt: Date.now() - 90 * MINUTE, lastAccessed: Date.now() - 5 * MINUTE },
+      { id: 3, url: 'https://github.com/x', title: 'Code', windowId: 1, pinned: false, groupId: -1, createdAt: Date.now() - 5 * MINUTE, lastAccessed: Date.now() - 5 * MINUTE }
+    ];
+    const getMatches = async rule => (await selectTabsMatchingRule(rule, tabs(), [])).map(({ id }) => id);
+
+    test.each([
+      [{ eq: ['tab.domain', 'github.com'] }, [2, 3]],
+      [{ is: ['tab.isDupe', true] }, [2, 3]],
+      [{ gte: ['tab.age', '60m'] }, [1, 2]],
+      [{ gte: ['tab.age', '30 minutes'] }, [1, 2]],
+      [{ gte: ['tab.countPerOrigin:domain', 2] }, [2, 3]],
+      [{ regex: ['tab.url', 'reddit'] }, [1]],
+      [{ all: [{ is: ['tab.isPinned', false] }, { any: [{ in: ['tab.category', ['dev']] }] }] }, [3]],
+      [{ all: [c('tab.url', 'startsWith', 'https://github.com/')] }, [2, 3]],
+      [{ type: 'domain', value: 'github.com' }, [2, 3]],
+      [{ type: 'duplicate' }, [2, 3]],
+      [{ type: 'domain_count', minCount: 2 }, [2, 3]],
+      [{ type: 'age', value: 60 }, [1, 2]],
+      [{ type: 'age', value: '1 hour' }, [1, 2]],
+      [{ type: 'inactive', value: '30 minutes' }, [1]],
+      [{ type: 'inactive', urlPatterns: ['reddit.com', 'github.com'], timeCriteria: { inactive: 60 } }, [1]],
+      [{ type: 'age_and_domain', domains: ['github.com'], timeCriteria: { age: 60 } }, [2]],
+      [{ type: 'url_pattern', pattern: '^https://github' }, [2, 3]],
+      [{ type: 'category', categories: ['social'] }, [1]],
+      [{ type: 'pinned', value: 'true' }, [2]],
+      [{ type: 'grouped', value: 'false' }, [1, 3]],
+      [{ type: 'title', operator: 'contains', value: 'code' }, [2, 3]],
+      [{ type: 'composite', operator: 'or', conditions: [{ type: 'pinned', value: 'true' }, { type: 'domain', value: 'reddit.com' }] }, [1, 2]]
+    ])('%j', async (old, expected) => {
+      const rules = [
+        { id: 'r', enabled: true, when: old, then: [{ action: 'close' }], trigger: { immediate: true } },
+        { id: 'r', enabled: true, conditions: old, actions: { type: 'close' }, trigger: { immediate: true } }
+      ];
+      for (const rule of rules) {
+        expect(await getMatches(rule)).toEqual([]); // Nobody could tell what it would do
+        const [converted] = updateOldRules([rule]);
+        expect(await getMatches(converted)).toEqual(expected);
+        expect(converted).toMatchObject({ enabled: false, switchedOffByUpdate: true, trigger: { immediate: true } });
+        expect(converted).not.toHaveProperty('conditions');
+        expect(updateOldRules([converted])[0].when).toEqual(converted.when); // Once is enough
+      }
+    });
+
+    test.each([
+      [{ type: 'memory', value: 500 }], [{ type: 'age_and_domain', timeCriteria: { age: 60 } }], [{ type: 'inactive' }],
+      [{ type: 'inactive', urlPatterns: ['reddit.com'] }], [{ type: 'url_pattern' }], [{ type: 'category' }], [{ type: 'domain' }],
+      [{ gte: ['tab.memory', 5] }], [{ eq: ['tab.domain'] }], [{ foo: ['tab.domain', 'x'] }]
+    ])('%j matches nothing, because something is missing', async old => {
+      const [rule] = updateOldRules([{ id: 'r', enabled: true, conditions: old, then: [{ type: 'close' }] }]);
+      expect(await getMatches(rule)).toEqual([]);
+    });
+
+    test('triggers', () => {
+      const getTriggerOf = trigger => updateOldRules([{ id: 'r', enabled: true, when: { all: [isX] }, trigger }])[0];
+      expect(getTriggerOf({ type: 'event' })).toMatchObject({ enabled: false, trigger: { type: 'immediate' } });
+      expect(getTriggerOf({ type: 'periodic', interval: 45 })).toMatchObject({ enabled: false, trigger: { type: 'repeat', repeat_every: '45m' } });
+      expect(getTriggerOf({ type: 'repeat', repeat_every: '45m' }).enabled).toBe(true);
+    });
+
+    test('also in rules that version 2 has stored, and leaves the others alone', () => {
+      const template = { ...installed, when: { all: [isX, c('age', 'gt', '1h')] } };
+      const none = { id: 'n', enabled: true, when: { none: [isX] } };
+      const old = { id: 'o', enabled: true, when: { eq: ['tab.domain', 'x.com'] } };
+      const updated = updateOldRules([template, none, old], 2);
+      expect(updated[0]).toBe(template);
+      expect(updated[1]).toBe(none);
+      expect(updated[2]).toMatchObject({ enabled: false, when: isX });
+    });
+  });
 });

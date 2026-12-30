@@ -28,12 +28,13 @@ export function createFakeBrowser() {
   const on = {
     tabs: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved', 'onAttached', 'onDetached', 'onReplaced', 'onActivated']),
     tabGroups: createEvents(['onCreated', 'onUpdated', 'onRemoved', 'onMoved']),
-    windows: createEvents(['onRemoved']),
+    windows: createEvents(['onCreated', 'onRemoved']),
     downloads: createEvents(['onChanged'])
   };
   let storage = {};
   let sessionStorage = {};
   const unopenableUrls = new Set(); // Chrome refuses these with an error
+  let canOpenFiles = false; // "Allow access to file URLs" is off after an installation
   let nextDownloadId = 1;
   let downloadError = null; // When set, downloads start and are then interrupted with it
   let asksWhereToSave = false; // Chrome's setting "Ask where to save each file before downloading"
@@ -53,8 +54,11 @@ export function createFakeBrowser() {
     on.tabs.onActivated.emit({ tabId: tab.id, windowId: tab.windowId });
   }
 
-  function addTab(windowId, { url = 'chrome://newtab/', pinned = false, active = false, lastAccessed } = {}) {
+  function addTab(windowId, { url = 'chrome://newtab/', pinned = false, active = false, lastAccessed, byExtension = false } = {}) {
     if (unopenableUrls.has(url)) throw new Error(`Cannot open ${url}`);
+    if (byExtension && url.startsWith('file:') && !canOpenFiles) {
+      throw new Error('Cannot navigate to a file URL without local file access.');
+    }
     const tab = { id: nextId++, windowId, url, title: url, pinned, active, lastAccessed, groupId: -1, status: 'complete' };
     tabs.set(tab.id, tab);
     tabsIn(windowId);
@@ -111,6 +115,10 @@ export function createFakeBrowser() {
   }
 
   const chrome = {
+    extension: {
+      isAllowedFileSchemeAccess: async () => canOpenFiles
+    },
+
     windows: {
       async create({ url, tabId, state = 'normal', focused = true } = {}) {
         await later();
@@ -125,7 +133,8 @@ export function createFakeBrowser() {
         const win = { id: nextId++, state, type: 'normal' };
         windows.set(win.id, win);
         if (focused) windows.forEach(other => { other.focused = other === win; });
-        if (tabId === undefined) urls.forEach((u, i) => addTab(win.id, { url: u, active: i === 0 }));
+        on.windows.onCreated.emit(win);
+        if (tabId === undefined) urls.forEach((u, i) => addTab(win.id, { url: u, active: i === 0, byExtension: true }));
         else await chrome.tabs.move(tabId, { windowId: win.id, index: -1 });
         return { ...win, tabs: clone(tabsIn(win.id)) };
       },
@@ -162,7 +171,7 @@ export function createFakeBrowser() {
       async create({ windowId, ...rest }) {
         await later();
         getOr(windows, windowId, 'window');
-        return clone(addTab(windowId, rest));
+        return clone(addTab(windowId, { ...rest, byExtension: true }));
       },
       async get(id) {
         await later();
@@ -277,6 +286,10 @@ export function createFakeBrowser() {
           await later();
           Object.assign(storage, saved);
         },
+        async remove(keys) {
+          await later();
+          for (const key of [keys].flat()) delete storage[key];
+        },
         async clear() {
           await later();
           storage = {};
@@ -351,6 +364,7 @@ export function createFakeBrowser() {
     set storage(value) { storage = clone(value); },
 
     set downloadError(value) { downloadError = value; },
+    set canOpenFiles(value) { canOpenFiles = value; },
 
     /** Forgets all event listeners, as when the service worker stops. */
     removeListeners() {
@@ -396,6 +410,7 @@ export function createFakeBrowser() {
       const win = { id: nextId++, state, type: 'normal', focused };
       windows.set(win.id, win);
       if (focused) windows.forEach(other => { other.focused = other === win; });
+      on.windows.onCreated.emit(win);
       const opened = urls.map(url => addTab(win.id, { url, lastAccessed }));
       if (group) {
         const id = nextId++;

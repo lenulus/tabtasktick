@@ -1208,6 +1208,14 @@
   "modal_task_referencedTabs": {
     "message": "Abas referenciadas"
   },
+  "modal_task_thisTab": {
+    "message": "Esta aba: $title$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
   "modal_task_selectCollection": {
     "message": "Selecione uma coleção para ver as abas"
   },
@@ -1351,7 +1359,7 @@
     "message": "Adiamento rápido"
   },
   "options_shortcut_snooze_desc": {
-    "message": "Adiar a aba atual com diálogo"
+    "message": "Adiar a aba atual por 2 horas"
   },
   "options_shortcut_group_title": {
     "message": "Agrupar por domínio"
@@ -1364,6 +1372,9 @@
   },
   "options_shortcut_dupes_desc": {
     "message": "Remover todas as abas duplicadas"
+  },
+  "options_shortcut_notSet": {
+    "message": "Não definido"
   },
   "options_section_data": {
     "message": "Gerenciamento de dados"
@@ -1672,6 +1683,15 @@
   },
   "snooze_desc_join": {
     "message": " e "
+  },
+  "snooze_leftOpen_title": {
+    "message": "Nem tudo foi adiado"
+  },
+  "snooze_leftOpen_private": {
+    "message": "As abas anônimas continuam abertas: adiá-las salvaria os endereços delas."
+  },
+  "snooze_leftOpen_localFile": {
+    "message": "Os arquivos locais continuam abertos, porque o Chrome não permitiria reabri-los. Para adiá-los, ative “Permitir acesso aos URLs do arquivo” para esta extensão em chrome://extensions."
   },
   "snooze_desc_prefix": {
     "message": "Isso adiará $parts$",
@@ -4848,6 +4868,9 @@
   "dashboard_notify_noTabsToSnooze": {
     "message": "Nenhuma aba para adiar"
   },
+  "dashboard_notify_tabsGone": {
+    "message": "As abas selecionadas não estão mais abertas"
+  },
   "dashboard_notify_snoozeUnavailable": {
     "message": "O recurso de adiamento não está disponível"
   },
@@ -5037,17 +5060,6 @@
       }
     }
   },
-  "dashboard_moveDialog_currentWindow": {
-    "message": "Janela atual"
-  },
-  "dashboard_moveDialog_windowName": {
-    "message": "Janela $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_moveDialog_currentLocation": {
     "message": "(local atual)"
   },
@@ -5115,9 +5127,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rename_placeholder": {
-    "message": "Insira o nome..."
   },
   "dashboard_rename_save": {
     "message": "Salvar nomes"
@@ -6729,9 +6738,6 @@
   "dashboard_rules_op_neq": {
     "message": "é diferente de"
   },
-  "dashboard_rules_op_equals": {
-    "message": "é"
-  },
   "dashboard_rules_op_gt": {
     "message": "maior que"
   },
@@ -6743,12 +6749,6 @@
   },
   "dashboard_rules_op_lte": {
     "message": "no máximo"
-  },
-  "dashboard_rules_op_greaterThan": {
-    "message": "mais de"
-  },
-  "dashboard_rules_op_lessThan": {
-    "message": "menos de"
   },
   "dashboard_rules_op_contains": {
     "message": "contém"
@@ -6774,70 +6774,137 @@
   "dashboard_rules_op_is": {
     "message": "é"
   },
-  "dashboard_rules_condDuplicate": {
-    "message": "Abas duplicadas"
+  "dashboard_rules_op_isNot": {
+    "message": "não é"
   },
-  "dashboard_rules_condDomainCount": {
-    "message": "$count$+ abas do mesmo domínio",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_op_olderThan": {
+    "message": "há mais de"
   },
-  "dashboard_rules_condAllTabs": {
-    "message": "Todas as abas"
+  "dashboard_rules_op_newerThan": {
+    "message": "há menos de"
   },
-  "dashboard_rules_condTabsFrom": {
-    "message": "Abas de $patterns$",
-    "placeholders": {
-      "patterns": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_ofConditions": {
+    "message": "das seguintes condições:"
   },
-  "dashboard_rules_condUrlsMatching": {
-    "message": "URLs correspondentes a \"$pattern$\"",
-    "placeholders": {
-      "pattern": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_not": {
+    "message": "NÃO"
   },
-  "dashboard_rules_condSitesInCategories": {
-    "message": "Sites nas categorias: $categories$",
-    "placeholders": {
-      "categories": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_notTitle": {
+    "message": "Negar esta condição"
   },
-  "dashboard_rules_condNoneCategories": {
-    "message": "nenhuma"
+  "dashboard_rules_builder_addCondition": {
+    "message": "+ Adicionar condição"
   },
-  "dashboard_rules_condInactiveFor": {
-    "message": "inativas por $minutes$ min",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_addGroup": {
+    "message": "+ Adicionar grupo"
   },
-  "dashboard_rules_condOlderThan": {
-    "message": "mais antigas que $minutes$ min",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeCondition": {
+    "message": "Remover condição"
   },
-  "dashboard_rules_condNotAccessedFor": {
-    "message": "não acessadas por $minutes$ min",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_builder_removeGroup": {
+    "message": "Remover grupo"
+  },
+  "dashboard_rules_builder_fixed": {
+    "message": "Esta condição não pode ser editada aqui"
+  },
+  "dashboard_rules_builder_subject": {
+    "message": "O que verificar"
+  },
+  "dashboard_rules_builder_operator": {
+    "message": "Como comparar"
+  },
+  "dashboard_rules_builder_value": {
+    "message": "Insira um valor"
+  },
+  "dashboard_rules_builder_minutes": {
+    "message": "minutos"
+  },
+  "dashboard_rules_builder_hours": {
+    "message": "horas"
+  },
+  "dashboard_rules_builder_days": {
+    "message": "dias"
+  },
+  "dashboard_rules_origin_user": {
+    "message": "Aberta pelo usuário"
+  },
+  "dashboard_rules_origin_link": {
+    "message": "Aberta por um link"
+  },
+  "dashboard_rules_origin_redirect": {
+    "message": "Redirecionamento"
+  },
+  "dashboard_rules_origin_typed": {
+    "message": "URL digitada"
+  },
+  "dashboard_rules_origin_bookmark": {
+    "message": "De um favorito"
+  },
+  "dashboard_rules_category_social": {
+    "message": "Redes sociais"
+  },
+  "dashboard_rules_category_video": {
+    "message": "Streaming e vídeo"
+  },
+  "dashboard_rules_category_news": {
+    "message": "Notícias e mídia"
+  },
+  "dashboard_rules_category_shopping": {
+    "message": "Compras"
+  },
+  "dashboard_rules_category_productivity": {
+    "message": "Produtividade"
+  },
+  "dashboard_rules_category_reference": {
+    "message": "Referência e pesquisa"
+  },
+  "dashboard_rules_category_dev": {
+    "message": "Tecnologia e desenvolvimento"
+  },
+  "dashboard_rules_category_gaming": {
+    "message": "Jogos"
+  },
+  "dashboard_rules_category_finance": {
+    "message": "Finanças"
+  },
+  "dashboard_rules_category_communication": {
+    "message": "Comunicação"
+  },
+  "dashboard_rules_category_entertainment": {
+    "message": "Entretenimento"
+  },
+  "dashboard_rules_category_education": {
+    "message": "Educação"
+  },
+  "dashboard_rules_category_travel": {
+    "message": "Viagens"
+  },
+  "dashboard_rules_category_food_delivery": {
+    "message": "Comida e entrega"
+  },
+  "dashboard_rules_category_health_fitness": {
+    "message": "Saúde e fitness"
+  },
+  "dashboard_rules_category_government": {
+    "message": "Governo"
+  },
+  "dashboard_rules_category_adult": {
+    "message": "Conteúdo adulto"
+  },
+  "dashboard_rules_category_crypto": {
+    "message": "Criptomoedas"
+  },
+  "dashboard_rules_category_sports": {
+    "message": "Esportes"
+  },
+  "dashboard_rules_category_music": {
+    "message": "Música"
+  },
+  "dashboard_rules_category_search": {
+    "message": "Pesquisa e descoberta"
+  },
+  "dashboard_rules_category_test": {
+    "message": "Teste"
   },
   "dashboard_rules_action_close": {
     "message": "Fechar abas"
@@ -6872,9 +6939,6 @@
   "dashboard_rules_actionNoActions": {
     "message": "Sem ações"
   },
-  "dashboard_rules_actionUnknown": {
-    "message": "Ação desconhecida"
-  },
   "dashboard_rules_actionKeep": {
     "message": "(manter $keep$)",
     "placeholders": {
@@ -6906,33 +6970,6 @@
         "content": "$1"
       }
     }
-  },
-  "dashboard_rules_actionGroupByOld": {
-    "message": "Agrupar abas por $by$",
-    "placeholders": {
-      "by": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSnoozeMinutesOld": {
-    "message": "Adiar por $minutes$ minutos",
-    "placeholders": {
-      "minutes": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendOld": {
-    "message": "Suspender abas $excludePinned$",
-    "placeholders": {
-      "excludePinned": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_rules_actionSuspendExcludePinned": {
-    "message": "(exceto fixadas)"
   },
   "dashboard_rules_confirmDelete": {
     "message": "Tem certeza de que deseja excluir esta regra?"

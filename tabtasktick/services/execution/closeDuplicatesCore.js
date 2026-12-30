@@ -8,6 +8,7 @@
  */
 
 import { selectCopiesToClose } from '../selection/selectDuplicates.js';
+import { removeTabs } from '../utils/closingTabs.js';
 
 /**
  * Close duplicate tabs based on keep strategy (INTERNAL)
@@ -29,7 +30,7 @@ export async function closeDuplicatesCore(tabs, strategy = 'oldest', dryRun = fa
   for (const tab of selectCopiesToClose(tabs, { ...options, keep })) {
     try {
       if (!dryRun) {
-        await chromeApi.tabs.remove(tab.id);
+        await removeTabs(tab.id, chromeApi);
       }
       results.push({
         tabId: tab.id,

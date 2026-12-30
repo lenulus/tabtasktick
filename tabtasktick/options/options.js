@@ -18,7 +18,26 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadVersion();
   setupEventListeners();
   setupTabNavigation();
+  await showShortcuts();
+  window.addEventListener('focus', showShortcuts); // Back from changing them
 });
+
+// ============================================================================
+// Keyboard Shortcuts
+// ============================================================================
+
+/** Shows the keys as they are set in Chrome. A shortcut has none if they were in use already */
+async function showShortcuts() {
+  const commands = await chrome.commands.getAll();
+  for (const element of document.querySelectorAll('[data-command]')) {
+    const shortcut = commands.find(({ name }) => name === element.dataset.command)?.shortcut;
+    element.replaceChildren(...(shortcut ? shortcut.split('+').flatMap((key, index) => {
+      const kbd = document.createElement('kbd');
+      kbd.textContent = key;
+      return index > 0 ? ['+', kbd] : [kbd];
+    }) : [t('options_shortcut_notSet')]));
+  }
+}
 
 // ============================================================================
 // Tab Navigation

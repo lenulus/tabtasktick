@@ -24,7 +24,7 @@
  *
  * @architecture
  * - Layer: Execution Service (Basic Operations)
- * - Dependencies: chrome.tabs, chrome.tabGroups, chrome.windows (Chrome APIs only)
+ * - Dependencies: chrome.tabs, chrome.tabGroups, chrome.windows, closingTabs
  * - Used By: Rules engine, command handlers, dashboard bulk actions, keyboard shortcuts
  * - Pattern: Thin wrappers around Chrome APIs with consistent error handling
  *
@@ -42,6 +42,8 @@
  *   preserveGroup: true
  * });
  */
+import { removeTabs } from '../utils/closingTabs.js';
+
 // TabActionsService - Handle simple tab operations (close, pin, mute, move)
 // Extracted from engine.v2.services.js (Phase 6.1.3)
 
@@ -72,7 +74,7 @@ export async function closeTabs(tabIds) {
 
   for (const tabId of tabIds) {
     try {
-      await chrome.tabs.remove(tabId);
+      await removeTabs(tabId);
       results.closed.push(tabId);
     } catch (error) {
       results.errors.push({

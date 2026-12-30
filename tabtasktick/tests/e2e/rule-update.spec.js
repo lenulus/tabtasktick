@@ -5,6 +5,7 @@
 import { Buffer } from 'buffer';
 import { test, expect } from './fixtures/extension.js';
 import { send, openDashboard, startWebsite, stopWorker } from './fixtures/pages.js';
+import { RULES_VERSION } from '../../lib/migrate-rules.js';
 
 let website;
 
@@ -55,7 +56,7 @@ test('rules that would act on more tabs are switched off, and the user is told',
   await updateFrom(testPage, OLD_RULES);
 
   const { rules, rulesVersion } = await readRules(testPage);
-  expect(rulesVersion).toBe(2);
+  expect(rulesVersion).toBe(RULES_VERSION);
   expect(rules.map(({ id, enabled, switchedOffByUpdate }) => ({ id, enabled, switchedOffByUpdate }))).toEqual([
     { id: 'never-worked', enabled: false, switchedOffByUpdate: true },
     { id: 'immediate', enabled: false, switchedOffByUpdate: true },
@@ -119,9 +120,9 @@ test('rules of an old backup are treated the same way', async ({ testPage, conte
 
   // A backup of this version is restored as it is
   await dashboard.click('.nav-item[data-view="export-import"]');
-  await importBackup({ rulesVersion: 2 });
+  await importBackup({ rulesVersion: RULES_VERSION });
   await expect.poll(isOn).toEqual([true, true, true, true]);
   expect((await readRules(testPage)).rules[3].when.all[1].subject).toBe('age');
-  expect((await send(testPage, { action: 'exportData', options: { format: 'json' } })).extensionData.rulesVersion).toBe(2);
+  expect((await send(testPage, { action: 'exportData', options: { format: 'json' } })).extensionData.rulesVersion).toBe(RULES_VERSION);
   await dashboard.close();
 });

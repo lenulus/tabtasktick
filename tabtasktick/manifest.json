@@ -48,15 +48,13 @@
     },
     "group_by_domain": {
       "suggested_key": {
-        "default": "Ctrl+Shift+G",
-        "mac": "Command+Shift+G"
+        "default": "Alt+Shift+G"
       },
       "description": "__MSG_cmd_groupByDomain__"
     },
     "close_duplicates": {
       "suggested_key": {
-        "default": "Ctrl+Shift+D",
-        "mac": "Command+Shift+D"
+        "default": "Alt+Shift+D"
       },
       "description": "__MSG_cmd_closeDuplicates__"
     }

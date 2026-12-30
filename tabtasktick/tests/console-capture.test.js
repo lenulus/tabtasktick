@@ -342,4 +342,85 @@ describe('console-capture', () => {
       expect(consoleCapture.getEffectiveLevel()).toBe(2); // Default warn level
     });
   });
+
+  describe('recording', () => {
+    const start = async (settings = {}) => {
+      mockStorage.data = settings;
+      consoleCapture.startRecording();
+      await consoleCapture.initConsoleCapture();
+    };
+    const recorded = async () => (await consoleCapture.getRecordedLogs()).map(({ type, message }) => `${type}: ${message}`);
+
+    it('keeps messages of every level, also those that are not shown', async () => {
+      await start();
+      console.debug('a');
+      console.log('b', { c: 1 }, null, undefined);
+      console.info('d');
+      console.warn('e');
+      console.error('f');
+
+      expect(await recorded()).toEqual(['debug: a', 'log: b {"c":1} null undefined', 'info: d', 'warn: e', 'error: f']);
+    });
+
+    it('goes on when the settings are loaded or changed', async () => {
+      consoleCapture.startRecording();
+      const initializing = consoleCapture.initConsoleCapture();
+      console.log('before');
+      await initializing;
+      console.log('after');
+      await mockStorage.set({ developerMode: true, developerLogLevel: 0 });
+      await new Promise(resolve => setTimeout(resolve, 0));
+      console.log('changed');
+
+      expect(await recorded()).toEqual(['log: before', 'log: after', 'log: changed']);
+    });
+
+    it('says what went wrong and where', async () => {
+      await start();
+      const loop = {};
+      loop.self = loop;
+      console.error('Failed:', new TypeError('no tab'), loop);
+
+      const [{ message, source, timestamp }] = await consoleCapture.getRecordedLogs();
+      expect(message).toMatch(/^Failed: TypeError: no tab\n +at .*\[object Object\]$/s);
+      expect(source).toMatch(/tests\/console-capture\.test\.js:\d+$/);
+      expect(Date.parse(timestamp)).toBeGreaterThan(Date.now() - 5000);
+    });
+
+    it('keeps the last 500 messages, and shortens very long ones', async () => {
+      await start();
+      for (let i = 0; i < 510; i++) console.log(i);
+      console.log('x'.repeat(10000));
+
+      const logs = await consoleCapture.getRecordedLogs();
+      expect(logs).toHaveLength(500);
+      expect(logs[0].message).toBe('11');
+      expect(logs.at(-1).message).toHaveLength(2000);
+    });
+
+    it('survives the end of the service worker', async () => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+      const session = {};
+      chrome.storage.session = {
+        get: jest.fn(async key => ({ [key]: session[key] && JSON.parse(session[key]) })),
+        set: jest.fn(async items => { for (const [key, value] of Object.entries(items)) session[key] = JSON.stringify(value); })
+      };
+      consoleCapture.startRecording({ keep: true });
+      console.log('first run');
+      await jest.advanceTimersByTimeAsync(1100);
+      consoleCapture._resetForTesting();
+      consoleCapture.startRecording({ keep: true });
+      console.log('second run');
+
+      expect(await recorded()).toEqual(['log: first run', 'log: second run']);
+      jest.useRealTimers();
+      delete chrome.storage.session;
+    });
+
+    it('pages that do not record are not wrapped', async () => {
+      await consoleCapture.initConsoleCapture();
+      console.warn.call(null);
+      expect(await consoleCapture.getRecordedLogs()).toEqual([]);
+    });
+  });
 });

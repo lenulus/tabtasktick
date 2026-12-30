@@ -61,7 +61,7 @@
 
 import { getCategoriesForDomain } from '../../lib/domain-categories.js';
 import { groupCopies, pickCopyToKeep, selectCopiesToClose } from './selectDuplicates.js';
-import { extractDomain } from '../utils/domainUtils.js';
+import { extractDomain, extractDomainForGrouping } from '../utils/domainUtils.js';
 import { getLastUse } from '../utils/lastUse.js';
 import { addTabTimes } from '../execution/TabTimeService.js';
 import { matchesConditions, usesSubject } from './ruleConditions.js';
@@ -441,13 +441,16 @@ function isPlaceOnPage(hash) {
  * A tab that is still on its way to a page has no key: its URL is empty, or it is the page the
  * tab is leaving. Such tabs look alike without being duplicates of anything.
  *
+ * A private tab is no copy of a normal one: other people may be signed in there.
+ *
  * @param {Object} tab - Chrome tab object
  * @returns {string} Normalized URL, or '' if the tab cannot be compared yet
  */
 export function getDuplicateKey(tab) {
   const key = normalizeUrlForDuplicates(tab.url);
   const isLeaving = tab.pendingUrl && normalizeUrlForDuplicates(tab.pendingUrl) !== key;
-  return isLeaving ? '' : key;
+  if (isLeaving || !key) return '';
+  return tab.incognito ? `incognito:${key}` : key;
 }
 
 /** Whether the time since the last use of a tab is within the limits. If it is not known, it is */
@@ -631,6 +634,33 @@ export async function selectLastCopies(rule, matches, tabs = null, windows = nul
 }
 
 /**
+ * Selects the tabs that a rule should leave in their groups although it groups them. Otherwise rules
+ * would empty the groups that the user has made, and two rules that group the same tabs would take
+ * them from each other with every page that loads.
+ *
+ * A tab only changes its group if it is in that of another domain: a tab that is opened from a link
+ * starts out in the group of the page with the link. Rules that ask about groups decide themselves.
+ *
+ * @param {Object} rule - Rule object with conditions
+ * @param {Object[]} matches - The tabs that it matches (from selectTabsMatchingRule)
+ * @returns {Promise<Object[]>} The tabs that stay where they are
+ */
+export async function selectTabsToKeepGrouped(rule, matches) {
+  const conditions = getRuleConditions(rule);
+  if (usesSubject(conditions, 'group') || usesSubject(conditions, 'group_name')) return [];
+
+  const grouped = matches.filter(tab => tab.groupId && tab.groupId !== -1);
+  if (grouped.length === 0) return [];
+
+  const titles = await getGroupTitles();
+  return grouped.filter(tab => {
+    const title = titles.get(tab.groupId) ?? '';
+    const isDomain = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(title);
+    return !isDomain || title === extractDomainForGrouping(tab.url);
+  });
+}
+
+/**
  * Get the window that the user is looking at. While the popup is open, no window is `focused`.
  *
  * @param {Object} [chromeApi=chrome] - Chrome API object (dependency injection for tests)
@@ -651,10 +681,15 @@ export async function getLastFocusedWindowId(chromeApi = chrome) {
 async function getConditionContext(conditions, tabs, windows) {
   const context = buildRuleContext(tabs, windows);
   if (usesSubject(conditions, 'group_name')) {
-    const groups = await chrome.tabGroups.query({});
-    context.groupTitles = new Map(groups.map(group => [group.id, group.title || '']));
+    context.groupTitles = await getGroupTitles();
   }
   return context;
+}
+
+/** @private */
+async function getGroupTitles() {
+  const groups = await chrome.tabGroups.query({});
+  return new Map(groups.map(group => [group.id, group.title || '']));
 }
 
 /**

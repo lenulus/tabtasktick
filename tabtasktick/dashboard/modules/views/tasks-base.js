@@ -16,6 +16,7 @@ import { escapeHtml } from '../../../services/utils/html.js';
 import { formatDueDate, isOverdue, toDateInputValue } from '../../../services/utils/dueDate.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 import { getChangedFields } from '../../../services/utils/changedFields.js';
+import { ignoreWhileRunning } from '../../../services/utils/serialQueue.js';
 
 // Import view modules statically (no dynamic imports in Chrome extensions)
 import { loadKanbanView } from './tasks-kanban.js';
@@ -308,7 +309,7 @@ function showTaskDetailModal(task, collections) {
       footer: footerHtml,
       events: {
         '#cancelTaskDetailBtn': hideTaskDetailModal,
-        '#saveTaskDetailBtn': handleSaveTaskDetail,
+        '#saveTaskDetailBtn': ignoreWhileRunning(handleSaveTaskDetail),
         '#deleteTaskBtn': handleDeleteTask
       }
     });

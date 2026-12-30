@@ -141,6 +141,26 @@ test.describe('Rule timing', () => {
     await expect.poll(() => openPaths(testPage)).toEqual([]);
   });
 
+  test('two rules about duplicates leave a copy, also if one of them waits for an answer to "Leave site?"', async ({ testPage, context }) => {
+    test.setTimeout(40000); // The second rule waits 10 seconds for the first
+    await openTab(testPage, '/asks');
+    const page = await context.newPage();
+    const asked = page.waitForEvent('dialog');
+    page.on('dialog', () => {}); // Not answered yet
+    await page.goto(`${base}/asks`);
+    await page.click('button');
+    const keep = strategy => closeRule(strategy, '/asks', { type: 'manual' }, { then: [{ type: 'close-duplicates', keep: strategy }] });
+    await saveRules(testPage, [keep('oldest'), keep('newest')]);
+
+    testPage.evaluate(() => { chrome.runtime.sendMessage({ action: 'executeRule', ruleId: 'oldest' }); });
+    const dialog = await asked;
+    expect(await send(testPage, { action: 'executeRule', ruleId: 'newest' })).toMatchObject({ success: true, actionCount: 0 });
+    expect(await openPaths(testPage)).toEqual(['/asks', '/asks']);
+
+    await dialog.accept();
+    await expect.poll(() => openPaths(testPage)).toEqual(['/asks']);
+  });
+
   test('test mode started by a sleeping worker gives all rules back, without running them', async ({ testPage }) => {
     const daily = closeRule('daily', '/daily', { type: 'repeat', repeat_every: '1d' });
     const isEnabled = async () => (await readRules(testPage))[0]?.enabled;

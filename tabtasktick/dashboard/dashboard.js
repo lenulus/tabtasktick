@@ -19,6 +19,7 @@ import { escapeHtml, safeColor } from '../services/utils/html.js';
 // Import shared utilities
 import {
   clearSelection,
+  getSelectedTabIds,
   selectAllTabs,
   showNotification
 } from './modules/core/shared-utils.js';
@@ -26,9 +27,10 @@ import { openDialog, closeDialog } from './modules/core/dialog.js';
 import { sendMessage } from '../services/utils/messages.js';
 import { formatActionCounts } from '../services/utils/activityFormatter.js';
 import { formatDuration } from '../services/utils/duration.js';
+import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 
 // Window name service for consistent window name handling
-import { getWindowNames } from '../services/utils/WindowNameService.js';
+import { getWindowNames, getDefaultWindowName } from '../services/utils/WindowNameService.js';
 
 // Phase 10: Keyboard shortcuts system
 import keyboardShortcuts from './modules/keyboard-shortcuts.js';
@@ -422,8 +424,7 @@ async function executeQuickOrganize() {
     if (isChecked('orgSnoozeInactive')) {
       const { inactiveTabIds } = await sendMessage({ action: 'getQuickOrganizePreview' }); // Without closed duplicates
       if (inactiveTabIds.length > 0) {
-        await sendMessage({ action: 'snoozeTabs', tabIds: inactiveTabIds, minutes: 7 * 24 * 60, reason: 'quick_organize' });
-        counts.snooze = inactiveTabIds.length;
+        counts.snooze = (await sendMessage({ action: 'snoozeTabs', tabIds: inactiveTabIds, minutes: 7 * 24 * 60, reason: 'quick_organize' })).count;
       }
     }
     if (isChecked('orgGroupDomains')) {
@@ -448,8 +449,13 @@ async function executeQuickOrganize() {
 }
 
 async function executeBulkAction(action) {
-  const tabIds = [...state.get('selectedTabs')];
-  if (tabIds.length === 0) return;
+  const openTabIds = new Set((await chrome.tabs.query({})).map(tab => tab.id));
+  const tabIds = getSelectedTabIds().filter(id => openTabIds.has(id)); // The list may be outdated
+  if (tabIds.length === 0) {
+    showNotification(t('dashboard_notify_tabsGone'), 'warning');
+    await loadTabsView();
+    return;
+  }
 
   switch (action) {
   case 'close':
@@ -517,12 +523,11 @@ async function groupTabs(tabIds) {
 }
 
 async function showMoveToWindowDialog(tabIds) {
-  // Get all windows
-  const windows = await chrome.windows.getAll({ populate: true });
-  const currentWindowId = (await chrome.windows.getCurrent()).id;
-  
-  // Get window names from service
-  const windowNames = await getWindowNames();
+  // Named as in the list of windows
+  const windows = (await chrome.windows.getAll({ populate: true })).sort((a, b) => a.id - b.id);
+  const givenNames = await getWindowNames(windows, windows.flatMap(win => win.tabs));
+  const windowNames = new Map(windows.map((win, index) =>
+    [win.id, givenNames[win.id] ?? getDefaultWindowName(win.tabs, index + 1)]));
   const { windowInfo } = window;
   
   // Get current tab info to determine source window
@@ -541,9 +546,6 @@ async function showMoveToWindowDialog(tabIds) {
         <div class="modal-body" style="padding: 20px;">
           <div class="window-list" style="display: flex; flex-direction: column; gap: 8px;">
             ${windows.map(win => {
-    const name = windowInfo?.windowNameMap?.get(win.id) ||
-                          windowNames[win.id] ||
-                          (win.id === currentWindowId ? t('dashboard_moveDialog_currentWindow') : t('dashboard_moveDialog_windowName', [String(win.id)]));
     const tabCount = win.tabs ? win.tabs.length : 0;
     const isSource = win.id === sourceWindowId;
     const windowColor = windowInfo?.windowColorMap?.get(win.id) || '#999';
@@ -558,7 +560,7 @@ async function showMoveToWindowDialog(tabIds) {
                         ${isSource ? 'disabled' : ''}>
                   <div style="width: 12px; height: 12px; border-radius: 50%; background: ${safeColor(windowColor, '#999')}; flex-shrink: 0;"></div>
                   <div style="flex: 1;">
-                    <div style="font-weight: 500;">${escapeHtml(name)}</div>
+                    <div style="font-weight: 500;">${escapeHtml(windowNames.get(win.id))}</div>
                     <div style="font-size: 12px; color: #666; margin-top: 4px;">
                       ${tPlural('dashboard_count_tabs', tabCount)}
                       ${isSource ? ` ${t('dashboard_moveDialog_currentLocation')}` : ''}
@@ -615,10 +617,7 @@ async function showMoveToWindowDialog(tabIds) {
       close();
 
       await changeSelectedTabs({ action: 'moveToWindow', tabIds, targetWindowId }, ({ count }) => {
-        const windowName = targetWindowId === 'new' ? t('dashboard_moveDialog_newWindow') :
-          (windowInfo?.windowNameMap?.get(targetWindowId) ||
-                           windowNames[targetWindowId] ||
-                           t('dashboard_moveDialog_windowName', [String(targetWindowId)]));
+        const windowName = targetWindowId === 'new' ? t('dashboard_moveDialog_newWindow') : windowNames.get(targetWindowId);
         return t('dashboard_notify_movedTabs', [tPlural('dashboard_count_tabs', count), windowName]);
       }, 'dashboard_notify_moveSelectedFailed');
     });
@@ -681,18 +680,22 @@ async function showSnoozeDialog(tabIds) {
           }
         });
 
-        if (result.success) {
+        const { windowsSnoozed, tabsSnoozed } = result.summary;
+        if (result.success && tabsSnoozed > 0) {
           const duration = formatDuration(timestamp - Date.now());
-          const { windowCount, individualTabCount, totalTabs } = summary;
+          const isOnlyWindows = windowsSnoozed > 0 && summary.individualTabCount === 0;
 
           let message;
-          if (windowCount > 0 && individualTabCount === 0) {
-            message = t('dashboard_notify_snoozedWindows', [tPlural('dashboard_count_windows', windowCount), duration]);
+          if (isOnlyWindows) {
+            message = t('dashboard_notify_snoozedWindows', [tPlural('dashboard_count_windows', windowsSnoozed), duration]);
           } else {
-            message = t('dashboard_notify_snoozedTabs', [tPlural('dashboard_count_tabs', totalTabs), duration]);
+            message = t('dashboard_notify_snoozedTabs', [tPlural('dashboard_count_tabs', tabsSnoozed), duration]);
           }
 
-          showNotification(message, 'success');
+          const leftOpen = formatLeftOpen(result.leftOpen);
+          showNotification([message, leftOpen].filter(Boolean).join(' '), leftOpen ? 'warning' : 'success');
+        } else if (result.success) {
+          showNotification(formatLeftOpen(result.leftOpen), 'warning');
         } else {
           showNotification(t('dashboard_notify_snoozeErrors', [String(result.errors.length)]), 'warning');
         }

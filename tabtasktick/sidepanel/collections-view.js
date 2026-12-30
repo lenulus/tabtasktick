@@ -123,7 +123,7 @@ export class CollectionsView {
     const folderCount = collection.metadata?.folderCount || 0;
 
     // Format last accessed time
-    const lastAccessed = this.formatRelativeTime(collection.metadata?.lastAccessed || collection.createdAt);
+    const lastAccessed = this.formatRelativeTime(collection.metadata?.lastAccessed || collection.metadata?.createdAt);
 
     // Window info for active collections
     const windowInfo = isActive && collection.windowId

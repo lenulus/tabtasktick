@@ -65,6 +65,15 @@ export class CollectionDetailView {
   }
 
   /**
+   * Loads what is shown again, here and in the lists of collections and tasks. Call this after a
+   * change.
+   */
+  async refresh() {
+    if (!this.currentCollectionId) return;
+    await Promise.all([this.show(this.currentCollectionId), this.controller.loadData({ quiet: true })]);
+  }
+
+  /**
    * Hide detail view and return to collections list
    */
   hide() {
@@ -274,7 +283,7 @@ export class CollectionDetailView {
         <div class="collection-metadata">
           <span class="meta-item">
             <span class="meta-label">${t('sidepanel_detail_metaCreated')}</span>
-            <span class="meta-value">${this.formatDateTime(collection.createdAt)}</span>
+            <span class="meta-value">${this.formatDateTime(collection.metadata?.createdAt)}</span>
           </span>
           <span class="meta-item">
             <span class="meta-label">${t('sidepanel_detail_metaLastAccessed')}</span>
@@ -940,7 +949,7 @@ export class CollectionDetailView {
 
       if (response?.success || response?.task) {
         notifications.success(taskId ? t('sidepanel_detail_taskUpdated') : t('sidepanel_detail_taskCreated'));
-        await this.show(this.currentCollectionId); // Refresh view
+        await this.refresh(); // Refresh view
       } else {
         throw new Error(response?.error || t('sidepanel_detail_saveTaskFailed'));
       }
@@ -981,7 +990,7 @@ export class CollectionDetailView {
 
       if (response?.success) {
         notifications.success(t('sidepanel_detail_markedFixed'));
-        await this.show(this.currentCollectionId); // Refresh view
+        await this.refresh(); // Refresh view
       } else {
         throw new Error(response?.error || t('sidepanel_detail_updateTaskFailed'));
       }
@@ -1071,7 +1080,7 @@ export class CollectionDetailView {
         }
 
         // Refresh the view to show updated data
-        await this.show(this.currentCollectionId);
+        await this.refresh();
       } else {
         notifications.error(response?.reason || t('sidepanel_detail_syncFailed'));
       }
@@ -1133,7 +1142,7 @@ export class CollectionDetailView {
       if (result?.success) {
         notifications.success(t(result.alreadyOpen ? 'sidepanel_detail_windowFocused' : 'sidepanel_detail_openedNewWindow'));
         // Reload collection to show updated active state
-        await this.show(this.currentCollectionId);
+        await this.refresh();
       } else {
         notifications.error(t('sidepanel_detail_openCollectionFailed'));
       }
@@ -1268,7 +1277,7 @@ export class CollectionDetailView {
 
       if (response?.success) {
         notifications.success(t('sidepanel_detail_collectionUpdated'));
-        await this.show(this.currentCollectionId); // Refresh view
+        await this.refresh(); // Refresh view
       } else {
         throw new Error(response?.error || 'Update failed');
       }
@@ -1305,7 +1314,7 @@ export class CollectionDetailView {
       if (response?.success) {
         notifications.success(t('sidepanel_detail_settingsSaved'));
         // Refresh view to show updated settings
-        await this.show(this.currentCollectionId);
+        await this.refresh();
       } else {
         throw new Error(response?.error || 'Update failed');
       }

@@ -6,12 +6,15 @@
  */
 
 import { t, localizeDocument } from '../../services/utils/i18n.js';
+import { getTabSnapshot, getSavedTabSnapshot } from '../../services/utils/tab-snapshot.js';
 
 class TaskModalController {
   constructor() {
     this.collections = [];
+    this.thisTab = null; // Snapshot of the tab that the task is created for
+    this.isThisTabLinked = true;
     this.currentCollectionTabs = [];
-    this.selectedTabIds = new Set();
+    this.selectedTabIds = new Set(); // Of the tabs in the collection
     this.tags = new Set();
     this.prefillData = null;
   }
@@ -29,6 +32,12 @@ class TaskModalController {
 
     // Load data
     await this.loadCollections();
+
+    if (this.prefillData?.url) {
+      const { tabId, url, title } = this.prefillData;
+      this.thisTab = await getTabSnapshot(Number(tabId)) ?? getSavedTabSnapshot({ id: null, url, title }); // Closed meanwhile
+      this.renderTabReferences();
+    }
 
     // Pre-fill form if data provided
     if (this.prefillData) {
@@ -143,13 +152,11 @@ class TaskModalController {
   }
 
   async handleCollectionChange(collectionId) {
-    const tabRefsContainer = document.getElementById('tab-references');
+    this.currentCollectionTabs = [];
+    this.selectedTabIds.clear();
 
     if (!collectionId) {
-      // Uncategorized selected
-      tabRefsContainer.innerHTML = `<div class="empty-state">${t('modal_task_selectCollection')}</div>`;
-      this.currentCollectionTabs = [];
-      this.selectedTabIds.clear();
+      this.renderTabReferences();
       return;
     }
 
@@ -161,69 +168,79 @@ class TaskModalController {
       });
 
       if (!response || !response.success) {
-        console.error('Failed to load collection:', response?.error);
-        tabRefsContainer.innerHTML = `<div class="empty-state">${t('modal_task_errorLoadingTabs')}</div>`;
-        return;
+        throw new Error(response?.error || 'No answer');
       }
+      // Another one may have been chosen while this one was loading
+      if (document.getElementById('collection').value !== collectionId) return;
 
-      const collection = response.collection;
-      this.currentCollectionTabs = [];
-
-      // Extract tabs from folders
-      if (collection.folders) {
-        collection.folders.forEach(folder => {
-          if (folder.tabs) {
-            folder.tabs.forEach(tab => {
-              this.currentCollectionTabs.push({
-                ...tab,
-                folderName: folder.name
-              });
-            });
-          }
-        });
-      }
+      const { folders, tabs } = response.collection;
+      const folderNames = new Map(folders.map(folder => [folder.id, folder.name]));
+      this.currentCollectionTabs = tabs
+        .filter(tab => !this.thisTab || tab.tabId !== this.thisTab.chromeTabId) // Is listed anyway
+        .map(tab => ({ ...tab, folderName: folderNames.get(tab.folderId) }));
 
       this.renderTabReferences();
     } catch (error) {
       console.error('Error loading collection tabs:', error);
-      tabRefsContainer.innerHTML = `<div class="empty-state">${t('modal_task_errorLoadingTabs')}</div>`;
+      this.renderTabReferences(t('modal_task_errorLoadingTabs'));
     }
   }
 
-  renderTabReferences() {
+  /**
+   * Lists the tab that the task is for and those of the selected collection
+   * @param {string} [problem] - Why the tabs of the collection are missing
+   */
+  renderTabReferences(problem) {
     const container = document.getElementById('tab-references');
+    container.innerHTML = '';
 
-    if (this.currentCollectionTabs.length === 0) {
-      container.innerHTML = `<div class="empty-state">${t('modal_task_noTabsInCollection')}</div>`;
-      return;
+    if (this.thisTab) {
+      container.appendChild(this.createTabReference('this-tab', t('modal_task_thisTab', this.thisTab.title), this.isThisTabLinked, isChecked => {
+        this.isThisTabLinked = isChecked;
+      }));
     }
 
-    container.innerHTML = '';
-    this.currentCollectionTabs.forEach(tab => {
-      const item = document.createElement('div');
-      item.className = 'tab-reference-item';
+    for (const tab of this.currentCollectionTabs) {
+      const label = `${tab.folderName ? tab.folderName + ' › ' : ''}${tab.title || tab.url}`;
+      container.appendChild(this.createTabReference(`tab-${tab.id}`, label, this.selectedTabIds.has(tab.id), isChecked => {
+        if (isChecked) this.selectedTabIds.add(tab.id);
+        else this.selectedTabIds.delete(tab.id);
+      }));
+    }
 
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.id = `tab-${tab.id}`;
-      checkbox.checked = this.selectedTabIds.has(tab.id);
-      checkbox.addEventListener('change', (e) => {
-        if (e.target.checked) {
-          this.selectedTabIds.add(tab.id);
-        } else {
-          this.selectedTabIds.delete(tab.id);
-        }
-      });
+    if (this.currentCollectionTabs.length > 0) return;
+    const hint = document.createElement('div');
+    hint.className = 'empty-state';
+    const hasCollection = document.getElementById('collection').value !== '';
+    hint.textContent = problem ?? t(hasCollection ? 'modal_task_noTabsInCollection' : 'modal_task_selectCollection');
+    container.appendChild(hint);
+  }
 
-      const label = document.createElement('label');
-      label.htmlFor = `tab-${tab.id}`;
-      label.className = 'tab-reference-label';
-      label.textContent = `${tab.folderName ? tab.folderName + ' › ' : ''}${tab.title || tab.url}`;
+  createTabReference(id, text, isChecked, onChange) {
+    const item = document.createElement('div');
+    item.className = 'tab-reference-item';
 
-      item.appendChild(checkbox);
-      item.appendChild(label);
-      container.appendChild(item);
-    });
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.id = id;
+    checkbox.checked = isChecked;
+    checkbox.addEventListener('change', () => onChange(checkbox.checked));
+
+    const label = document.createElement('label');
+    label.htmlFor = id;
+    label.className = 'tab-reference-label';
+    label.textContent = text;
+
+    item.append(checkbox, label);
+    return item;
+  }
+
+  /** Snapshots of the tabs that are ticked */
+  readTabReferences() {
+    return [
+      ...(this.thisTab && this.isThisTabLinked ? [this.thisTab] : []),
+      ...this.currentCollectionTabs.filter(tab => this.selectedTabIds.has(tab.id)).map(getSavedTabSnapshot)
+    ];
   }
 
   prefillForm(data) {
@@ -309,7 +326,7 @@ class TaskModalController {
         status: document.getElementById('status').value,
         dueDate: document.getElementById('dueDate').value || undefined,
         tags: Array.from(this.tags),
-        tabIds: Array.from(this.selectedTabIds)
+        tabReferences: this.readTabReferences()
       };
 
       const response = await chrome.runtime.sendMessage({
