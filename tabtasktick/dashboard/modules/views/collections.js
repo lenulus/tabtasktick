@@ -47,13 +47,10 @@ export async function loadCollectionsView() {
     // Get collections and tasks data via message passing
     const { collections } = await sendMessage({ action: 'getCollections' });
     const { tasks } = await sendMessage({ action: 'getTasks' });
-    const { windows } = await sendMessage({ action: 'getAllWindows' }); // To show which are open
-    const windowMap = new Map(windows.map(w => [w.id, w]));
 
     // Store in state
     state.set('collections', collections);
     state.set('collectionTasks', tasks);
-    state.set('windowMap', windowMap);
 
     if (collections.length === 0) {
       renderEmptyState('empty');
@@ -152,7 +149,7 @@ function renderControls() {
   });
 }
 
-function renderCollections(collections, tasks, windowMap) {
+function renderCollections(collections, tasks) {
   const content = document.getElementById('collectionsContent');
   if (!content) return;
 
@@ -184,23 +181,23 @@ function renderCollections(collections, tasks, windowMap) {
 
   // Render active collections
   if (active.length > 0) {
-    html += renderCollectionSection('active-collections', t('dashboard_collections_sectionActive'), active, taskCounts, windowMap, true);
+    html += renderCollectionSection('active-collections', t('dashboard_collections_sectionActive'), active, taskCounts, true);
   }
 
   // Render saved collections
   if (saved.length > 0) {
-    html += renderCollectionSection('saved-collections', t('dashboard_collections_sectionSaved'), saved, taskCounts, windowMap, false);
+    html += renderCollectionSection('saved-collections', t('dashboard_collections_sectionSaved'), saved, taskCounts, false);
   }
 
   // Render archived collections (collapsed by default)
   if (archived.length > 0) {
-    html += renderCollectionSection('archived', t('dashboard_collections_sectionArchived'), archived, taskCounts, windowMap, false, true);
+    html += renderCollectionSection('archived', t('dashboard_collections_sectionArchived'), archived, taskCounts, false, true);
   }
 
   content.innerHTML = html;
 }
 
-function renderCollectionSection(sectionId, title, collections, taskCounts, windowMap, isActive, isCollapsed = false) {
+function renderCollectionSection(sectionId, title, collections, taskCounts, isActive, isCollapsed = false) {
   let html = `
     <div class="collection-section">
       <div class="collection-section-header ${isCollapsed ? 'collapsed' : ''}" data-section="${escapeHtml(sectionId)}">
@@ -216,7 +213,7 @@ function renderCollectionSection(sectionId, title, collections, taskCounts, wind
   `;
 
   collections.forEach(collection => {
-    html += renderCollectionCard(collection, taskCounts.get(collection.id) || 0, windowMap, isActive);
+    html += renderCollectionCard(collection, taskCounts.get(collection.id) || 0, isActive);
   });
 
   html += `
@@ -228,7 +225,7 @@ function renderCollectionSection(sectionId, title, collections, taskCounts, wind
   return html;
 }
 
-function renderCollectionCard(collection, taskCount, windowMap, isActive) {
+function renderCollectionCard(collection, taskCount, isActive) {
   const icon = collection.icon || '📁';
   const color = safeColor(collection.color, '#667eea');
   const tabCount = collection.metadata?.tabCount || 0;
@@ -236,15 +233,6 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
   const lastAccessed = collection.metadata?.lastAccessed
     ? getTimeAgo(collection.metadata.lastAccessed)
     : t('dashboard_collections_never');
-
-  // Get window info for active collections
-  let windowBadge = '';
-  if (isActive && collection.windowId) {
-    const window = windowMap.get(collection.windowId);
-    if (window) {
-      windowBadge = `<span class="window-badge">${escapeHtml(t('dashboard_collections_windowBadge', String(collection.windowId)))}</span>`;
-    }
-  }
 
   const tags = collection.tags && collection.tags.length > 0
     ? collection.tags.slice(0, 3).map(tag =>
@@ -266,7 +254,6 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
           <h4 class="collection-name">
             ${escapeHtml(collection.name)}
             ${isActive ? '<span class="active-indicator">🟢</span>' : ''}
-            ${windowBadge}
           </h4>
           <p class="collection-description">
             ${escapeHtml(collection.description || t('dashboard_collections_noDescription'))}
@@ -298,10 +285,6 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
           <div class="sync-stat">
             <span class="sync-label">${t('dashboard_collections_syncLastLabel')}</span>
             <span class="sync-value" data-sync-last="${escapeHtml(collection.id)}">${t('dashboard_collections_syncLoading')}</span>
-          </div>
-          <div class="sync-stat">
-            <span class="sync-label">${t('dashboard_collections_syncPendingLabel')}</span>
-            <span class="sync-value" data-sync-pending="${escapeHtml(collection.id)}">${t('dashboard_collections_syncPendingPlaceholder')}</span>
           </div>
         </div>
       ` : ''}
@@ -347,13 +330,6 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
           </svg>
           ${t('common_edit')}
         </button>
-        <button class="btn btn-sm btn-secondary" data-action="delete" data-collection-id="${escapeHtml(collection.id)}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-          </svg>
-          ${t('common_delete')}
-        </button>
         <button class="btn btn-sm btn-secondary" data-action="export" data-collection-id="${escapeHtml(collection.id)}" title="${t('dashboard_collections_exportCardTitle')}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -361,6 +337,13 @@ function renderCollectionCard(collection, taskCount, windowMap, isActive) {
             <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
           ${t('dashboard_collections_export')}
+        </button>
+        <button class="btn btn-sm btn-secondary" data-action="delete" data-collection-id="${escapeHtml(collection.id)}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          ${t('common_delete')}
         </button>
       </div>
     </div>
@@ -535,7 +518,7 @@ async function handleOpenCollection(collectionId) {
     if (result.success) {
       showNotification(result.alreadyOpen
         ? t('dashboard_collections_windowFocused')
-        : t('dashboard_collections_openedInWindow', String(result.windowId)), 'success');
+        : t('dashboard_collections_opened'), 'success');
       await loadCollectionsView(); // Refresh
     } else {
       showNotification(t('dashboard_collections_openFailed'), 'error');
@@ -608,8 +591,6 @@ async function handleCloseWindow(collectionId) {
 
 async function handleViewDetails(collectionId) {
   try {
-    showNotification(t('dashboard_collections_loadingDetails'), 'info');
-
     // Get complete collection with all tabs, folders, and tasks
     const response = await sendMessage({
       action: 'getCompleteCollection',
@@ -680,12 +661,6 @@ function renderCollectionDetails(collection) {
             <span class="detail-label">${t('dashboard_collections_statusLabel')}</span>
             <span class="detail-value">${collection.isActive ? t('dashboard_collections_statusActive') : t('dashboard_collections_statusSaved')}</span>
           </div>
-          ${collection.windowId ? `
-            <div class="detail-item">
-              <span class="detail-label">${t('dashboard_collections_windowLabel')}</span>
-              <span class="detail-value">#${escapeHtml(collection.windowId)}</span>
-            </div>
-          ` : ''}
           <div class="detail-item">
             <span class="detail-label">${t('dashboard_collections_createdLabel')}</span>
             <span class="detail-value">${createdDate}</span>
@@ -1217,7 +1192,6 @@ async function handleImportCollections(file) {
 function filterAndRenderCollections() {
   const collections = state.get('collections') || [];
   const tasks = state.get('collectionTasks') || [];
-  const windowMap = state.get('windowMap') || new Map();
 
   const searchTerm = document.getElementById('searchCollections')?.value.toLowerCase() || '';
   const filterType = document.getElementById('filterCollections')?.value || 'all';
@@ -1261,7 +1235,7 @@ function filterAndRenderCollections() {
     }
   });
 
-  renderCollections(filtered, tasks, windowMap);
+  renderCollections(filtered, tasks);
   loadSyncStatusForActiveCollections(filtered);
   keyboardShortcuts.setFocusableItems(document.querySelectorAll('#collectionsContent .collection-card'));
 }
@@ -1285,7 +1259,7 @@ async function loadSyncStatusForActiveCollections(collections) {
 
       if (!response?.status) continue;
 
-      const { lastSyncTime, pendingChanges } = response.status;
+      const { lastSyncTime } = response.status;
 
       // Update last sync display
       const lastSyncEl = document.querySelector(`[data-sync-last="${collection.id}"]`);
@@ -1296,17 +1270,6 @@ async function loadSyncStatusForActiveCollections(collections) {
           lastSyncEl.title = new Date(lastSyncTime).toLocaleString();
         } else {
           lastSyncEl.textContent = t('dashboard_collections_never');
-        }
-      }
-
-      // Update pending changes display
-      const pendingEl = document.querySelector(`[data-sync-pending="${collection.id}"]`);
-      if (pendingEl) {
-        pendingEl.textContent = pendingChanges.toString();
-        if (pendingChanges > 0) {
-          pendingEl.classList.add('has-pending-changes');
-        } else {
-          pendingEl.classList.remove('has-pending-changes');
         }
       }
     } catch (error) {

@@ -50,7 +50,7 @@
     "message": "Alle Fenster sichern"
   },
   "menu_removeDuplicates": {
-    "message": "Duplikate im Fenster entfernen"
+    "message": "Duplikate im Fenster schließen"
   },
   "menu_createTaskForTab": {
     "message": "Aufgabe für Tab erstellen"
@@ -284,9 +284,6 @@
   },
   "popup_action_groupByDomain": {
     "message": "Nach Domain gruppieren"
-  },
-  "popup_action_snoozeCurrent": {
-    "message": "Aktuellen schlummern"
   },
   "popup_action_snoozeWindow": {
     "message": "Fenster schlummern"
@@ -1180,7 +1177,7 @@
     "message": "Duplikate schließen"
   },
   "options_shortcut_dupes_desc": {
-    "message": "Alle doppelten Tabs entfernen"
+    "message": "Alle doppelten Tabs schließen"
   },
   "options_shortcut_notSet": {
     "message": "Nicht festgelegt"
@@ -1918,14 +1915,6 @@
   },
   "sidepanel_collections_untitled": {
     "message": "Unbenannte Sammlung"
-  },
-  "sidepanel_collections_windowBadge": {
-    "message": "Fenster #$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
   },
   "sidepanel_collections_metaTabs": {
     "message": "Tabs"
@@ -2778,14 +2767,6 @@
   "sidepanel_detail_loading": {
     "message": "Wird geladen..."
   },
-  "sidepanel_detail_windowBadge": {
-    "message": "Fenster #$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "sidepanel_modal_closeLabel": {
     "message": "Dialog schließen"
   },
@@ -2975,8 +2956,21 @@
   "dashboard_tabs_treeViewTitle": {
     "message": "Baumansicht"
   },
-  "dashboard_tabs_selected": {
-    "message": "Tabs ausgewählt"
+  "dashboard_tabs_selectedCount_one": {
+    "message": "$count$ Tab ausgewählt",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_tabs_selectedCount_other": {
+    "message": "$count$ Tabs ausgewählt",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_tabs_selectAll": {
     "message": "Alle auswählen"
@@ -3512,14 +3506,6 @@
   "dashboard_collections_never": {
     "message": "Nie"
   },
-  "dashboard_collections_windowBadge": {
-    "message": "Fenster #$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_collections_moreTags": {
     "message": "+$count$ weitere",
     "placeholders": {
@@ -3548,12 +3534,6 @@
   },
   "dashboard_collections_syncLoading": {
     "message": "Wird geladen..."
-  },
-  "dashboard_collections_syncPendingLabel": {
-    "message": "Ausstehend:"
-  },
-  "dashboard_collections_syncPendingPlaceholder": {
-    "message": "..."
   },
   "dashboard_collections_focusWindow": {
     "message": "Fenster fokussieren"
@@ -3594,13 +3574,8 @@
   "dashboard_collections_restoring": {
     "message": "Sammlung wird wiederhergestellt..."
   },
-  "dashboard_collections_openedInWindow": {
-    "message": "Sammlung in Fenster $id$ geöffnet",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
+  "dashboard_collections_opened": {
+    "message": "Sammlung geöffnet"
   },
   "dashboard_collections_openFailed": {
     "message": "Sammlung konnte nicht geöffnet werden"
@@ -3628,9 +3603,6 @@
   "dashboard_collections_closeFailed": {
     "message": "Fenster konnte nicht geschlossen werden"
   },
-  "dashboard_collections_loadingDetails": {
-    "message": "Sammlungsdetails werden geladen..."
-  },
   "dashboard_collections_detailsFailed": {
     "message": "Sammlungsdetails konnten nicht geladen werden"
   },
@@ -3651,9 +3623,6 @@
   },
   "dashboard_collections_statusSaved": {
     "message": "💾 Gespeichert"
-  },
-  "dashboard_collections_windowLabel": {
-    "message": "Fenster:"
   },
   "dashboard_collections_createdLabel": {
     "message": "Erstellt:"
@@ -5004,7 +4973,7 @@
     "message": "Datei zu groß (max. 10 MB)"
   },
   "dashboard_backup_invalidFile": {
-    "message": "Ungültige TabMaster-Exportdatei"
+    "message": "Ungültige TabTaskTick-Exportdatei"
   },
   "dashboard_backup_fileSizeKB": {
     "message": "$size$ KB",
@@ -5497,7 +5466,7 @@
     "message": "Kein Tab-Verlauf"
   },
   "dashboard_history_emptyText": {
-    "message": "Ihre Tab-Verwaltungsaktivitäten erscheinen hier, während Sie TabMaster Pro verwenden"
+    "message": "Ihre Tab-Verwaltungsaktivitäten erscheinen hier, während Sie TabTaskTick verwenden"
   },
   "dashboard_history_emptyDay": {
     "message": "An diesem Tag wurde nichts aufgezeichnet"
@@ -5632,8 +5601,13 @@
   "dashboard_snoozed_grouped": {
     "message": "📁 Gruppiert"
   },
-  "dashboard_snoozed_reasonManual": {
-    "message": "manuell"
+  "dashboard_snoozed_byRule": {
+    "message": "Regel: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_snoozed_wakeNow": {
     "message": "Jetzt aufwecken"

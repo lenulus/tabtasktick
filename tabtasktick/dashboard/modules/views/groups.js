@@ -2,8 +2,9 @@
 // Handles the tab groups management view
 
 import { showNotification } from '../core/shared-utils.js';
+import { getGroupColor } from '../core/utils.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
-import { escapeHtml } from '../../../services/utils/html.js';
+import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 
@@ -96,6 +97,7 @@ export function renderGroups(groups) {
     card.innerHTML = `
       <div class="group-header">
         <div class="group-title">
+          <span class="group-color" style="background: ${safeColor(getGroupColor(group.color), 'grey')}"></span>
           <h3>${escapeHtml(group.title || t('dashboard_groups_untitled'))}</h3>
           <span class="group-count">${tPlural('dashboard_groups_tabCount', group.tabs.length)}</span>
         </div>

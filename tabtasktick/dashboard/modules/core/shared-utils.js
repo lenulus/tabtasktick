@@ -5,7 +5,7 @@
 import state from './state.js';
 import { openDialog, closeDialog } from './dialog.js';
 import { getWindowNames, updateWindowNames, getDefaultWindowName } from '../../../services/utils/WindowNameService.js';
-import { t } from '../../../services/utils/i18n.js';
+import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 
 // ============================================================================
@@ -85,7 +85,7 @@ export function showSelection() {
 
   const { length } = getSelectedTabIds();
   document.getElementById('bulkToolbar').hidden = length === 0;
-  document.getElementById('selectedCount').textContent = length;
+  document.getElementById('selectedCount').textContent = tPlural('dashboard_tabs_selectedCount', length);
 }
 
 function getShownTabIds() {

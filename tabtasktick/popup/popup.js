@@ -114,12 +114,11 @@ let reviewPromptEvaluated = false;
 document.addEventListener('DOMContentLoaded', async () => {
   localizeDocument();
   // Evaluate/render the review prompt BEFORE any banner show-path so the mutex
-  // guards (loadBannerState + loadCollectionsAndTasks) see reviewPromptActive
+  // guard (updateCollectionsBanner) sees reviewPromptActive
   // already set — otherwise the Collections banner paints first and flashes
   // (implementation plan §6.2).
   await maybeShowReviewPrompt();
   await loadTestModeStatus();
-  await loadBannerState();
   await loadCollectionsAndTasks();
   await loadStatistics();
   await loadRules();
@@ -145,29 +144,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 // Data Loading Functions
 // ============================================================================
 
-async function loadBannerState() {
-  try {
-    const storage = await chrome.storage.local.get(['bannerDismissed']);
-    const dismissed = storage.bannerDismissed;
-
-    if (dismissed) {
-      // Check if 7 days have passed
-      const now = Date.now();
-      const sevenDays = 7 * 24 * 60 * 60 * 1000;
-
-      if (now - dismissed < sevenDays) {
-        elements.collectionsBanner.classList.add('hidden');
-        return;
-      }
-    }
-
-    // Show banner (unless the review prompt owns the promo slot this session)
-    if (!reviewPromptActive) {
-      elements.collectionsBanner.classList.remove('hidden');
-    }
-  } catch (error) {
-    console.error('Failed to load banner state:', error);
-  }
+/**
+ * Shows "Try Collections" to users who have no collection. Dismissed, it stays away for a week,
+ * and it gives way to the review prompt.
+ */
+async function updateCollectionsBanner(collectionCount) {
+  const { bannerDismissed = 0 } = await chrome.storage.local.get('bannerDismissed');
+  const isDismissed = Date.now() - bannerDismissed < 7 * 24 * 60 * 60 * 1000;
+  const isShown = collectionCount === 0 && !isDismissed && !reviewPromptActive;
+  elements.collectionsBanner.classList.toggle('hidden', !isShown);
 }
 
 async function loadTestModeStatus() {
@@ -237,26 +222,7 @@ async function loadCollectionsAndTasks() {
     elements.tasksCount.textContent = totalTasks;
     elements.tasksDetail.textContent = t('popup_tasksDetail', [String(openTasks), String(activeTasks)]);
 
-    // Progressive discovery: update banner visibility
-    if (totalCollections === 0) {
-      // First time user - show banner (unless the review prompt owns the slot)
-      if (!reviewPromptActive) {
-        elements.collectionsBanner.classList.remove('hidden');
-      }
-    } else if (totalCollections > 0 && totalTasks === 0) {
-      // Has collections but no tasks - could show task creation prompt
-      // For now, just hide banner
-      const storage = await chrome.storage.local.get(['bannerDismissed']);
-      if (storage.bannerDismissed) {
-        elements.collectionsBanner.classList.add('hidden');
-      }
-    } else {
-      // Has both collections and tasks - hide banner if dismissed
-      const storage = await chrome.storage.local.get(['bannerDismissed']);
-      if (storage.bannerDismissed) {
-        elements.collectionsBanner.classList.add('hidden');
-      }
-    }
+    await updateCollectionsBanner(totalCollections);
   } catch (error) {
     console.error('Failed to load collections and tasks:', error);
     elements.collectionsCount.textContent = '0';

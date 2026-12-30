@@ -1,4 +1,4 @@
-// Snooze Modal Component for TabMaster Pro
+// Snooze Modal Component for TabTaskTick
 // Provides enhanced snooze interface with smart presets and custom scheduling
 
 import { t } from '../services/utils/i18n.js';
@@ -11,9 +11,15 @@ class SnoozeModal {
     this.selectedTabs = [];
     this.onSnooze = null;
     this.onCancel = null;
-    
-    // Smart presets configuration
-    this.presets = [
+    this.presets = [];
+  }
+
+  /**
+   * The presets as they are right now, the one that wakes the tabs first at the top. When "After
+   * Lunch" and "End of Day" are over they mean tomorrow, so their place depends on the time of day.
+   */
+  getPresets() {
+    const presets = [
       {
         id: 'tomorrow',
         label: t('snoozeModal_preset_tomorrow_label'),
@@ -107,6 +113,11 @@ class SnoozeModal {
         }
       }
     ];
+
+    return presets
+      .map(preset => ({ preset, time: preset.getTime() }))
+      .sort((a, b) => a.time - b.time)
+      .map(({ preset }) => preset);
   }
   
   getAfterLunchTime() {
@@ -150,6 +161,7 @@ class SnoozeModal {
     }
 
     this.isConfirmed = false;
+    this.presets = this.getPresets();
     this.create();
     this.attachEventListeners();
 
@@ -159,14 +171,11 @@ class SnoozeModal {
       this.modal.classList.add('show');
     });
 
-    // Select + focus the first preset so the confirm button is enabled and the
-    // highlighted state matches actual selection (focus ring alone misled users
-    // into thinking the preset was selected when it wasn't).
-    const firstButton = this.modal.querySelector('.preset-button');
-    if (firstButton) {
-      this.handlePresetSelect(firstButton.dataset.presetId);
-      firstButton.focus();
-    }
+    // Select + focus "Tomorrow", wherever it is in the list, so the confirm button is enabled and
+    // the highlighted state matches actual selection (focus ring alone misled users into thinking
+    // the preset was selected when it wasn't).
+    this.handlePresetSelect('tomorrow');
+    this.modal.querySelector('[data-preset-id="tomorrow"]').focus();
   }
   
   hide() {

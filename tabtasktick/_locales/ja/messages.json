@@ -50,7 +50,7 @@
     "message": "すべてのウィンドウをバックアップ"
   },
   "menu_removeDuplicates": {
-    "message": "ウィンドウ内の重複を削除"
+    "message": "ウィンドウ内の重複を閉じる"
   },
   "menu_createTaskForTab": {
     "message": "タブのタスクを作成"
@@ -266,9 +266,6 @@
   },
   "popup_action_groupByDomain": {
     "message": "ドメインでグループ化"
-  },
-  "popup_action_snoozeCurrent": {
-    "message": "現在のタブをスヌーズ"
   },
   "popup_action_snoozeWindow": {
     "message": "ウィンドウをスヌーズ"
@@ -1162,7 +1159,7 @@
     "message": "重複を閉じる"
   },
   "options_shortcut_dupes_desc": {
-    "message": "すべての重複タブを削除"
+    "message": "すべての重複タブを閉じる"
   },
   "options_shortcut_notSet": {
     "message": "未設定"
@@ -1900,14 +1897,6 @@
   },
   "sidepanel_collections_untitled": {
     "message": "名称未設定のコレクション"
-  },
-  "sidepanel_collections_windowBadge": {
-    "message": "ウィンドウ #$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
   },
   "sidepanel_collections_metaTabs": {
     "message": "タブ"
@@ -2760,14 +2749,6 @@
   "sidepanel_detail_loading": {
     "message": "読み込み中..."
   },
-  "sidepanel_detail_windowBadge": {
-    "message": "ウィンドウ #$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "sidepanel_modal_closeLabel": {
     "message": "ダイアログを閉じる"
   },
@@ -2957,8 +2938,21 @@
   "dashboard_tabs_treeViewTitle": {
     "message": "ツリー表示"
   },
-  "dashboard_tabs_selected": {
-    "message": "個のタブを選択中"
+  "dashboard_tabs_selectedCount_one": {
+    "message": "$count$個のタブを選択中",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_tabs_selectedCount_other": {
+    "message": "$count$個のタブを選択中",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_tabs_selectAll": {
     "message": "すべて選択"
@@ -3243,7 +3237,7 @@
     "message": "今すぐルールを実行"
   },
   "dashboard_rules_purgeAll": {
-    "message": "すべて消去"
+    "message": "すべて削除"
   },
   "dashboard_rules_purgeAllTitle": {
     "message": "すべてのルールを削除"
@@ -3494,14 +3488,6 @@
   "dashboard_collections_never": {
     "message": "なし"
   },
-  "dashboard_collections_windowBadge": {
-    "message": "ウィンドウ #$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_collections_moreTags": {
     "message": "+$count$ 件",
     "placeholders": {
@@ -3530,12 +3516,6 @@
   },
   "dashboard_collections_syncLoading": {
     "message": "読み込み中..."
-  },
-  "dashboard_collections_syncPendingLabel": {
-    "message": "保留中:"
-  },
-  "dashboard_collections_syncPendingPlaceholder": {
-    "message": "..."
   },
   "dashboard_collections_focusWindow": {
     "message": "ウィンドウにフォーカス"
@@ -3576,13 +3556,8 @@
   "dashboard_collections_restoring": {
     "message": "コレクションを復元中..."
   },
-  "dashboard_collections_openedInWindow": {
-    "message": "コレクションをウィンドウ $id$ で開きました",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
+  "dashboard_collections_opened": {
+    "message": "コレクションを開きました"
   },
   "dashboard_collections_openFailed": {
     "message": "コレクションを開けませんでした"
@@ -3610,9 +3585,6 @@
   "dashboard_collections_closeFailed": {
     "message": "ウィンドウを閉じられませんでした"
   },
-  "dashboard_collections_loadingDetails": {
-    "message": "コレクションの詳細を読み込み中..."
-  },
   "dashboard_collections_detailsFailed": {
     "message": "コレクションの詳細の読み込みに失敗しました"
   },
@@ -3633,9 +3605,6 @@
   },
   "dashboard_collections_statusSaved": {
     "message": "💾 保存済み"
-  },
-  "dashboard_collections_windowLabel": {
-    "message": "ウィンドウ:"
   },
   "dashboard_collections_createdLabel": {
     "message": "作成日:"
@@ -4986,7 +4955,7 @@
     "message": "ファイルが大きすぎます（最大10MB）"
   },
   "dashboard_backup_invalidFile": {
-    "message": "無効な TabMaster エクスポートファイルです"
+    "message": "無効な TabTaskTick エクスポートファイルです"
   },
   "dashboard_backup_fileSizeKB": {
     "message": "$size$ KB",
@@ -5479,7 +5448,7 @@
     "message": "タブ履歴がありません"
   },
   "dashboard_history_emptyText": {
-    "message": "TabMaster Pro を使用すると、タブ管理のアクティビティがここに表示されます"
+    "message": "TabTaskTick を使用すると、タブ管理のアクティビティがここに表示されます"
   },
   "dashboard_history_emptyDay": {
     "message": "この日の記録はありません"
@@ -5614,8 +5583,13 @@
   "dashboard_snoozed_grouped": {
     "message": "📁 グループ化済み"
   },
-  "dashboard_snoozed_reasonManual": {
-    "message": "手動"
+  "dashboard_snoozed_byRule": {
+    "message": "ルール: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_snoozed_wakeNow": {
     "message": "今すぐ復帰"
@@ -6245,7 +6219,7 @@
     }
   },
   "dashboard_rules_purged": {
-    "message": "すべてのルールを消去しました"
+    "message": "すべてのルールを削除しました"
   },
   "dashboard_rules_allEnabled": {
     "message": "すべてのルールを有効にしました"

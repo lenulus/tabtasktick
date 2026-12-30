@@ -161,10 +161,13 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 24px;
   margin-bottom: 30px;
 }
 
 .view-header h1 {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 32px;
   font-weight: 700;
   color: #2c3e50;
@@ -178,6 +181,8 @@ body {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 12px;
 }
@@ -259,6 +264,17 @@ body {
 .filter-select:focus {
   outline: none;
   border-color: #667eea;
+}
+
+/* Names of windows can be long, and the search field gives way so that the header stays in one line */
+#windowFilter {
+  max-width: 160px;
+}
+
+#searchTabs {
+  flex: 1 1 130px;
+  max-width: 250px;
+  min-width: 0;
 }
 
 /* Stats Container */
@@ -385,6 +401,14 @@ body {
   position: relative;
   height: 250px;
   width: 100%;
+}
+
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  padding-top: 110px;
+  text-align: center;
+  color: #6c757d;
 }
 
 .chart-card canvas {
@@ -579,7 +603,6 @@ body {
   background: var(--bg-secondary);
   padding: 2px 8px;
   border-radius: 12px;
-  text-transform: lowercase;
 }
 
 .group-indicator {
@@ -1003,7 +1026,7 @@ body {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-.group-header {
+.group-card .group-header {
   padding: 16px 20px;
   background: #f8f9fa;
   border-bottom: 1px solid #e9ecef;
@@ -1014,7 +1037,7 @@ body {
   cursor: pointer;
 }
 
-.group-header:hover {
+.group-card .group-header:hover {
   background: #f0f1f3;
 }
 
@@ -1031,6 +1054,13 @@ body {
   margin: 0;
 }
 
+.group-color {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
 .group-count {
   background: rgba(0, 0, 0, 0.08);
   padding: 2px 8px;
@@ -1039,7 +1069,7 @@ body {
   color: #666;
 }
 
-.group-actions {
+.group-card .group-actions {
   display: flex;
   gap: 8px;
 }
@@ -1691,10 +1721,6 @@ body {
 
 .bulk-count {
   font-weight: 600;
-  color: #495057;
-}
-
-.bulk-count span {
   color: #667eea;
   font-size: 18px;
 }
@@ -2083,7 +2109,6 @@ body {
 
 .rule-card-placeholder {
   height: 80px;
-  margin-bottom: 12px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   opacity: 0.2;
   border-radius: 8px;
@@ -2111,6 +2136,8 @@ body {
 }
 
 .rule-info {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2253,7 +2280,7 @@ body {
 
 /* Rule Modal Styles */
 #ruleModal .modal-content {
-  max-width: 600px;
+  max-width: 720px;
 }
 
 #ruleModal .form-group {
@@ -3043,15 +3070,6 @@ input:checked + .slider:before {
 
 .collection-name .active-indicator {
   font-size: 12px;
-}
-
-.window-badge {
-  font-size: 11px;
-  padding: 2px 6px;
-  background: var(--bg-tertiary);
-  border-radius: 4px;
-  font-family: monospace;
-  color: var(--text-secondary);
 }
 
 .collection-description {
@@ -4176,7 +4194,7 @@ input:checked + .slider:before {
   display: flex;
   gap: 16px;
   padding: 8px 12px;
-  margin-top: 8px;
+  margin: 8px 0 12px;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   border-radius: 4px;
@@ -4197,11 +4215,6 @@ input:checked + .slider:before {
 .sync-value {
   color: var(--text-primary);
   font-weight: 600;
-}
-
-.sync-value.has-pending-changes {
-  color: var(--warning-color);
-  font-weight: 700;
 }
 
 /* ============================================================================

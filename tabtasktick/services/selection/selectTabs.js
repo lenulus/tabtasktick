@@ -899,8 +899,8 @@ export async function getTabStatistics({ protectPinned = false } = {}) {
       stats.pinnedTabs++;
     }
 
-    // Track domain counts
-    const domain = extractDomain(tab.url);
+    // Count websites: pages of Chrome and of extensions have no domain
+    const domain = extractDomainForGrouping(tab.url);
     if (domain) {
       domainCounts.set(domain, (domainCounts.get(domain) || 0) + 1);
     }

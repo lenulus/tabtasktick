@@ -254,10 +254,6 @@ export class CollectionDetailView {
       ? escapeHtml(collection.description)
       : '';
 
-    const windowInfo = collection.isActive && collection.windowId
-      ? `<span class="window-badge">${escapeHtml(t('sidepanel_detail_windowBadge', String(collection.windowId)))}</span>`
-      : '';
-
     return `
       <div class="collection-header-detail">
         <div class="collection-title-row">
@@ -266,7 +262,6 @@ export class CollectionDetailView {
             <h2 class="collection-name-large">
               ${collection.isActive ? '<span class="active-indicator">🟢</span>' : ''}
               ${name}
-              ${windowInfo}
             </h2>
             ${description ? `<p class="collection-description-large">${description}</p>` : ''}
           </div>

@@ -50,7 +50,7 @@
     "message": "Sauvegarder toutes les fenêtres"
   },
   "menu_removeDuplicates": {
-    "message": "Supprimer les doublons dans la fenêtre"
+    "message": "Fermer les doublons dans la fenêtre"
   },
   "menu_createTaskForTab": {
     "message": "Créer une tâche pour l'onglet"
@@ -330,9 +330,6 @@
   },
   "popup_action_groupByDomain": {
     "message": "Regrouper par domaine"
-  },
-  "popup_action_snoozeCurrent": {
-    "message": "Reporter l'actuel"
   },
   "popup_action_snoozeWindow": {
     "message": "Reporter la fenêtre"
@@ -1371,7 +1368,7 @@
     "message": "Fermer les doublons"
   },
   "options_shortcut_dupes_desc": {
-    "message": "Supprimer tous les onglets en double"
+    "message": "Fermer tous les onglets en double"
   },
   "options_shortcut_notSet": {
     "message": "Non défini"
@@ -2187,14 +2184,6 @@
   },
   "sidepanel_collections_untitled": {
     "message": "Collection sans titre"
-  },
-  "sidepanel_collections_windowBadge": {
-    "message": "Fenêtre n°$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
   },
   "sidepanel_collections_metaTabs": {
     "message": "Onglets"
@@ -3071,14 +3060,6 @@
   "sidepanel_detail_loading": {
     "message": "Chargement..."
   },
-  "sidepanel_detail_windowBadge": {
-    "message": "Fenêtre n°$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "sidepanel_modal_closeLabel": {
     "message": "Fermer la boîte de dialogue"
   },
@@ -3268,8 +3249,29 @@
   "dashboard_tabs_treeViewTitle": {
     "message": "Vue arborescente"
   },
-  "dashboard_tabs_selected": {
-    "message": "onglets sélectionnés"
+  "dashboard_tabs_selectedCount_one": {
+    "message": "$count$ onglet sélectionné",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_tabs_selectedCount_other": {
+    "message": "$count$ onglets sélectionnés",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_tabs_selectedCount_many": {
+    "message": "$count$ onglets sélectionnés",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_tabs_selectAll": {
     "message": "Tout sélectionner"
@@ -3608,7 +3610,7 @@
     "message": "Exécuter les règles maintenant"
   },
   "dashboard_rules_purgeAll": {
-    "message": "Tout purger"
+    "message": "Tout supprimer"
   },
   "dashboard_rules_purgeAllTitle": {
     "message": "Supprimer toutes les règles"
@@ -3859,14 +3861,6 @@
   "dashboard_collections_never": {
     "message": "Jamais"
   },
-  "dashboard_collections_windowBadge": {
-    "message": "Fenêtre n°$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_collections_moreTags": {
     "message": "+$count$ de plus",
     "placeholders": {
@@ -3895,12 +3889,6 @@
   },
   "dashboard_collections_syncLoading": {
     "message": "Chargement..."
-  },
-  "dashboard_collections_syncPendingLabel": {
-    "message": "En attente :"
-  },
-  "dashboard_collections_syncPendingPlaceholder": {
-    "message": "..."
   },
   "dashboard_collections_focusWindow": {
     "message": "Mettre la fenêtre au premier plan"
@@ -3941,13 +3929,8 @@
   "dashboard_collections_restoring": {
     "message": "Restauration de la collection..."
   },
-  "dashboard_collections_openedInWindow": {
-    "message": "Collection ouverte dans la fenêtre $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
+  "dashboard_collections_opened": {
+    "message": "Collection ouverte"
   },
   "dashboard_collections_openFailed": {
     "message": "Échec de l'ouverture de la collection"
@@ -3975,9 +3958,6 @@
   "dashboard_collections_closeFailed": {
     "message": "Échec de la fermeture de la fenêtre"
   },
-  "dashboard_collections_loadingDetails": {
-    "message": "Chargement des détails de la collection..."
-  },
   "dashboard_collections_detailsFailed": {
     "message": "Échec du chargement des détails de la collection"
   },
@@ -3998,9 +3978,6 @@
   },
   "dashboard_collections_statusSaved": {
     "message": "💾 Enregistrée"
-  },
-  "dashboard_collections_windowLabel": {
-    "message": "Fenêtre :"
   },
   "dashboard_collections_createdLabel": {
     "message": "Créé :"
@@ -5522,7 +5499,7 @@
     "message": "Fichier trop volumineux (10 Mo max)"
   },
   "dashboard_backup_invalidFile": {
-    "message": "Fichier d'export TabMaster non valide"
+    "message": "Fichier d'export TabTaskTick non valide"
   },
   "dashboard_backup_fileSizeKB": {
     "message": "$size$ Ko",
@@ -6146,7 +6123,7 @@
     "message": "Aucun historique d'onglets"
   },
   "dashboard_history_emptyText": {
-    "message": "Votre activité de gestion des onglets apparaîtra ici au fur et à mesure que vous utilisez TabMaster Pro"
+    "message": "Votre activité de gestion des onglets apparaîtra ici au fur et à mesure que vous utilisez TabTaskTick"
   },
   "dashboard_history_emptyDay": {
     "message": "Rien n'a été enregistré ce jour-là"
@@ -6305,8 +6282,13 @@
   "dashboard_snoozed_grouped": {
     "message": "📁 Groupé"
   },
-  "dashboard_snoozed_reasonManual": {
-    "message": "manuel"
+  "dashboard_snoozed_byRule": {
+    "message": "Règle : $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_snoozed_wakeNow": {
     "message": "Réveiller maintenant"
@@ -6992,7 +6974,7 @@
     }
   },
   "dashboard_rules_purged": {
-    "message": "Toutes les règles ont été purgées"
+    "message": "Toutes les règles ont été supprimées"
   },
   "dashboard_rules_allEnabled": {
     "message": "Toutes les règles activées"

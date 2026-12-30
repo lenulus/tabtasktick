@@ -2036,20 +2036,21 @@ const CONTEXT_MENU = [
   { id: 'snooze-window-3h', parentId: 'snooze-window', title: 'menu_for3Hours' },
   { id: 'snooze-window-tomorrow', parentId: 'snooze-window', title: 'menu_untilTomorrow' },
 
-  { id: 'rules', title: 'dashboard_overview_filterRules' },
-  { id: 'create-rule-for-domain', parentId: 'rules', title: 'menu_createRuleForDomain' },
-  { id: 'create-rule-for-url', parentId: 'rules', title: 'menu_createRuleForUrl' },
+  { id: 'separator-save', type: 'separator' },
+  { id: 'add-to-collection', title: 'modal_collection_title' },
+  { id: 'create-task-for-tab', title: 'menu_createTaskForTab' },
+  { id: 'add-note-to-tab', title: 'modal_note_title' },
+
+  { id: 'separator-manage', type: 'separator' },
+  { id: 'dedupe-window', title: 'menu_removeDuplicates' },
 
   { id: 'export', title: 'menu_backupTabs' },
   { id: 'export-current-window', parentId: 'export', title: 'menu_backupWindow' },
   { id: 'export-all-windows', parentId: 'export', title: 'menu_backupAllWindows' },
 
-  { id: 'dedupe-window', title: 'menu_removeDuplicates' },
-
-  { id: 'tabtasktick-separator', type: 'separator', contexts: ['page', 'action'] },
-  { id: 'add-to-collection', title: 'modal_collection_title' },
-  { id: 'create-task-for-tab', title: 'menu_createTaskForTab' },
-  { id: 'add-note-to-tab', title: 'modal_note_title' },
+  { id: 'rules', title: 'dashboard_overview_filterRules' },
+  { id: 'create-rule-for-domain', parentId: 'rules', title: 'menu_createRuleForDomain' },
+  { id: 'create-rule-for-url', parentId: 'rules', title: 'menu_createRuleForUrl' },
 
   // Toolbar icon
   { id: 'save-window-as-collection', title: 'menu_saveWindow', contexts: ['action'] },

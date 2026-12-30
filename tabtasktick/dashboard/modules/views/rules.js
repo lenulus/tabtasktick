@@ -210,8 +210,8 @@ function getSampleRules() {
     },
     {
       id: 'sample_8',
-      name: 'Discard memory-heavy video tabs',
-      description: 'Discard video streaming tabs after 30 minutes of inactivity',
+      name: 'Suspend memory-heavy video tabs',
+      description: 'Suspend video streaming tabs after 30 minutes of inactivity',
       enabled: false,
       when: {
         all: [
@@ -249,7 +249,7 @@ export async function updateRulesUI() {
     rulesList.style.display = 'none';
   } else {
     emptyState.style.display = 'none';
-    rulesList.style.display = 'block';
+    rulesList.style.display = '';
 
     // Sort rules by priority
     const currentRules = state.get('currentRules') || [];

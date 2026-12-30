@@ -353,7 +353,7 @@ await groupTabs(tabIds, { byDomain: true });
 | User clicks "Close Selected" | UI tracks checkbox state | `TabActionsService.closeTabs(ids)` |
 | User clicks "Close Duplicates" | `selectTabs({ duplicates: true })` | `TabActionsService.closeTabs(ids)` |
 | Rule fires "close old tabs" | `engine → selectTabsMatchingRule()` | `TabActionsService.closeTabs(ids)` |
-| Context menu "Remove Duplicates" | `DeduplicationOrchestrator` | `TabActionsService.closeTabs(ids)` |
+| Context menu "Close Duplicates in Window" | `DeduplicationOrchestrator` | `TabActionsService.closeTabs(ids)` |
 
 Without this separation, every surface would duplicate selection logic — and the duplicates would drift out of sync.
 
