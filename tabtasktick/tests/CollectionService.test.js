@@ -8,6 +8,8 @@
 import 'fake-indexeddb/auto';
 import { closeDB } from '../services/utils/db.js';
 import * as CollectionService from '../services/execution/CollectionService.js';
+import * as FolderService from '../services/execution/FolderService.js';
+import { getAllCollections, getCompleteCollection } from '../services/utils/storage-queries.js';
 
 describe('CollectionService', () => {
   beforeEach(async () => {
@@ -188,6 +190,41 @@ describe('CollectionService', () => {
 
       await expect(CollectionService.updateCollection(created.id, { name: '' }))
         .rejects.toThrow('Collection name cannot be empty');
+    });
+  });
+
+  describe('addPage', () => {
+    const page = { url: 'https://example.com/a', title: 'A' };
+    const addFolder = (collectionId, name, position) => FolderService.createFolder({ collectionId, name, position, color: 'blue' });
+
+    test('creates the collection, its folder and the tab with its note', async () => {
+      const { collection, tab } = await CollectionService.addPage({ ...page, newCollectionName: 'Reading', note: 'Chapter 2' });
+
+      const stored = await getCompleteCollection(collection.id);
+      expect(stored).toMatchObject({ name: 'Reading', isActive: false, metadata: { tabCount: 1, folderCount: 1 } });
+      expect(stored.folders.map(folder => [folder.name, folder.tabs])).toEqual([['Unsorted', [tab]]]);
+      expect(tab).toMatchObject({ ...page, note: 'Chapter 2', collectionId: collection.id });
+    });
+
+    test('adds to the end of "Unsorted", or else of the first folder, and counts the tabs', async () => {
+      const { id: collectionId } = await CollectionService.createCollection({ name: 'Work' });
+      await addFolder(collectionId, 'Second', 1);
+      const first = await addFolder(collectionId, 'First', 0);
+      const add = async url => (await CollectionService.addPage({ url, collectionId })).tab;
+
+      expect(await add('https://a.com')).toMatchObject({ folderId: first.id, position: 0, title: 'https://a.com' });
+      expect(await add('https://b.com')).toMatchObject({ folderId: first.id, position: 1 });
+      const unsorted = await addFolder(collectionId, 'Unsorted', 2);
+      expect(await add('https://c.com')).toMatchObject({ folderId: unsorted.id, position: 0 });
+      expect((await getCompleteCollection(collectionId)).metadata).toMatchObject({ tabCount: 3, folderCount: 3 });
+    });
+
+    test('stores nothing if the page cannot be saved', async () => {
+      await expect(CollectionService.addPage({ url: 'chrome://settings', newCollectionName: 'New' })).rejects.toThrow();
+      await expect(CollectionService.addPage({ ...page, newCollectionName: 'New', note: 'x'.repeat(256) })).rejects.toThrow('255');
+      await expect(CollectionService.addPage({ ...page, newCollectionName: ' ' })).rejects.toThrow('name');
+      await expect(CollectionService.addPage({ ...page, collectionId: 'gone' })).rejects.toThrow('not found');
+      expect(await getAllCollections()).toEqual([]);
     });
   });
 

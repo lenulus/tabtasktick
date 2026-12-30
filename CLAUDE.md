@@ -204,6 +204,17 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 ---
 
+#### CollectionService.js (`addPage`) and TabService.js (`findSavedTab`)
+
+**Purpose**: Add a page to a collection, or to a new one, together with its note (message `addPageToCollection`); find the saved tab that holds the note of an open tab (message `getTab` with Chrome's ID)
+
+**Rules**:
+- Notes belong to the tabs of collections. "Add Note" on a tab that is in none asks for a collection, and stores nothing until the user saves
+- `findSavedTab` also finds the page in a collection that is not open. A second "Add Note" shows the same note, and does not add the tab again
+- Pages that Chrome does not let us open again (`isSystemTab`) are not added
+
+---
+
 #### selectQuickOrganize.js
 
 **Purpose**: What "Quick Organize" on the overview would do: copies, groups by domain, inactive tabs, tabs to suspend. Changes nothing (`getQuickOrganizePreview`)
@@ -279,6 +290,7 @@ console.log(`Closed ${result.closed.length}, errors: ${result.errors.length}`);
 - Tabs that could not come back the way they were stay open, and `snoozeTabs` returns them as `leftOpen`: private tabs (their addresses must not be stored), and local files unless the user allows access to them. Every surface tells the user, with `formatLeftOpen`
 - Flexible restoration modes for individual tabs (original/current/new window)
 - Lazy initialization (handles service worker restarts)
+- Whatever the user snoozes is noted in the history: call `logSnoozed(count)` in `background-integrated.js` for every new way to snooze. What a rule snoozes is noted with the rule
 
 **When to Use**: For snoozing individual tabs or window-level operations (typically via WindowService)
 
@@ -832,6 +844,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 - **Never write `rules` to storage directly in the background.** Use `changeRules(rules => newRules)` in `background-integrated.js`: it stores them, brings the alarms in line and switches off "once" rules whose time has been used. Return new objects; the scheduler compares old and new rules
 - Saving rules never runs a rule, unless it was just switched on (repeat) or given a time that has passed (once). Pass `{ runStarted: false }` if not even those may run, as for imports
 - **When you change what stored rules mean**, raise `RULES_VERSION` in `lib/migrate-rules.js` and extend `updateOldRules`. It runs once, when the rules are loaded and before any of them can run. Rules that would act on tabs they left alone before are switched off with the mark `switchedOffByUpdate`, and the user is told: a rule that never did anything must not start to close tabs because of an update. `convertOldConditions` reads the forms that early versions wrote, such as `{ eq: ['tab.domain', 'x.com'] }`
+- Templates are added switched off: some of them close tabs, and the user has not seen yet which ones
 - Every time of a "once" rule is used at most once. A time missed while Chrome was closed is made up for at the next start
 
 ---
@@ -857,7 +870,9 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Export/import session | `ExportImportService` |
 | Schedule auto-backups | `ScheduledExportService` |
 | Save a window as a collection | `CaptureWindowService` |
+| Add a page to a collection | `addPage` (in `CollectionService`) |
 | Open a saved collection | `RestoreCollectionService` |
+| Find the note of an open tab | `findSavedTab` (in `TabService`) |
 | Keep an open collection up to date | `ProgressiveSyncService` |
 | Close a window that may have a collection | `closeWindow` (in `ProgressiveSyncService`) |
 | Map a window to folders and tabs | `collectionWindow` |

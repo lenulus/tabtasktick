@@ -30,7 +30,7 @@
  *
  * @architecture
  * - Layer: Execution Service
- * - Dependencies: storage-queries.js (CRUD utilities)
+ * - Dependencies: storage-queries.js (CRUD utilities), collectionWindow (addresses of open tabs)
  * - Used By: CaptureWindowService, RestoreCollectionService, UI surfaces
  * - Storage: IndexedDB (via storage-queries.js)
  *
@@ -69,10 +69,13 @@
 
 import {
   getTab,
+  getAllTabs,
+  findTabByRuntimeId,
   getTabsByFolder as getTabsByFolderStorage,
   saveTab,
   deleteTab as deleteTabStorage
 } from '../utils/storage-queries.js';
+import { getSavableUrl } from '../utils/collectionWindow.js';
 
 /**
  * Maximum note length (characters)
@@ -291,6 +294,25 @@ export async function updateTab(id, updates) {
   await saveTab(updated);
 
   return updated;
+}
+
+/**
+ * Finds the saved tab that holds the note of an open tab.
+ *
+ * If the open tab does not belong to a collection, its page can still be saved in one, for example
+ * by "Add to Collection". Of several copies, the one with a note comes first.
+ *
+ * @param {number} chromeTabId - Chrome tab ID
+ * @returns {Promise<Object|null>} Saved tab, or null if the page is in no collection
+ */
+export async function findSavedTab(chromeTabId) {
+  const chromeTab = await chrome.tabs.get(chromeTabId).catch(() => null); // May be closed by now
+  const saved = await findTabByRuntimeId(chromeTabId, chromeTab?.windowId);
+  if (saved || !chromeTab) return saved;
+
+  const url = getSavableUrl(chromeTab);
+  const copies = (await getAllTabs()).filter(tab => tab.url === url);
+  return copies.find(tab => tab.note) ?? copies[0] ?? null;
 }
 
 /**

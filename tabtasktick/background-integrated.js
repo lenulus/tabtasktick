@@ -62,7 +62,6 @@ import {
   getTabsByFolder,
   getAllTabs,
   getTask,
-  findTabByRuntimeId,
   deleteOrphanedCollectionData
 } from './services/utils/storage-queries.js';
 
@@ -1114,6 +1113,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           sourceWindowId: request.sourceWindowId,
           windowSnoozeId: request.windowSnoozeId
         });
+        logSnoozed(snoozed.length);
         sendResponse({ success: true, count: snoozed.length, leftOpen });
         break;
 
@@ -1138,6 +1138,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           snoozeUntil: request.snoozeUntil,
           options: execOptions
         });
+        logSnoozed(snoozeExecResult.summary.tabsSnoozed);
         sendResponse(snoozeExecResult);
         break;
 
@@ -1628,6 +1629,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
         // Tab Operations
+      case 'addPageToCollection':
+        sendResponse({ success: true, ...await CollectionService.addPage(request.params) });
+        break;
+
       case 'createTab':
         const createdTab = await TabService.createTab({
           ...request.params,
@@ -1647,22 +1652,15 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({ success: true });
         break;
 
-      case 'getTab':
-        const tabIdOrRuntimeId = request.tabId || request.id;
-        let tab;
-
-        // If it's a number, it's a Chrome runtime tab ID
-        if (typeof tabIdOrRuntimeId === 'number' || !isNaN(Number(tabIdOrRuntimeId))) {
-          const chromeTabId = Number(tabIdOrRuntimeId);
-          const chromeTab = await chrome.tabs.get(chromeTabId).catch(() => null);
-          tab = await findTabByRuntimeId(chromeTabId, chromeTab?.windowId);
-        } else {
-          // Otherwise it's a storage ID (UUID)
-          tab = await getTab(tabIdOrRuntimeId);
-        }
-
-        sendResponse({ success: true, tab });
+      case 'getTab': {
+        const id = request.tabId || request.id;
+        const chromeTabId = Number(id); // Of an open tab. Otherwise it is the ID of a saved one (UUID)
+        if (!isNaN(chromeTabId)) await ProgressiveSyncService.flush(); // A new tab may be about to be saved
+        const tab = isNaN(chromeTabId) ? await getTab(id) : await TabService.findSavedTab(chromeTabId);
+        const collection = tab?.collectionId ? await getCollection(tab.collectionId) : null;
+        sendResponse({ success: true, tab, collection });
         break;
+      }
 
       case 'showNotification':
         showNotification(request.title || 'TabTaskTick', request.message || '');
@@ -1910,6 +1908,11 @@ async function getRestorationMode() {
   return state.settings.tabRestorationMode || 'original';
 }
 
+/** For every way in which the user can snooze tabs. What a rule snoozes is noted with the rule */
+function logSnoozed(count) {
+  if (count > 0) logActivity('snooze', formatActionCounts({ snooze: count }), 'manual');
+}
+
 /** For actions without a page that could say which tabs were not snoozed */
 function notifyAboutLeftOpen(leftOpen) {
   if (leftOpen?.length > 0) showNotification(t('snooze_leftOpen_title'), formatLeftOpen(leftOpen));
@@ -1933,7 +1936,7 @@ async function quickSnoozeCurrent(minutes = 120) {
       reason: 'quick_action',
       restorationMode: await getRestorationMode()
     });
-    if (snoozed.length > 0) logActivity('snooze', `Snoozed current tab for ${minutes} minutes`, 'manual');
+    logSnoozed(snoozed.length);
     return { success: true, tabId: activeTab.id, count: snoozed.length, leftOpen };
   }
   return { success: false, error: 'No active tab' };
@@ -2182,10 +2185,11 @@ chrome.contextMenus.onClicked.addListener(safeAsyncListener(async (info, tab) =>
   case 'snooze-3h':
   case 'snooze-tomorrow': {
     const choice = info.menuItemId.replace('snooze-', '');
-    const { leftOpen } = await SnoozeService.snoozeTabs([tab.id], getMenuSnoozeEnd(choice), {
+    const { snoozed, leftOpen } = await SnoozeService.snoozeTabs([tab.id], getMenuSnoozeEnd(choice), {
       reason: `context_menu_${choice}`,
       restorationMode: await getRestorationMode()
     });
+    logSnoozed(snoozed.length);
     notifyAboutLeftOpen(leftOpen);
     break;
   }
@@ -2205,10 +2209,11 @@ chrome.contextMenus.onClicked.addListener(safeAsyncListener(async (info, tab) =>
   case 'snooze-window-3h':
   case 'snooze-window-tomorrow': {
     const choice = info.menuItemId.replace('snooze-window-', '');
-    const { leftOpen } = await WindowService.snoozeWindow(tab.windowId, getMenuSnoozeEnd(choice) - Date.now(), {
+    const { tabCount, leftOpen } = await WindowService.snoozeWindow(tab.windowId, getMenuSnoozeEnd(choice) - Date.now(), {
       reason: `context_menu_window_${choice}`,
       restorationMode: await getRestorationMode()
     });
+    logSnoozed(tabCount);
     notifyAboutLeftOpen(leftOpen);
     break;
   }

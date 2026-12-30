@@ -63,6 +63,47 @@ test('the activity log is there right after the background has started, and keep
   await dashboard.close();
 });
 
+test('snoozing is noted in the history, however it was done', async ({ testPage, context, extensionId }) => {
+  const open = async (...paths) => {
+    const [windowId, tabIds] = await testPage.evaluate(async url => {
+      const { id, tabs } = await chrome.windows.create({ url, focused: false });
+      return [id, tabs.map(tab => tab.id)];
+    }, paths.map(path => website.base + path));
+    for (const id of tabIds) await expect.poll(() => testPage.evaluate(async tabId => (await chrome.tabs.get(tabId)).url, id)).toContain(website.base);
+    return { windowId, tabIds };
+  };
+  const clickMenu = (menuItemId, tabId) => context.serviceWorkers()[0].evaluate(async ([item, id]) => {
+    chrome.contextMenus.onClicked.dispatch({ menuItemId: item }, await chrome.tabs.get(id));
+  }, [menuItemId, tabId]);
+  const readLog = async () => (await send(testPage, { action: 'getActivityLog' })).map(({ action, details, source }) => `${source} ${action}: ${details}`);
+  const expectLog = entries => expect.poll(readLog).toEqual(entries.map(details => `manual snooze: ${details}`));
+
+  const { tabIds } = await open('/1', '/2', '/3', '/4');
+  await clickMenu('snooze-1h', tabIds[0]);
+  await expectLog(['snoozed 1 tab']);
+  await send(testPage, { action: 'snoozeTabs', tabIds: tabIds.slice(1, 3), minutes: 60 });
+  await expectLog(['snoozed 2 tabs', 'snoozed 1 tab']);
+
+  const menuWindow = await open('/5', '/6', '/7');
+  await clickMenu('snooze-window-tomorrow', menuWindow.tabIds[0]);
+  await expectLog(['snoozed 3 tabs', 'snoozed 2 tabs', 'snoozed 1 tab']);
+
+  const dialogWindow = await open('/8', '/9');
+  const { operations } = await send(testPage, { action: 'detectSnoozeOperations', tabIds: dialogWindow.tabIds });
+  await send(testPage, { action: 'executeSnoozeOperations', operations, snoozeUntil: Date.now() + 3600000 });
+  await expectLog(['snoozed 2 tabs', 'snoozed 3 tabs', 'snoozed 2 tabs', 'snoozed 1 tab']);
+
+  // Local files stay open unless the user allows access to them. Then there is nothing to note
+  await context.serviceWorkers()[0].evaluate(() => { chrome.extension.isAllowedFileSchemeAccess = async () => false; });
+  const file = await testPage.evaluate(() => chrome.tabs.create({ url: 'file:///', active: false }));
+  await expect.poll(() => testPage.evaluate(async id => (await chrome.tabs.get(id)).url, file.id)).toBe('file:///');
+  expect(await send(testPage, { action: 'snoozeTabs', tabIds: [file.id], minutes: 60 })).toMatchObject({ count: 0 });
+  const dashboard = await openDashboard(context, extensionId, 'history');
+  await expect(dashboard.locator('.history-item')).toHaveCount(4);
+  await dashboard.close();
+  await testPage.evaluate(id => chrome.tabs.remove(id), [tabIds[3], file.id]);
+});
+
 test('"Rules" in the recent activity shows what rules have done', async ({ testPage, context, extensionId }) => {
   const tabIds = await testPage.evaluate(urls => Promise.all(urls.map(async url => (await chrome.tabs.create({ url, active: false })).id)),
     [`${website.base}/rule`, `${website.base}/by-hand`]);

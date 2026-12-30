@@ -7,6 +7,7 @@
 
 import { t, tPlural, localizeDocument } from '../../services/utils/i18n.js';
 import { escapeHtml } from '../../services/utils/html.js';
+import { sendMessage } from '../../services/utils/messages.js';
 
 class CollectionSelectorController {
   constructor() {
@@ -272,20 +273,7 @@ class CollectionSelectorController {
     createBtn.textContent = t('modal_collection_creating');
 
     try {
-      // Create collection
-      const createResponse = await chrome.runtime.sendMessage({
-        action: 'createCollection',
-        params: { name }
-      });
-
-      if (!createResponse || !createResponse.success) {
-        throw new Error(createResponse?.error || t('modal_collection_createFailed'));
-      }
-
-      const collectionId = createResponse.collection.id;
-
-      // Add tab to collection
-      await this.addTabToCollection(collectionId);
+      await this.addPage({ newCollectionName: name });
 
       // Show success notification
       await chrome.runtime.sendMessage({
@@ -312,7 +300,7 @@ class CollectionSelectorController {
     this.isSaving = true;
 
     try {
-      await this.addTabToCollection(collectionId);
+      await this.addPage({ collectionId });
 
       // Get collection name for notification
       const collection = this.collections.find(c => c.id === collectionId);
@@ -336,67 +324,12 @@ class CollectionSelectorController {
     }
   }
 
-  async addTabToCollection(collectionId) {
-    if (!this.tabData || !this.tabData.url) {
-      throw new Error(t('modal_collection_noTabData'));
-    }
+  /** @param {{collectionId?: string, newCollectionName?: string}} target */
+  async addPage(target) {
+    const { url, title } = this.tabData;
+    if (!url) throw new Error(t('modal_collection_noTabData'));
 
-    // Get collection with folders to find where to add tab
-    const collectionResponse = await chrome.runtime.sendMessage({
-      action: 'getCompleteCollection',
-      collectionId
-    });
-
-    if (!collectionResponse || !collectionResponse.success) {
-      throw new Error(t('modal_collection_loadCollectionFailed'));
-    }
-
-    const collection = collectionResponse.collection;
-    let folderId = null;
-
-    // Find or create an "Unsorted" folder
-    if (collection.folders && collection.folders.length > 0) {
-      const unsortedFolder = collection.folders.find(f => f.name === 'Unsorted');
-      if (unsortedFolder) {
-        folderId = unsortedFolder.id;
-      } else {
-        // Use first folder
-        folderId = collection.folders[0].id;
-      }
-    }
-
-    // If no folder exists, create one
-    if (!folderId) {
-      const folderResponse = await chrome.runtime.sendMessage({
-        action: 'createFolder',
-        collectionId,
-        params: { name: 'Unsorted', color: 'grey', position: 0 }
-      });
-
-      if (!folderResponse || !folderResponse.success) {
-        throw new Error(t('modal_collection_createFolderFailed'));
-      }
-
-      folderId = folderResponse.folder.id;
-    }
-
-    // Add tab to folder
-    const tabResponse = await chrome.runtime.sendMessage({
-      action: 'createTab',
-      folderId,
-      params: {
-        collectionId,
-        url: this.tabData.url,
-        title: this.tabData.title || this.tabData.url,
-        position: 0
-      }
-    });
-
-    if (!tabResponse || !tabResponse.success) {
-      throw new Error(t('modal_collection_addTabFailed'));
-    }
-
-    return tabResponse.tab;
+    await sendMessage({ action: 'addPageToCollection', params: { ...target, url, title } });
   }
 
   renderError(message) {

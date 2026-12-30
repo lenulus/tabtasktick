@@ -377,7 +377,6 @@
   "modal_collection_loadFailed": { "message": "Failed to load collections" },
   "modal_collection_loadError": { "message": "Error loading collections" },
   "modal_collection_nameRequired": { "message": "Please enter a collection name" },
-  "modal_collection_createFailed": { "message": "Failed to create collection" },
   "modal_collection_createdTitle": { "message": "Collection Created" },
   "modal_collection_createdMessage": {
     "message": "Created collection \"$name$\" and added tab",
@@ -390,13 +389,11 @@
   },
   "modal_collection_fallbackName": { "message": "collection" },
   "modal_collection_noTabData": { "message": "No tab data available" },
-  "modal_collection_loadCollectionFailed": { "message": "Failed to load collection" },
-  "modal_collection_createFolderFailed": { "message": "Failed to create folder" },
-  "modal_collection_addTabFailed": { "message": "Failed to add tab" },
   "modal_collection_errorMessage": {
     "message": "Error: $error$",
     "placeholders": { "error": { "content": "$1" } }
   },
+  "collection_pageNotSavable": { "message": "Chrome's own pages cannot be saved in a collection." },
 
   "modal_note_docTitle": { "message": "Add Note to Tab" },
   "modal_note_title": { "message": "Add Note to Tab" },
@@ -408,11 +405,18 @@
   "modal_note_save": { "message": "Save Note" },
   "modal_note_saving": { "message": "Saving..." },
   "modal_note_noTab": { "message": "No tab specified" },
-  "modal_note_notFound": { "message": "Tab not found" },
-  "modal_note_notInCollection": { "message": "This tab is not in a collection. Use \"Add to Collection\" first." },
-  "modal_note_saveFailed": { "message": "Failed to save note" },
+  "modal_note_chooseCollection": { "message": "Notes are kept with the tabs of a collection. This tab is not in one yet, so it is saved together with the note." },
+  "modal_note_collectionPlaceholder": { "message": "Choose a collection..." },
+  "modal_note_inCollection": {
+    "message": "In the collection \"$name$\"",
+    "placeholders": { "name": { "content": "$1" } }
+  },
   "modal_note_savedTitle": { "message": "Note Saved" },
   "modal_note_savedAdded": { "message": "Note added to tab" },
+  "modal_note_savedInCollection": {
+    "message": "Tab and note added to $name$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
   "modal_note_savedRemoved": { "message": "Note removed from tab" },
   "modal_note_errorMessage": {
     "message": "Error: $error$",
@@ -2399,7 +2403,7 @@
 
   "dashboard_rules_confirmDelete": { "message": "Are you sure you want to delete this rule?" },
   "dashboard_rules_confirmPurge": { "message": "Are you sure you want to delete ALL rules? This action cannot be undone." },
-  "dashboard_rules_templateInstalled": { "message": "Rule template installed successfully" },
+  "dashboard_rules_templateAdded": { "message": "Template added and switched off. Check what it does, then switch it on." },
   "dashboard_rules_deleted": { "message": "Rule deleted" },
   "dashboard_rules_changeFailed": {
     "message": "The change was not saved: $error$",

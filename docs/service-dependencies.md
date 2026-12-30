@@ -278,9 +278,9 @@ graph TB
 | **emoji-suggestions** | Utility | None (pure functions) | UI surfaces (collection creation) |
 | **selectCollections** | Selection | storage-queries.js | UI surfaces, WindowService |
 | **selectTasks** | Selection | storage-queries.js, dueDate | UI surfaces |
-| **CollectionService** | Execution | storage-queries.js | WindowService, CaptureWindowService, background handlers, UI |
-| **FolderService** | Execution | storage-queries.js, collectionWindow | CollectionImportService, UI |
-| **TabService** | Execution | storage-queries.js | CollectionImportService, UI |
+| **CollectionService** | Execution | storage-queries.js, FolderService, TabService, windowCreation | WindowService, CaptureWindowService, background handlers, UI |
+| **FolderService** | Execution | storage-queries.js, collectionWindow | CollectionService, CollectionImportService, UI |
+| **TabService** | Execution | storage-queries.js, collectionWindow, chrome.tabs | CollectionService, CollectionImportService, UI |
 | **TaskService** | Execution | storage-queries.js, dueDate | CollectionImportService, TaskExecutionService, UI |
 | **CollectionExportService** | Execution | storage-queries.js, collectionExportBuilder, chrome.downloads | Background handlers, UI |
 | **CollectionImportService** | Execution | CollectionService, FolderService, TabService, TaskService | Background handlers, UI |

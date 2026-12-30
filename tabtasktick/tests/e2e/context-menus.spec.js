@@ -139,52 +139,14 @@ test.describe('Context Menus - Phase 5', () => {
     });
 
     test('should create new collection and add tab inline', async ({ testPage }) => {
-      const result = await testPage.evaluate(async () => {
-        // Simulate what happens when user creates new collection in modal:
-        // 1. Create collection
-        const collectionResult = await new Promise(resolve => {
-          chrome.runtime.sendMessage({
-            action: 'createCollection',
-            params: { name: 'New Collection via Modal' }
-          }, resolve);
-        });
+      const page = { url: 'https://new-collection-test.com', title: 'New Collection Test Tab' };
+      const result = await testPage.evaluate(params => chrome.runtime.sendMessage({ action: 'addPageToCollection', params }),
+        { ...page, newCollectionName: 'New Collection via Modal' });
 
-        const newCollectionId = collectionResult.collection.id;
-
-        // 2. Create folder (modals create "Unsorted" folder)
-        const folderResult = await new Promise(resolve => {
-          chrome.runtime.sendMessage({
-            action: 'createFolder',
-            collectionId: newCollectionId,
-            params: { name: 'Unsorted', color: 'blue', position: 0 }
-          }, resolve);
-        });
-
-        // 3. Add tab to folder
-        const tabResult = await new Promise(resolve => {
-          chrome.runtime.sendMessage({
-            action: 'createTab',
-            folderId: folderResult.folder.id,
-            params: {
-              collectionId: newCollectionId,
-              url: 'https://new-collection-test.com',
-              title: 'New Collection Test Tab',
-              position: 0
-            }
-          }, resolve);
-        });
-
-        return {
-          collectionCreated: collectionResult.success,
-          collectionId: newCollectionId,
-          tabAdded: tabResult.success,
-          tabResult: tabResult // Add for debugging
-        };
-      });
-
-      expect(result.collectionCreated).toBe(true);
-      expect(result.collectionId).toBeTruthy();
-      expect(result.tabAdded).toBe(true);
+      expect(result).toMatchObject({ success: true, collection: { name: 'New Collection via Modal' }, tab: page });
+      const { collection } = await testPage.evaluate(id => chrome.runtime.sendMessage({ action: 'getCompleteCollection', id }), result.collection.id);
+      expect(collection.folders.map(folder => folder.name)).toEqual(['Unsorted']);
+      expect(collection.tabs).toMatchObject([page]);
     });
   });
 

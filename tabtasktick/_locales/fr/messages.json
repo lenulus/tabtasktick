@@ -1031,9 +1031,6 @@
   "modal_collection_nameRequired": {
     "message": "Veuillez saisir un nom de collection"
   },
-  "modal_collection_createFailed": {
-    "message": "Échec de la création de la collection"
-  },
   "modal_collection_createdTitle": {
     "message": "Collection créée"
   },
@@ -1062,15 +1059,6 @@
   "modal_collection_noTabData": {
     "message": "Aucune donnée d'onglet disponible"
   },
-  "modal_collection_loadCollectionFailed": {
-    "message": "Échec du chargement de la collection"
-  },
-  "modal_collection_createFolderFailed": {
-    "message": "Échec de la création du dossier"
-  },
-  "modal_collection_addTabFailed": {
-    "message": "Échec de l'ajout de l'onglet"
-  },
   "modal_collection_errorMessage": {
     "message": "Erreur : $error$",
     "placeholders": {
@@ -1078,6 +1066,9 @@
         "content": "$1"
       }
     }
+  },
+  "collection_pageNotSavable": {
+    "message": "Les pages internes de Chrome ne peuvent pas être enregistrées dans une collection."
   },
   "modal_note_docTitle": {
     "message": "Ajouter une note à l'onglet"
@@ -1105,20 +1096,33 @@
   "modal_note_noTab": {
     "message": "Aucun onglet spécifié"
   },
-  "modal_note_notFound": {
-    "message": "Onglet introuvable"
+  "modal_note_chooseCollection": {
+    "message": "Les notes sont conservées avec les onglets d'une collection. Cet onglet n'est encore dans aucune, il est donc enregistré avec la note."
   },
-  "modal_note_notInCollection": {
-    "message": "Cet onglet n'est pas dans une collection. Utilisez d'abord « Ajouter à la collection »."
+  "modal_note_collectionPlaceholder": {
+    "message": "Choisissez une collection..."
   },
-  "modal_note_saveFailed": {
-    "message": "Échec de l'enregistrement de la note"
+  "modal_note_inCollection": {
+    "message": "Dans la collection « $name$ »",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "modal_note_savedTitle": {
     "message": "Note enregistrée"
   },
   "modal_note_savedAdded": {
     "message": "Note ajoutée à l'onglet"
+  },
+  "modal_note_savedInCollection": {
+    "message": "Onglet et note ajoutés à $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "modal_note_savedRemoved": {
     "message": "Note retirée de l'onglet"
@@ -6959,8 +6963,8 @@
   "dashboard_rules_confirmPurge": {
     "message": "Voulez-vous vraiment supprimer TOUTES les règles ? Cette action est irréversible."
   },
-  "dashboard_rules_templateInstalled": {
-    "message": "Modèle de règle installé avec succès"
+  "dashboard_rules_templateAdded": {
+    "message": "Modèle ajouté, mais désactivé. Vérifiez ce qu'il fait, puis activez-le."
   },
   "dashboard_rules_deleted": {
     "message": "Règle supprimée"
