@@ -218,6 +218,7 @@ function switchView(view, filter = null) {
     return;
   }
   targetView.classList.add('active');
+  targetView.parentElement.scrollTop = 0; // All views scroll in the same element
   state.set('currentView', view);
   
   // Load view-specific data

@@ -202,6 +202,41 @@ test.describe('Dashboard', () => {
     await dashboard.close();
   });
 
+  test('every view starts at the top, also when it is opened by its address or with Back', async ({ testPage, context, extensionId }) => {
+    const { windowId } = await openTabs(testPage, Array.from({ length: 12 }, (_, number) => `/scroll-${number}`));
+    const dashboard = await openDashboard(context, extensionId, 'overview');
+    await dashboard.setViewportSize({ width: 1360, height: 250 });
+    await dashboard.addStyleTag({ content: '.view { min-height: 1000px }' }); // Each view is long enough to scroll
+    const views = await dashboard.locator('.nav-item[data-view]').evaluateAll(items => items.map(item => item.dataset.view));
+    expect(views).toContain('tabs');
+    const content = dashboard.locator('.main-content');
+    const getPosition = async view => {
+      await expect(dashboard.locator(`#${view}`)).toBeVisible();
+      await dashboard.waitForTimeout(400); // Until the view has slid in and has its content
+      return content.evaluate(element => [element.scrollHeight > element.clientHeight + 40, element.scrollTop]);
+    };
+    const scrollDown = () => content.evaluate(element => { element.scrollTop = 100; });
+
+    for (const view of views) {
+      await scrollDown();
+      await dashboard.click(`.nav-item[data-view="${view}"]`);
+      expect([view, ...await getPosition(view)]).toEqual([view, true, 0]);
+    }
+
+    await scrollDown();
+    await dashboard.goBack();
+    const previous = views.at(-2);
+    expect([previous, ...await getPosition(previous)]).toEqual([previous, true, 0]);
+
+    for (const view of ['tabs', 'export-import']) {
+      await dashboard.goto('about:blank');
+      await dashboard.goto(`chrome-extension://${extensionId}/dashboard/dashboard.html#${view}`);
+      expect([view, ...await getPosition(view)]).toEqual([view, true, 0]);
+    }
+    await dashboard.close();
+    await testPage.evaluate(id => chrome.windows.remove(id), windowId);
+  });
+
   test('collections scroll with the page', async ({ testPage, context, extensionId }) => {
     for (let number = 1; number <= 12; number++) await send(testPage, { action: 'createCollection', params: { name: `Collection ${number}` } });
     const dashboard = await openDashboard(context, extensionId, 'collections');
