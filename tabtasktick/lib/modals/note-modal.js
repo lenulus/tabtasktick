@@ -138,7 +138,8 @@ class NoteModalController {
 
   /** The window is as high as the dialog needs it for a tab that is in a collection */
   async fitWindow() {
-    const missing = document.documentElement.scrollHeight - window.innerHeight;
+    // The heights that the browser gives as whole numbers can be one too low on high-resolution screens
+    const missing = Math.ceil(document.documentElement.getBoundingClientRect().height) + 1 - window.innerHeight;
     const { id, type, height } = await chrome.windows.getCurrent();
     if (missing > 0 && type === 'popup') await chrome.windows.update(id, { height: height + missing });
   }
