@@ -357,7 +357,7 @@ chrome.tabs (Chrome API)
 ```
 chrome.windows.onRemoved (Event)
   ↓
-WindowService.onRemoved listener (Orchestrator)
+ProgressiveSyncService.releaseWindow → WindowService.unbindCollectionFromWindow (Orchestrators)
   ↓
 CollectionService.unbindFromWindow (Execution)
   ↓
@@ -370,7 +370,7 @@ IndexedDB (Database)
 
 **Depth**: 5 layers (Event → Orchestrator → Execution → Storage Utilities → Database)
 
-**Why**: Requires event handling, state coordination, transaction management, and persistent storage. WindowService acts as orchestrator between Chrome events and execution services.
+**Why**: Requires event handling, state coordination, transaction management, and persistent storage. This is the only listener that may do it: whether the window was closed by the user or Chrome (`windowClosedAt`) is stored in the same transaction, because Chrome can end at any moment when it is quit.
 
 #### Task Query Chain
 

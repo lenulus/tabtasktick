@@ -253,7 +253,7 @@ Background (context menu click)
 | `tabs.onCreated` | Tab history, immediate rule triggers |
 | `tabs.onUpdated` | Immediate rule triggers on URL changes |
 | `tabs.onRemoved` | Track closure in history |
-| `windows.onRemoved` | Unbind collections from closed windows |
+| `windows.onRemoved` | Close the collections of closed windows (only in ProgressiveSyncService) |
 | `windows.onFocusChanged` | Update collection `lastAccessed` timestamps |
 | `commands.onCommand` | Keyboard shortcuts (Ctrl+Shift+S, Alt+Shift+G, Alt+Shift+D) |
 | `contextMenus.onClicked` | Context menu actions (snooze, group, rule, export) |

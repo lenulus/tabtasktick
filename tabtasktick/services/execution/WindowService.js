@@ -596,6 +596,7 @@ export async function bindCollectionToWindow(collectionId, windowId, open) {
  * in-memory cache entry. Idempotent - safe to call on already unbound collections.
  *
  * @param {string} collectionId - Collection ID to unbind
+ * @param {Object} [options] - As for CollectionService.unbindFromWindow
  *
  * @returns {Promise<Object>} Updated collection object
  * @returns {null} return.windowId - Now null
@@ -609,7 +610,7 @@ export async function bindCollectionToWindow(collectionId, windowId, open) {
  * console.log(collection.isActive); // false
  * console.log(collection.windowId); // null
  */
-export async function unbindCollectionFromWindow(collectionId) {
+export async function unbindCollectionFromWindow(collectionId, options) {
   // Get current collection state to find windowId for cache clearing
   const currentCollection = await getCollection(collectionId);
   if (!currentCollection) {
@@ -622,7 +623,7 @@ export async function unbindCollectionFromWindow(collectionId) {
   }
 
   // Delegate to CollectionService for persistence
-  const updated = await CollectionService.unbindFromWindow(collectionId);
+  const updated = await CollectionService.unbindFromWindow(collectionId, options);
 
   // Broadcast collection state change to all UI surfaces
   await broadcastCollectionUpdate(collectionId);

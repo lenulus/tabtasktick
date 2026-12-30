@@ -593,6 +593,7 @@ console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs
 - A window has one collection at most, and a collection has one window at most. Opening an open collection focuses its window (`alreadyOpen: true`)
 - A tab that is snoozed stays in its collection. A tab that is moved to another window is removed, and brings its note along if it comes back or if that window has a collection (`movedTabs`)
 - After a restart of Chrome all windows have new IDs. `connectRestoredWindows` finds the window of each collection that was open by its pages (`findRestoredWindow`), before `WindowService.rebuildCollectionCache` closes the collections that have none
+- When Chrome is quit, it can still tell that its windows were closed. `windowClosedAt` says so, and is stored in the same transaction that closes the collection: anything written after that can be lost
 - `tab.tabId` and `folder.groupId` are only stored while the collection is open. `bindToWindow` sets them and `unbindFromWindow` clears them
 
 **When to Use**: `captureWindow` and `restoreCollection` for saving and opening, followed by `trackCollection`. Call `refreshSettings` after changing a collection's settings, and `untrackCollection` before deleting it

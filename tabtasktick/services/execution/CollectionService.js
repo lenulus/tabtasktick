@@ -341,6 +341,7 @@ export async function bindToWindow(collectionId, windowId, { tabIds = new Map(),
         ...collection,
         windowId,
         isActive: true,
+        windowClosedAt: undefined,
         metadata: {
           ...collection.metadata,
           tabCount: tabs.length,
@@ -377,6 +378,10 @@ export async function bindToWindow(collectionId, windowId, { tabIds = new Map(),
  * Idempotent: Safe to call on already-saved collections.
  *
  * @param {string} collectionId - Collection ID to unbind
+ * @param {Object} [options]
+ * @param {boolean} [options.windowClosed=false] - The window was closed, and not by the extension.
+ *   Maybe Chrome is being quit, so `windowClosedAt` says when: see connectRestoredWindows in
+ *   ProgressiveSyncService. It has to be stored in the same step, because Chrome can end any moment
  *
  * @returns {Promise<Object>} Updated collection object
  * @returns {null} return.windowId - Now null
@@ -396,12 +401,13 @@ export async function bindToWindow(collectionId, windowId, { tabIds = new Map(),
  * await unbindFromWindow('col_already_saved');
  * // No error, collection remains saved
  */
-export async function unbindFromWindow(collectionId) {
+export async function unbindFromWindow(collectionId, { windowClosed = false } = {}) {
   const changes = await changeCompleteCollection(collectionId, ({ collection, folders, tabs }) => ({
     collection: {
       ...collection,
       windowId: null,
       isActive: false,
+      windowClosedAt: windowClosed ? Date.now() : undefined,
       metadata: {
         ...collection.metadata,
         lastAccessed: Date.now()

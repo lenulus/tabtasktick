@@ -640,11 +640,13 @@ describe('After a restart of Chrome', () => {
   test('also if Chrome still told that the windows were closed', async () => {
     const window2 = browser.openWindow([url('m'), url('n')]);
     const id2 = await save(window2.id, 'Second');
+    const lateWrites = jest.spyOn(chrome.storage.local, 'set').mockResolvedValue(); // Chrome ends before they are stored
     for (const collectionId of [id, id2]) {
       await chrome.windows.remove((await storage.getCompleteCollection(collectionId)).windowId);
     }
     await saved();
     expect([(await contents(id)).active, (await contents(id2)).active]).toEqual([false, false]);
+    lateWrites.mockRestore();
 
     await restartChrome(() => {
       browser.openWindow([url('m'), url('n')]);
