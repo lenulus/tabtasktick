@@ -139,6 +139,9 @@ body {
 /* Views */
 .view {
   display: none;
+  /* The address ends with the ID of the view, so Chrome scrolls to it. Without this, it scrolls past
+     the padding above (30px) and the distance that the view slides in (10px) */
+  scroll-margin-top: 40px;
 }
 
 .view.active {
