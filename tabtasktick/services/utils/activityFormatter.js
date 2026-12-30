@@ -42,6 +42,15 @@ export function formatRuleActivityMessage(ruleName, results, triggerType) {
 }
 
 /**
+ * What the lists of recent activity say about an entry
+ * @param {{action: string, details: string}} activity - As it is stored
+ * @returns {string} Starts with a capital letter, except for the name of a rule: it stays as the user wrote it
+ */
+export function getActivityText({ action, details }) {
+  return action === 'rule' ? details : details.charAt(0).toLocaleUpperCase() + details.slice(1);
+}
+
+/**
  * Format action type for display with proper grammar
  * @param {string} type - Action type
  * @returns {string} Formatted action description

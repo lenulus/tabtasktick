@@ -18,6 +18,8 @@ import { t, tPlural } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { formatDueDate, isOverdue, toDateInputValue } from '../services/utils/dueDate.js';
 import { getChangedFields } from '../services/utils/changedFields.js';
+import { sendMessage } from '../services/utils/messages.js';
+import { countLinkedTabs } from '../services/utils/tab-snapshot.js';
 
 export class TasksView {
   constructor(controller) {
@@ -328,14 +330,12 @@ export class TasksView {
 
     const actionButtons = isCompleted
       ? `
-          <button class="btn btn-link task-action" data-action="view-collection" data-collection-id="${escapeHtml(task.collectionId || '')}" ${!task.collectionId ? 'disabled' : ''}>${t('sidepanel_tasks_viewCollection')}</button>
           <button class="btn btn-danger task-action" data-action="delete" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_delete')}</button>
         `
       : `
-          <button class="btn btn-primary task-action" data-action="open-tabs" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_openTabs')}</button>
+          ${countLinkedTabs(task) > 0 ? `<button class="btn btn-primary task-action" data-action="open-tabs" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_openTabs')}</button>` : ''}
           <button class="btn btn-secondary task-action" data-action="mark-fixed" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_markFixed')}</button>
           <button class="btn btn-link task-action" data-action="edit" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_edit')}</button>
-          ${task.collectionId ? `<button class="btn btn-link task-action" data-action="view-collection" data-collection-id="${escapeHtml(task.collectionId)}">${t('sidepanel_tasks_viewCollection')}</button>` : ''}
           <button class="btn btn-danger task-action" data-action="delete" data-task-id="${escapeHtml(task.id)}">${t('sidepanel_tasks_delete')}</button>
         `;
 
@@ -434,9 +434,9 @@ export class TasksView {
     const activeIndicator = isActive ? ' 🟢' : '';
 
     return `
-      <span class="collection-badge" data-collection-id="${escapeHtml(collectionId)}">
+      <button class="collection-badge task-action" data-action="view-collection" data-collection-id="${escapeHtml(collectionId)}" title="${escapeHtml(t('sidepanel_tasks_viewCollection'))}">
         ${escapeHtml(collection.name || t('sidepanel_tasks_unnamed'))}${activeIndicator}
-      </span>
+      </button>
     `;
   }
 
@@ -496,23 +496,13 @@ export class TasksView {
 
   /**
    * Handle opening task tabs
-   * Phase 6 feature - placeholder for now
    */
   async handleOpenTabs(taskId) {
     try {
       notifications.show(t('sidepanel_tasks_openingTabs'), 'info');
 
-      const response = await chrome.runtime.sendMessage({
-        action: 'openTaskTabs',
-        taskId
-      });
-
-      if (response.error) {
-        throw new Error(response.error);
-      }
-
-      // Phase 11: response.tabsOpened (not response.opened)
-      const tabsOpened = response.tabsOpened || 0;
+      const { tabsOpened } = await sendMessage({ action: 'openTaskTabs', taskId });
+      if (tabsOpened === 0) throw new Error(t('sidepanel_tasks_openTabsFailed'));
       notifications.show(tPlural('sidepanel_tasks_openedTabs', tabsOpened), 'success');
 
       // Refresh data

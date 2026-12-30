@@ -469,18 +469,6 @@
       }
     }
   },
-  "popup_group_nextHour": {
-    "message": "Próxima hora"
-  },
-  "popup_group_today": {
-    "message": "Hoje"
-  },
-  "popup_group_tomorrow": {
-    "message": "Amanhã"
-  },
-  "popup_group_later": {
-    "message": "Mais tarde"
-  },
   "popup_time_now": {
     "message": "agora"
   },
@@ -1366,7 +1354,7 @@
     "message": "Agrupar por domínio"
   },
   "options_shortcut_group_desc": {
-    "message": "Organizar todas as abas em grupos por domínio"
+    "message": "Agrupar por domínio as abas da janela atual"
   },
   "options_shortcut_dupes_title": {
     "message": "Fechar duplicadas"
@@ -1429,7 +1417,7 @@
     "message": "Carregando versão..."
   },
   "options_about_desc": {
-    "message": "Extensão avançada de gerenciamento de abas e favoritos com automação inteligente."
+    "message": "Gerencie suas abas, coleções e tarefas, com regras que fazem o trabalho repetitivo por você."
   },
   "options_link_github": {
     "message": "GitHub"
@@ -1886,6 +1874,62 @@
   },
   "activity_noMatching": {
     "message": "Nenhuma aba correspondente encontrada"
+  },
+  "activity_ruleDeleted": {
+    "message": "Regra excluída: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_one": {
+    "message": "Todas as regras executadas: $count$ ação",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_other": {
+    "message": "Todas as regras executadas: $count$ ações",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_many": {
+    "message": "Todas as regras executadas: $count$ ações",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_one": {
+    "message": "Abas agrupadas por domínio em $count$ grupo",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_other": {
+    "message": "Abas agrupadas por domínio em $count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_many": {
+    "message": "Abas agrupadas por domínio em $count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "sidepanel_docTitle": {
     "message": "TabTaskTick"
@@ -2949,14 +2993,6 @@
   "sidepanel_detail_saveTaskFailed": {
     "message": "Falha ao salvar tarefa"
   },
-  "sidepanel_detail_openedTabs": {
-    "message": "$count$ aba(s) aberta(s) para a tarefa",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "sidepanel_detail_openTaskTabsFailed": {
     "message": "Falha ao abrir abas da tarefa"
   },
@@ -3335,6 +3371,9 @@
   },
   "dashboard_tabs_badgePinned": {
     "message": "Fixada"
+  },
+  "dashboard_tabs_extensionPage": {
+    "message": "Extensão"
   },
   "dashboard_tabs_badgePlaying": {
     "message": "Reproduzindo"
@@ -6306,8 +6345,8 @@
   "dashboard_snoozed_tomorrow": {
     "message": "Amanhã"
   },
-  "dashboard_snoozed_thisWeek": {
-    "message": "Esta semana"
+  "dashboard_snoozed_next7Days": {
+    "message": "Próximos 7 dias"
   },
   "dashboard_snoozed_later": {
     "message": "Mais tarde"

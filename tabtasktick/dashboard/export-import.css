@@ -369,15 +369,26 @@
 
 .setting-row label {
   font-weight: 500;
-  min-width: 100px;
+}
+
+.setting-row select + label {
+  margin-left: 16px;
 }
 
 .setting-row select,
+.setting-row input[type="time"],
 .setting-row input[type="number"] {
   padding: 8px 12px;
-  border: 1px solid var(--border, #ddd);
-  border-radius: 4px;
+  background: white;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
   font-size: 14px;
+}
+
+.setting-row select:focus,
+.setting-row input:focus {
+  outline: none;
+  border-color: #667eea;
 }
 
 .setting-row input[type="number"] {

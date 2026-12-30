@@ -361,7 +361,7 @@
         <div class="view-header">
           <h1 data-i18n="dashboard_history_title">Tab History</h1>
           <div class="header-actions">
-            <input type="date" id="historyDate" aria-label="Show one day" data-i18n-label="dashboard_history_dateLabel">
+            <input type="date" id="historyDate" class="filter-select" aria-label="Show one day" data-i18n-label="dashboard_history_dateLabel">
             <button class="btn btn-secondary" id="clearHistory" data-i18n="dashboard_history_clear">Clear History</button>
           </div>
         </div>
@@ -692,7 +692,7 @@
                         <option value="daily" selected data-i18n="dashboard_backup_freqDaily">Daily</option>
                         <option value="weekly" data-i18n="dashboard_backup_freqWeekly">Weekly</option>
                       </select>
-                      <label for="backupTime" style="margin-left: 16px;" data-i18n="dashboard_backup_time">Time:</label>
+                      <label for="backupTime" data-i18n="dashboard_backup_time">Time:</label>
                       <input type="time" id="backupTime">
                     </div>
 
@@ -737,7 +737,7 @@
         <div class="view-header">
           <h1 data-i18n="dashboard_tasks_title">Tasks</h1>
           <div class="header-actions">
-            <div class="view-toggle" style="display: inline-flex; gap: 2px; background: #f0f0f0; border-radius: 6px; padding: 2px; margin-right: 8px;">
+            <div class="view-toggle">
               <button class="view-toggle-btn active" data-view="kanban" title="Kanban View" id="tasksViewKanban" data-i18n-title="dashboard_tasks_kanbanTitle">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <rect x="3" y="3" width="7" height="18"></rect>

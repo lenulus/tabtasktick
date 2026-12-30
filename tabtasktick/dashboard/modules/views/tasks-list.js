@@ -8,7 +8,6 @@ import {
   changeTask,
   deleteTask,
   openTaskTabs,
-  countLinkedTabs,
   getPriorityLabel,
   getStatusLabel,
   showNewTaskModal,
@@ -23,6 +22,7 @@ import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { formatDueDate, isOverdue, toDateInputValue } from '../../../services/utils/dueDate.js';
 import { sendMessage } from '../../../services/utils/messages.js';
+import { countLinkedTabs } from '../../../services/utils/tab-snapshot.js';
 
 // ============================================================================
 // Main Load Function
@@ -205,6 +205,7 @@ function renderListRow(task, collectionMap) {
               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
             </svg>
           </button>
+          ${tabCount > 0 ? `
           <button class="btn-icon" data-action="open-tabs" data-task-id="${escapeHtml(task.id)}" title="${t('dashboard_tasks_actionOpenTabs')}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -212,6 +213,7 @@ function renderListRow(task, collectionMap) {
               <line x1="10" y1="14" x2="21" y2="3"></line>
             </svg>
           </button>
+          ` : ''}
         </div>
       </td>
     </tr>

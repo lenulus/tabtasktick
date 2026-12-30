@@ -389,18 +389,6 @@
       }
     }
   },
-  "popup_group_nextHour": {
-    "message": "1時間以内"
-  },
-  "popup_group_today": {
-    "message": "今日"
-  },
-  "popup_group_tomorrow": {
-    "message": "明日"
-  },
-  "popup_group_later": {
-    "message": "後で"
-  },
   "popup_time_now": {
     "message": "今"
   },
@@ -1157,7 +1145,7 @@
     "message": "ドメインでグループ化"
   },
   "options_shortcut_group_desc": {
-    "message": "すべてのタブをドメイングループに整理"
+    "message": "現在のウィンドウのタブをドメインでグループ化"
   },
   "options_shortcut_dupes_title": {
     "message": "重複を閉じる"
@@ -1220,7 +1208,7 @@
     "message": "バージョンを読み込み中..."
   },
   "options_about_desc": {
-    "message": "スマートな自動化機能を備えた高度なタブ・ブックマーク管理拡張機能。"
+    "message": "タブ、コレクション、タスクを管理し、決まった作業はルールに任せられます。"
   },
   "options_link_github": {
     "message": "GitHub"
@@ -1599,6 +1587,46 @@
   },
   "activity_noMatching": {
     "message": "一致するタブが見つかりません"
+  },
+  "activity_ruleDeleted": {
+    "message": "ルールを削除: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_one": {
+    "message": "すべてのルールを実行: $count$件のアクション",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_other": {
+    "message": "すべてのルールを実行: $count$件のアクション",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_one": {
+    "message": "タブをドメイン別に$count$個のグループにまとめました",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_other": {
+    "message": "タブをドメイン別に$count$個のグループにまとめました",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "sidepanel_docTitle": {
     "message": "TabTaskTick"
@@ -2638,14 +2666,6 @@
   "sidepanel_detail_saveTaskFailed": {
     "message": "タスクの保存に失敗しました"
   },
-  "sidepanel_detail_openedTabs": {
-    "message": "タスクの $count$個のタブを開きました",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "sidepanel_detail_openTaskTabsFailed": {
     "message": "タスクのタブを開けませんでした"
   },
@@ -3016,6 +3036,9 @@
   },
   "dashboard_tabs_badgePinned": {
     "message": "ピン留め"
+  },
+  "dashboard_tabs_extensionPage": {
+    "message": "拡張機能"
   },
   "dashboard_tabs_badgePlaying": {
     "message": "再生中"
@@ -5607,8 +5630,8 @@
   "dashboard_snoozed_tomorrow": {
     "message": "明日"
   },
-  "dashboard_snoozed_thisWeek": {
-    "message": "今週"
+  "dashboard_snoozed_next7Days": {
+    "message": "今後7日間"
   },
   "dashboard_snoozed_later": {
     "message": "後で"

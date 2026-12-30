@@ -4,6 +4,7 @@
 import { getTimeAgo } from '../core/utils.js';
 import state from '../core/state.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { getActivityText } from '../../../services/utils/activityFormatter.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { formatDuration } from '../../../services/utils/duration.js';
 import { sendMessage } from '../../../services/utils/messages.js';
@@ -107,7 +108,7 @@ export async function updateRecentActivity(filter = 'all') {
   const formattedActivities = recentActivities.map(activity => ({
     icon: activity.icon,
     color: activity.color,
-    text: activity.details,
+    text: getActivityText(activity),
     time: getTimeAgo(activity.timestamp),
     source: activity.source
   }));

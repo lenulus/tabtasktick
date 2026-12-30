@@ -163,9 +163,8 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
   const exportDate = now.toISOString();
   const exportDateReadable = now.toLocaleString();
 
-  const windowsArray = Array.isArray(windows) ? windows : [windows];
-  const windowNames = await getWindowNames(windowsArray, tabs);
-  const sessionWindows = windowsArray.map(window => {
+  const windowNames = await getWindowNames(windows, tabs);
+  const sessionWindows = windows.map(window => {
     const windowTabs = tabs.filter(t => t.windowId === window.id);
     const signature = getWindowSignature(windowTabs);
     return {
@@ -221,7 +220,7 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
   });
 
   const sessionGroups = groups.map(group => {
-    const window = windowsArray.find(w => w.id === group.windowId);
+    const window = windows.find(w => w.id === group.windowId);
     const groupTabs = tabs.filter(t => t.groupId === group.id);
 
     return {
@@ -244,14 +243,14 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
     created: exportDate,
     createdReadable: exportDateReadable,
     scope: options.scope || 'all-windows',
-    description: `${tabs.length} tabs across ${windowsArray.length} window${windowsArray.length > 1 ? 's' : ''}`,
+    description: `${tabs.length} tabs across ${windows.length} window${windows.length > 1 ? 's' : ''}`,
     browser: navigator.userAgent,
     extension: {
       name: 'TabTaskTick',
       version: chrome.runtime.getManifest().version
     },
     session: {
-      summary: `${windowsArray.length} window${windowsArray.length > 1 ? 's' : ''}, ${tabs.length} tabs, ${groups.length} groups`,
+      summary: `${windows.length} window${windows.length > 1 ? 's' : ''}, ${tabs.length} tabs, ${groups.length} groups`,
       windows: sessionWindows,
       tabs: sessionTabs,
       groups: sessionGroups
@@ -300,8 +299,25 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
   return exportData;
 }
 
+/**
+ * What each window is called in an export that people read, by its ID. No name comes twice: in a
+ * spreadsheet, it is the only thing that tells the windows apart
+ */
+async function getShownWindowNames(windows, tabs) {
+  const givenNames = await getWindowNames(windows, tabs);
+  const used = new Set();
+  return Object.fromEntries(windows.map(({ id }, index) => {
+    const windowTabs = tabs.filter(tab => tab.windowId === id);
+    const wanted = givenNames[id] ?? getDefaultWindowName(windowTabs, index + 1);
+    let name = wanted;
+    for (let number = 2; used.has(name); number++) name = `${wanted} ${number}`;
+    used.add(name);
+    return [id, name];
+  }));
+}
 
-async function buildCSVExport(tabs, groups) {
+async function buildCSVExport(tabs, windows, groups) {
+  const windowNames = await getShownWindowNames(windows, tabs);
   const headers = ['Window', 'Group', 'Position', 'Title', 'URL', 'Domain', 'Pinned', 'Active', 'Created', 'Last Accessed'];
   const rows = [headers];
 
@@ -316,10 +332,10 @@ async function buildCSVExport(tabs, groups) {
     }
 
     const row = [
-      `Window ${tab.windowId}`,
+      windowNames[tab.windowId],
       group ? group.title : '',
       tab.index.toString(),
-      tab.title.replace(/"/g, '""'),
+      tab.title,
       tab.url,
       domain,
       tab.pinned ? 'true' : 'false',
@@ -353,8 +369,7 @@ function formatCount(count, word) {
 }
 
 async function buildMarkdownExport(tabs, windows, groups, options, state) {
-  const windowsArray = Array.isArray(windows) ? windows : [windows];
-  const windowNames = await getWindowNames(windowsArray, tabs);
+  const windowNames = await getShownWindowNames(windows, tabs);
   const snoozedTabs = options.includeSnoozed !== false ? await SnoozeService.getSnoozedTabs() : [];
   const activeRules = options.includeRules !== false ? state.rules.filter(rule => rule.enabled) : [];
   const getGroupName = group => escapeMarkdown(group.title || UNNAMED_GROUP_LABEL);
@@ -362,7 +377,7 @@ async function buildMarkdownExport(tabs, windows, groups, options, state) {
   let markdown = `# TabTaskTick Export - ${new Date().toLocaleDateString()}\n\n`;
 
   markdown += '## Summary\n';
-  markdown += `- **Open Tabs**: ${tabs.length} in ${formatCount(windowsArray.length, 'window')}\n`;
+  markdown += `- **Open Tabs**: ${tabs.length} in ${formatCount(windows.length, 'window')}\n`;
   markdown += `- **Tab Groups**: ${groups.length}\n`;
   if (snoozedTabs.length > 0) markdown += `- **Snoozed Tabs**: ${snoozedTabs.length}\n`;
   if (activeRules.length > 0) markdown += `- **Active Rules**: ${activeRules.length}\n`;
@@ -370,15 +385,14 @@ async function buildMarkdownExport(tabs, windows, groups, options, state) {
 
   markdown += '## Windows\n\n';
 
-  windowsArray.forEach((window, windowIndex) => {
+  windows.forEach(window => {
     const windowTabs = tabs.filter(t => t.windowId === window.id);
     const sections = groups.filter(g => g.windowId === window.id)
       .map(group => ({ name: getGroupName(group), tabs: windowTabs.filter(t => t.groupId === group.id) }));
     const ungroupedTabs = windowTabs.filter(t => t.groupId === -1);
     if (ungroupedTabs.length > 0) sections.push({ name: 'Ungrouped Tabs', tabs: ungroupedTabs });
 
-    const heading = windowNames[window.id] ?? getDefaultWindowName(windowTabs, windowIndex + 1);
-    markdown += `### ${escapeMarkdown(heading)} (${formatCount(windowTabs.length, 'tab')})\n\n`;
+    markdown += `### ${escapeMarkdown(windowNames[window.id])} (${formatCount(windowTabs.length, 'tab')})\n\n`;
 
     for (const section of sections) {
       markdown += `#### ${section.name} (${section.tabs.length})\n`;
@@ -493,7 +507,7 @@ export async function exportData(options = {}, state) {
     tab.url ? tab : { ...tab, url: tab.pendingUrl } // Until its page answers, a new tab has no address of its own
   ));
   const windows = isOneWindow
-    ? await chrome.windows.get(currentWindowId)
+    ? [await chrome.windows.get(currentWindowId)]
     : (await chrome.windows.getAll()).filter(isWanted);
   const tabGroupIds = new Set(tabs.map(tab => tab.groupId));
   const groups = (await chrome.tabGroups.query(query)).filter(group => tabGroupIds.has(group.id));
@@ -502,7 +516,7 @@ export async function exportData(options = {}, state) {
   case 'json':
     return await buildJSONExport(tabs, windows, groups, options, state);
   case 'csv':
-    return await buildCSVExport(tabs, groups);
+    return await buildCSVExport(tabs, windows, groups);
   case 'markdown':
     return await buildMarkdownExport(tabs, windows, groups, options, state);
   default:

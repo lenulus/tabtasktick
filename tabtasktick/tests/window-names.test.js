@@ -40,6 +40,12 @@ test('a name that nobody has given follows what is open', async () => {
   expect(browser.storage).toMatchObject({ windowNames: {}, namedWindowSignatures: {} });
 });
 
+test('only websites give their name to a window', async () => {
+  browser.openWindow(['chrome-extension://jomjmhhkpbeiamnhemijhcmggcaimlcc/a.html', 'chrome-extension://jomjmhhkpbeiamnhemijhcmggcaimlcc/b.html']);
+  browser.openWindow(['chrome://newtab/', 'chrome://newtab/', 'about:blank', '']);
+  expect(Object.values(await show())).toEqual(['Window 1', 'Window 2']);
+});
+
 test('a name can be given, changed and removed', async () => {
   const { id } = browser.openWindow(github);
   for (const [name, shown] of [['Work', 'Work'], [' Office ', 'Office'], ['', 'Github Window'], [null, 'Github Window']]) {

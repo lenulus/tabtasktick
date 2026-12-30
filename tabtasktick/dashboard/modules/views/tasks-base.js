@@ -15,6 +15,7 @@ import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { formatDueDate, isOverdue, toDateInputValue } from '../../../services/utils/dueDate.js';
 import { sendMessage } from '../../../services/utils/messages.js';
+import { countLinkedTabs } from '../../../services/utils/tab-snapshot.js';
 import { getChangedFields } from '../../../services/utils/changedFields.js';
 import { ignoreWhileRunning } from '../../../services/utils/serialQueue.js';
 
@@ -210,11 +211,6 @@ export async function openTaskTabs(task) {
   }
 }
 
-/** Number of pages that are linked to a task. Tasks of older versions link to tabs of their collection */
-export function countLinkedTabs(task) {
-  return task.tabReferences?.length || task.tabIds?.length || 0;
-}
-
 export function getStatusLabel(status) {
   const labels = {
     open: t('dashboard_tasks_statusOpen'),
@@ -303,7 +299,7 @@ function showTaskDetailModal(task, collections) {
 
     modalService.create({
       id: 'taskDetailModal',
-      title: t('dashboard_tasks_detailTitle'),
+      title: '',
       size: 'lg',
       body: bodyHtml,
       footer: footerHtml,
@@ -315,8 +311,9 @@ function showTaskDetailModal(task, collections) {
     });
   }
 
-  // A new task cannot be deleted
-  document.getElementById('deleteTaskBtn').style.display = task.createdAt ? '' : 'none';
+  const isNew = !task.createdAt;
+  modalService.updateTitle('taskDetailModal', isNew ? t('dashboard_tasks_newTask') : t('dashboard_tasks_detailTitle'));
+  document.getElementById('deleteTaskBtn').style.display = isNew ? 'none' : '';
 
   // Populate modal with task data
   document.getElementById('taskDetailId').value = task.id;

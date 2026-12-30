@@ -104,6 +104,21 @@ body {
   flex-shrink: 0;
 }
 
+/* In a narrow panel, the search has a line of its own */
+@media (max-width: 480px) {
+  .header-actions {
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    flex-basis: 100%;
+  }
+
+  .header-actions .btn-primary {
+    flex: 1;
+  }
+}
+
 /* View Switcher */
 .view-switcher {
   display: flex;
@@ -368,10 +383,23 @@ body {
   padding: 2px 8px;
 }
 
-.collection-actions {
-  display: flex;
+/* Buttons that do not fit into one line are below each other in columns of the same width */
+.collection-actions,
+.collection-actions-detail {
+  display: grid;
   gap: var(--spacing-sm);
-  flex-wrap: wrap;
+}
+
+.collection-actions {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.collection-actions .btn {
+  padding: 6px 4px;
+}
+
+.collection-actions-detail {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .btn-sm {
@@ -736,13 +764,6 @@ body {
   font-size: 10px;
   color: var(--text-muted);
   pointer-events: none;
-}
-
-/* Collection Actions */
-.collection-actions-detail {
-  display: flex;
-  gap: var(--spacing-sm);
-  flex-wrap: wrap;
 }
 
 /* Empty State */
@@ -1308,7 +1329,10 @@ body {
 }
 
 /* Collection Badge */
-.collection-badge {
+.task-meta .collection-badge {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
   font-size: 11px;
   padding: 2px 6px;
   border-radius: var(--radius-sm);
@@ -1319,6 +1343,11 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.task-meta .collection-badge:hover {
+  color: var(--primary-color);
+  text-decoration: underline;
 }
 
 /* Due Date */
@@ -1448,26 +1477,26 @@ textarea.form-control {
    ============================================ */
 
 .filter-toggle-btn {
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-xl);
   background: transparent;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border: none;
+  border-left: 1px solid var(--border-color);
   color: var(--text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.2s;
-  margin-left: auto;
 }
 
 .filter-toggle-btn:hover {
-  background: var(--bg-secondary);
+  background: var(--bg-tertiary);
   color: var(--text-primary);
 }
 
 .filter-toggle-btn.active {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  border: none;
 }
 
 .filters-panel {
@@ -1655,14 +1684,29 @@ textarea.form-control {
 .presentation-controls {
   display: flex;
   align-items: center;
-  gap: var(--spacing-lg);
-  flex-wrap: wrap;
+  gap: var(--spacing-md) var(--spacing-xl);
 }
 
 .control-group {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-md);
+}
+
+/* In a narrow panel, the controls are below each other, with their fields in one column */
+@media (max-width: 480px) {
+  .presentation-controls {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .control-group {
+    display: contents;
+  }
+
+  .control-group:first-child .control-select {
+    grid-column: 2 / -1;
+  }
 }
 
 .control-label {
@@ -1867,8 +1911,72 @@ textarea.form-control {
 }
 
 /* Phase 8: Sync Status Section */
+/* Settings of a collection */
+.settings-details summary {
+  cursor: pointer;
+}
+
+.settings-details:not([open]) .section-header-detail {
+  margin-bottom: 0;
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+  font-size: 13px;
+}
+
+.settings-info,
+.setting-description {
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.setting-label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  cursor: pointer;
+}
+
+.setting-checkbox {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.setting-text strong,
+.setting-description {
+  display: block;
+}
+
+.setting-text strong {
+  font-weight: 600;
+}
+
+.setting-label-slider {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.setting-slider {
+  width: 100%;
+  accent-color: var(--primary-color);
+}
+
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.settings-footer {
+  text-align: right;
+}
+
 .sync-status {
-  margin-top: 16px;
   padding: 12px;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);

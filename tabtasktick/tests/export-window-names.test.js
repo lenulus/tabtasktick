@@ -157,4 +157,32 @@ describe('exportData - custom window names', () => {
       ['C', '<https://example.com/c>', expect.any(String), 'Rule: Old articles']
     ]);
   });
+
+  it('writes a spreadsheet with each title as it is, and one name for each window', async () => {
+    installStatefulStorage({ windowNames: { 4: 'Work' } });
+    const tab = (id, windowId, url, title, more = {}) => ({ id, windowId, groupId: -1, url, title, pinned: false, active: false, index: 0, ...more });
+    mockBrowser(
+      [
+        tab(40, 3, 'https://example.com/a', 'What does "use strict" do, exactly?', { groupId: 5 }),
+        tab(41, 3, 'https://example.com/b', 'B'),
+        tab(42, 4, 'https://example.com/c', 'C'),
+        tab(43, 9, 'https://example.com/d', 'D'),
+        tab(44, 9, 'https://example.com/e', 'E')
+      ],
+      [{ id: 3 }, { id: 4 }, { id: 9 }]
+    );
+    chrome.tabGroups.query.mockResolvedValue([{ id: 5, windowId: 3, title: '"Quoted"', color: 'blue' }]);
+
+    const { csv } = await exportData({ format: 'csv' }, {});
+
+    const cells = csv.split('\n').map(line => line.slice(1, -1).split('","').map(cell => cell.replace(/""/g, '"')));
+    expect(cells.map(row => row.slice(0, 4))).toEqual([
+      ['Window', 'Group', 'Position', 'Title'],
+      ['Example Window', '"Quoted"', '0', 'What does "use strict" do, exactly?'],
+      ['Example Window', '', '0', 'B'],
+      ['Work', '', '0', 'C'],
+      ['Example Window 2', '', '0', 'D'],
+      ['Example Window 2', '', '0', 'E']
+    ]);
+  });
 });

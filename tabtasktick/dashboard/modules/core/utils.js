@@ -5,12 +5,14 @@
 import { t } from '../../../services/utils/i18n.js';
 
 /**
- * Host name of an address
+ * What is shown as the website of a tab
  * @param {string} url
- * @returns {string} For example "www.example.com", or "" for a tab that has no address yet
+ * @returns {string} For example "www.example.com", or "" for a tab that has no address yet. Pages
+ *   of extensions have an internal ID there, so they show the name instead
  */
-export function getHostname(url) {
-  return URL.canParse(url) ? new URL(url).hostname : '';
+export function getWebsiteName(url) {
+  if (!url?.startsWith('chrome-extension:')) return URL.canParse(url) ? new URL(url).hostname : '';
+  return url.startsWith(chrome.runtime.getURL('')) ? 'TabTaskTick' : t('dashboard_tabs_extensionPage');
 }
 
 /**

@@ -12,9 +12,9 @@
 import { notifications } from './components/notification.js';
 import { modal } from './components/modal.js';
 import { EmojiPicker } from './components/emoji-picker.js';
-import { getCurrentTabSnapshot } from '../services/utils/tab-snapshot.js';
+import { countLinkedTabs, getCurrentTabSnapshot } from '../services/utils/tab-snapshot.js';
 import { TabChipRenderer } from './components/tab-chip-renderer.js';
-import { t } from '../services/utils/i18n.js';
+import { t, tPlural } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { getFaviconUrl } from '../services/utils/favicon.js';
 import { toDateInputValue } from '../services/utils/dueDate.js';
@@ -372,9 +372,11 @@ export class CollectionDetailView {
         </div>
         ${tabsPreview}
         <div class="task-actions-detail">
+          ${countLinkedTabs(task) > 0 ? `
           <button class="btn-icon" data-action="open-task-tabs" data-task-id="${escapeHtml(task.id)}" title="${escapeHtml(t('sidepanel_detail_openTabsTitle'))}">
             📂
           </button>
+          ` : ''}
           <button class="btn-icon" data-action="mark-fixed" data-task-id="${escapeHtml(task.id)}" title="${escapeHtml(t('sidepanel_detail_markFixedTitle'))}">
             ✓
           </button>
@@ -946,13 +948,9 @@ export class CollectionDetailView {
    */
   async handleOpenTaskTabs(taskId) {
     try {
-      const result = await this.controller.sendMessage('openTaskTabs', { taskId });
-
-      if (result?.success) {
-        notifications.success(t('sidepanel_detail_openedTabs', String(result.tabsOpened || 0)));
-      } else {
-        notifications.error(t('sidepanel_detail_openTaskTabsFailed'));
-      }
+      const { tabsOpened } = await this.controller.sendMessage('openTaskTabs', { taskId });
+      if (tabsOpened === 0) throw new Error('None of the tabs could be opened');
+      notifications.success(tPlural('sidepanel_tasks_openedTabs', tabsOpened));
     } catch (error) {
       console.error('Failed to open task tabs:', error);
       notifications.error(t('sidepanel_detail_openTaskTabsFailed'));

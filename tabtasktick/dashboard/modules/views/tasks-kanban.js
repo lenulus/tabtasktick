@@ -6,7 +6,6 @@ import { showNotification } from '../core/shared-utils.js';
 import {
   loadTasksData,
   openTaskTabs,
-  countLinkedTabs,
   getStatusLabel,
   showNewTaskModal,
   editTask,
@@ -19,6 +18,7 @@ import keyboardShortcuts from '../keyboard-shortcuts.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { sendMessage } from '../../../services/utils/messages.js';
+import { countLinkedTabs } from '../../../services/utils/tab-snapshot.js';
 
 // Kanban columns, one for each status
 const KANBAN_COLUMNS = [
@@ -147,6 +147,7 @@ function renderKanbanCard(task, collections) {
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
           </svg>
         </button>
+        ${tabCount > 0 ? `
         <button class="btn-icon" data-action="open-tabs" data-task-id="${escapeHtml(task.id)}" title="${t('dashboard_tasks_actionOpenTabs')}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -154,6 +155,7 @@ function renderKanbanCard(task, collections) {
             <line x1="10" y1="14" x2="21" y2="3"></line>
           </svg>
         </button>
+        ` : ''}
       </div>
     </div>
   `;

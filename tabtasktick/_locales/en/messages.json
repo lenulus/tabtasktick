@@ -189,10 +189,6 @@
     "message": "Delete snoozed tab \"$title$\"?",
     "placeholders": { "title": { "content": "$1" } }
   },
-  "popup_group_nextHour": { "message": "Next Hour" },
-  "popup_group_today": { "message": "Today" },
-  "popup_group_tomorrow": { "message": "Tomorrow" },
-  "popup_group_later": { "message": "Later" },
   "popup_time_now": { "message": "now" },
 
   "popup_notify_loadStatsFailed": { "message": "Failed to load statistics" },
@@ -506,7 +502,7 @@
   "options_shortcut_snooze_title": { "message": "Quick Snooze" },
   "options_shortcut_snooze_desc": { "message": "Snooze the current tab for 2 hours" },
   "options_shortcut_group_title": { "message": "Group by Domain" },
-  "options_shortcut_group_desc": { "message": "Organize all tabs into domain groups" },
+  "options_shortcut_group_desc": { "message": "Group the tabs of the current window by domain" },
   "options_shortcut_dupes_title": { "message": "Close Duplicates" },
   "options_shortcut_dupes_desc": { "message": "Close all duplicate tabs" },
   "options_shortcut_notSet": { "message": "Not set" },
@@ -527,7 +523,7 @@
   "options_openDashboard_desc": { "message": "Access advanced export/import features with multiple formats and scheduling" },
   "options_openDashboard_btn": { "message": "Open Dashboard" },
   "options_version_loading": { "message": "Version loading..." },
-  "options_about_desc": { "message": "Advanced tab and bookmark management extension with intelligent automation." },
+  "options_about_desc": { "message": "Manage your tabs, collections and tasks, with rules that do the routine work for you." },
   "options_link_github": { "message": "GitHub" },
   "options_link_reportIssue": { "message": "Report Issue" },
   "options_saved": { "message": "Settings saved successfully!" },
@@ -685,6 +681,26 @@
   "activity_actionNoun_one": { "message": "action" },
   "activity_actionNoun_other": { "message": "actions" },
   "activity_noMatching": { "message": "No matching tabs found" },
+  "activity_ruleDeleted": {
+    "message": "Deleted rule: $name$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "activity_allRulesRun_one": {
+    "message": "Ran all rules: $count$ action",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "activity_allRulesRun_other": {
+    "message": "Ran all rules: $count$ actions",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "activity_groupedByDomain_one": {
+    "message": "Grouped tabs by domain into $count$ group",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "activity_groupedByDomain_other": {
+    "message": "Grouped tabs by domain into $count$ groups",
+    "placeholders": { "count": { "content": "$1" } }
+  },
 
   "sidepanel_docTitle": { "message": "TabTaskTick" },
   "sidepanel_searchPlaceholder": { "message": "Search collections & tasks..." },
@@ -1081,10 +1097,6 @@
   "sidepanel_detail_taskUpdated": { "message": "Task updated" },
   "sidepanel_detail_taskCreated": { "message": "Task created" },
   "sidepanel_detail_saveTaskFailed": { "message": "Failed to save task" },
-  "sidepanel_detail_openedTabs": {
-    "message": "Opened $count$ tab(s) for task",
-    "placeholders": { "count": { "content": "$1" } }
-  },
   "sidepanel_detail_openTaskTabsFailed": { "message": "Failed to open task tabs" },
   "sidepanel_detail_markedFixed": { "message": "Task marked as fixed" },
   "sidepanel_detail_updateTaskFailed": { "message": "Failed to update task" },
@@ -1203,6 +1215,7 @@
   "dashboard_tabs_noTabsTitle": { "message": "No tabs found" },
   "dashboard_tabs_noTabsText": { "message": "No tabs match your current filter" },
   "dashboard_tabs_badgePinned": { "message": "Pinned" },
+  "dashboard_tabs_extensionPage": { "message": "Extension" },
   "dashboard_tabs_badgePlaying": { "message": "Playing" },
   "dashboard_tabs_unknownWindow": { "message": "Unknown Window" },
   "dashboard_tabs_lastAccessed": { "message": "• Last accessed: $time$", "placeholders": { "time": { "content": "$1" } } },
@@ -2195,7 +2208,7 @@
   "dashboard_snoozed_within1Hour": { "message": "Within 1 hour" },
   "dashboard_snoozed_today": { "message": "Today" },
   "dashboard_snoozed_tomorrow": { "message": "Tomorrow" },
-  "dashboard_snoozed_thisWeek": { "message": "This week" },
+  "dashboard_snoozed_next7Days": { "message": "Next 7 days" },
   "dashboard_snoozed_later": { "message": "Later" },
   "dashboard_snoozed_wakeAtToday": {
     "message": "Today at $time$",

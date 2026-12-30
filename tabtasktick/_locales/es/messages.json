@@ -444,18 +444,6 @@
       }
     }
   },
-  "popup_group_nextHour": {
-    "message": "Próxima hora"
-  },
-  "popup_group_today": {
-    "message": "Hoy"
-  },
-  "popup_group_tomorrow": {
-    "message": "Mañana"
-  },
-  "popup_group_later": {
-    "message": "Más tarde"
-  },
   "popup_time_now": {
     "message": "ahora"
   },
@@ -1204,7 +1192,7 @@
     "message": "Agrupar por dominio"
   },
   "options_shortcut_group_desc": {
-    "message": "Organiza todas las pestañas en grupos por dominio"
+    "message": "Agrupa por dominio las pestañas de la ventana actual"
   },
   "options_shortcut_dupes_title": {
     "message": "Cerrar duplicadas"
@@ -1267,7 +1255,7 @@
     "message": "Cargando versión..."
   },
   "options_about_desc": {
-    "message": "Extensión avanzada de gestión de pestañas y marcadores con automatización inteligente."
+    "message": "Gestiona tus pestañas, colecciones y tareas, con reglas que hacen el trabajo rutinario por ti."
   },
   "options_link_github": {
     "message": "GitHub"
@@ -1646,6 +1634,62 @@
   },
   "activity_noMatching": {
     "message": "No se encontraron pestañas coincidentes"
+  },
+  "activity_ruleDeleted": {
+    "message": "Regla eliminada: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_one": {
+    "message": "Todas las reglas ejecutadas: $count$ acción",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_other": {
+    "message": "Todas las reglas ejecutadas: $count$ acciones",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_many": {
+    "message": "Todas las reglas ejecutadas: $count$ acciones",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_one": {
+    "message": "Pestañas agrupadas por dominio en $count$ grupo",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_other": {
+    "message": "Pestañas agrupadas por dominio en $count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_many": {
+    "message": "Pestañas agrupadas por dominio en $count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "sidepanel_docTitle": {
     "message": "TabTaskTick"
@@ -2685,14 +2729,6 @@
   "sidepanel_detail_saveTaskFailed": {
     "message": "No se pudo guardar la tarea"
   },
-  "sidepanel_detail_openedTabs": {
-    "message": "Se abrieron $count$ pestaña(s) para la tarea",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "sidepanel_detail_openTaskTabsFailed": {
     "message": "No se pudieron abrir las pestañas de la tarea"
   },
@@ -3071,6 +3107,9 @@
   },
   "dashboard_tabs_badgePinned": {
     "message": "Fijada"
+  },
+  "dashboard_tabs_extensionPage": {
+    "message": "Extensión"
   },
   "dashboard_tabs_badgePlaying": {
     "message": "Reproduciendo"
@@ -5716,8 +5755,8 @@
   "dashboard_snoozed_tomorrow": {
     "message": "Mañana"
   },
-  "dashboard_snoozed_thisWeek": {
-    "message": "Esta semana"
+  "dashboard_snoozed_next7Days": {
+    "message": "Próximos 7 días"
   },
   "dashboard_snoozed_later": {
     "message": "Más tarde"
