@@ -12,7 +12,7 @@
 import { notifications } from './components/notification.js';
 import { modal } from './components/modal.js';
 import { EmojiPicker } from './components/emoji-picker.js';
-import { countLinkedTabs, getCurrentTabSnapshot } from '../services/utils/tab-snapshot.js';
+import { countLinkedTabs, getCurrentTabSnapshot, getLinkedTabs } from '../services/utils/tab-snapshot.js';
 import { TabChipRenderer } from './components/tab-chip-renderer.js';
 import { t, tPlural } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
@@ -343,15 +343,11 @@ export class CollectionDetailView {
       low: '⚪'
     }[task.priority || 'medium'];
 
-    // Get referenced tabs
-    const referencedTabs = (task.tabIds || [])
-      .map(tabId => allTabs.find(t => t.id === tabId))
-      .filter(Boolean);
-
-    const tabsPreview = referencedTabs.length > 0
+    const linkedTabs = getLinkedTabs(task, allTabs);
+    const tabsPreview = linkedTabs.length > 0
       ? `<div class="task-tabs-preview">
-           → ${referencedTabs.slice(0, 2).map(tabRef => escapeHtml(tabRef.title || tabRef.url)).join(', ')}
-           ${referencedTabs.length > 2 ? escapeHtml(t('sidepanel_detail_moreTabs', String(referencedTabs.length - 2))) : ''}
+           ${linkedTabs.slice(0, 2).map(({ title, url }) => `<div title="${escapeHtml(url)}">→ ${escapeHtml(title || url)}</div>`).join('')}
+           ${linkedTabs.length > 2 ? `<div>${escapeHtml(t('sidepanel_detail_moreTabs', String(linkedTabs.length - 2)))}</div>` : ''}
          </div>`
       : '';
 

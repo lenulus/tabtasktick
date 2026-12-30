@@ -1606,6 +1606,18 @@
   "activity_noMatching": {
     "message": "Keine passenden Tabs gefunden"
   },
+  "activity_trigger_manual": {
+    "message": "manuell"
+  },
+  "activity_trigger_immediate": {
+    "message": "bei Tab-Ereignis"
+  },
+  "activity_trigger_repeat": {
+    "message": "wiederkehrend"
+  },
+  "activity_trigger_once": {
+    "message": "einmalig"
+  },
   "activity_ruleDeleted": {
     "message": "Regel gelöscht: $name$",
     "placeholders": {
@@ -2485,7 +2497,7 @@
     }
   },
   "sidepanel_detail_moreTabs": {
-    "message": ", +$count$ weitere",
+    "message": "+$count$ weitere",
     "placeholders": {
       "count": {
         "content": "$1"

@@ -34,6 +34,18 @@ export function countLinkedTabs(task) {
 }
 
 /**
+ * Pages that are linked to a task
+ *
+ * @param {Object} task
+ * @param {Object[]} savedTabs - Tabs of its collection, for tasks of older versions
+ * @returns {Array<{title: string, url: string}>}
+ */
+export function getLinkedTabs(task, savedTabs) {
+  if (task.tabReferences?.length) return task.tabReferences;
+  return (task.tabIds || []).map(tabId => savedTabs.find(tab => tab.id === tabId)).filter(Boolean);
+}
+
+/**
  * Get current active tab snapshot
  *
  * @returns {Promise<Object|null>} Tab snapshot or null if no active tab

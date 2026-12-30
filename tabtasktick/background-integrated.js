@@ -1196,27 +1196,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
           
       case 'groupByDomain':
-        // Group tabs by domain using unified groupTabs service
-        const scope = request.scope || 'targeted';
-        const targetWindowId = request.windowId;
-
-        // Get all tabs (or specific window tabs based on scope)
-        let tabsToGroup;
-        if (scope === 'global' || scope === 'per_window') {
-          tabsToGroup = await chrome.tabs.query({});
-        } else {
-          tabsToGroup = await chrome.tabs.query({ windowId: targetWindowId });
-        }
-
-        const tabIds = tabsToGroup.map(t => t.id);
-
-        const groupByDomainResult = await groupTabs(tabIds, {
-          byDomain: true,
-          scope: scope,
-          targetWindowId: targetWindowId
-        });
-
-        sendResponse(groupByDomainResult);
+        sendResponse(await groupTabsByDomain(request));
         break;
           
       case 'snoozeCurrent':
@@ -1943,23 +1923,21 @@ async function quickSnoozeCurrent(minutes = 120) {
   return { success: false, error: 'No active tab' };
 }
 
-// Group tabs in current window by domain
-async function groupCurrentWindowByDomain() {
-  const currentWindow = await chrome.windows.getCurrent();
-  const tabs = await chrome.tabs.query({ windowId: currentWindow.id });
-  const tabIds = tabs.map(t => t.id);
+/**
+ * Groups tabs by domain for the user, and notes it in the history
+ *
+ * @param {Object} options
+ * @param {'targeted'|'per_window'|'global'} [options.scope] - See groupTabs
+ * @param {number} [options.windowId] - The window to group, or to group all tabs in
+ */
+async function groupTabsByDomain({ scope = 'targeted', windowId }) {
+  const tabs = await chrome.tabs.query(scope === 'targeted' ? { windowId } : {});
+  const result = await groupTabs(tabs.map(tab => tab.id), { byDomain: true, scope, targetWindowId: windowId });
 
-  const result = await groupTabs(tabIds, {
-    byDomain: true,
-    scope: 'targeted',
-    targetWindowId: currentWindow.id
-  });
-
-  const groupsCreated = result.summary?.groupsCreated || 0;
-  if (groupsCreated > 0) {
-    logActivity('group', tPlural('activity_groupedByDomain', groupsCreated), 'manual');
+  const changedGroups = result.results.filter(step => step.success).length; // New ones, and those that got more tabs
+  if (changedGroups > 0) {
+    logActivity('group', tPlural('activity_groupedByDomain', changedGroups), 'manual');
   }
-
   return result;
 }
 
@@ -1976,7 +1954,7 @@ chrome.commands.onCommand.addListener(safeAsyncListener(async (command) => {
     break;
 
   case 'group_by_domain':
-    await groupCurrentWindowByDomain();
+    await groupTabsByDomain({ windowId: (await chrome.windows.getCurrent()).id });
     break;
 
   case 'close_duplicates':

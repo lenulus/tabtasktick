@@ -1635,6 +1635,18 @@
   "activity_noMatching": {
     "message": "No se encontraron pestañas coincidentes"
   },
+  "activity_trigger_manual": {
+    "message": "manual"
+  },
+  "activity_trigger_immediate": {
+    "message": "en evento de pestaña"
+  },
+  "activity_trigger_repeat": {
+    "message": "periódica"
+  },
+  "activity_trigger_once": {
+    "message": "una sola vez"
+  },
   "activity_ruleDeleted": {
     "message": "Regla eliminada: $name$",
     "placeholders": {
@@ -2530,7 +2542,7 @@
     }
   },
   "sidepanel_detail_moreTabs": {
-    "message": ", +$count$ más",
+    "message": "+$count$ más",
     "placeholders": {
       "count": {
         "content": "$1"
