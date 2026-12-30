@@ -1875,6 +1875,18 @@
   "activity_noMatching": {
     "message": "Aucun onglet correspondant trouvé"
   },
+  "activity_trigger_manual": {
+    "message": "manuel"
+  },
+  "activity_trigger_immediate": {
+    "message": "sur événement d'onglet"
+  },
+  "activity_trigger_repeat": {
+    "message": "périodique"
+  },
+  "activity_trigger_once": {
+    "message": "ponctuel"
+  },
   "activity_ruleDeleted": {
     "message": "Règle supprimée : $name$",
     "placeholders": {
@@ -2794,7 +2806,7 @@
     }
   },
   "sidepanel_detail_moreTabs": {
-    "message": ", +$count$ de plus",
+    "message": "+$count$ de plus",
     "placeholders": {
       "count": {
         "content": "$1"

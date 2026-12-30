@@ -4,16 +4,24 @@
 
 import { t, tPlural } from './i18n.js';
 
+const TRIGGER_KEYS = {
+  manual: 'activity_trigger_manual',
+  immediate: 'activity_trigger_immediate',
+  repeat: 'activity_trigger_repeat',
+  once: 'activity_trigger_once'
+};
+
 /**
  * Format activity message from rule execution results
  * @param {string} ruleName - Name of the rule
  * @param {object} results - Execution results from engine
- * @param {string} triggerType - Type of trigger (manual, repeat, etc)
+ * @param {'manual'|'immediate'|'repeat'|'once'} triggerType - Why the rule has run
  * @returns {string} Formatted activity message
  */
 export function formatRuleActivityMessage(ruleName, results, triggerType) {
+  const trigger = t(TRIGGER_KEYS[triggerType]);
   if (!results || !results.rules || results.rules.length === 0) {
-    return t('activity_noActions', [ruleName, triggerType]);
+    return t('activity_noActions', [ruleName, trigger]);
   }
 
   const ruleResult = results.rules[0];
@@ -35,10 +43,10 @@ export function formatRuleActivityMessage(ruleName, results, triggerType) {
   }
 
   if (actionParts.length === 0) {
-    return t('activity_noSuccess', [ruleName, triggerType]);
+    return t('activity_noSuccess', [ruleName, trigger]);
   }
 
-  return t('activity_summary', [ruleName, actionParts.join(t('activity_join')), triggerType]);
+  return t('activity_summary', [ruleName, actionParts.join(t('activity_join')), trigger]);
 }
 
 /**

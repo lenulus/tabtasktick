@@ -1588,6 +1588,18 @@
   "activity_noMatching": {
     "message": "일치하는 탭을 찾을 수 없습니다"
   },
+  "activity_trigger_manual": {
+    "message": "수동"
+  },
+  "activity_trigger_immediate": {
+    "message": "탭 이벤트 발생 시"
+  },
+  "activity_trigger_repeat": {
+    "message": "주기적"
+  },
+  "activity_trigger_once": {
+    "message": "한 번"
+  },
   "activity_ruleDeleted": {
     "message": "규칙 삭제됨: $name$",
     "placeholders": {
@@ -2467,7 +2479,7 @@
     }
   },
   "sidepanel_detail_moreTabs": {
-    "message": ", +$count$개 더",
+    "message": "+$count$개 더",
     "placeholders": {
       "count": {
         "content": "$1"

@@ -104,6 +104,46 @@ test('snoozing is noted in the history, however it was done', async ({ testPage,
   await testPage.evaluate(id => chrome.tabs.remove(id), [tabIds[3], file.id]);
 });
 
+test('grouping by domain is noted in the history, however it was done', async ({ testPage, context, extensionId }) => {
+  const opened = [];
+  const openTabs = async (...paths) => {
+    for (const path of paths) {
+      const { id } = await testPage.evaluate(url => chrome.tabs.create({ url, active: false }), website.base + path);
+      await expect.poll(() => testPage.evaluate(async tabId => (await chrome.tabs.get(tabId)).url, id)).toContain(website.base);
+      opened.push(id);
+    }
+  };
+  const expectLog = count => expect.poll(async () =>
+    (await send(testPage, { action: 'getActivityLog' })).map(({ action, details, source }) => `${source} ${action}: ${details}`)
+  ).toEqual(Array(count).fill('manual group: Grouped tabs by domain into 1 group'));
+
+  const popup = await openExtensionPage(context, extensionId, 'popup/popup.html');
+  await openTabs('/1', '/2');
+  await popup.click('#groupByDomain');
+  await expectLog(1);
+
+  await openTabs('/3'); // Joins the group that is there
+  await context.serviceWorkers()[0].evaluate(() => chrome.commands.onCommand.dispatch('group_by_domain'));
+  await expectLog(2);
+
+  await openTabs('/4');
+  const dashboard = await openDashboard(context, extensionId, 'groups');
+  await dashboard.click('#groupByDomain');
+  await expectLog(3);
+
+  await openTabs('/5');
+  await send(testPage, { action: 'groupByDomain', scope: 'per_window' }); // Quick Organize
+  await expectLog(4);
+
+  await dashboard.click('#groupByDomain'); // All are in their groups
+  await expect(dashboard.locator('.notification').last()).toContainText('No tabs');
+  await expectLog(4);
+
+  await dashboard.close();
+  await popup.close();
+  await testPage.evaluate(ids => chrome.tabs.remove(ids), opened);
+});
+
 test('"Rules" in the recent activity shows what rules have done', async ({ testPage, context, extensionId }) => {
   const tabIds = await testPage.evaluate(urls => Promise.all(urls.map(async url => (await chrome.tabs.create({ url, active: false })).id)),
     [`${website.base}/rule`, `${website.base}/by-hand`]);

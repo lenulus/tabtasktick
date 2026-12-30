@@ -303,6 +303,7 @@ test.describe('Side panel', () => {
     await panel.locator('.task-card', { hasText: 'Without' }).locator('[data-action="view-collection"]').click();
     await expect(panel.locator('.collection-header-detail')).toContainText('Research');
     await expect(panel.locator('.task-card-detail', { hasText: 'With a tab' }).locator('[data-action="open-task-tabs"]')).toHaveCount(1);
+    await expect(panel.locator('.task-tabs-preview div')).toHaveText(['→ Linked']);
     await expect(panel.locator('.task-card-detail', { hasText: 'Without' }).locator('[data-action="open-task-tabs"]')).toHaveCount(0);
     await panel.close();
   });

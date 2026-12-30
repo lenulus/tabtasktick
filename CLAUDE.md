@@ -200,7 +200,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 **Rules**:
 - Sort with `sortTasks(tasks, sortBy, sortOrder, { collectionNames })`. It knows that "critical" is above "high", and puts tasks without a value last
 - The tabs of a task are snapshots in `tabReferences` (`tab-snapshot.js`), so they can be opened again after they were closed. Do not write the old `tabIds`: they are ignored if there are snapshots
-- Offer to open the tabs of a task only if it has any (`countLinkedTabs(task)` in `tab-snapshot.js`)
+- Offer to open the tabs of a task only if it has any (`countLinkedTabs(task)` in `tab-snapshot.js`). `getLinkedTabs(task, savedTabs)` says which ones, also for tasks of older versions
 - `reorderTasks(taskIds)` stores the order into which the user has dragged the tasks that are shown. Tasks that a filter hides keep their places. Sorting by `'position'` shows this order
 - `completedAt` is set when a task is completed and removed when it is opened again
 
@@ -420,6 +420,7 @@ const unusedFor = Date.now() - getLastUse(tab);
 - Group reuse (adds to existing groups with matching names)
 - Plan-then-execute pattern (supports dry-run preview)
 - Never changes which window has the focus: `chrome.tabs.group` with `createProperties: { windowId }` does not need it
+- The popup, the dashboard and the shortcut group by domain through `groupTabsByDomain` in `background-integrated.js`, which notes it in the history
 
 **When to Use**: For organizing tabs into Chrome's native tab groups
 

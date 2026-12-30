@@ -681,6 +681,10 @@
   "activity_actionNoun_one": { "message": "action" },
   "activity_actionNoun_other": { "message": "actions" },
   "activity_noMatching": { "message": "No matching tabs found" },
+  "activity_trigger_manual": { "message": "manual" },
+  "activity_trigger_immediate": { "message": "on tab events" },
+  "activity_trigger_repeat": { "message": "repeating" },
+  "activity_trigger_once": { "message": "one-time" },
   "activity_ruleDeleted": {
     "message": "Deleted rule: $name$",
     "placeholders": { "name": { "content": "$1" } }
@@ -1023,7 +1027,7 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "sidepanel_detail_moreTabs": {
-    "message": ", +$count$ more",
+    "message": "+$count$ more",
     "placeholders": { "count": { "content": "$1" } }
   },
   "sidepanel_detail_openTabsTitle": { "message": "Open tabs" },

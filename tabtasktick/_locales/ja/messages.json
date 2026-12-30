@@ -1588,6 +1588,18 @@
   "activity_noMatching": {
     "message": "一致するタブが見つかりません"
   },
+  "activity_trigger_manual": {
+    "message": "手動"
+  },
+  "activity_trigger_immediate": {
+    "message": "タブイベント時"
+  },
+  "activity_trigger_repeat": {
+    "message": "定期"
+  },
+  "activity_trigger_once": {
+    "message": "1回のみ"
+  },
   "activity_ruleDeleted": {
     "message": "ルールを削除: $name$",
     "placeholders": {
@@ -2467,7 +2479,7 @@
     }
   },
   "sidepanel_detail_moreTabs": {
-    "message": "、他 $count$ 件",
+    "message": "他 $count$ 件",
     "placeholders": {
       "count": {
         "content": "$1"

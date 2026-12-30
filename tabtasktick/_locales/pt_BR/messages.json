@@ -1875,6 +1875,18 @@
   "activity_noMatching": {
     "message": "Nenhuma aba correspondente encontrada"
   },
+  "activity_trigger_manual": {
+    "message": "manual"
+  },
+  "activity_trigger_immediate": {
+    "message": "em evento de aba"
+  },
+  "activity_trigger_repeat": {
+    "message": "periódica"
+  },
+  "activity_trigger_once": {
+    "message": "uma única vez"
+  },
   "activity_ruleDeleted": {
     "message": "Regra excluída: $name$",
     "placeholders": {
@@ -2794,7 +2806,7 @@
     }
   },
   "sidepanel_detail_moreTabs": {
-    "message": ", +$count$ a mais",
+    "message": "+$count$ a mais",
     "placeholders": {
       "count": {
         "content": "$1"
