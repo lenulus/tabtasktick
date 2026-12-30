@@ -38,7 +38,8 @@ function getNameOfWebsite(hostname) {
  */
 export function getDefaultWindowName(tabs, number) {
   const counts = new Map();
-  for (const hostname of tabs.map(tab => getHostname(tab.url).replace('www.', '')).filter(Boolean)) {
+  for (const { url } of tabs.filter(tab => tab.url?.startsWith('http'))) {
+    const hostname = getHostname(url).replace('www.', '');
     counts.set(hostname, (counts.get(hostname) ?? 0) + 1);
   }
   const [[hostname, count] = []] = [...counts].sort((a, b) => b[1] - a[1]);

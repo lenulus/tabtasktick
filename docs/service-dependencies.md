@@ -240,6 +240,7 @@ graph TB
 | Service | Layer | Depends On | Used By |
 |---------|-------|------------|---------|
 | **snoozeFormatters** | Utility | None (pure functions) | UI surfaces (popup, dashboard) |
+| **snoozedPeriods** | Utility | i18n (pure function) | UI surfaces (popup, dashboard) |
 | **listeners** (safeAsyncListener) | Utility | None | Background event handlers (alarms, tabs, windows, storage) |
 | **serialQueue** | Utility | None | Background (running and changing rules) |
 | **html** | Utility | None | All pages (inserting values into HTML) |
@@ -507,7 +508,7 @@ export async function saveCollection(collection) {
 
 These services have no dependencies on other services (only Chrome APIs):
 
-1. **snoozeFormatters** - Pure utility functions
+1. **snoozeFormatters**, **snoozedPeriods** - Pure utility functions
 2. **listeners** - Safe async listener wrapper (pure utility)
 3. **SidePanelNavigationService** - Storage-based action handoff (popup ↔ sidepanel)
 4. **lastUse** - When a tab was last in use (pure utility)

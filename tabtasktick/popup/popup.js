@@ -16,6 +16,7 @@ import { escapeHtml } from '../services/utils/html.js';
 import { getFaviconUrl } from '../services/utils/favicon.js';
 import { formatDuration } from '../services/utils/duration.js';
 import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
+import { groupSnoozedByPeriod } from '../services/utils/snoozedPeriods.js';
 import { sendMessage } from '../services/utils/messages.js';
 import * as ReviewPromptService from '../services/execution/ReviewPromptService.js';
 
@@ -373,21 +374,7 @@ function updateSnoozedList(snoozedTabs) {
   }
   elements.snoozedList.innerHTML = '';
 
-  // Separate window snoozes from individual tabs
-  const { windowSnoozes, individualTabs } = separateWindowSnoozes(snoozedTabs);
-
-  // Combine and sort by wake time
-  const allItems = [...windowSnoozes, ...individualTabs];
-  allItems.sort((a, b) => {
-    const timeA = a.snoozeUntil || a.wakeTime || 0;
-    const timeB = b.snoozeUntil || b.wakeTime || 0;
-    return timeA - timeB;
-  });
-
-  // Group items by time period
-  const groups = groupSnoozedTabsByPeriod(allItems);
-
-  groups.forEach(group => {
+  groupSnoozedByPeriod(snoozedTabs).forEach(group => {
     // Add group header
     const groupHeader = document.createElement('div');
     groupHeader.className = 'snoozed-group-header';
@@ -410,36 +397,6 @@ function updateSnoozedList(snoozedTabs) {
       }
     });
   });
-}
-
-/**
- * Separate window snoozes from individual tab snoozes
- */
-function separateWindowSnoozes(snoozedTabs) {
-  const windowGroups = new Map(); // windowSnoozeId -> tabs[]
-  const individualTabs = [];
-
-  for (const tab of snoozedTabs) {
-    if (tab.windowSnoozeId) {
-      if (!windowGroups.has(tab.windowSnoozeId)) {
-        windowGroups.set(tab.windowSnoozeId, []);
-      }
-      windowGroups.get(tab.windowSnoozeId).push(tab);
-    } else {
-      individualTabs.push(tab);
-    }
-  }
-
-  // Convert window groups to objects for easier rendering
-  const windowSnoozes = Array.from(windowGroups.entries()).map(([windowSnoozeId, tabs]) => ({
-    isWindowSnooze: true,
-    windowSnoozeId,
-    tabs,
-    snoozeUntil: tabs[0]?.snoozeUntil, // All tabs in window have same snoozeUntil
-    wakeTime: tabs[0]?.wakeTime // Fallback for legacy
-  }));
-
-  return { windowSnoozes, individualTabs };
 }
 
 /**
@@ -553,34 +510,6 @@ function createSnoozedTabElement(tab) {
   });
 
   return tabEl;
-}
-
-function groupSnoozedTabsByPeriod(items) {
-  const now = Date.now();
-  const groups = {
-    soon: { title: t('popup_group_nextHour'), items: [] },
-    today: { title: t('popup_group_today'), items: [] },
-    tomorrow: { title: t('popup_group_tomorrow'), items: [] },
-    later: { title: t('popup_group_later'), items: [] }
-  };
-
-  items.forEach(item => {
-    const diff = (item.snoozeUntil || item.wakeTime || 0) - now;
-    const hours = diff / (1000 * 60 * 60);
-
-    if (hours <= 1) {
-      groups.soon.items.push(item);
-    } else if (hours <= 24) {
-      groups.today.items.push(item);
-    } else if (hours <= 48) {
-      groups.tomorrow.items.push(item);
-    } else {
-      groups.later.items.push(item);
-    }
-  });
-
-  // Return only non-empty groups
-  return Object.values(groups).filter(g => g.items.length > 0);
 }
 
 // ============================================================================

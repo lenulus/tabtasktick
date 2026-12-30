@@ -3,6 +3,7 @@
 
 import { showNotification } from '../core/shared-utils.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { getActivityText } from '../../../services/utils/activityFormatter.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 
@@ -47,7 +48,7 @@ export async function loadHistoryView() {
     
     groupedHistory[dateKey].push({
       action: activity.action,
-      description: activity.details,
+      description: getActivityText(activity),
       timestamp: activity.timestamp,
       source: activity.source,
       color: activity.color,

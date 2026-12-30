@@ -73,8 +73,10 @@ import { getAllCollections } from './utils/storage-queries.js';
 import * as CollectionImportService from './execution/CollectionImportService.js';
 import { buildMultipleCollectionExports, buildUncategorizedTasksExport } from './utils/collectionExportBuilder.js';
 import { RULES_VERSION, updateOldRules } from '../lib/migrate-rules.js';
+import { formatSnoozeReason } from './utils/snoozeFormatters.js';
 import {
   getWindowNames,
+  getDefaultWindowName,
   updateWindowNames,
   getWindowSignature
 } from './utils/WindowNameService.js';
@@ -161,9 +163,8 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
   const exportDate = now.toISOString();
   const exportDateReadable = now.toLocaleString();
 
-  const windowsArray = Array.isArray(windows) ? windows : [windows];
-  const windowNames = await getWindowNames(windowsArray, tabs);
-  const sessionWindows = windowsArray.map(window => {
+  const windowNames = await getWindowNames(windows, tabs);
+  const sessionWindows = windows.map(window => {
     const windowTabs = tabs.filter(t => t.windowId === window.id);
     const signature = getWindowSignature(windowTabs);
     return {
@@ -219,7 +220,7 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
   });
 
   const sessionGroups = groups.map(group => {
-    const window = windowsArray.find(w => w.id === group.windowId);
+    const window = windows.find(w => w.id === group.windowId);
     const groupTabs = tabs.filter(t => t.groupId === group.id);
 
     return {
@@ -242,14 +243,14 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
     created: exportDate,
     createdReadable: exportDateReadable,
     scope: options.scope || 'all-windows',
-    description: `${tabs.length} tabs across ${windowsArray.length} window${windowsArray.length > 1 ? 's' : ''}`,
+    description: `${tabs.length} tabs across ${windows.length} window${windows.length > 1 ? 's' : ''}`,
     browser: navigator.userAgent,
     extension: {
       name: 'TabTaskTick',
       version: chrome.runtime.getManifest().version
     },
     session: {
-      summary: `${windowsArray.length} window${windowsArray.length > 1 ? 's' : ''}, ${tabs.length} tabs, ${groups.length} groups`,
+      summary: `${windows.length} window${windows.length > 1 ? 's' : ''}, ${tabs.length} tabs, ${groups.length} groups`,
       windows: sessionWindows,
       tabs: sessionTabs,
       groups: sessionGroups
@@ -298,8 +299,25 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
   return exportData;
 }
 
+/**
+ * What each window is called in an export that people read, by its ID. No name comes twice: in a
+ * spreadsheet, it is the only thing that tells the windows apart
+ */
+async function getShownWindowNames(windows, tabs) {
+  const givenNames = await getWindowNames(windows, tabs);
+  const used = new Set();
+  return Object.fromEntries(windows.map(({ id }, index) => {
+    const windowTabs = tabs.filter(tab => tab.windowId === id);
+    const wanted = givenNames[id] ?? getDefaultWindowName(windowTabs, index + 1);
+    let name = wanted;
+    for (let number = 2; used.has(name); number++) name = `${wanted} ${number}`;
+    used.add(name);
+    return [id, name];
+  }));
+}
 
-async function buildCSVExport(tabs, groups) {
+async function buildCSVExport(tabs, windows, groups) {
+  const windowNames = await getShownWindowNames(windows, tabs);
   const headers = ['Window', 'Group', 'Position', 'Title', 'URL', 'Domain', 'Pinned', 'Active', 'Created', 'Last Accessed'];
   const rows = [headers];
 
@@ -314,10 +332,10 @@ async function buildCSVExport(tabs, groups) {
     }
 
     const row = [
-      `Window ${tab.windowId}`,
+      windowNames[tab.windowId],
       group ? group.title : '',
       tab.index.toString(),
-      tab.title.replace(/"/g, '""'),
+      tab.title,
       tab.url,
       domain,
       tab.pinned ? 'true' : 'false',
@@ -336,84 +354,74 @@ async function buildCSVExport(tabs, groups) {
   return { csv, format: 'csv' };
 }
 
+/** Shows a text as it is: a "|" would end the cell of a table, and brackets the text of a link */
+function escapeMarkdown(text) {
+  return String(text ?? '').replace(/\s+/g, ' ').replace(/[\\`*_[\]<|]/g, '\\$&');
+}
+
+/** Encodes what would end a link or a cell. The address stays the same */
+function escapeMarkdownUrl(url) {
+  return url.replace(/[()|<>\s]/g, character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+
+function formatCount(count, word) {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
 async function buildMarkdownExport(tabs, windows, groups, options, state) {
-  const windowsArray = Array.isArray(windows) ? windows : [windows];
-  const windowNames = await getWindowNames(windowsArray, tabs);
-  let markdown = '# TabMaster Export - ' + new Date().toLocaleDateString() + '\n\n';
+  const windowNames = await getShownWindowNames(windows, tabs);
+  const snoozedTabs = options.includeSnoozed !== false ? await SnoozeService.getSnoozedTabs() : [];
+  const activeRules = options.includeRules !== false ? state.rules.filter(rule => rule.enabled) : [];
+  const getGroupName = group => escapeMarkdown(group.title || UNNAMED_GROUP_LABEL);
+
+  let markdown = `# TabTaskTick Export - ${new Date().toLocaleDateString()}\n\n`;
 
   markdown += '## Summary\n';
-  markdown += `- **Total Tabs**: ${tabs.length} across ${windowsArray.length} window${windowsArray.length > 1 ? 's' : ''}\n`;
-  markdown += `- **Tab Groups**: ${groups.length} groups\n`;
-  const snoozedTabs = await SnoozeService.getSnoozedTabs();
-  if (options.includeSnoozed !== false && snoozedTabs.length > 0) {
-    markdown += `- **Snoozed Tabs**: ${snoozedTabs.length} tabs\n`;
-  }
-  if (options.includeRules !== false && state.rules.length > 0) {
-    markdown += `- **Active Rules**: ${state.rules.filter(r => r.enabled).length} rules\n`;
-  }
+  markdown += `- **Open Tabs**: ${tabs.length} in ${formatCount(windows.length, 'window')}\n`;
+  markdown += `- **Tab Groups**: ${groups.length}\n`;
+  if (snoozedTabs.length > 0) markdown += `- **Snoozed Tabs**: ${snoozedTabs.length}\n`;
+  if (activeRules.length > 0) markdown += `- **Active Rules**: ${activeRules.length}\n`;
   markdown += '\n';
 
   markdown += '## Windows\n\n';
 
-  windowsArray.forEach(window => {
+  windows.forEach(window => {
     const windowTabs = tabs.filter(t => t.windowId === window.id);
-    const windowGroups = groups.filter(g => g.windowId === window.id);
-
-    const heading = windowNames[window.id] ?? `Window ${window.id}`;
-    markdown += `### ${heading} (${windowTabs.length} tabs)\n`;
-
-    if (windowGroups.length > 0) {
-      const groupNames = windowGroups.map(g => `${g.title} (${windowTabs.filter(t => t.groupId === g.id).length})`);
-      const ungroupedCount = windowTabs.filter(t => t.groupId === -1).length;
-      if (ungroupedCount > 0) {
-        groupNames.push(`Ungrouped (${ungroupedCount})`);
-      }
-      markdown += `**Groups**: ${groupNames.join(', ')}\n\n`;
-    }
-
-    windowGroups.forEach(group => {
-      const groupTabs = windowTabs.filter(t => t.groupId === group.id);
-      if (groupTabs.length > 0) {
-        markdown += `#### ${group.title} Group\n`;
-        groupTabs.forEach((tab, index) => {
-          const pinned = tab.pinned ? ' 📌' : '';
-          markdown += `${index + 1}. [${tab.title}](${tab.url})${pinned}\n`;
-        });
-        markdown += '\n';
-      }
-    });
-
+    const sections = groups.filter(g => g.windowId === window.id)
+      .map(group => ({ name: getGroupName(group), tabs: windowTabs.filter(t => t.groupId === group.id) }));
     const ungroupedTabs = windowTabs.filter(t => t.groupId === -1);
-    if (ungroupedTabs.length > 0) {
-      markdown += '#### Ungrouped Tabs\n';
-      ungroupedTabs.forEach((tab, index) => {
-        const pinned = tab.pinned ? ' 📌' : '';
-        markdown += `${index + 1}. [${tab.title}](${tab.url})${pinned}\n`;
+    if (ungroupedTabs.length > 0) sections.push({ name: 'Ungrouped Tabs', tabs: ungroupedTabs });
+
+    markdown += `### ${escapeMarkdown(windowNames[window.id])} (${formatCount(windowTabs.length, 'tab')})\n\n`;
+
+    for (const section of sections) {
+      markdown += `#### ${section.name} (${section.tabs.length})\n`;
+      section.tabs.forEach((tab, index) => {
+        const link = `[${escapeMarkdown(tab.title || tab.url)}](${escapeMarkdownUrl(tab.url)})`;
+        markdown += `${index + 1}. ${link}${tab.pinned ? ' 📌' : ''}\n`;
       });
       markdown += '\n';
     }
   });
 
-  if (options.includeSnoozed !== false && snoozedTabs.length > 0) {
+  if (snoozedTabs.length > 0) {
     markdown += '## Snoozed Tabs\n';
-    markdown += '| Title | URL | Wake Time | Reason |\n';
-    markdown += '|-------|-----|-----------|--------|\n';
+    markdown += '| Title | URL | Wake Time | Snoozed By |\n';
+    markdown += '|-------|-----|-----------|------------|\n';
 
     snoozedTabs.forEach(tab => {
       const wakeTime = tab.snoozeUntil ? new Date(tab.snoozeUntil).toLocaleString() : 'Unknown';
-      markdown += `| ${tab.title} | ${tab.url} | ${wakeTime} | ${tab.snoozeReason || 'manual'} |\n`;
+      const snoozedBy = formatSnoozeReason(tab.snoozeReason) || 'You';
+      markdown += `| ${escapeMarkdown(tab.title)} | <${escapeMarkdownUrl(tab.url)}> | ${wakeTime} | ${escapeMarkdown(snoozedBy)} |\n`;
     });
     markdown += '\n';
   }
 
-  if (options.includeRules !== false && state.rules.length > 0) {
-    const activeRules = state.rules.filter(r => r.enabled);
-    if (activeRules.length > 0) {
-      markdown += '## Active Rules\n';
-      activeRules.forEach((rule, index) => {
-        markdown += `${index + 1}. **${rule.name}** - ${rule.description || 'No description'}\n`;
-      });
-    }
+  if (activeRules.length > 0) {
+    markdown += '## Active Rules\n';
+    activeRules.forEach((rule, index) => {
+      markdown += `${index + 1}. ${escapeMarkdown(rule.name)}\n`;
+    });
   }
 
   return { markdown, format: 'markdown' };
@@ -499,7 +507,7 @@ export async function exportData(options = {}, state) {
     tab.url ? tab : { ...tab, url: tab.pendingUrl } // Until its page answers, a new tab has no address of its own
   ));
   const windows = isOneWindow
-    ? await chrome.windows.get(currentWindowId)
+    ? [await chrome.windows.get(currentWindowId)]
     : (await chrome.windows.getAll()).filter(isWanted);
   const tabGroupIds = new Set(tabs.map(tab => tab.groupId));
   const groups = (await chrome.tabGroups.query(query)).filter(group => tabGroupIds.has(group.id));
@@ -508,7 +516,7 @@ export async function exportData(options = {}, state) {
   case 'json':
     return await buildJSONExport(tabs, windows, groups, options, state);
   case 'csv':
-    return await buildCSVExport(tabs, groups);
+    return await buildCSVExport(tabs, windows, groups);
   case 'markdown':
     return await buildMarkdownExport(tabs, windows, groups, options, state);
   default:

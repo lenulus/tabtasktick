@@ -61,9 +61,6 @@ export class PresentationControls {
             <option value="created" ${this.sortBy === 'created' ? 'selected' : ''}>${t('sidepanel_presentation_sortCreated')}</option>
             <option value="alpha" ${this.sortBy === 'alpha' ? 'selected' : ''}>${t('sidepanel_presentation_sortAlpha')}</option>
           </select>
-        </div>
-
-        <div class="control-group">
           <button
             id="sort-direction-toggle"
             class="sort-direction-btn"

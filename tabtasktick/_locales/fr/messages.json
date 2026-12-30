@@ -469,18 +469,6 @@
       }
     }
   },
-  "popup_group_nextHour": {
-    "message": "Prochaine heure"
-  },
-  "popup_group_today": {
-    "message": "Aujourd'hui"
-  },
-  "popup_group_tomorrow": {
-    "message": "Demain"
-  },
-  "popup_group_later": {
-    "message": "Plus tard"
-  },
   "popup_time_now": {
     "message": "maintenant"
   },
@@ -1189,7 +1177,7 @@
     "message": "Statut"
   },
   "modal_task_statusOpen": {
-    "message": "Ouvrir"
+    "message": "Ouvert"
   },
   "modal_task_statusActive": {
     "message": "Active"
@@ -1366,7 +1354,7 @@
     "message": "Regrouper par domaine"
   },
   "options_shortcut_group_desc": {
-    "message": "Organiser tous les onglets en groupes par domaine"
+    "message": "Regrouper par domaine les onglets de la fenêtre actuelle"
   },
   "options_shortcut_dupes_title": {
     "message": "Fermer les doublons"
@@ -1429,7 +1417,7 @@
     "message": "Chargement de la version..."
   },
   "options_about_desc": {
-    "message": "Extension avancée de gestion des onglets et des favoris avec automatisation intelligente."
+    "message": "Gérez vos onglets, vos collections et vos tâches, avec des règles qui font le travail répétitif à votre place."
   },
   "options_link_github": {
     "message": "GitHub"
@@ -1887,6 +1875,62 @@
   "activity_noMatching": {
     "message": "Aucun onglet correspondant trouvé"
   },
+  "activity_ruleDeleted": {
+    "message": "Règle supprimée : $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_one": {
+    "message": "Toutes les règles exécutées : $count$ action",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_other": {
+    "message": "Toutes les règles exécutées : $count$ actions",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_many": {
+    "message": "Toutes les règles exécutées : $count$ actions",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_one": {
+    "message": "Onglets regroupés par domaine dans $count$ groupe",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_other": {
+    "message": "Onglets regroupés par domaine dans $count$ groupes",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_many": {
+    "message": "Onglets regroupés par domaine dans $count$ groupes",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "sidepanel_docTitle": {
     "message": "TabTaskTick"
   },
@@ -2141,7 +2185,7 @@
     "message": "Statut"
   },
   "sidepanel_task_statusOpen": {
-    "message": "Ouvrir"
+    "message": "Ouvert"
   },
   "sidepanel_task_statusActive": {
     "message": "Active"
@@ -2412,7 +2456,7 @@
     "message": "Statut"
   },
   "sidepanel_filters_statusOpen": {
-    "message": "Ouvrir"
+    "message": "Ouvert"
   },
   "sidepanel_filters_statusActive": {
     "message": "Active"
@@ -2528,7 +2572,7 @@
     "message": "Sans priorité"
   },
   "sidepanel_tasks_statusOpen": {
-    "message": "Ouvrir"
+    "message": "Ouvert"
   },
   "sidepanel_tasks_statusActive": {
     "message": "Active"
@@ -2837,9 +2881,6 @@
   "sidepanel_detail_lastSynced": {
     "message": "Dernière synchronisation :"
   },
-  "sidepanel_detail_pendingChanges": {
-    "message": "Modifications en attente :"
-  },
   "sidepanel_detail_saveSettings": {
     "message": "Enregistrer les paramètres"
   },
@@ -2923,7 +2964,7 @@
     "message": "Statut"
   },
   "sidepanel_detail_form_statusOpen": {
-    "message": "Ouvrir"
+    "message": "Ouvert"
   },
   "sidepanel_detail_form_statusActive": {
     "message": "Active"
@@ -2951,14 +2992,6 @@
   },
   "sidepanel_detail_saveTaskFailed": {
     "message": "Échec de l'enregistrement de la tâche"
-  },
-  "sidepanel_detail_openedTabs": {
-    "message": "$count$ onglet(s) ouvert(s) pour la tâche",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
   },
   "sidepanel_detail_openTaskTabsFailed": {
     "message": "Échec de l'ouverture des onglets de la tâche"
@@ -3338,6 +3371,9 @@
   },
   "dashboard_tabs_badgePinned": {
     "message": "Épinglés"
+  },
+  "dashboard_tabs_extensionPage": {
+    "message": "Extension"
   },
   "dashboard_tabs_badgePlaying": {
     "message": "En lecture"
@@ -4260,7 +4296,7 @@
     "message": "Statut"
   },
   "dashboard_tasks_statusOpen": {
-    "message": "Ouvrir"
+    "message": "Ouvert"
   },
   "dashboard_tasks_statusActive": {
     "message": "Active"
@@ -6309,8 +6345,8 @@
   "dashboard_snoozed_tomorrow": {
     "message": "Demain"
   },
-  "dashboard_snoozed_thisWeek": {
-    "message": "Cette semaine"
+  "dashboard_snoozed_next7Days": {
+    "message": "7 prochains jours"
   },
   "dashboard_snoozed_later": {
     "message": "Plus tard"

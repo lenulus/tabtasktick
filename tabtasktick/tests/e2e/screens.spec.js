@@ -85,6 +85,9 @@ test.describe('Dashboard', () => {
     await expect(card('/by-rule').locator('.snooze-reason')).toHaveText('Rule: Old Articles');
     await expect(card('/right-click')).toBeVisible();
     await expect(card('/right-click').locator('.snooze-reason')).toHaveCount(0);
+    // No empty space where the cards of open tabs have their details
+    const [outer, buttons] = [await box(card('/right-click')), await box(card('/right-click').locator('.tab-actions'))];
+    expect(outer.bottom - buttons.bottom).toBeLessThan(20);
     await dashboard.close();
     await testPage.evaluate(id => chrome.tabs.remove(id), tabIds[2]);
   });
@@ -112,6 +115,9 @@ test.describe('Dashboard', () => {
     await expect(panelCard).toBeVisible();
     await expect(panelCard).not.toContainText(String(windowId));
     await expect(panelCard.locator('button').last()).toContainText('Delete');
+    await panelCard.locator('[data-action="view-details"]').click();
+    await expect(panel.locator('[data-status="last-sync"]')).toHaveText('Just now');
+    await expect(panel.locator('.sync-status-row')).toHaveCount(1);
     await panel.close();
     await testPage.evaluate(id => chrome.windows.remove(id), windowId);
   });
@@ -186,6 +192,81 @@ test.describe('Dashboard', () => {
     await dashboard.close();
   });
 
+  test('the numbers on the overview are never three in a row and one below', async ({ context, extensionId }) => {
+    const dashboard = await openDashboard(context, extensionId, 'overview');
+    for (const [width, cardsPerRow] of [[1920, [4]], [1360, [4]], [1160, [4]], [1100, [2, 2]], [800, [2, 2]]]) {
+      await dashboard.setViewportSize({ width, height: 850 });
+      const tops = await dashboard.locator('.stat-card').evaluateAll(cards => cards.map(card => card.offsetTop));
+      expect([...new Set(tops)].map(top => tops.filter(value => value === top).length)).toEqual(cardsPerRow);
+    }
+    await dashboard.close();
+  });
+
+  test('collections scroll with the page', async ({ testPage, context, extensionId }) => {
+    for (let number = 1; number <= 12; number++) await send(testPage, { action: 'createCollection', params: { name: `Collection ${number}` } });
+    const dashboard = await openDashboard(context, extensionId, 'collections');
+    await expect(dashboard.locator('.collection-card')).toHaveCount(12);
+    expect(await dashboard.evaluate(() => [...document.querySelectorAll('.main-content, .main-content *')]
+      .filter(element => element.scrollHeight > element.clientHeight && /auto|scroll/.test(window.getComputedStyle(element).overflowY))
+      .map(element => element.className))).toEqual(['main-content']);
+    await dashboard.close();
+  });
+
+  test('snoozed tabs are in the order in which they wake, also in the popup', async ({ testPage, context, extensionId }) => {
+    const { tabIds } = await openTabs(testPage, ['/later', '/tomorrow', '/soon', '/stays']);
+    const wakeTimes = [Date.now() + 10 * 24 * 3600000, new Date().setHours(24 + 23), Date.now() + 30 * 60000];
+    for (const [index, snoozeUntil] of wakeTimes.entries()) {
+      const { operations } = await send(testPage, { action: 'detectSnoozeOperations', tabIds: [tabIds[index]] });
+      await send(testPage, { action: 'executeSnoozeOperations', operations, snoozeUntil });
+    }
+
+    const dashboard = await openDashboard(context, extensionId, 'snoozed');
+    await expect(dashboard.locator('.timeline-time')).toHaveText(['Within 1 hour', 'Tomorrow', 'Later']);
+    await expect(dashboard.locator('.timeline-section .tab-url')).toHaveText([/soon/, /tomorrow/, /later/]);
+    await dashboard.close();
+
+    const popup = await openExtensionPage(context, extensionId, 'popup/popup.html');
+    await expect(popup.locator('.snoozed-group-header .group-title')).toHaveText(['Within 1 hour', 'Tomorrow', 'Later']);
+    await popup.close();
+    await testPage.evaluate(id => chrome.tabs.remove(id), tabIds[3]);
+  });
+
+  test('a new task is called a new task, and only tasks with linked tabs can open them', async ({ testPage, context, extensionId }) => {
+    const tabReferences = [{ tabId: null, url: `${website.base}/linked`, title: 'Linked', chromeTabId: -1 }];
+    await send(testPage, { action: 'createTask', params: { summary: 'With a tab', tabReferences } });
+    await send(testPage, { action: 'createTask', params: { summary: 'Without' } });
+
+    const dashboard = await openDashboard(context, extensionId, 'tasks');
+    const title = dashboard.locator('#taskDetailModal h3');
+    await dashboard.click('#createNewTask');
+    await expect(title).toHaveText('New Task');
+    await dashboard.click('#cancelTaskDetailBtn');
+
+    for (const [button, item] of [['#tasksViewKanban', '.kanban-card'], ['#tasksViewList', '.task-row']]) {
+      await dashboard.click(button);
+      await expect(dashboard.locator(item, { hasText: 'With a tab' }).locator('[data-action="open-tabs"]')).toHaveCount(1);
+      await expect(dashboard.locator(item, { hasText: 'Without' }).locator('[data-action="open-tabs"]')).toHaveCount(0);
+    }
+    await dashboard.locator('.task-row', { hasText: 'Without' }).hover();
+    await dashboard.locator('.task-row', { hasText: 'Without' }).locator('[data-action="edit"]').click();
+    await expect(title).toHaveText('Task Details');
+    await dashboard.close();
+  });
+
+  test('pages of extensions show no internal ID, and the history no internal words', async ({ testPage, context, extensionId }) => {
+    const ownTab = await testPage.evaluate(() => chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html'), active: false }));
+    const dashboard = await openDashboard(context, extensionId, 'tabs');
+    await expect(dashboard.locator(`.tab-card[data-tab-id="${ownTab.id}"] .tab-url`)).toHaveText('TabTaskTick');
+    await expect(dashboard.locator('#tabsGrid')).not.toContainText(extensionId);
+
+    const { ruleId } = await send(testPage, { action: 'addRule', rule: { name: 'eBay', enabled: false, when: { all: [] }, then: [{ action: 'close' }], trigger: {} } });
+    await send(testPage, { action: 'snoozeTabs', tabIds: [ownTab.id], minutes: 60 });
+    await send(testPage, { action: 'deleteRule', ruleId });
+    await dashboard.click('.nav-item[data-view="history"]');
+    await expect(dashboard.locator('.history-action')).toHaveText([/^\s*Deleted rule: eBay\s/, /^\s*Snoozed 1 tab\s*$/]);
+    await dashboard.close();
+  });
+
   test('Top Domains says so if there is no website to show', async ({ testPage, context, extensionId }) => {
     const dashboard = await openDashboard(context, extensionId, 'overview');
     await expect(dashboard.locator('#domainsEmpty')).toBeVisible();
@@ -194,6 +275,36 @@ test.describe('Dashboard', () => {
     await expect(dashboard.locator('#domainsEmpty')).toBeHidden();
     await dashboard.close();
     await testPage.evaluate(id => chrome.windows.remove(id), windowId);
+  });
+});
+
+test.describe('Side panel', () => {
+  test('buttons are in one line, and only tasks with linked tabs can open them', async ({ testPage, context, extensionId }) => {
+    const { collection } = await send(testPage, { action: 'createCollection', params: { name: 'Research' } });
+    const tabReferences = [{ tabId: null, url: `${website.base}/linked`, title: 'Linked', chromeTabId: -1 }];
+    await send(testPage, { action: 'createTask', params: { summary: 'With a tab', collectionId: collection.id, tabReferences } });
+    await send(testPage, { action: 'createTask', params: { summary: 'Without', collectionId: collection.id } });
+
+    const panel = await openExtensionPage(context, extensionId, 'sidepanel/panel.html');
+    await panel.setViewportSize({ width: 400, height: 850 });
+    await panel.click('#view-tasks-btn');
+    const buttons = summary => panel.locator('.task-card', { hasText: summary }).locator('.task-actions button');
+    await expect(buttons('With a tab')).toHaveText(['Open Tabs', 'Mark Fixed', 'Edit', 'Delete']);
+    await expect(buttons('Without')).toHaveText(['Mark Fixed', 'Edit', 'Delete']);
+
+    const rowsOf = locator => locator.evaluateAll(all => new Set(all.map(element => element.offsetTop)).size);
+    const linesOf = locator => locator.evaluateAll(all => all.map(element => Math.round(element.clientHeight / 24)));
+    expect(await rowsOf(buttons('With a tab'))).toBe(1);
+    expect(await linesOf(panel.locator('#create-task-btn, #import-collections-btn'))).toEqual([1, 1]);
+    const [select, arrow] = [await box(panel.locator('#sort-by-select')), await box(panel.locator('#sort-direction-toggle'))];
+    expect(arrow.left).toBeGreaterThan(select.right);
+    expect((arrow.top + arrow.bottom) / 2).toBeCloseTo((select.top + select.bottom) / 2, 0);
+
+    await panel.locator('.task-card', { hasText: 'Without' }).locator('[data-action="view-collection"]').click();
+    await expect(panel.locator('.collection-header-detail')).toContainText('Research');
+    await expect(panel.locator('.task-card-detail', { hasText: 'With a tab' }).locator('[data-action="open-task-tabs"]')).toHaveCount(1);
+    await expect(panel.locator('.task-card-detail', { hasText: 'Without' }).locator('[data-action="open-task-tabs"]')).toHaveCount(0);
+    await panel.close();
   });
 });
 

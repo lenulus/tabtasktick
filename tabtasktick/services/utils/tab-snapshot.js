@@ -24,6 +24,16 @@
 export const NO_OPEN_TAB = -1;
 
 /**
+ * Number of pages that are linked to a task
+ *
+ * @param {Object} task - Tasks of older versions have no snapshots, but link to tabs of their collection
+ * @returns {number}
+ */
+export function countLinkedTabs(task) {
+  return task.tabReferences?.length || task.tabIds?.length || 0;
+}
+
+/**
  * Get current active tab snapshot
  *
  * @returns {Promise<Object|null>} Tab snapshot or null if no active tab

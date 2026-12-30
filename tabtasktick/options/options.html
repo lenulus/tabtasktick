@@ -184,45 +184,41 @@
         <section class="settings-section">
           <h2 data-i18n="options_section_keybinds">Keyboard Shortcuts</h2>
 
-          <div class="shortcuts-info">
-            <div class="info-card">
-              <h4 data-i18n="options_keybinds_howto_title">How to Change Shortcuts</h4>
-              <p><span data-i18n="options_keybinds_howto_p1">Chrome extension shortcuts can only be modified through Chrome's built-in settings. Visit </span><a href="chrome://extensions/shortcuts" id="shortcutsLink">chrome://extensions/shortcuts</a><span data-i18n="options_keybinds_howto_p2"> to customize these shortcuts.</span></p>
-            </div>
+          <div class="info-card">
+            <h3 data-i18n="options_keybinds_howto_title">How to Change Shortcuts</h3>
+            <p><span data-i18n="options_keybinds_howto_p1">Chrome extension shortcuts can only be modified through Chrome's built-in settings. Visit </span><a href="chrome://extensions/shortcuts" id="shortcutsLink">chrome://extensions/shortcuts</a><span data-i18n="options_keybinds_howto_p2"> to customize these shortcuts.</span></p>
           </div>
 
-          <div class="shortcuts-list" id="shortcutsList">
-            <div class="shortcut-item">
-              <div class="shortcut-info">
-                <h4 data-i18n="options_shortcut_popup_title">Open Popup</h4>
-                <p data-i18n="options_shortcut_popup_desc">Open the TabTaskTick popup</p>
-              </div>
-              <div class="shortcut-key" data-command="_execute_action"></div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h3 data-i18n="options_shortcut_popup_title">Open Popup</h3>
+              <p class="setting-description" data-i18n="options_shortcut_popup_desc">Open the TabTaskTick popup</p>
             </div>
+            <div class="shortcut-key" data-command="_execute_action"></div>
+          </div>
 
-            <div class="shortcut-item">
-              <div class="shortcut-info">
-                <h4 data-i18n="options_shortcut_snooze_title">Quick Snooze</h4>
-                <p data-i18n="options_shortcut_snooze_desc">Snooze the current tab with dialog</p>
-              </div>
-              <div class="shortcut-key" data-command="quick_snooze"></div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h3 data-i18n="options_shortcut_snooze_title">Quick Snooze</h3>
+              <p class="setting-description" data-i18n="options_shortcut_snooze_desc">Snooze the current tab for 2 hours</p>
             </div>
+            <div class="shortcut-key" data-command="quick_snooze"></div>
+          </div>
 
-            <div class="shortcut-item">
-              <div class="shortcut-info">
-                <h4 data-i18n="options_shortcut_group_title">Group by Domain</h4>
-                <p data-i18n="options_shortcut_group_desc">Organize all tabs into domain groups</p>
-              </div>
-              <div class="shortcut-key" data-command="group_by_domain"></div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h3 data-i18n="options_shortcut_group_title">Group by Domain</h3>
+              <p class="setting-description" data-i18n="options_shortcut_group_desc">Group the tabs of the current window by domain</p>
             </div>
+            <div class="shortcut-key" data-command="group_by_domain"></div>
+          </div>
 
-            <div class="shortcut-item">
-              <div class="shortcut-info">
-                <h4 data-i18n="options_shortcut_dupes_title">Close Duplicates</h4>
-                <p data-i18n="options_shortcut_dupes_desc">Remove all duplicate tabs</p>
-              </div>
-              <div class="shortcut-key" data-command="close_duplicates"></div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h3 data-i18n="options_shortcut_dupes_title">Close Duplicates</h3>
+              <p class="setting-description" data-i18n="options_shortcut_dupes_desc">Close all duplicate tabs</p>
             </div>
+            <div class="shortcut-key" data-command="close_duplicates"></div>
           </div>
         </section>
       </div>
@@ -281,7 +277,7 @@
             <p class="version" id="versionNumber" data-i18n="options_version_loading">Version loading...</p>
 
             <div class="about-info">
-              <p data-i18n="options_about_desc">Advanced tab and bookmark management extension with intelligent automation.</p>
+              <p data-i18n="options_about_desc">Manage your tabs, collections and tasks, with rules that do the routine work for you.</p>
 
               <div class="links">
                 <a href="https://github.com/lenulus/tabtasktick" target="_blank" data-i18n="options_link_github">GitHub</a>

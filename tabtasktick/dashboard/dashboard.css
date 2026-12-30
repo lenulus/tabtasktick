@@ -266,6 +266,12 @@ body {
   border-color: #667eea;
 }
 
+/* Chrome gives date and time fields a typeface of their own */
+input[type="date"],
+input[type="time"] {
+  font-family: inherit;
+}
+
 /* Names of windows can be long, and the search field gives way so that the header stays in one line */
 #windowFilter {
   max-width: 160px;
@@ -280,9 +286,16 @@ body {
 /* Stats Container */
 .stats-container {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   margin-bottom: 30px;
+}
+
+/* Never three cards and one below them */
+@media (max-width: 1150px) {
+  .stats-container {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .stat-card {
@@ -489,6 +502,7 @@ body {
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
+  gap: 6px;
 }
 
 .view-toggle-btn:hover {
@@ -2742,6 +2756,12 @@ input:checked + .slider:before {
   position: relative;
 }
 
+/* Snoozed tabs have their buttons at the bottom, and none of the details of an open tab */
+.snoozed-timeline .tab-card {
+  min-height: 0;
+  padding-bottom: 16px;
+}
+
 /* Window Snooze Cards */
 .window-snooze-card {
   background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
@@ -2865,8 +2885,6 @@ input:checked + .slider:before {
 
 .collections-container {
   padding: 24px;
-  overflow-y: auto;
-  max-height: calc(100vh - 120px);
 }
 
 .collections-header {

@@ -389,18 +389,6 @@
       }
     }
   },
-  "popup_group_nextHour": {
-    "message": "다음 시간"
-  },
-  "popup_group_today": {
-    "message": "오늘"
-  },
-  "popup_group_tomorrow": {
-    "message": "내일"
-  },
-  "popup_group_later": {
-    "message": "나중에"
-  },
   "popup_time_now": {
     "message": "지금"
   },
@@ -1157,7 +1145,7 @@
     "message": "도메인별 그룹화"
   },
   "options_shortcut_group_desc": {
-    "message": "모든 탭을 도메인 그룹으로 정리"
+    "message": "현재 창의 탭을 도메인별로 그룹화"
   },
   "options_shortcut_dupes_title": {
     "message": "중복 닫기"
@@ -1220,7 +1208,7 @@
     "message": "버전 불러오는 중..."
   },
   "options_about_desc": {
-    "message": "지능형 자동화를 갖춘 고급 탭 및 북마크 관리 확장 프로그램입니다."
+    "message": "탭, 컬렉션, 작업을 관리하고 반복적인 일은 규칙에 맡기세요."
   },
   "options_link_github": {
     "message": "GitHub"
@@ -1599,6 +1587,46 @@
   },
   "activity_noMatching": {
     "message": "일치하는 탭을 찾을 수 없습니다"
+  },
+  "activity_ruleDeleted": {
+    "message": "규칙 삭제됨: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_one": {
+    "message": "모든 규칙 실행: 작업 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_other": {
+    "message": "모든 규칙 실행: 작업 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_one": {
+    "message": "탭을 도메인별로 $count$개 그룹으로 묶음",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_other": {
+    "message": "탭을 도메인별로 $count$개 그룹으로 묶음",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "sidepanel_docTitle": {
     "message": "TabTaskTick"
@@ -2526,9 +2554,6 @@
   "sidepanel_detail_lastSynced": {
     "message": "마지막 동기화:"
   },
-  "sidepanel_detail_pendingChanges": {
-    "message": "대기 중인 변경 사항:"
-  },
   "sidepanel_detail_saveSettings": {
     "message": "설정 저장"
   },
@@ -2640,14 +2665,6 @@
   },
   "sidepanel_detail_saveTaskFailed": {
     "message": "작업을 저장하지 못했습니다"
-  },
-  "sidepanel_detail_openedTabs": {
-    "message": "작업을 위해 탭 $count$개를 열었습니다",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
   },
   "sidepanel_detail_openTaskTabsFailed": {
     "message": "작업 탭을 열지 못했습니다"
@@ -3019,6 +3036,9 @@
   },
   "dashboard_tabs_badgePinned": {
     "message": "고정됨"
+  },
+  "dashboard_tabs_extensionPage": {
+    "message": "확장 프로그램"
   },
   "dashboard_tabs_badgePlaying": {
     "message": "재생 중"
@@ -5610,8 +5630,8 @@
   "dashboard_snoozed_tomorrow": {
     "message": "내일"
   },
-  "dashboard_snoozed_thisWeek": {
-    "message": "이번 주"
+  "dashboard_snoozed_next7Days": {
+    "message": "다음 7일"
   },
   "dashboard_snoozed_later": {
     "message": "나중에"

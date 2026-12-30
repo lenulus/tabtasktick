@@ -92,6 +92,7 @@
   │   └── ...
   └── utils/             # Utility services
       ├── snoozeFormatters.js # UI text formatting
+      ├── snoozedPeriods.js # Snoozed tabs by day, as lists show them
       ├── collectionWindow.js # What a window looks like as a collection
       ├── html.js         # Makes values safe to insert into HTML
       ├── favicon.js      # Icons of web pages, from Chrome's icon store
@@ -199,6 +200,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 **Rules**:
 - Sort with `sortTasks(tasks, sortBy, sortOrder, { collectionNames })`. It knows that "critical" is above "high", and puts tasks without a value last
 - The tabs of a task are snapshots in `tabReferences` (`tab-snapshot.js`), so they can be opened again after they were closed. Do not write the old `tabIds`: they are ignored if there are snapshots
+- Offer to open the tabs of a task only if it has any (`countLinkedTabs(task)` in `tab-snapshot.js`)
 - `reorderTasks(taskIds)` stores the order into which the user has dragged the tasks that are shown. Tasks that a filter hides keep their places. Sorting by `'position'` shows this order
 - `completedAt` is set when a task is completed and removed when it is opened again
 
@@ -732,7 +734,7 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 - Show dialogs of the dashboard with `openDialog(element, onDismiss)` and hide them with `closeDialog(element)` (`core/dialog.js`). They handle Escape, the focus, the Tab key and the ARIA roles, also for a dialog on top of another. Page shortcuts do not run while `isDialogOpen()`
 - Change which tabs are selected through `handleTabSelection`, `setTabsSelected`, `selectAllTabs` and `clearSelection` (`core/shared-utils.js`), never through the checkboxes. Act on `getSelectedTabIds()`: it leaves out selected tabs that a search or filter hides
 - `dashboard.css` and `lib/conditions-builder.css` style the same page, and both have groups with a header and actions. Start a selector with its container (`.group-card`, `.condition-group >`), and in the rule editor with `#ruleModal` where `dashboard.css` has a rule for all of its fields
-- Everything has one name: duplicates are closed, tabs are suspended, rules are deleted. IDs of windows and other internal details are not shown
+- Everything has one name: duplicates are closed, tabs are suspended, rules are deleted. IDs of windows and other internal details are not shown. Entries of the history are texts in the language of the user (`activityFormatter.js`)
 - Register shortcuts in `keyboard-shortcuts.js` with a translated description. The help dialog lists what is registered
 
 ---
@@ -809,6 +811,16 @@ const description = formatSnoozeDescription({ operations, summary });
 
 ---
 
+#### snoozedPeriods.js
+
+**Purpose**: What a list of snoozed tabs looks like (`groupSnoozedByPeriod(snoozedTabs)`), in the popup and on the dashboard
+
+**Rules**:
+- Periods are calendar days: a tab that wakes at 9 AM is under "Tomorrow" even if that is less than 24 hours away
+- The next one is first. The tabs of a snoozed window are one entry (`isWindowSnooze`)
+
+---
+
 #### serialQueue.js
 
 **Purpose**: Runs async tasks one at a time, in the order they were added
@@ -877,6 +889,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Close a window that may have a collection | `closeWindow` (in `ProgressiveSyncService`) |
 | Map a window to folders and tabs | `collectionWindow` |
 | Format snooze UI text | `snoozeFormatters` |
+| List snoozed tabs by day | `groupSnoozedByPeriod` (in `snoozedPeriods.js`) |
 | Show or change the name of a window | `WindowNameService` |
 | Describe a rule condition | `describeConditions` (in `conditionFormatter`) |
 | Close tabs in a service | `removeTabs` (in `closingTabs`) |

@@ -407,18 +407,6 @@
       }
     }
   },
-  "popup_group_nextHour": {
-    "message": "Nächste Stunde"
-  },
-  "popup_group_today": {
-    "message": "Heute"
-  },
-  "popup_group_tomorrow": {
-    "message": "Morgen"
-  },
-  "popup_group_later": {
-    "message": "Später"
-  },
   "popup_time_now": {
     "message": "jetzt"
   },
@@ -1175,7 +1163,7 @@
     "message": "Nach Domain gruppieren"
   },
   "options_shortcut_group_desc": {
-    "message": "Alle Tabs in Domain-Gruppen organisieren"
+    "message": "Tabs des aktuellen Fensters nach Domain gruppieren"
   },
   "options_shortcut_dupes_title": {
     "message": "Duplikate schließen"
@@ -1238,7 +1226,7 @@
     "message": "Version wird geladen..."
   },
   "options_about_desc": {
-    "message": "Erweiterte Tab- und Lesezeichenverwaltung mit intelligenter Automatisierung."
+    "message": "Verwalten Sie Ihre Tabs, Sammlungen und Aufgaben, mit Regeln, die Ihnen die Routinearbeit abnehmen."
   },
   "options_link_github": {
     "message": "GitHub"
@@ -1617,6 +1605,46 @@
   },
   "activity_noMatching": {
     "message": "Keine passenden Tabs gefunden"
+  },
+  "activity_ruleDeleted": {
+    "message": "Regel gelöscht: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_one": {
+    "message": "Alle Regeln ausgeführt: $count$ Aktion",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_allRulesRun_other": {
+    "message": "Alle Regeln ausgeführt: $count$ Aktionen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_one": {
+    "message": "Tabs nach Domain in $count$ Gruppe gruppiert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_groupedByDomain_other": {
+    "message": "Tabs nach Domain in $count$ Gruppen gruppiert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "sidepanel_docTitle": {
     "message": "TabTaskTick"
@@ -2544,9 +2572,6 @@
   "sidepanel_detail_lastSynced": {
     "message": "Zuletzt synchronisiert:"
   },
-  "sidepanel_detail_pendingChanges": {
-    "message": "Ausstehende Änderungen:"
-  },
   "sidepanel_detail_saveSettings": {
     "message": "Einstellungen speichern"
   },
@@ -2658,14 +2683,6 @@
   },
   "sidepanel_detail_saveTaskFailed": {
     "message": "Aufgabe konnte nicht gespeichert werden"
-  },
-  "sidepanel_detail_openedTabs": {
-    "message": "$count$ Tab(s) für Aufgabe geöffnet",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
   },
   "sidepanel_detail_openTaskTabsFailed": {
     "message": "Aufgaben-Tabs konnten nicht geöffnet werden"
@@ -3037,6 +3054,9 @@
   },
   "dashboard_tabs_badgePinned": {
     "message": "Angeheftet"
+  },
+  "dashboard_tabs_extensionPage": {
+    "message": "Erweiterung"
   },
   "dashboard_tabs_badgePlaying": {
     "message": "Läuft"
@@ -5628,8 +5648,8 @@
   "dashboard_snoozed_tomorrow": {
     "message": "Morgen"
   },
-  "dashboard_snoozed_thisWeek": {
-    "message": "Diese Woche"
+  "dashboard_snoozed_next7Days": {
+    "message": "Nächste 7 Tage"
   },
   "dashboard_snoozed_later": {
     "message": "Später"

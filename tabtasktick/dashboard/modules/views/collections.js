@@ -13,7 +13,6 @@ import {
 } from '../core/shared-utils.js';
 
 import modalService from '../core/modal-service.js';
-import { countLinkedTabs } from './tasks-base.js';
 
 import { EMOJI_CATEGORIES } from '../data/emoji-data.js';
 
@@ -32,6 +31,7 @@ import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
+import { countLinkedTabs } from '../../../services/utils/tab-snapshot.js';
 import { getChangedFields } from '../../../services/utils/changedFields.js';
 import { ignoreWhileRunning } from '../../../services/utils/serialQueue.js';
 import { suggestCollectionName } from '../../../services/execution/CaptureWindowService.js';

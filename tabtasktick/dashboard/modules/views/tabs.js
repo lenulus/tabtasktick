@@ -2,7 +2,7 @@
 // Handles the main tabs list view with grid/tree display modes
 
 import {
-  getHostname,
+  getWebsiteName,
   generateWindowColor,
   getGroupColor,
   getTabState,
@@ -238,7 +238,7 @@ function createTabCard(tab) {
       <img src="${escapeHtml(getFaviconUrl(tab.url))}" class="tab-favicon" alt="">
       <div class="tab-title" title="${escapeHtml(tab.title)}">${escapeHtml(tab.title)}</div>
     </div>
-    <div class="tab-url" title="${escapeHtml(tab.url)}">${escapeHtml(getHostname(tab.url))}</div>
+    <div class="tab-url" title="${escapeHtml(tab.url)}">${escapeHtml(getWebsiteName(tab.url))}</div>
     ${badges.length > 0 ? `<div class="tab-badges">${badges.join('')}</div>` : ''}
     <div class="tab-hover-info">
       <span class="tab-state">${escapeHtml(getTabState(tab))}</span>
@@ -818,7 +818,7 @@ function sortAndRenderTabs(tabs, sortType) {
     break;
       
   case 'domain':
-    sorted.sort((a, b) => getHostname(a.url).localeCompare(getHostname(b.url)));
+    sorted.sort((a, b) => getWebsiteName(a.url).localeCompare(getWebsiteName(b.url)));
     break;
 
   case 'category':

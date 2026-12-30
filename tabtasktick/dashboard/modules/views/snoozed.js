@@ -6,6 +6,7 @@ import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 import { formatSnoozeReason } from '../../../services/utils/snoozeFormatters.js';
+import { groupSnoozedByPeriod } from '../../../services/utils/snoozedPeriods.js';
 
 // Track if event listeners are already set up
 let listenersInitialized = false;
@@ -42,23 +43,17 @@ function renderSnoozedTimeline(snoozedTabs) {
     return;
   }
 
-  // Separate window snoozes from individual tabs
-  const { windowSnoozes, individualTabs } = separateWindowSnoozes(snoozedTabs);
-
-  // Group by wake time
-  const groups = groupSnoozedByTime([...windowSnoozes, ...individualTabs]);
-
   // Add timeline line
   timeline.innerHTML = '<div class="timeline-line"></div>';
 
-  Object.entries(groups).forEach(([timeLabel, items]) => {
+  groupSnoozedByPeriod(snoozedTabs).forEach(({ title, items }) => {
     const section = document.createElement('div');
     section.className = 'timeline-section';
 
     section.innerHTML = `
       <div class="timeline-header">
         <div class="timeline-dot"></div>
-        <div class="timeline-time">${escapeHtml(timeLabel)}</div>
+        <div class="timeline-time">${escapeHtml(title)}</div>
       </div>
       <div class="timeline-tabs">
         ${items.map(item => {
@@ -118,66 +113,6 @@ function renderSnoozedTimeline(snoozedTabs) {
 
     timeline.appendChild(section);
   });
-}
-
-/**
- * Separate window snoozes from individual tab snoozes
- */
-function separateWindowSnoozes(snoozedTabs) {
-  const windowGroups = new Map(); // windowSnoozeId -> tabs[]
-  const individualTabs = [];
-
-  for (const tab of snoozedTabs) {
-    if (tab.windowSnoozeId) {
-      if (!windowGroups.has(tab.windowSnoozeId)) {
-        windowGroups.set(tab.windowSnoozeId, []);
-      }
-      windowGroups.get(tab.windowSnoozeId).push(tab);
-    } else {
-      individualTabs.push(tab);
-    }
-  }
-
-  // Convert window groups to objects for easier rendering
-  const windowSnoozes = Array.from(windowGroups.entries()).map(([windowSnoozeId, tabs]) => ({
-    isWindowSnooze: true,
-    windowSnoozeId,
-    tabs,
-    snoozeUntil: tabs[0]?.snoozeUntil // All tabs in window have same snoozeUntil
-  }));
-
-  return { windowSnoozes, individualTabs };
-}
-
-function groupSnoozedByTime(items) {
-  const groups = {};
-  const now = Date.now();
-
-  items.forEach(item => {
-    // Handle both tabs and window snooze objects
-    const timestamp = item.snoozeUntil || item.wakeTime;
-    const diff = timestamp - now;
-    let label;
-
-    if (diff <= 3600000) { // 1 hour
-      label = t('dashboard_snoozed_within1Hour');
-    } else if (diff <= 86400000) { // 1 day
-      label = t('dashboard_snoozed_today');
-    } else if (diff <= 172800000) { // 2 days
-      label = t('dashboard_snoozed_tomorrow');
-    } else if (diff <= 604800000) { // 1 week
-      label = t('dashboard_snoozed_thisWeek');
-    } else {
-      label = t('dashboard_snoozed_later');
-    }
-
-    if (!groups[label]) {
-      groups[label] = [];
-    }
-    groups[label].push(item);
-  });
-
-  return groups;
 }
 
 function getExactWakeTime(timestamp) {

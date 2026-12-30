@@ -701,7 +701,7 @@ async function executeAllRules() {
     if (totals.actions > 0) {
       logActivity(
         'rule',
-        `Manual execution: ${totals.matches} matches, ${totals.actions} actions`,
+        tPlural('activity_allRulesRun', totals.actions),
         'manual'
       );
     }
@@ -853,13 +853,14 @@ async function toggleRule(ruleId) {
 
 async function deleteRule(ruleId) {
   await ensureStateLoaded();
-  if (!state.rules.some(r => r.id === ruleId)) {
+  const rule = state.rules.find(r => r.id === ruleId);
+  if (!rule) {
     return { success: false, error: 'Rule not found' };
   }
 
   await changeRules(rules => rules.filter(r => r.id !== ruleId));
 
-  logActivity('rule', `Deleted rule: ${ruleId}`, 'manual');
+  logActivity('rule', t('activity_ruleDeleted', rule.name), 'manual');
 
   return { success: true };
 }
@@ -1185,7 +1186,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       case 'ungroupTabs':
         // Ungroup tabs - direct Chrome API call (not an engine action)
         await chrome.tabs.ungroup(request.tabIds);
-        logActivity('ungroup', `Ungrouped ${request.tabIds.length} tabs`, 'manual');
+        logActivity('ungroup', tPlural('dashboard_groups_ungroupedTabs', request.tabIds.length), 'manual');
         sendResponse({ success: true });
         break;
 
@@ -1956,7 +1957,7 @@ async function groupCurrentWindowByDomain() {
 
   const groupsCreated = result.summary?.groupsCreated || 0;
   if (groupsCreated > 0) {
-    logActivity('group', `Grouped tabs into ${groupsCreated} domain group${groupsCreated > 1 ? 's' : ''}`, 'manual');
+    logActivity('group', tPlural('activity_groupedByDomain', groupsCreated), 'manual');
   }
 
   return result;
@@ -1989,7 +1990,9 @@ chrome.commands.onCommand.addListener(safeAsyncListener(async (command) => {
 // Context Menus
 // ============================================================================
 
-// Titles are keys of messages
+// Titles are keys of messages. The entries for pages are all in one entry with the name of the
+// extension. Without it Chrome makes one itself, from the long name, and leaves out its "&"
+const PAGE_MENU = { id: 'tabtasktick', title: 'TabTaskTick', contexts: ['page'] };
 const CONTEXT_MENU = [
   { id: 'snooze-tab', title: 'menu_snoozeTab' },
   { id: 'snooze-1h', parentId: 'snooze-tab', title: 'menu_for1Hour' },
@@ -2028,8 +2031,13 @@ async function setupContextMenus() {
     chrome.contextMenus.removeAll(resolve);
   });
 
+  chrome.contextMenus.create(PAGE_MENU);
   for (const { title, ...item } of CONTEXT_MENU) {
-    chrome.contextMenus.create({ contexts: ['page'], ...(title && { title: t(title) }), ...item });
+    chrome.contextMenus.create({
+      ...(!item.contexts && { contexts: ['page'], parentId: PAGE_MENU.id }),
+      ...(title && { title: t(title) }),
+      ...item
+    });
   }
 }
 

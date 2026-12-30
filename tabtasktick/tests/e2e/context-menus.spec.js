@@ -335,15 +335,16 @@ test.describe('Context Menus - Phase 5', () => {
       expect(menus.filter(m => m.error)).toEqual([]);
       expect(menus.filter(m => m.type !== 'separator' && !m.title)).toEqual([]);
       // Chrome shows them in the order in which they were created
-      const topLevel = context => menus
-        .filter(m => !m.parentId && m.contexts.includes(context))
+      const entriesOf = (parentId, context) => menus
+        .filter(m => m.parentId === parentId && m.contexts.includes(context))
         .map(m => (m.type === 'separator' ? '---' : m.id));
-      expect(topLevel('page')).toEqual([
+      expect(entriesOf(undefined, 'page')).toEqual(['tabtasktick']); // Or Chrome adds an entry with the long name
+      expect(entriesOf('tabtasktick', 'page')).toEqual([
         'snooze-tab', 'snooze-window', '---',
         'add-to-collection', 'create-task-for-tab', 'add-note-to-tab', '---',
         'dedupe-window', 'export', 'rules'
       ]);
-      expect(topLevel('action')).toEqual(['save-window-as-collection', 'open-side-panel']);
+      expect(entriesOf(undefined, 'action')).toEqual(['save-window-as-collection', 'open-side-panel']);
     });
   });
 });

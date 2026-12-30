@@ -50,7 +50,7 @@
 import * as RestoreCollectionService from './RestoreCollectionService.js';
 import { trackCollection } from './ProgressiveSyncService.js';
 import { getTask, getTab, getCollection, getCompleteCollection } from '../utils/storage-queries.js';
-import { openTabsFromSnapshots } from '../utils/tab-snapshot.js';
+import { countLinkedTabs, openTabsFromSnapshots } from '../utils/tab-snapshot.js';
 
 /**
  * Opens tabs referenced by a task.
@@ -121,9 +121,8 @@ export async function openTaskTabs(taskId) {
   // Step 2: Check if task has tabs to open
   // Phase 11: Use new tabReferences field, fallback to old tabIds
   const tabReferences = task.tabReferences || [];
-  const hasTabsToOpen = tabReferences.length > 0 || (task.tabIds && task.tabIds.length > 0);
 
-  if (!hasTabsToOpen) {
+  if (countLinkedTabs(task) === 0) {
     warnings.push('Task has no tabs to open');
     return {
       tabsOpened: 0,
