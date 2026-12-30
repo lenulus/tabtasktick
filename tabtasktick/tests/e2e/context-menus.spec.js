@@ -372,6 +372,9 @@ test.describe('Context Menus - Phase 5', () => {
       const menus = await getMenus();
       expect(menus.filter(m => m.error)).toEqual([]);
       expect(menus.filter(m => m.type !== 'separator' && !m.title)).toEqual([]);
+      // Chrome shows them in the order in which they were created
+      const topLevel = menus.filter(m => !m.parentId).map(m => m.id);
+      expect(topLevel.slice(0, 2)).toEqual(['snooze-tab', 'snooze-window']);
       expect(menus.find(m => m.id === 'add-to-collection').contexts).toContain('page');
       expect(menus.find(m => m.id === 'open-side-panel').contexts).toContain('action');
     });
