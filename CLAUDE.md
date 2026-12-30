@@ -718,6 +718,8 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 - Show durations with `formatDuration(ms)` (`services/utils/duration.js`), in the language of the user
 - Show dialogs of the dashboard with `openDialog(element, onDismiss)` and hide them with `closeDialog(element)` (`core/dialog.js`). They handle Escape, the focus, the Tab key and the ARIA roles, also for a dialog on top of another. Page shortcuts do not run while `isDialogOpen()`
 - Change which tabs are selected through `handleTabSelection`, `setTabsSelected`, `selectAllTabs` and `clearSelection` (`core/shared-utils.js`), never through the checkboxes. Act on `getSelectedTabIds()`: it leaves out selected tabs that a search or filter hides
+- `dashboard.css` and `lib/conditions-builder.css` style the same page, and both have groups with a header and actions. Start a selector with its container (`.group-card`, `.condition-group >`), and in the rule editor with `#ruleModal` where `dashboard.css` has a rule for all of its fields
+- Everything has one name: duplicates are closed, tabs are suspended, rules are deleted. IDs of windows and other internal details are not shown
 - Register shortcuts in `keyboard-shortcuts.js` with a translated description. The help dialog lists what is registered
 
 ---
@@ -770,6 +772,7 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 - Description formatting (detailed)
 - Operation count labels (compact for buttons)
 - Restoration mode descriptions
+- What snoozed a tab (`formatSnoozeReason`). The stored `snoozeReason` is for the program, such as "context_menu_tomorrow": never show it
 - Pure functions (no side effects, deterministic)
 
 **When to Use**: For displaying snooze operation summaries in UI
@@ -789,7 +792,7 @@ const description = formatSnoozeDescription({ operations, summary });
 
 **Dependencies**: None (pure functions)
 
-**Exports**: formatSnoozeTitle, formatSnoozeDescription, formatOperationCount, formatRestorationMode, formatLeftOpen
+**Exports**: formatSnoozeTitle, formatSnoozeDescription, formatOperationCount, formatRestorationMode, formatSnoozeReason, formatLeftOpen
 
 ---
 

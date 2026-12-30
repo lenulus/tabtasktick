@@ -5,6 +5,7 @@ import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
+import { formatSnoozeReason } from '../../../services/utils/snoozeFormatters.js';
 
 // Track if event listeners are already set up
 let listenersInitialized = false;
@@ -91,6 +92,7 @@ function renderSnoozedTimeline(snoozedTabs) {
             `;
     } else {
       // Render individual tab
+      const reason = formatSnoozeReason(item.snoozeReason);
       return `
               <div class="tab-card ${item.groupId ? 'grouped' : ''}">
                 <div class="tab-header">
@@ -101,7 +103,7 @@ function renderSnoozedTimeline(snoozedTabs) {
                 <div class="tab-meta">
                   <span class="wake-time">🕐 ${getExactWakeTime(item.snoozeUntil || item.wakeTime)}</span>
                   ${item.groupId ? `<span class="group-indicator">${t('dashboard_snoozed_grouped')}</span>` : ''}
-                  <span class="snooze-reason">${escapeHtml(item.snoozeReason || t('dashboard_snoozed_reasonManual'))}</span>
+                  ${reason ? `<span class="snooze-reason">${escapeHtml(reason)}</span>` : ''}
                 </div>
                 <div class="tab-actions">
                   <button class="btn-small wake-btn" data-tab-id="${escapeHtml(item.id)}">${t('dashboard_snoozed_wakeNow')}</button>

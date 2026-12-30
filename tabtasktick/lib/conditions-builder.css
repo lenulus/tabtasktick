@@ -27,7 +27,7 @@
   border: 1px dashed #d0d0d0;
 }
 
-.group-header {
+.condition-group > .group-header {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -36,7 +36,8 @@
   background: transparent;
 }
 
-.junction-selector {
+#ruleModal .junction-selector {
+  width: auto;
   padding: 6px 12px;
   border: 1px solid var(--border-color);
   border-radius: 4px;
@@ -89,6 +90,7 @@
 /* Condition Rows */
 .condition-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px;
@@ -109,11 +111,11 @@
 }
 
 /* NOT Toggle */
-.not-toggle {
+#ruleModal .not-toggle {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
+  margin-bottom: 0;
+  padding: 6px 8px;
   border: 1px solid var(--border-color);
   border-radius: 4px;
   cursor: pointer;
@@ -129,7 +131,7 @@
   cursor: pointer;
 }
 
-.not-toggle:has(.not-checkbox:checked) {
+#ruleModal .not-toggle:has(.not-checkbox:checked) {
   background: var(--error-color);
   color: white;
   border-color: var(--error-color);
@@ -142,21 +144,17 @@
   border: 1px solid var(--border-color);
   border-radius: 4px;
   background: var(--bg-primary);
-  min-width: 120px;
 }
 
 .subject-select {
-  min-width: 140px;
   font-weight: 500;
 }
 
-.operator-select {
-  min-width: 130px;
-}
-
+#ruleModal .condition-row > select,
 .value-input-container {
-  flex: 1;
-  min-width: 150px;
+  flex: 1 1 130px;
+  width: auto;
+  min-width: 0;
 }
 
 .value-input {
@@ -181,17 +179,23 @@
 }
 
 /* Duration Input */
+#ruleModal .value-input-container:has(.duration-input) {
+  flex-basis: 180px;
+}
+
 .duration-input {
   display: flex;
   gap: 4px;
 }
 
-.value-duration-number {
-  width: 80px;
+#ruleModal .value-duration-number {
+  width: 64px;
 }
 
-.value-duration-unit {
-  width: 100px;
+#ruleModal .value-duration-unit {
+  flex: 1;
+  width: auto;
+  min-width: 0;
   padding: 6px 10px;
   border: 1px solid var(--border-color);
   border-radius: 4px;
@@ -217,7 +221,7 @@
 }
 
 /* Action Buttons */
-.group-actions {
+.condition-group > .group-actions {
   display: flex;
   gap: 8px;
   margin-top: 12px;

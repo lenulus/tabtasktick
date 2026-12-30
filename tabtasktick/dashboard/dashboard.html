@@ -212,6 +212,7 @@
             <h3 data-i18n="dashboard_overview_chartTopDomains">Top Domains</h3>
             <div class="chart-wrapper">
               <canvas id="domainsChart"></canvas>
+              <p class="chart-empty" id="domainsEmpty" hidden data-i18n="popup_domains_empty">No domains to display</p>
             </div>
           </div>
         </div>
@@ -278,9 +279,7 @@
         <!-- Bulk Actions Toolbar -->
         <div class="bulk-toolbar" id="bulkToolbar" hidden>
           <div class="bulk-info">
-            <span class="bulk-count">
-              <span id="selectedCount">0</span> <span data-i18n="dashboard_tabs_selected">tabs selected</span>
-            </span>
+            <span class="bulk-count" id="selectedCount"></span>
             <button class="link-btn" id="selectAll" data-i18n="dashboard_tabs_selectAll">Select All</button>
             <button class="link-btn" id="clearSelection" data-i18n="dashboard_tabs_clear">Clear</button>
           </div>
@@ -333,8 +332,8 @@
         <div class="view-header">
           <h1 data-i18n="dashboard_groups_title">Tab Groups</h1>
           <div class="header-actions">
-            <button class="btn btn-primary" id="ungroupAll" data-i18n="dashboard_groups_ungroupAll">Ungroup All</button>
-            <button class="btn btn-secondary" id="groupByDomain" data-i18n="dashboard_groups_groupByDomain">Group by Domain</button>
+            <button class="btn btn-secondary" id="ungroupAll" data-i18n="dashboard_groups_ungroupAll">Ungroup All</button>
+            <button class="btn btn-primary" id="groupByDomain" data-i18n="dashboard_groups_groupByDomain">Group by Domain</button>
           </div>
         </div>
 
@@ -391,7 +390,7 @@
                 <line x1="10" y1="11" x2="10" y2="17"></line>
                 <line x1="14" y1="11" x2="14" y2="17"></line>
               </svg>
-              <span data-i18n="dashboard_rules_purgeAll">Purge All</span>
+              <span data-i18n="dashboard_rules_purgeAll">Delete All</span>
             </button>
             <div class="dropdown">
               <button class="btn btn-primary dropdown-toggle" id="addRuleDropdown">

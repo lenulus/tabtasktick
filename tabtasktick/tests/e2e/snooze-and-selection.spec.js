@@ -36,10 +36,10 @@ test('bulk actions leave selected tabs alone that a search hides', async ({ test
   await expect(dashboard.locator('.tab-card')).toHaveCount(3);
   await dashboard.locator('#tabs h1').click();
   await dashboard.keyboard.press('Control+a');
-  await expect(dashboard.locator('#selectedCount')).toHaveText('3');
+  await expect(dashboard.locator('#selectedCount')).toHaveText('3 tabs selected');
 
   await dashboard.fill('#searchTabs', `${base}/close`);
-  await expect(dashboard.locator('#selectedCount')).toHaveText('2'); // Says what the buttons act on
+  await expect(dashboard.locator('#selectedCount')).toHaveText('2 tabs selected'); // Says what the buttons act on
   await dashboard.click('#bulkToolbar [data-action="close"]');
 
   await expect.poll(() => openPaths(testPage)).toEqual(['/keep']);

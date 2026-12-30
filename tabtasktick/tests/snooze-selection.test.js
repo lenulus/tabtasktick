@@ -10,7 +10,7 @@ const HOUR = 60 * 60 * 1000;
 const { i18n } = chrome;
 let browser, whole, part;
 let detectSnoozeOperations, validateTabIds, executeSnoozeOperations, validateOperations, SnoozeService;
-let formatSnoozeTitle, formatSnoozeDescription, formatOperationCount, formatRestorationMode;
+let formatSnoozeTitle, formatSnoozeDescription, formatOperationCount, formatRestorationMode, formatSnoozeReason;
 
 beforeEach(async () => {
   browser = createFakeBrowser();
@@ -18,7 +18,7 @@ beforeEach(async () => {
   jest.resetModules(); // The list of snoozed tabs is kept in memory
   ({ detectSnoozeOperations, validateTabIds } = await import('../services/selection/detectSnoozeOperations.js'));
   ({ executeSnoozeOperations, validateOperations } = await import('../services/execution/executeSnoozeOperations.js'));
-  ({ formatSnoozeTitle, formatSnoozeDescription, formatOperationCount, formatRestorationMode } =
+  ({ formatSnoozeTitle, formatSnoozeDescription, formatOperationCount, formatRestorationMode, formatSnoozeReason } =
     await import('../services/utils/snoozeFormatters.js'));
   SnoozeService = await import('../services/execution/SnoozeService.js');
   whole = browser.openWindow(urls('whole', 2));
@@ -140,4 +140,15 @@ describe('what the dialog says', () => {
     expect(new Set(texts).size).toBe(3);
     expect(texts.join()).not.toContain('snooze_');
   });
+});
+
+test.each([
+  ['rule: Old Articles', 'Rule: Old Articles'],
+  ['quick_organize', 'Quick Organize'],
+  ['manual', ''],
+  ['quick_action', ''],
+  ['context_menu_window_3h', ''],
+  [undefined, '']
+])('the reason %j is shown as "%s"', (reason, text) => {
+  expect(formatSnoozeReason(reason)).toBe(text);
 });

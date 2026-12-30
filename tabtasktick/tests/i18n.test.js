@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'fs';
 import { jest } from '@jest/globals';
 import { t, tPlural, getUILanguage, applyTranslations, localizeDocument } from '../services/utils/i18n.js';
 
@@ -56,5 +57,14 @@ describe('i18n helper', () => {
       expect(document.documentElement.lang).toBe('en');
       expect(document.title).toBe('TabTaskTick: Tab & Task Manager');
     });
+  });
+
+  it('calls the extension by its name in every language', () => {
+    const folder = new URL('../_locales/', import.meta.url);
+    const old = readdirSync(folder).flatMap(locale => Object
+      .entries(JSON.parse(readFileSync(new URL(`${locale}/messages.json`, folder), 'utf8')))
+      .filter(([, { message }]) => message.includes('TabMaster'))
+      .map(([key]) => `${locale}: ${key}`));
+    expect(old).toEqual([]);
   });
 });

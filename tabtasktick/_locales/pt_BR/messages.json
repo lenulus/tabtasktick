@@ -50,7 +50,7 @@
     "message": "Fazer backup de todas as janelas"
   },
   "menu_removeDuplicates": {
-    "message": "Remover duplicadas na janela"
+    "message": "Fechar duplicadas na janela"
   },
   "menu_createTaskForTab": {
     "message": "Criar tarefa para a aba"
@@ -330,9 +330,6 @@
   },
   "popup_action_groupByDomain": {
     "message": "Agrupar por domínio"
-  },
-  "popup_action_snoozeCurrent": {
-    "message": "Adiar atual"
   },
   "popup_action_snoozeWindow": {
     "message": "Adiar janela"
@@ -1371,7 +1368,7 @@
     "message": "Fechar duplicadas"
   },
   "options_shortcut_dupes_desc": {
-    "message": "Remover todas as abas duplicadas"
+    "message": "Fechar todas as abas duplicadas"
   },
   "options_shortcut_notSet": {
     "message": "Não definido"
@@ -2187,14 +2184,6 @@
   },
   "sidepanel_collections_untitled": {
     "message": "Coleção sem título"
-  },
-  "sidepanel_collections_windowBadge": {
-    "message": "Janela #$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
   },
   "sidepanel_collections_metaTabs": {
     "message": "Abas"
@@ -3071,14 +3060,6 @@
   "sidepanel_detail_loading": {
     "message": "Carregando..."
   },
-  "sidepanel_detail_windowBadge": {
-    "message": "Janela #$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "sidepanel_modal_closeLabel": {
     "message": "Fechar diálogo"
   },
@@ -3268,8 +3249,29 @@
   "dashboard_tabs_treeViewTitle": {
     "message": "Visualização em árvore"
   },
-  "dashboard_tabs_selected": {
-    "message": "abas selecionadas"
+  "dashboard_tabs_selectedCount_one": {
+    "message": "$count$ aba selecionada",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_tabs_selectedCount_other": {
+    "message": "$count$ abas selecionadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_tabs_selectedCount_many": {
+    "message": "$count$ abas selecionadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_tabs_selectAll": {
     "message": "Selecionar tudo"
@@ -3608,7 +3610,7 @@
     "message": "Executar regras agora"
   },
   "dashboard_rules_purgeAll": {
-    "message": "Limpar tudo"
+    "message": "Excluir todas"
   },
   "dashboard_rules_purgeAllTitle": {
     "message": "Excluir todas as regras"
@@ -3859,14 +3861,6 @@
   "dashboard_collections_never": {
     "message": "Nunca"
   },
-  "dashboard_collections_windowBadge": {
-    "message": "Janela #$id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
-  },
   "dashboard_collections_moreTags": {
     "message": "+$count$ a mais",
     "placeholders": {
@@ -3895,12 +3889,6 @@
   },
   "dashboard_collections_syncLoading": {
     "message": "Carregando..."
-  },
-  "dashboard_collections_syncPendingLabel": {
-    "message": "Pendentes:"
-  },
-  "dashboard_collections_syncPendingPlaceholder": {
-    "message": "..."
   },
   "dashboard_collections_focusWindow": {
     "message": "Focar janela"
@@ -3941,13 +3929,8 @@
   "dashboard_collections_restoring": {
     "message": "Restaurando coleção..."
   },
-  "dashboard_collections_openedInWindow": {
-    "message": "Coleção aberta na janela $id$",
-    "placeholders": {
-      "id": {
-        "content": "$1"
-      }
-    }
+  "dashboard_collections_opened": {
+    "message": "Coleção aberta"
   },
   "dashboard_collections_openFailed": {
     "message": "Falha ao abrir coleção"
@@ -3975,9 +3958,6 @@
   "dashboard_collections_closeFailed": {
     "message": "Falha ao fechar janela"
   },
-  "dashboard_collections_loadingDetails": {
-    "message": "Carregando detalhes da coleção..."
-  },
   "dashboard_collections_detailsFailed": {
     "message": "Falha ao carregar detalhes da coleção"
   },
@@ -3998,9 +3978,6 @@
   },
   "dashboard_collections_statusSaved": {
     "message": "💾 Salva"
-  },
-  "dashboard_collections_windowLabel": {
-    "message": "Janela:"
   },
   "dashboard_collections_createdLabel": {
     "message": "Criada:"
@@ -5522,7 +5499,7 @@
     "message": "Arquivo muito grande (máx. 10 MB)"
   },
   "dashboard_backup_invalidFile": {
-    "message": "Arquivo de exportação do TabMaster inválido"
+    "message": "Arquivo de exportação do TabTaskTick inválido"
   },
   "dashboard_backup_fileSizeKB": {
     "message": "$size$ KB",
@@ -6146,7 +6123,7 @@
     "message": "Nenhum histórico de abas"
   },
   "dashboard_history_emptyText": {
-    "message": "Sua atividade de gerenciamento de abas aparecerá aqui conforme você usar o TabMaster Pro"
+    "message": "Sua atividade de gerenciamento de abas aparecerá aqui conforme você usar o TabTaskTick"
   },
   "dashboard_history_emptyDay": {
     "message": "Nada foi registrado neste dia"
@@ -6305,8 +6282,13 @@
   "dashboard_snoozed_grouped": {
     "message": "📁 Agrupada"
   },
-  "dashboard_snoozed_reasonManual": {
-    "message": "manual"
+  "dashboard_snoozed_byRule": {
+    "message": "Regra: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   },
   "dashboard_snoozed_wakeNow": {
     "message": "Despertar agora"
@@ -6992,7 +6974,7 @@
     }
   },
   "dashboard_rules_purged": {
-    "message": "Todas as regras foram removidas"
+    "message": "Todas as regras foram excluídas"
   },
   "dashboard_rules_allEnabled": {
     "message": "Todas as regras ativadas"

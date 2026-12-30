@@ -125,11 +125,6 @@ export class CollectionsView {
     // Format last accessed time
     const lastAccessed = this.formatRelativeTime(collection.metadata?.lastAccessed || collection.metadata?.createdAt);
 
-    // Window info for active collections
-    const windowInfo = isActive && collection.windowId
-      ? `<span class="window-badge">${escapeHtml(t('sidepanel_collections_windowBadge', String(collection.windowId)))}</span>`
-      : '';
-
     return `
       <div class="collection-card" data-collection-id="${escapeHtml(collection.id)}">
         <div class="collection-header">
@@ -138,7 +133,6 @@ export class CollectionsView {
             <div class="collection-title">
               ${isActive ? '<span class="active-indicator">🟢</span>' : ''}
               <h3 class="collection-name">${name}</h3>
-              ${windowInfo}
             </div>
             ${description ? `<p class="collection-description">${description}</p>` : ''}
           </div>
@@ -189,11 +183,11 @@ export class CollectionsView {
               ${t('sidepanel_collections_close')}
             </button>
           ` : ''}
-          <button class="btn btn-danger btn-sm action-delete" data-action="delete">
-            ${t('sidepanel_collections_delete')}
-          </button>
           <button class="btn btn-secondary btn-sm action-export" data-action="export" title="${escapeHtml(t('sidepanel_collections_exportTitle'))}">
             ${t('sidepanel_collections_export')}
+          </button>
+          <button class="btn btn-danger btn-sm action-delete" data-action="delete">
+            ${t('sidepanel_collections_delete')}
           </button>
         </div>
       </div>

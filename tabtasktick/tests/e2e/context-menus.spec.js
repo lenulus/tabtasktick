@@ -372,8 +372,16 @@ test.describe('Context Menus - Phase 5', () => {
       const menus = await getMenus();
       expect(menus.filter(m => m.error)).toEqual([]);
       expect(menus.filter(m => m.type !== 'separator' && !m.title)).toEqual([]);
-      expect(menus.find(m => m.id === 'add-to-collection').contexts).toContain('page');
-      expect(menus.find(m => m.id === 'open-side-panel').contexts).toContain('action');
+      // Chrome shows them in the order in which they were created
+      const topLevel = context => menus
+        .filter(m => !m.parentId && m.contexts.includes(context))
+        .map(m => (m.type === 'separator' ? '---' : m.id));
+      expect(topLevel('page')).toEqual([
+        'snooze-tab', 'snooze-window', '---',
+        'add-to-collection', 'create-task-for-tab', 'add-note-to-tab', '---',
+        'dedupe-window', 'export', 'rules'
+      ]);
+      expect(topLevel('action')).toEqual(['save-window-as-collection', 'open-side-panel']);
     });
   });
 });

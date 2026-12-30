@@ -260,9 +260,9 @@ test.describe('All Tabs', () => {
 
     await card(dashboard, '/a1').locator('.tab-select-wrapper').click({ position: { x: 3, y: 3 } });
     await card(dashboard, '/a3').locator('.tab-select-wrapper').click({ position: { x: 3, y: 3 }, modifiers: ['Shift'] });
-    await expect(selectedCount(dashboard)).toHaveText('3');
+    await expect(selectedCount(dashboard)).toHaveText('3 tabs selected');
     await card(dashboard, '/a4').locator('.tab-checkbox').click({ modifiers: ['Shift'] });
-    await expect(selectedCount(dashboard)).toHaveText('4');
+    await expect(selectedCount(dashboard)).toHaveText('4 tabs selected');
     await expect(card(dashboard, '/a2')).toHaveClass(/selected/);
 
     // In the search box, Ctrl+A selects the text
@@ -273,17 +273,17 @@ test.describe('All Tabs', () => {
     await expect(dashboard.locator('#bulkToolbar')).toBeHidden();
     await dashboard.locator('#tabs h1').click();
     await dashboard.keyboard.press('Control+a');
-    await expect(selectedCount(dashboard)).toHaveText('4');
+    await expect(selectedCount(dashboard)).toHaveText('4 tabs selected');
 
     // The tree shows the same selection, and its rows work the same way
     await dashboard.click('#tabs .view-toggle-btn[data-view="tree"]');
     await expect(dashboard.locator('.tree-tab.selected')).toHaveCount(4);
     await expect(dashboard.locator('.tree-window-header .tree-select-checkbox')).toBeChecked();
     await row(dashboard, '/a2').click();
-    await expect(selectedCount(dashboard)).toHaveText('3');
+    await expect(selectedCount(dashboard)).toHaveText('3 tabs selected');
     expect(await dashboard.locator('.tree-window-header .tree-select-checkbox').evaluate(box => box.indeterminate)).toBe(true);
     await dashboard.locator('.tree-window-header .tree-select-checkbox').click();
-    await expect(selectedCount(dashboard)).toHaveText('4');
+    await expect(selectedCount(dashboard)).toHaveText('4 tabs selected');
     await row(dashboard, '/a1').click();
     await row(dashboard, '/a4').click({ modifiers: ['Shift'] });
     await expect(dashboard.locator('#bulkToolbar')).toBeHidden();
@@ -293,7 +293,7 @@ test.describe('All Tabs', () => {
     await row(dashboard, '/a2').click();
     await testPage.evaluate(async url => chrome.tabs.remove((await chrome.tabs.query({ url }))[0].id), `${base}/a1`);
     await reload(dashboard);
-    await expect(selectedCount(dashboard)).toHaveText('1');
+    await expect(selectedCount(dashboard)).toHaveText('1 tab selected');
     await dashboard.click('#tabs .view-toggle-btn[data-view="grid"]');
     await dashboard.close();
   });
@@ -350,7 +350,7 @@ test.describe('All Tabs', () => {
 
     dashboard.once('dialog', dialog => dialog.dismiss());
     await dashboard.click('.bulk-action-btn[data-action="group"]');
-    await expect(selectedCount(dashboard)).toHaveText('2');
+    await expect(selectedCount(dashboard)).toHaveText('2 tabs selected');
     expect((await getTab(testPage, ids[0])).groupId).toBe(-1);
 
     dashboard.once('dialog', dialog => dialog.accept('Mine'));
@@ -436,13 +436,13 @@ test.describe('All Tabs', () => {
 
     await dashboard.bringToFront();
     await dashboard.keyboard.press('Control+a');
-    await expect(selectedCount(dashboard)).toHaveText('11');
+    await expect(selectedCount(dashboard)).toHaveText('11 tabs selected');
     await dashboard.click('.bulk-action-btn[data-action="close"]');
     await expect(dashboard.locator('#confirmModal')).toHaveCount(1);
     await expect(dashboard.locator('#confirmTitle')).toHaveText('Close 11 tabs?');
     await dashboard.keyboard.press('Escape');
     await expect(dashboard.locator('#confirmModal')).toBeHidden();
-    await expect(selectedCount(dashboard)).toHaveText('11');
+    await expect(selectedCount(dashboard)).toHaveText('11 tabs selected');
     await dashboard.click('.bulk-action-btn[data-action="close"]');
     await dashboard.click('#confirmProceed');
     await expect(dashboard.locator('.tab-card')).toHaveCount(0);

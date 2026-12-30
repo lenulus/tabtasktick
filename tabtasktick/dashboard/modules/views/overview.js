@@ -272,38 +272,6 @@ export function updateDomainsChart(topDomains) {
   const ctx = document.getElementById('domainsChart');
   if (!ctx) return;
 
-  // If no data provided, get current tabs
-  if (!topDomains || topDomains.length === 0) {
-    chrome.tabs.query({}, (tabs) => {
-      const domains = {};
-      tabs.forEach(tab => {
-        try {
-          const url = new URL(tab.url);
-          const domain = url.hostname.replace('www.', '');
-          if (domain) {
-            domains[domain] = (domains[domain] || 0) + 1;
-          }
-        } catch (e) {
-          // Ignore invalid URLs
-        }
-      });
-
-      // Sort and get top 5
-      const sortedDomains = Object.entries(domains)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5);
-
-      renderDomainsChart(sortedDomains);
-    });
-  } else {
-    renderDomainsChart(topDomains);
-  }
-}
-
-function renderDomainsChart(domainData) {
-  const ctx = document.getElementById('domainsChart');
-  if (!ctx) return;
-
   // Destroy existing chart if it exists
   if (chartInstances.domains) {
     try {
@@ -314,16 +282,17 @@ function renderDomainsChart(domainData) {
     }
   }
 
-  const labels = domainData.map(d => Array.isArray(d) ? d[0] : d.domain);
-  const data = domainData.map(d => Array.isArray(d) ? d[1] : d.count);
+  // For example if only the dashboard is open
+  document.getElementById('domainsEmpty').hidden = topDomains.length > 0;
+  if (topDomains.length === 0) return;
 
   // Create new chart
   chartInstances.domains = new Chart(ctx, {
     type: 'doughnut',
     data: {
-      labels: labels,
+      labels: topDomains.map(d => d.domain),
       datasets: [{
-        data: data,
+        data: topDomains.map(d => d.count),
         backgroundColor: [
           'rgba(102, 126, 234, 0.8)',
           'rgba(245, 87, 108, 0.8)',

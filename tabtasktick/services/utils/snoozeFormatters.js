@@ -258,6 +258,22 @@ export function formatRestorationMode(mode) {
 }
 
 /**
+ * Says what snoozed a tab, if it was not the user who picked this tab. The stored reasons are for
+ * the program, such as "context_menu_tomorrow".
+ *
+ * @param {string} [reason] - The `snoozeReason` of a snoozed tab
+ * @returns {string} The text, or '' if there is nothing to tell
+ *
+ * @example
+ * formatSnoozeReason('rule: Old articles'); // → "Rule: Old articles"
+ * formatSnoozeReason('context_menu_tomorrow'); // → ""
+ */
+export function formatSnoozeReason(reason = '') {
+  if (reason.startsWith('rule: ')) return t('dashboard_snoozed_byRule', reason.slice('rule: '.length));
+  return reason === 'quick_organize' ? t('dashboard_overview_quickOrganize') : '';
+}
+
+/**
  * Says why tabs stay open instead of being snoozed.
  *
  * @param {{reason: 'private'|'localFile'}[]} leftOpen - From SnoozeService.snoozeTabs
