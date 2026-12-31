@@ -17,12 +17,13 @@
  *
  * @architecture
  * - Layer: Selection Service (pure functions, no Chrome API calls)
- * - Dependencies: lib/utils/time.js, lib/domain-categories.js
+ * - Dependencies: lib/utils/time.js, lib/domain-categories.js, meetingPages
  * - Used By: selectTabs.js (rules engine), lib/conditions-builder.js (rule editor)
  */
 
 import { parseDuration } from '../../lib/utils/time.js';
-import { UMBRELLA_CATEGORIES } from '../../lib/domain-categories.js';
+import { countsAsMainCategory } from '../../lib/domain-categories.js';
+import { getMeetingPage } from '../utils/meetingPages.js';
 
 const UNKNOWN = null;
 
@@ -43,6 +44,8 @@ export const CONDITION_SUBJECTS = {
   age: { type: 'duration', read: tab => tab.age },
   last_access: { type: 'duration', read: tab => tab.last_access },
   pinned: { type: 'boolean', read: tab => Boolean(tab.pinned) },
+  // How long the tab has been silent. A call that is going on is silent for seconds, not for hours
+  last_sound: { type: 'duration', read: tab => tab.last_sound },
   audible: { type: 'boolean', read: tab => Boolean(tab.audible) },
   muted: { type: 'boolean', read: tab => Boolean(tab.mutedInfo?.muted) },
   group: { type: 'boolean', read: tab => isGrouped(tab) },
@@ -50,6 +53,7 @@ export const CONDITION_SUBJECTS = {
   window_id: { type: 'number', read: tab => tab.windowId },
   duplicate: { type: 'boolean', read: (tab, context) => (tab.dupeKey ? context.duplicates.has(tab.id) : undefined) },
   category: { type: 'category', read: fromPage(tab => tab.category) },
+  meeting: { type: 'meeting', read: fromPage(tab => getMeetingPage(tab.url) ?? 'none') },
   index: { type: 'number', read: tab => tab.index },
   active: { type: 'boolean', read: tab => Boolean(tab.active) }
 };
@@ -281,7 +285,7 @@ function evaluateCondition(tab, condition, context) {
   // other categories is listed, the site neither clearly belongs to the list nor clearly does not.
   if (subject === 'category' && LIST_OPERATORS.includes(operator) && !expected.includes(actual)) {
     const listed = (tab.categories || []).filter(category => expected.includes(category));
-    if (listed.some(category => UMBRELLA_CATEGORIES.includes(category))) return operator === 'in';
+    if (listed.some(category => countsAsMainCategory(tab.domain ?? '', category))) return operator === 'in';
     if (listed.length > 0) return UNKNOWN;
   }
   return OPERATORS[operator](actual, expected);

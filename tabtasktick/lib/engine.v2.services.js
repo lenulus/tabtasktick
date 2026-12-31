@@ -12,10 +12,9 @@ import { isProtecting } from '../services/selection/ruleProtection.js';
 import { selectTabsOverLimit } from '../services/selection/tabLimit.js';
 import * as SnoozeService from '../services/execution/SnoozeService.js';
 import * as SuspensionService from '../services/execution/SuspensionService.js';
-import { validateActionList, sortActionsByPriority, getSnoozeDuration, getActionTypes, normalizeAction } from './action-validator.js';
+import { validateActionList, sortActionsByPriority, getSnoozeDuration, getSnoozeEnd, getActionTypes, normalizeAction } from './action-validator.js';
 import { groupTabs } from '../services/execution/groupTabs.js';
 import { closeTabs, pinTabs, unpinTabs, muteTabs, unmuteTabs, moveTabsToWindow } from '../services/execution/TabActionsService.js';
-import { parseDuration } from './utils/time.js';
 import { deduplicate } from '../services/execution/DeduplicationOrchestrator.js';
 import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 
@@ -297,11 +296,10 @@ async function executeAction(action, tab, context, dryRun) {
     return { success: true, details: { suspended: tab.id } };
 
   case 'snooze':
-    const duration = parseDuration(getSnoozeDuration(action));
-    if (duration <= 0) {
+    const snoozeUntil = getSnoozeEnd(action);
+    if (snoozeUntil === null) {
       return { success: false, error: `Invalid snooze duration: ${getSnoozeDuration(action)}` };
     }
-    const snoozeUntil = Date.now() + duration;
     const { leftOpen } = await SnoozeService.snoozeTabs([tab.id], snoozeUntil, `rule: ${context.ruleName || 'v2_rule'}`);
     if (leftOpen.length > 0) {
       return { success: false, error: formatLeftOpen(leftOpen) };

@@ -81,10 +81,10 @@ export async function initialize() {
  *
  * @param {number[]} tabIds - Tabs that will be closed now
  * @param {Object} [closedBy] - Why. Without it, they are not remembered
- * @param {'rule'|'duplicates'|'user'|'import'} closedBy.type - What closes them
+ * @param {'rule'|'duplicates'|'user'|'import'|'report'} closedBy.type - What closes them
  * @param {number} closedBy.time - When this began. The same for everything that is closed together
  * @param {string} [closedBy.ruleId]
- * @param {string} [closedBy.ruleName]
+ * @param {string} [closedBy.ruleName] - Without an ID it is a rule that ran once and is not stored
  * @returns {Promise<void>}
  */
 export async function expectClosing(tabIds, closedBy) {
@@ -117,7 +117,7 @@ export async function expectClosing(tabIds, closedBy) {
           isWholeWindow: !windowsThatStay.has(tab.windowId), // Then it comes back in a window of its own
           group: group ? { id: group.id, title: group.title ?? '', color: group.color, collapsed: group.collapsed } : null,
           closedAt: time,
-          closedBy: { type, ...(ruleId && { ruleId, ruleName }) }
+          closedBy: { type, ...(ruleId && { ruleId }), ...(ruleName && { ruleName }) }
         }
       });
     }

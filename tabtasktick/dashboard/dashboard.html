@@ -131,15 +131,8 @@
       <!-- Overview View -->
       <div class="view active" id="overview">
         <div class="view-header">
-          <h1 data-i18n="dashboard_overview_title">Dashboard Overview</h1>
+          <h1 data-i18n="dashboard_health_title">Tab health</h1>
           <div class="header-actions">
-            <button class="btn btn-primary" id="quickOrganize">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                <circle cx="12" cy="10" r="3"></circle>
-              </svg>
-              <span data-i18n="dashboard_overview_quickOrganize">Quick Organize</span>
-            </button>
             <button class="btn btn-secondary" id="refreshData">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <polyline points="23 4 23 10 17 10"></polyline>
@@ -151,7 +144,12 @@
           </div>
         </div>
 
+        <!-- Health report: suggestions, and what the rules did -->
+        <p class="health-intro" id="healthIntro"></p>
+        <div class="health-report" id="healthReport"></div>
+
         <!-- Stats Cards -->
+        <h2 class="overview-heading" data-i18n="dashboard_health_numbers">Your tabs in numbers</h2>
         <div class="stats-container">
           <a class="stat-card stat-card-link" href="#tabs" data-navigate="tabs" title="View all tabs" data-i18n-title="dashboard_overview_statTotalTabsTitle">
             <div class="stat-icon" style="background: var(--primary-gradient);">
@@ -234,6 +232,7 @@
             <!-- Activity items will be populated here -->
           </div>
         </div>
+        <p class="health-privacy" data-i18n="dashboard_health_privacy">Everything stays on this computer. No account, no tracking.</p>
       </div>
 
       <!-- All Tabs View -->
@@ -910,44 +909,6 @@
     <div class="progress-content">
       <div class="spinner"></div>
       <div class="progress-text" id="progressText" data-i18n="dashboard_modal_processing">Processing...</div>
-    </div>
-  </div>
-
-  <!-- Quick Organize Modal -->
-  <div class="modal" id="quickOrganizeModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 data-i18n="dashboard_organize_title">Quick Organize</h3>
-        <button class="close-btn" id="closeQuickOrganize">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="organize-options">
-          <label class="organize-option">
-            <input type="checkbox" id="orgCloseDupes" checked>
-            <span data-i18n="dashboard_organize_closeDupes">Close duplicate tabs</span>
-            <span class="option-count" id="dupeCount"></span>
-          </label>
-          <label class="organize-option">
-            <input type="checkbox" id="orgGroupDomains" checked>
-            <span data-i18n="dashboard_organize_groupDomains">Group tabs by domain</span>
-            <span class="option-count" id="domainGroupCount"></span>
-          </label>
-          <label class="organize-option">
-            <input type="checkbox" id="orgSnoozeInactive">
-            <span data-i18n="dashboard_organize_snoozeInactive">Snooze tabs you have not used for 7 days (they come back in a week)</span>
-            <span class="option-count" id="inactiveCount"></span>
-          </label>
-          <label class="organize-option">
-            <input type="checkbox" id="orgSuspendUnused">
-            <span data-i18n="dashboard_organize_suspendUnused">Suspend tabs that are not in use, to free memory</span>
-            <span class="option-count" id="unusedCount"></span>
-          </label>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-secondary" id="cancelOrganize" data-i18n="common_cancel">Cancel</button>
-          <button class="btn btn-primary" id="executeOrganize" data-i18n="dashboard_organize_organizeNow">Organize Now</button>
-        </div>
-      </div>
     </div>
   </div>
 

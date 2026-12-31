@@ -142,6 +142,7 @@ const getClosedIds = rows => rows.flatMap(({ ids }) => ids).filter(id => !reopen
 
 function getReason({ type, ruleName, isWindow, isOneTime }) {
   if (type === 'rule') return t('dashboard_closed_byRule', ruleName);
+  if (type === 'report') return t('dashboard_closed_byReport', ruleName);
   if (type === 'duplicates') return t('dashboard_closed_byDuplicates');
   if (type === 'import') return t('dashboard_closed_byImport');
   return isWindow && isOneTime ? t('dashboard_closed_byUserWindow') : t('dashboard_closed_byUser');

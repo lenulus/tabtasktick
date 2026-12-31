@@ -38,6 +38,19 @@ export function parseDuration(duration) {
 }
 
 /**
+ * When the weekend begins: the next Saturday at 9 AM, in the time zone of the user
+ * @param {number} [now] - Timestamp
+ * @returns {number} Timestamp, always later than `now`
+ */
+export function getNextWeekend(now = Date.now()) {
+  const saturday = new Date(now);
+  saturday.setDate(saturday.getDate() + (6 - saturday.getDay()));
+  saturday.setHours(9, 0, 0, 0);
+  if (saturday.getTime() <= now) saturday.setDate(saturday.getDate() + 7);
+  return saturday.getTime();
+}
+
+/**
  * Split a duration into a whole number and a unit, as the fields of the rule editor need it
  * @param {string|number} duration - Duration as for parseDuration
  * @returns {{value: number, unit: 'm'|'h'|'d'}|null} In the unit it was entered in, or else in the

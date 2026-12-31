@@ -6,7 +6,6 @@
 import { runRules, previewRule, executeActions } from '../lib/engine.v2.services.js';
 import { closesTabs, normalizeAction } from '../lib/action-validator.js';
 import { moveTabsToWindow } from '../services/execution/TabActionsService.js';
-import { getQuickOrganizePreview } from '../services/selection/selectQuickOrganize.js';
 import { selectTabs } from '../services/selection/selectTabs.js';
 import { createFakeBrowser } from './utils/fake-browser.js';
 
@@ -198,35 +197,12 @@ test('an action that fails for some tabs says so for these', async () => {
   expect(results).toMatchObject([{ tabId: tabIds[0], success: true }, { tabId: tabIds[1], success: false }]);
 });
 
-describe('Quick Organize', () => {
-  test('counts what there is to do and changes nothing', async () => {
-    const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/1', 'https://b.test/', 'chrome://settings/', 'https://c.test/']);
-    const longAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    for (const id of tabIds) await chrome.tabs.update(id, { active: id === tabIds[4], pinned: false, audible: id === tabIds[2], discarded: false, lastAccessed: longAgo });
-    const before = browser.view();
-
-    expect(await getQuickOrganizePreview()).toEqual({
-      duplicates: 1,
-      domainGroups: 1,
-      inactiveTabIds: [tabIds[0], tabIds[1]], // b.test plays audio, c.test is active, and Chrome's own page could not be opened again
-      unusedTabs: 3
-    });
-    expect(browser.view()).toEqual(before);
-  });
-
-  test.each(['Research', 'b.test'])('counts tabs in the group "%s" only if groups are not protected', async title => {
-    browser.openWindow(['https://a.test/1', 'https://a.test/2', 'https://c.test/1', 'https://c.test/2'], { group: { title, color: 'red' }, grouped: 2 });
-    expect((await getQuickOrganizePreview({ protectGroups: true })).domainGroups).toBe(1);
-    expect((await getQuickOrganizePreview({ protectGroups: false })).domainGroups).toBe(2);
-  });
-
-  test('selectTabs tells active tabs from others', async () => {
-    const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/2']);
-    await chrome.tabs.update(tabIds[0], { active: true });
-    await chrome.tabs.update(tabIds[1], { active: false });
-    expect((await selectTabs({ active: true })).map(tab => tab.id)).toEqual([tabIds[0]]);
-    expect((await selectTabs({ active: false })).map(tab => tab.id)).toEqual([tabIds[1]]);
-  });
+test('selectTabs tells active tabs from others', async () => {
+  const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/2']);
+  await chrome.tabs.update(tabIds[0], { active: true });
+  await chrome.tabs.update(tabIds[1], { active: false });
+  expect((await selectTabs({ active: true })).map(tab => tab.id)).toEqual([tabIds[0]]);
+  expect((await selectTabs({ active: false })).map(tab => tab.id)).toEqual([tabIds[1]]);
 });
 
 test.each([

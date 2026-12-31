@@ -10,6 +10,7 @@ import {
   getCompatibleActions,
   sortActionsByPriority,
   getSnoozeDuration,
+  isUntilWeekend,
   normalizeAction
 } from '../../../lib/action-validator.js';
 import { convertOldConditions } from '../../../lib/migrate-rules.js';
@@ -18,6 +19,7 @@ import { splitDuration } from '../../../lib/utils/time.js';
 import { isGroup, simplifyConditions } from '../../../services/selection/ruleConditions.js';
 import { getDefaultFlags } from '../../../services/selection/ruleProtection.js';
 import { describeConditions, getSubjectLabel } from '../../../services/utils/conditionFormatter.js';
+import { getRuleTemplates } from '../../../services/utils/ruleTemplates.js';
 import { describeProtection } from '../../../services/utils/ruleProtectionFormatter.js';
 import { describeTabLimit } from '../../../services/utils/tabLimitFormatter.js';
 import { formatActionCounts } from '../../../services/utils/activityFormatter.js';
@@ -76,7 +78,7 @@ export async function loadRulesView() {
 
   try {
     // Initialize sample rules
-    state.set('sampleRules', getSampleRules());
+    state.set('sampleRules', getRuleTemplates());
 
     await refreshRules();
     setupRulesEventListeners();
@@ -84,161 +86,6 @@ export async function loadRulesView() {
   } catch (error) {
     console.error('Failed to load rules:', error);
   }
-}
-
-function getSampleRules() {
-  return [
-    {
-      id: 'sample_1',
-      name: 'Close duplicate tabs',
-      description: 'Automatically close duplicate tabs globally, keeping the oldest one',
-      enabled: false,
-      when: {
-        all: [
-          { subject: 'duplicate', operator: 'is', value: true }
-        ]
-      },
-      then: [
-        { type: 'close-duplicates', keep: 'oldest', scope: 'global' }
-      ],
-      trigger: { type: 'immediate' },
-      priority: 1,
-    },
-    {
-      id: 'sample_2',
-      name: 'Keep newest duplicate per window',
-      description: 'When opening a duplicate tab, close the older one in the same window (keeps your current tab)',
-      enabled: false,
-      when: {
-        all: [
-          { subject: 'duplicate', operator: 'is', value: true }
-        ]
-      },
-      then: [
-        { type: 'close-duplicates', keep: 'newest', scope: 'per-window' }
-      ],
-      trigger: { type: 'immediate' },
-      priority: 2,
-    },
-    {
-      id: 'sample_3',
-      name: 'Group tabs by domain',
-      description: 'Group tabs from the same domain when you have 3 or more',
-      enabled: false,
-      when: {
-        all: [
-          { subject: 'domainCount', operator: 'gte', value: 3 }
-        ]
-      },
-      then: [
-        { type: 'group', group_by: 'domain' }
-      ],
-      trigger: { type: 'immediate' },
-      priority: 3,
-    },
-    {
-      id: 'sample_4',
-      name: 'Snooze inactive articles',
-      description: 'Snooze articles you have not looked at for 30 minutes',
-      enabled: false,
-      when: {
-        all: [
-          {
-            any: [
-              { subject: 'domain', operator: 'contains', value: 'medium.com' },
-              { subject: 'domain', operator: 'contains', value: 'dev.to' },
-              { subject: 'domain', operator: 'contains', value: 'hackernews' },
-              { subject: 'domain', operator: 'contains', value: 'reddit.com' }
-            ]
-          },
-          { subject: 'last_access', operator: 'gt', value: '30m' },
-          { subject: 'active', operator: 'is', value: false }
-        ]
-      },
-      then: [
-        { type: 'snooze', for: '24h' }
-      ],
-      trigger: { type: 'repeat', repeat_every: '15m' },
-      priority: 4,
-    },
-    {
-      id: 'sample_5',
-      name: 'Clean up inactive Chrome pages',
-      description: 'Close Chrome internal pages you have not looked at for 30 minutes',
-      enabled: false,
-      when: {
-        all: [
-          { subject: 'url', operator: 'regex', value: '^chrome://(extensions|downloads|settings|flags|history|bookmarks|newtab)' },
-          { subject: 'last_access', operator: 'gt', value: '30m' },
-          { subject: 'active', operator: 'is', value: false }
-        ]
-      },
-      then: [
-        { type: 'close' }
-      ],
-      trigger: { type: 'repeat', repeat_every: '15m' },
-      priority: 5,
-    },
-    {
-      id: 'sample_6',
-      name: 'Close inactive social media tabs',
-      description: 'Close social media tabs you have not looked at for 60 minutes',
-      enabled: false,
-      when: {
-        all: [
-          { subject: 'category', operator: 'in', value: ['social'] },
-          { subject: 'last_access', operator: 'gt', value: '60m' },
-          { subject: 'active', operator: 'is', value: false }
-        ]
-      },
-      then: [
-        { type: 'close' }
-      ],
-      trigger: { type: 'repeat', repeat_every: '15m' },
-      priority: 6,
-    },
-    {
-      id: 'sample_7',
-      name: 'Group shopping tabs together',
-      description: 'Automatically group all shopping sites into one tab group',
-      enabled: false,
-      when: {
-        all: [
-          { subject: 'category', operator: 'in', value: ['shopping'] }
-        ]
-      },
-      then: [
-        { type: 'group', name: 'Shopping' }
-      ],
-      trigger: { type: 'immediate' },
-      priority: 6,
-    },
-    {
-      id: 'sample_8',
-      name: 'Suspend memory-heavy video tabs',
-      description: 'Suspend video streaming tabs after 30 minutes of inactivity',
-      enabled: false,
-      when: {
-        all: [
-          {
-            any: [
-              { subject: 'domain', operator: 'contains', value: 'youtube.com' },
-              { subject: 'domain', operator: 'contains', value: 'netflix.com' },
-              { subject: 'domain', operator: 'contains', value: 'twitch.tv' },
-              { subject: 'domain', operator: 'contains', value: 'spotify.com' }
-            ]
-          },
-          { subject: 'last_access', operator: 'gt', value: '30m' },
-          { subject: 'active', operator: 'is', value: false }
-        ]
-      },
-      then: [
-        { type: 'suspend' }
-      ],
-      trigger: { type: 'repeat', repeat_every: '30m' },
-      priority: 8,
-    }
-  ];
 }
 
 let latestUpdate = 0;
@@ -536,7 +383,9 @@ function getActionDescription(rule) {
     if (action.keep) desc += ` ${t('dashboard_rules_actionKeep', String(action.keep))}`;
     if (action.scope && action.scope !== 'global') desc += ` ${t('dashboard_rules_actionScope', String(action.scope))}`;
     if (action.group_by) desc += ` ${t('dashboard_rules_actionBy', String(action.group_by))}`;
-    if (action.type === 'snooze') desc += ` ${t('dashboard_rules_actionFor', String(getSnoozeDuration(action)))}`;
+    if (action.type === 'snooze') {
+      desc += ` ${isUntilWeekend(action) ? t('dashboard_rules_actionUntilWeekend') : t('dashboard_rules_actionFor', String(getSnoozeDuration(action)))}`;
+    }
 
     return desc;
   }).join(', ');
@@ -746,7 +595,9 @@ export function setupRulesEventListeners() {
 
       // Handle snooze duration unit
       else if (target.classList.contains('action-param-snooze-unit')) {
-        updateSnoozeDuration(currentActions[parseInt(target.dataset.actionIndex)], { unit: target.value });
+        const action = currentActions[parseInt(target.dataset.actionIndex)];
+        updateSnoozeDuration(action, { unit: target.value });
+        showSnoozeFields(target.closest('.snooze-duration'), action);
       }
 
       if (target.dataset.actionIndex !== undefined) updateEditorBoxes();
@@ -1010,14 +861,16 @@ function getActionParamsHTML(action) {
 
   case 'snooze':
     const duration = getSnoozeFields(action);
+    const isWeekend = duration.unit === WEEKEND;
     return `
-        <label>${t('dashboard_rules_paramSnoozeFor')}
-          <input type="number" value="${escapeHtml(duration.value)}" min="1"
+        <label class="snooze-duration"><span>${isWeekend ? t('dashboard_rules_paramSnooze') : t('dashboard_rules_paramSnoozeFor')}</span>
+          <input type="number" value="${escapeHtml(duration.value)}" min="1" ${isWeekend ? 'hidden' : ''}
             data-action-index="${currentActions.indexOf(action)}" data-param="snooze-value" class="action-param-snooze-value">
           <select data-action-index="${currentActions.indexOf(action)}" data-param="snooze-unit" class="action-param-snooze-unit">
             <option value="m" ${duration.unit === 'm' ? 'selected' : ''}>${t('dashboard_rules_paramUnitMinutes')}</option>
             <option value="h" ${duration.unit === 'h' ? 'selected' : ''}>${t('dashboard_rules_paramUnitHours')}</option>
             <option value="d" ${duration.unit === 'd' ? 'selected' : ''}>${t('dashboard_rules_paramUnitDays')}</option>
+            <option value="${WEEKEND}" ${isWeekend ? 'selected' : ''}>${t('dashboard_rules_actionUntilWeekend')}</option>
           </select>
         </label>
       `;
@@ -1037,9 +890,20 @@ function getActionParamsHTML(action) {
   }
 }
 
+/** Stands in the list of units, but needs no number */
+const WEEKEND = 'weekend';
+
 /** The duration of a snooze action as a number and a unit */
 function getSnoozeFields(action) {
+  if (isUntilWeekend(action)) return { value: 1, unit: WEEKEND };
   return splitDuration(getSnoozeDuration(action)) || { value: 1, unit: 'h' };
+}
+
+/** Shows the number only if the unit needs one */
+function showSnoozeFields(label, action) {
+  const isWeekend = isUntilWeekend(action);
+  label.querySelector('span').textContent = isWeekend ? t('dashboard_rules_paramSnooze') : t('dashboard_rules_paramSnoozeFor');
+  label.querySelector('.action-param-snooze-value').hidden = isWeekend;
 }
 
 // Update action parameter
@@ -1052,8 +916,10 @@ function updateActionParam(index, param, value) {
 // Update the value or the unit of a snooze duration
 function updateSnoozeDuration(action, change) {
   const { value, unit } = { ...getSnoozeFields(action), ...change };
-  action.for = `${value}${unit}`;
-  delete action.until; // Where older versions saved it
+  delete action.for;
+  delete action.until; // Older versions saved durations here as well
+  if (unit === WEEKEND) action.until = WEEKEND;
+  else action.for = `${value}${unit}`;
 }
 
 /** Value for a datetime-local input (YYYY-MM-DDTHH:mm), which works in the user's time zone */

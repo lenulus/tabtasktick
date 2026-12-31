@@ -994,6 +994,11 @@ section h3 {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 32px);
   background: var(--success-fill);
   color: var(--on-color);
   padding: 12px 20px;
@@ -1010,6 +1015,21 @@ section h3 {
 .notification.warning {
   background: var(--warning-fill);
   color: var(--on-bright);
+}
+
+.notification-action {
+  padding: 4px 12px;
+  background: none;
+  border: 1px solid currentcolor;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notification-action:hover {
+  text-decoration: underline;
 }
 
 @keyframes slideUp {

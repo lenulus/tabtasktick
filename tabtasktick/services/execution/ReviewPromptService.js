@@ -528,12 +528,14 @@ export async function resetState() {
  * truth (background never hardcodes them). No-op if `installedAt` is already set.
  *
  * @param {{ now?: number }} [opts]
- * @returns {Promise<void>}
+ * @returns {Promise<boolean>} Whether the user is new. Chrome also reports an unpacked extension as
+ *   installed each time it starts
  */
 export async function seedInstall({ now = Date.now() } = {}) {
   const current = await readFresh();
-  if (current.installedAt != null) return;
+  if (current.installedAt != null) return false;
   await writeState({ ...current, installedAt: now });
+  return true;
 }
 
 /**

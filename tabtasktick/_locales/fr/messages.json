@@ -140,6 +140,39 @@
   "common_edit": {
     "message": "Modifier"
   },
+  "common_undo": {
+    "message": "Annuler"
+  },
+  "undo_done": {
+    "message": "Annulé"
+  },
+  "undo_incomplete_one": {
+    "message": "$count$ onglet n'a pas pu être rouvert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_incomplete_many": {
+    "message": "$count$ onglets n'ont pas pu être rouverts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_incomplete_other": {
+    "message": "$count$ onglets n'ont pas pu être rouverts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_tooLate": {
+    "message": "Il n'est plus possible d'annuler."
+  },
   "common_loading": {
     "message": "Chargement..."
   },
@@ -2013,8 +2046,29 @@
   "activity_verb_close": {
     "message": "fermé"
   },
-  "activity_verb_closeDuplicate": {
-    "message": "doublon fermé"
+  "activity_closedDuplicates_one": {
+    "message": "$count$ doublon fermé",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_closedDuplicates_many": {
+    "message": "$count$ doublons fermés",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_closedDuplicates_other": {
+    "message": "$count$ doublons fermés",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "activity_verb_reopen": {
     "message": "rouvert"
@@ -2072,6 +2126,14 @@
   },
   "activity_ruleDeleted": {
     "message": "Règle supprimée : $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_undone": {
+    "message": "Annulé : $name$",
     "placeholders": {
       "name": {
         "content": "$1"
@@ -3369,9 +3431,6 @@
   },
   "dashboard_footer_settings": {
     "message": "Paramètres"
-  },
-  "dashboard_overview_title": {
-    "message": "Aperçu du tableau de bord"
   },
   "dashboard_overview_quickOrganize": {
     "message": "Organisation rapide"
@@ -4868,99 +4927,6 @@
   "dashboard_modal_confirmMessage": {
     "message": "Voulez-vous vraiment continuer ?"
   },
-  "dashboard_organize_title": {
-    "message": "Organisation rapide"
-  },
-  "dashboard_organize_closeDupes": {
-    "message": "Fermer les onglets en double"
-  },
-  "dashboard_organize_dupeCount": {
-    "message": "($count$ trouvés)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_one": {
-    "message": "($count$ groupe)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_many": {
-    "message": "($count$ groupes)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_other": {
-    "message": "($count$ groupes)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_one": {
-    "message": "($count$ onglet)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_many": {
-    "message": "($count$ onglets)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_other": {
-    "message": "($count$ onglets)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupDomains": {
-    "message": "Regrouper les onglets par domaine"
-  },
-  "dashboard_organize_snoozeInactive": {
-    "message": "Mettre en veille les onglets non utilisés depuis 7 jours (ils reviennent dans une semaine)"
-  },
-  "dashboard_organize_suspendUnused": {
-    "message": "Suspendre les onglets inutilisés pour libérer de la mémoire"
-  },
-  "dashboard_organize_nothing": {
-    "message": "Il n'y avait rien à organiser"
-  },
-  "dashboard_organize_done": {
-    "message": "Terminé : $actions$",
-    "placeholders": {
-      "actions": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_failed": {
-    "message": "Tout n'a pas pu être organisé : $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_organizeNow": {
-    "message": "Organiser maintenant"
-  },
   "dashboard_rule_addNew": {
     "message": "Ajouter une nouvelle règle"
   },
@@ -6327,6 +6293,373 @@
   "dashboard_overview_noActivity": {
     "message": "Aucune activité récente"
   },
+  "dashboard_health_title": {
+    "message": "Santé des onglets"
+  },
+  "dashboard_health_intro": {
+    "message": "Vous avez $tabs$ dans $windows$. Chaque règle ci-dessous règle un point maintenant et le garde réglé. Rien ne change tant que vous n'en activez pas une, et vous pouvez annuler aussitôt.",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_introTidy": {
+    "message": "Vous avez $tabs$ dans $windows$, et il n'y a rien à ranger pour le moment.",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_duplicates_one": {
+    "message": "onglet est un doublon dans la même fenêtre"
+  },
+  "dashboard_health_duplicates_many": {
+    "message": "onglets sont des doublons dans la même fenêtre"
+  },
+  "dashboard_health_duplicates_other": {
+    "message": "onglets sont des doublons dans la même fenêtre"
+  },
+  "dashboard_health_meetings_one": {
+    "message": "onglet est resté ouvert après une réunion"
+  },
+  "dashboard_health_meetings_many": {
+    "message": "onglets sont restés ouverts après des réunions"
+  },
+  "dashboard_health_meetings_other": {
+    "message": "onglets sont restés ouverts après des réunions"
+  },
+  "dashboard_health_tabLimit_one": {
+    "message": "onglet est peut-être en trop"
+  },
+  "dashboard_health_tabLimit_many": {
+    "message": "onglets sont peut-être en trop"
+  },
+  "dashboard_health_tabLimit_other": {
+    "message": "onglets sont peut-être en trop"
+  },
+  "dashboard_health_aiChats_one": {
+    "message": "chat d'IA n'a pas été ouvert depuis une semaine"
+  },
+  "dashboard_health_aiChats_many": {
+    "message": "chats d'IA n'ont pas été ouverts depuis une semaine"
+  },
+  "dashboard_health_aiChats_other": {
+    "message": "chats d'IA n'ont pas été ouverts depuis une semaine"
+  },
+  "dashboard_health_articles_one": {
+    "message": "article n'a pas été lu depuis une semaine"
+  },
+  "dashboard_health_articles_many": {
+    "message": "articles n'ont pas été lus depuis une semaine"
+  },
+  "dashboard_health_articles_other": {
+    "message": "articles n'ont pas été lus depuis une semaine"
+  },
+  "dashboard_health_unused_one": {
+    "message": "onglet occupe de la mémoire sans avoir servi depuis un jour"
+  },
+  "dashboard_health_unused_many": {
+    "message": "onglets occupent de la mémoire sans avoir servi depuis un jour"
+  },
+  "dashboard_health_unused_other": {
+    "message": "onglets occupent de la mémoire sans avoir servi depuis un jour"
+  },
+  "dashboard_health_groups_one": {
+    "message": "onglet peut être rangé dans $groups$",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groups_many": {
+    "message": "onglets peuvent être rangés dans $groups$",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groups_other": {
+    "message": "onglets peuvent être rangés dans $groups$",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groupCount_one": {
+    "message": "$count$ groupe",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupCount_many": {
+    "message": "$count$ groupes",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupCount_other": {
+    "message": "$count$ groupes",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_one": {
+    "message": "Ferme $count$ onglet maintenant.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_many": {
+    "message": "Ferme $count$ onglets maintenant.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_other": {
+    "message": "Ferme $count$ onglets maintenant.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_one": {
+    "message": "Reporte $count$ onglet maintenant.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_many": {
+    "message": "Reporte $count$ onglets maintenant.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_other": {
+    "message": "Reporte $count$ onglets maintenant.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_one": {
+    "message": "Suspend $count$ onglet maintenant.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_many": {
+    "message": "Suspend $count$ onglets maintenant.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_other": {
+    "message": "Suspend $count$ onglets maintenant.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_one": {
+    "message": "Groupe $count$ onglet maintenant, par site web. Ne ferme rien.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_many": {
+    "message": "Groupe $count$ onglets maintenant, par site web. Ne ferme rien.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_other": {
+    "message": "Groupe $count$ onglets maintenant, par site web. Ne ferme rien.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_belowLimit": {
+    "message": "Ne ferme rien maintenant. Vous êtes sous cette limite."
+  },
+  "dashboard_health_tabLimitNote": {
+    "message": "Aucun n'a servi pendant cette durée : $duration$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_aiChatsNote": {
+    "message": "Les chats enregistrés restent dans votre compte sur chaque site."
+  },
+  "dashboard_health_rule": {
+    "message": "Règle :"
+  },
+  "dashboard_health_storedOff": {
+    "message": "Vous avez déjà cette règle, mais elle est désactivée."
+  },
+  "dashboard_health_turnOn": {
+    "message": "Activer la règle"
+  },
+  "dashboard_health_once": {
+    "message": "Juste cette fois"
+  },
+  "dashboard_health_hide": {
+    "message": "Masquer"
+  },
+  "dashboard_health_hideTitle": {
+    "message": "Ne plus suggérer ceci"
+  },
+  "dashboard_health_suggestAgain": {
+    "message": "Suggérer à nouveau"
+  },
+  "dashboard_health_showHidden_one": {
+    "message": "Afficher $count$ suggestion masquée",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_showHidden_many": {
+    "message": "Afficher $count$ suggestions masquées",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_showHidden_other": {
+    "message": "Afficher $count$ suggestions masquées",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_hideHidden": {
+    "message": "Les masquer à nouveau"
+  },
+  "dashboard_health_show": {
+    "message": "Voir lesquels"
+  },
+  "dashboard_health_showClosed": {
+    "message": "Les voir ou en rouvrir certains"
+  },
+  "dashboard_health_hideList": {
+    "message": "Masquer la liste"
+  },
+  "dashboard_health_isOnNow": {
+    "message": "La règle est active"
+  },
+  "dashboard_health_isOn": {
+    "message": "Cette règle est déjà active."
+  },
+  "dashboard_health_undoClosed": {
+    "message": "Annuler rétablit tout et désactive la règle. Ce que la règle fermera ensuite reste 30 jours dans Onglets fermés."
+  },
+  "dashboard_health_undoSnoozed": {
+    "message": "Annuler rétablit tout et désactive la règle."
+  },
+  "dashboard_health_undoGrouped": {
+    "message": "Annuler remet chaque onglet à sa place et désactive la règle."
+  },
+  "dashboard_health_undoRule": {
+    "message": "Annuler désactive la règle."
+  },
+  "dashboard_health_nothingYet": {
+    "message": "Il n'y avait encore rien à faire."
+  },
+  "dashboard_health_stay": {
+    "message": "Voulez-vous que cela reste ainsi ? La règle n'est pas encore active."
+  },
+  "dashboard_health_changeRule": {
+    "message": "La modifier dans le moteur de règles"
+  },
+  "dashboard_health_openAgainRule": {
+    "message": "Rouvert. La règle n'y touche pas"
+  },
+  "dashboard_health_lastUsed": {
+    "message": "dernière utilisation : $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_openedApp": {
+    "message": "a ouvert l'application"
+  },
+  "dashboard_health_fewer": {
+    "message": "Moins d'onglets"
+  },
+  "dashboard_health_more": {
+    "message": "Plus d'onglets"
+  },
+  "dashboard_health_failed": {
+    "message": "Cela n'a pas fonctionné : $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_loadFailed": {
+    "message": "Impossible de charger les suggestions"
+  },
+  "dashboard_health_week": {
+    "message": "Ce que vos règles ont fait cette semaine"
+  },
+  "dashboard_health_manageRules": {
+    "message": "Gérer les règles"
+  },
+  "dashboard_health_reopen": {
+    "message": "Rouvrir…"
+  },
+  "dashboard_health_numbers": {
+    "message": "Vos onglets en chiffres"
+  },
+  "dashboard_health_privacy": {
+    "message": "Tout reste sur cet ordinateur. Sans compte, sans suivi."
+  },
   "dashboard_history_today": {
     "message": "Aujourd'hui"
   },
@@ -6419,6 +6752,14 @@
   },
   "dashboard_closed_byRule": {
     "message": "Règle : $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byReport": {
+    "message": "Santé des onglets, une seule fois : $rule$",
     "placeholders": {
       "rule": {
         "content": "$1"
@@ -7124,6 +7465,12 @@
   "dashboard_rules_subject_lastAccess": {
     "message": "Dernier accès"
   },
+  "dashboard_rules_subject_lastSound": {
+    "message": "Dernier son"
+  },
+  "dashboard_rules_subject_meeting": {
+    "message": "Page de réunion"
+  },
   "dashboard_rules_subject_pinned": {
     "message": "Épinglés"
   },
@@ -7262,6 +7609,12 @@
   "dashboard_rules_origin_bookmark": {
     "message": "Depuis un favori"
   },
+  "dashboard_rules_meeting_app": {
+    "message": "celle qui a ouvert l'application"
+  },
+  "dashboard_rules_meeting_browser": {
+    "message": "un appel dans le navigateur"
+  },
   "dashboard_rules_category_social": {
     "message": "Réseaux sociaux"
   },
@@ -7328,6 +7681,9 @@
   "dashboard_rules_category_test": {
     "message": "Test"
   },
+  "dashboard_rules_category_ai": {
+    "message": "Assistants IA"
+  },
   "dashboard_rules_action_close": {
     "message": "Fermer les onglets"
   },
@@ -7393,6 +7749,9 @@
       }
     }
   },
+  "dashboard_rules_actionUntilWeekend": {
+    "message": "jusqu'à samedi 9 h"
+  },
   "dashboard_rules_confirmDelete": {
     "message": "Voulez-vous vraiment supprimer cette règle ?"
   },
@@ -7401,6 +7760,100 @@
   },
   "dashboard_rules_templateAdded": {
     "message": "Modèle ajouté, mais désactivé. Vérifiez ce qu'il fait, puis activez-le."
+  },
+  "ruleTemplate_duplicates_name": {
+    "message": "Fermer les onglets en double"
+  },
+  "ruleTemplate_duplicates_text": {
+    "message": "Ferme les onglets en double dans toutes les fenêtres et garde le plus ancien"
+  },
+  "ruleTemplate_windowDuplicates_name": {
+    "message": "Fermer les doublons dans la même fenêtre"
+  },
+  "ruleTemplate_windowDuplicates_text": {
+    "message": "Quand une page est rouverte dans la même fenêtre, ferme l'onglet le plus ancien. Les copies dans d'autres fenêtres restent"
+  },
+  "ruleTemplate_tabLimit_name": {
+    "message": "Garder au plus $count$ onglets",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_tabLimit_text": {
+    "message": "Au-delà de $count$ onglets, ferme ceux qui sont inutilisés depuis le plus longtemps",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_meetings_name": {
+    "message": "Fermer les pages de réunion restées ouvertes"
+  },
+  "ruleTemplate_meetings_text": {
+    "message": "Ferme les pages de Google Meet, Zoom et Teams qui ont ouvert l'application. Les appels dans le navigateur restent jusqu'à ce que l'onglet soit silencieux et inutilisé depuis une heure"
+  },
+  "ruleTemplate_oldAiChats_name": {
+    "message": "Fermer les anciens chats d'IA"
+  },
+  "ruleTemplate_oldAiChats_text": {
+    "message": "Ferme les chats avec des assistants IA après une semaine sans utilisation"
+  },
+  "ruleTemplate_social_name": {
+    "message": "Fermer les onglets de réseaux sociaux inutilisés"
+  },
+  "ruleTemplate_social_text": {
+    "message": "Ferme les onglets de réseaux sociaux que vous n'avez pas regardés depuis 60 minutes"
+  },
+  "ruleTemplate_chromePages_name": {
+    "message": "Nettoyer les pages Chrome inutilisées"
+  },
+  "ruleTemplate_chromePages_text": {
+    "message": "Ferme les pages internes de Chrome que vous n'avez pas regardées depuis 30 minutes"
+  },
+  "ruleTemplate_domainGroups_name": {
+    "message": "Grouper les onglets par domaine"
+  },
+  "ruleTemplate_domainGroups_text": {
+    "message": "Groupe les onglets du même domaine dès qu'il y en a 3 ou plus"
+  },
+  "ruleTemplate_aiGroup_name": {
+    "message": "Regrouper les chats d'IA"
+  },
+  "ruleTemplate_aiGroup_text": {
+    "message": "Place tous les onglets d'assistants IA dans un seul groupe"
+  },
+  "ruleTemplate_shoppingGroup_name": {
+    "message": "Regrouper les onglets d'achats"
+  },
+  "ruleTemplate_shoppingGroup_text": {
+    "message": "Place tous les sites d'achats dans un seul groupe"
+  },
+  "ruleTemplate_articlesWeekend_name": {
+    "message": "Reporter les articles non lus au week-end"
+  },
+  "ruleTemplate_articlesWeekend_text": {
+    "message": "Reporte les articles que vous n'avez pas lus depuis une semaine. Ils reviennent samedi à 9 h"
+  },
+  "ruleTemplate_articles_name": {
+    "message": "Reporter les articles inutilisés"
+  },
+  "ruleTemplate_articles_text": {
+    "message": "Reporte les articles que vous n'avez pas regardés depuis 30 minutes"
+  },
+  "ruleTemplate_unused_name": {
+    "message": "Suspendre les onglets inutilisés"
+  },
+  "ruleTemplate_unused_text": {
+    "message": "Suspend les onglets après un jour sans utilisation pour libérer de la mémoire. Ils se rechargent quand vous les ouvrez"
+  },
+  "ruleTemplate_video_name": {
+    "message": "Suspendre les onglets vidéo gourmands en mémoire"
+  },
+  "ruleTemplate_video_text": {
+    "message": "Suspend les onglets de streaming vidéo après 30 minutes d'inactivité"
   },
   "dashboard_rules_deleted": {
     "message": "Règle supprimée"
@@ -7487,6 +7940,9 @@
   },
   "dashboard_rules_paramSnoozeFor": {
     "message": "Reporter pendant :"
+  },
+  "dashboard_rules_paramSnooze": {
+    "message": "Reporter :"
   },
   "dashboard_rules_paramUnitMinutes": {
     "message": "minutes"

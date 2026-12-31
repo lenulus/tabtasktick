@@ -32,8 +32,10 @@ const extensionPath = path.resolve(__dirname, '../../..');
  * @param {string} [options.userDataDir] - Profile of an earlier browser. Default: a new, empty one
  * @param {string[]} [options.args] - More arguments for Chrome
  * @param {string[]} [options.startPages] - Pages that Chrome is set to open at every start
+ * @param {boolean} [options.keepOverview] - Do not close the overview, which opens after the installation
  */
-export async function startBrowser({ userDataDir, args = [], startPages } = {}) {
+export async function startBrowser({ userDataDir, args = [], startPages, keepOverview = false } = {}) {
+  const isNew = !userDataDir;
   userDataDir ??= fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-chrome-'));
   if (startPages) setStartPages(userDataDir, startPages);
   const context = await chromium.launchPersistentContext(userDataDir, {
@@ -51,6 +53,7 @@ export async function startBrowser({ userDataDir, args = [], startPages } = {}) 
     slowMo: Number(process.env.E2E_SLOW_MO) || 0, // Milliseconds per step, to watch a test
   });
   await waitForInstallation(context);
+  if (isNew && !keepOverview) await closeOverview(context);
   return { context, userDataDir };
 }
 
@@ -75,6 +78,13 @@ async function waitForInstallation(context) {
     { message: 'The extension has finished its installation', timeout: 15000 }
   ).toMatchObject({ initialized: true });
   await page.close();
+}
+
+/** The extension opens it once, after its installation. No test expects this tab */
+async function closeOverview(context) {
+  const isOverview = page => page.url().endsWith('/dashboard/dashboard.html');
+  await expect.poll(() => context.pages().some(isOverview), { message: 'The overview has opened' }).toBe(true);
+  await context.pages().find(isOverview).close();
 }
 
 /** The background of the extension, which is a service worker */

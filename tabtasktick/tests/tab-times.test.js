@@ -388,7 +388,7 @@ describe('when a tab was last in use', () => {
     expect(await unusedHours()).toEqual({ 'a.test': 24 });
   });
 
-  test('Quick Organize and filters for old tabs leave a tab alone that was left just now', async () => {
+  test('filters for old tabs leave a tab alone that was left just now', async () => {
     const { tabIds: [read, next, unused] } = openWindow(['read.test', 'next.test', 'unused.test'], { lastAccessed: now });
     await activate(read);
     await startWorker();
@@ -400,5 +400,60 @@ describe('when a tab was last in use', () => {
     const inactive = await selectTabs({ active: false, minAge: 7 * DAY });
     expect(inactive.map(tab => tab.id)).toEqual([unused]);
     expect((await selectTabs(CommonFilters.stale(7))).map(tab => tab.id)).toEqual([unused]);
+  });
+});
+
+describe('since when a tab is silent', () => {
+  /** How long each tab has been silent, in minutes, by address */
+  async function silentMinutes() {
+    const tabs = await TabTimes.addTabTimes(await chrome.tabs.query({}));
+    return Object.fromEntries(tabs.map(tab => [tab.url.replace('https://', ''), (now - tab.quietSince) / MINUTE]));
+  }
+
+  test('counts from when it was opened, or last played sound', async () => {
+    const { tabIds: [call] } = openWindow(['call.test', 'quiet.test']);
+    await startWorker();
+    now += 60 * MINUTE;
+    await chrome.tabs.update(call, { audible: true });
+    now += 30 * MINUTE;
+    await chrome.tabs.update(call, { audible: false });
+    now += 10 * MINUTE;
+
+    expect(await silentMinutes()).toEqual({ 'call.test': 10, 'quiet.test': 100 });
+    await saved();
+    await startWorker();
+    expect(await silentMinutes()).toEqual({ 'call.test': 10, 'quiet.test': 100 });
+  });
+
+  test('a tab of an earlier version may have played sound until now', async () => {
+    const { tabIds: [id] } = openWindow(['a.test']);
+    await startWorker();
+    await saved();
+    browser.storage.tabTimes = browser.storage.tabTimes.map(({ quietSince, ...time }) => time);
+    now += DAY;
+    await startWorker();
+
+    expect(await silentMinutes()).toEqual({ 'a.test': 0 });
+    expect(await ageOf(id)).toBe(DAY);
+    await saved();
+    now += 5 * MINUTE;
+    await startWorker();
+    expect(await silentMinutes()).toEqual({ 'a.test': 5 });
+  });
+
+  test('the pauses of a conversation are not stored one by one', async () => {
+    const { tabIds: [id] } = openWindow(['call.test']);
+    await startWorker();
+    await saved();
+    const set = jest.spyOn(chrome.storage.local, 'set');
+
+    for (let second = 0; second < 50; second++) {
+      now += 1000;
+      await chrome.tabs.update(id, { audible: second % 2 === 0 });
+      if (second % 10 === 0) await saved();
+    }
+    await saved();
+
+    expect(set).toHaveBeenCalledTimes(1);
   });
 });

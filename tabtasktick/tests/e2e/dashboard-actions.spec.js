@@ -463,30 +463,6 @@ test.describe('All Tabs', () => {
     await dashboard.close();
     await testPage.evaluate(async url => chrome.tabs.remove((await chrome.tabs.query({ url: `${url}/*` })).map(tab => tab.id)), videos);
   });
-
-  test('Quick Organize counts what there is and does what is ticked', async ({ testPage, context, extensionId }) => {
-    for (const path of ['/q1', '/q2', '/q3', '/q3']) await openTab(testPage, path);
-    const dashboard = await openDashboard(context, extensionId, 'overview');
-    await dashboard.click('#quickOrganize');
-    await expect(dashboard.locator('#dupeCount')).toHaveText('(1 found)');
-    await expect(dashboard.locator('#domainGroupCount')).toHaveText('(1 group)');
-    await expect(dashboard.locator('#inactiveCount')).toHaveText('(0 tabs)');
-    await expect(dashboard.locator('#unusedCount')).toHaveText(/\([4-9] tabs\)/);
-    await expect(dashboard.locator('#orgSnoozeInactive')).not.toBeChecked();
-
-    await dashboard.click('#executeOrganize');
-    await expect(dashboard.locator('.notification.success')).toHaveText('Done: closed duplicate 1 tab, grouped 3 tabs');
-    const tabs = await testPage.evaluate(async url => chrome.tabs.query({ url: `${url}/*` }), base);
-    expect(tabs).toHaveLength(3);
-    expect(new Set(tabs.map(tab => tab.groupId)).size).toBe(1);
-
-    await dashboard.click('#quickOrganize');
-    await expect(dashboard.locator('#dupeCount')).toHaveText('(0 found)');
-    await expect(dashboard.locator('#domainGroupCount')).toHaveText('(0 groups)');
-    await dashboard.click('#executeOrganize');
-    await expect(dashboard.locator('.notification.info')).toHaveText('There was nothing to organize');
-    await dashboard.close();
-  });
 });
 
 test.describe('Other pages', () => {

@@ -39,6 +39,14 @@ test('a rule has one group per day, and every rule its own', () => {
   ]);
 });
 
+test('what a suggestion of the health report has closed is no group of the rule', () => {
+  const groups = groupClosedTabs([
+    close('a', NOON, 'report', { ruleName: 'Close old chats' }), close('b', NOON, 'report', { ruleName: 'Close old chats' }),
+    close('c', NOON - HOUR, 'report', { ruleName: 'Close old chats' }), byRule('d', NOON - HOUR)
+  ]);
+  expect(groups.map(({ type, rows }) => [type, rows.length])).toEqual([['report', 2], ['report', 1], ['rule', 1]]);
+});
+
 test('copies that were closed in one go are one row, and later ones are another', () => {
   expect(outline([
     close('a', NOON, 'duplicates'), close('b', NOON, 'duplicates'), close('a', NOON, 'duplicates')

@@ -45,6 +45,17 @@
   "common_close": { "message": "Close" },
   "common_delete": { "message": "Delete" },
   "common_edit": { "message": "Edit" },
+  "common_undo": { "message": "Undo" },
+  "undo_done": { "message": "Undone" },
+  "undo_incomplete_one": {
+    "message": "$count$ tab could not be opened again",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "undo_incomplete_other": {
+    "message": "$count$ tabs could not be opened again",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "undo_tooLate": { "message": "This can no longer be undone." },
   "common_loading": { "message": "Loading..." },
   "common_errorLoading": { "message": "Error loading" },
   "common_ruleTimePassed": { "message": "Rules with a time that has passed stay off. Set a new time to use them again." },
@@ -728,7 +739,14 @@
     "placeholders": { "count": { "content": "$1" }, "verb": { "content": "$2" } }
   },
   "activity_verb_close": { "message": "closed" },
-  "activity_verb_closeDuplicate": { "message": "closed duplicate" },
+  "activity_closedDuplicates_one": {
+    "message": "closed $count$ duplicate",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "activity_closedDuplicates_other": {
+    "message": "closed $count$ duplicates",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "activity_verb_reopen": { "message": "reopened" },
   "activity_verb_group": { "message": "grouped" },
   "activity_verb_snooze": { "message": "snoozed" },
@@ -748,6 +766,10 @@
   "activity_trigger_once": { "message": "one-time" },
   "activity_ruleDeleted": {
     "message": "Deleted rule: $name$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "activity_undone": {
+    "message": "Undone: $name$",
     "placeholders": { "name": { "content": "$1" } }
   },
   "activity_allRulesRun_one": {
@@ -1227,7 +1249,6 @@
   "dashboard_footer_shortcutsTitle": { "message": "Keyboard Shortcuts (Shift+?)" },
   "dashboard_footer_settings": { "message": "Settings" },
 
-  "dashboard_overview_title": { "message": "Dashboard Overview" },
   "dashboard_overview_quickOrganize": { "message": "Quick Organize" },
   "dashboard_overview_refresh": { "message": "Refresh" },
   "dashboard_overview_statTotalTabs": { "message": "Total Tabs" },
@@ -1661,41 +1682,6 @@
   "dashboard_modal_processing": { "message": "Processing..." },
   "dashboard_modal_confirmMessage": { "message": "Are you sure you want to proceed?" },
 
-  "dashboard_organize_title": { "message": "Quick Organize" },
-  "dashboard_organize_closeDupes": { "message": "Close duplicate tabs" },
-  "dashboard_organize_dupeCount": {
-    "message": "($count$ found)",
-    "placeholders": { "count": { "content": "$1" } }
-  },
-  "dashboard_organize_groupCount_one": {
-    "message": "($count$ group)",
-    "placeholders": { "count": { "content": "$1" } }
-  },
-  "dashboard_organize_groupCount_other": {
-    "message": "($count$ groups)",
-    "placeholders": { "count": { "content": "$1" } }
-  },
-  "dashboard_organize_tabCount_one": {
-    "message": "($count$ tab)",
-    "placeholders": { "count": { "content": "$1" } }
-  },
-  "dashboard_organize_tabCount_other": {
-    "message": "($count$ tabs)",
-    "placeholders": { "count": { "content": "$1" } }
-  },
-  "dashboard_organize_groupDomains": { "message": "Group tabs by domain" },
-  "dashboard_organize_snoozeInactive": { "message": "Snooze tabs you have not used for 7 days (they come back in a week)" },
-  "dashboard_organize_suspendUnused": { "message": "Suspend tabs that are not in use, to free memory" },
-  "dashboard_organize_nothing": { "message": "There was nothing to organize" },
-  "dashboard_organize_done": {
-    "message": "Done: $actions$",
-    "placeholders": { "actions": { "content": "$1" } }
-  },
-  "dashboard_organize_failed": {
-    "message": "Not everything could be organized: $error$",
-    "placeholders": { "error": { "content": "$1" } }
-  },
-  "dashboard_organize_organizeNow": { "message": "Organize Now" },
 
   "dashboard_rule_addNew": { "message": "Add New Rule" },
   "dashboard_rule_name": { "message": "Rule Name" },
@@ -2199,6 +2185,127 @@
   "dashboard_overview_filterAuto": { "message": "Auto" },
   "dashboard_overview_filterRules": { "message": "Rules" },
   "dashboard_overview_noActivity": { "message": "No recent activity" },
+  "dashboard_health_title": { "message": "Tab health" },
+  "dashboard_health_intro": {
+    "message": "You have $tabs$ in $windows$. Each rule below fixes one thing now and keeps it fixed. Nothing changes until you turn one on, and you can undo it right away.",
+    "placeholders": { "tabs": { "content": "$1" }, "windows": { "content": "$2" } }
+  },
+  "dashboard_health_introTidy": {
+    "message": "You have $tabs$ in $windows$, and there is nothing to tidy up right now.",
+    "placeholders": { "tabs": { "content": "$1" }, "windows": { "content": "$2" } }
+  },
+  "dashboard_health_duplicates_one": { "message": "tab is a duplicate in the same window" },
+  "dashboard_health_duplicates_other": { "message": "tabs are duplicates in the same window" },
+  "dashboard_health_meetings_one": { "message": "tab is left over from a meeting" },
+  "dashboard_health_meetings_other": { "message": "tabs are left over from meetings" },
+  "dashboard_health_tabLimit_one": { "message": "tab is more than you may want open" },
+  "dashboard_health_tabLimit_other": { "message": "tabs are more than you may want open" },
+  "dashboard_health_aiChats_one": { "message": "AI chat was not opened for a week" },
+  "dashboard_health_aiChats_other": { "message": "AI chats were not opened for a week" },
+  "dashboard_health_articles_one": { "message": "article was not read for a week" },
+  "dashboard_health_articles_other": { "message": "articles were not read for a week" },
+  "dashboard_health_unused_one": { "message": "tab uses memory, but was not used for a day" },
+  "dashboard_health_unused_other": { "message": "tabs use memory, but were not used for a day" },
+  "dashboard_health_groups_one": {
+    "message": "tab can be sorted into $groups$",
+    "placeholders": { "groups": { "content": "$2" } }
+  },
+  "dashboard_health_groups_other": {
+    "message": "tabs can be sorted into $groups$",
+    "placeholders": { "groups": { "content": "$2" } }
+  },
+  "dashboard_health_groupCount_one": {
+    "message": "$count$ group",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_groupCount_other": {
+    "message": "$count$ groups",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_closesNow_one": {
+    "message": "Closes $count$ tab now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_closesNow_other": {
+    "message": "Closes $count$ tabs now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_snoozesNow_one": {
+    "message": "Snoozes $count$ tab now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_snoozesNow_other": {
+    "message": "Snoozes $count$ tabs now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_suspendsNow_one": {
+    "message": "Suspends $count$ tab now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_suspendsNow_other": {
+    "message": "Suspends $count$ tabs now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_groupsNow_one": {
+    "message": "Groups $count$ tab now, by website. Closes nothing.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_groupsNow_other": {
+    "message": "Groups $count$ tabs now, by website. Closes nothing.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_belowLimit": { "message": "Closes nothing now. You are below this limit." },
+  "dashboard_health_tabLimitNote": {
+    "message": "None of them was used in the last $duration$.",
+    "placeholders": { "duration": { "content": "$1" } }
+  },
+  "dashboard_health_aiChatsNote": { "message": "Saved chats stay in your account on each website." },
+  "dashboard_health_rule": { "message": "Rule:" },
+  "dashboard_health_storedOff": { "message": "You have this rule already, but it is switched off." },
+  "dashboard_health_turnOn": { "message": "Turn on rule" },
+  "dashboard_health_once": { "message": "Just this once" },
+  "dashboard_health_hide": { "message": "Hide" },
+  "dashboard_health_hideTitle": { "message": "Do not suggest this again" },
+  "dashboard_health_suggestAgain": { "message": "Suggest this again" },
+  "dashboard_health_showHidden_one": {
+    "message": "Show $count$ hidden suggestion",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_showHidden_other": {
+    "message": "Show $count$ hidden suggestions",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_health_hideHidden": { "message": "Hide them again" },
+  "dashboard_health_show": { "message": "Show which" },
+  "dashboard_health_showClosed": { "message": "Show them, or reopen single ones" },
+  "dashboard_health_hideList": { "message": "Hide the list" },
+  "dashboard_health_isOnNow": { "message": "Rule is on" },
+  "dashboard_health_isOn": { "message": "This rule is on already." },
+  "dashboard_health_undoClosed": { "message": "Undo brings everything back and turns the rule off. What the rule closes later is under Closed Tabs for 30 days." },
+  "dashboard_health_undoSnoozed": { "message": "Undo brings everything back and turns the rule off." },
+  "dashboard_health_undoGrouped": { "message": "Undo puts every tab back where it was and turns the rule off." },
+  "dashboard_health_undoRule": { "message": "Undo turns the rule off." },
+  "dashboard_health_nothingYet": { "message": "There was nothing to do yet." },
+  "dashboard_health_stay": { "message": "Want it to stay this way? The rule is still off." },
+  "dashboard_health_changeRule": { "message": "Change it in Rules Engine" },
+  "dashboard_health_openAgainRule": { "message": "Open again. The rule leaves it alone" },
+  "dashboard_health_lastUsed": {
+    "message": "last used: $time$",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "dashboard_health_openedApp": { "message": "opened the app" },
+  "dashboard_health_fewer": { "message": "Fewer tabs" },
+  "dashboard_health_more": { "message": "More tabs" },
+  "dashboard_health_failed": {
+    "message": "That did not work: $error$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "dashboard_health_loadFailed": { "message": "The suggestions could not be loaded" },
+  "dashboard_health_week": { "message": "What your rules did this week" },
+  "dashboard_health_manageRules": { "message": "Manage rules" },
+  "dashboard_health_reopen": { "message": "Reopen…" },
+  "dashboard_health_numbers": { "message": "Your tabs in numbers" },
+  "dashboard_health_privacy": { "message": "Everything stays on this computer. No account, no tracking." },
 
   "dashboard_history_today": { "message": "Today" },
   "dashboard_history_yesterday": { "message": "Yesterday" },
@@ -2232,6 +2339,10 @@
   "dashboard_closed_noMatch": { "message": "No closed tab matches your search" },
   "dashboard_closed_byRule": {
     "message": "Rule: $rule$",
+    "placeholders": { "rule": { "content": "$1" } }
+  },
+  "dashboard_closed_byReport": {
+    "message": "Tab health, just once: $rule$",
     "placeholders": { "rule": { "content": "$1" } }
   },
   "dashboard_closed_byDuplicates": { "message": "You closed duplicates" },
@@ -2447,6 +2558,8 @@
   "dashboard_rules_subject_origin": { "message": "Origin" },
   "dashboard_rules_subject_age": { "message": "Tab Age" },
   "dashboard_rules_subject_lastAccess": { "message": "Last Accessed" },
+  "dashboard_rules_subject_lastSound": { "message": "Last Sound" },
+  "dashboard_rules_subject_meeting": { "message": "Meeting Page" },
   "dashboard_rules_subject_pinned": { "message": "Pinned" },
   "dashboard_rules_subject_audible": { "message": "Playing Audio" },
   "dashboard_rules_subject_muted": { "message": "Muted" },
@@ -2494,6 +2607,8 @@
   "dashboard_rules_origin_redirect": { "message": "Redirect" },
   "dashboard_rules_origin_typed": { "message": "Typed URL" },
   "dashboard_rules_origin_bookmark": { "message": "From bookmark" },
+  "dashboard_rules_meeting_app": { "message": "one that opened the app" },
+  "dashboard_rules_meeting_browser": { "message": "a call in the browser" },
   "dashboard_rules_category_social": { "message": "Social Media" },
   "dashboard_rules_category_video": { "message": "Streaming & Video" },
   "dashboard_rules_category_news": { "message": "News & Media" },
@@ -2516,6 +2631,7 @@
   "dashboard_rules_category_music": { "message": "Music" },
   "dashboard_rules_category_search": { "message": "Search & Discovery" },
   "dashboard_rules_category_test": { "message": "Test" },
+  "dashboard_rules_category_ai": { "message": "AI Assistants" },
 
 
   "dashboard_rules_action_close": { "message": "Close tabs" },
@@ -2545,10 +2661,45 @@
     "message": "for $duration$",
     "placeholders": { "duration": { "content": "$1" } }
   },
+  "dashboard_rules_actionUntilWeekend": { "message": "until Saturday, 9 AM" },
 
   "dashboard_rules_confirmDelete": { "message": "Are you sure you want to delete this rule?" },
   "dashboard_rules_confirmPurge": { "message": "Are you sure you want to delete ALL rules? This action cannot be undone." },
   "dashboard_rules_templateAdded": { "message": "Template added and switched off. Check what it does, then switch it on." },
+  "ruleTemplate_duplicates_name": { "message": "Close duplicate tabs" },
+  "ruleTemplate_duplicates_text": { "message": "Close duplicate tabs in all windows and keep the oldest one" },
+  "ruleTemplate_windowDuplicates_name": { "message": "Close duplicates in the same window" },
+  "ruleTemplate_windowDuplicates_text": { "message": "When a page is opened again in the same window, close the older tab. Copies in other windows stay" },
+  "ruleTemplate_tabLimit_name": {
+    "message": "Keep at most $count$ tabs",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "ruleTemplate_tabLimit_text": {
+    "message": "When there are more than $count$ tabs, close the ones unused for longest",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "ruleTemplate_meetings_name": { "message": "Close leftover meeting pages" },
+  "ruleTemplate_meetings_text": { "message": "Close pages of Google Meet, Zoom and Teams that have opened the app. Calls in the browser stay until the tab has been silent and unused for an hour" },
+  "ruleTemplate_oldAiChats_name": { "message": "Close old AI chats" },
+  "ruleTemplate_oldAiChats_text": { "message": "Close chats with AI assistants after a week without use" },
+  "ruleTemplate_social_name": { "message": "Close inactive social media tabs" },
+  "ruleTemplate_social_text": { "message": "Close social media tabs you have not looked at for 60 minutes" },
+  "ruleTemplate_chromePages_name": { "message": "Clean up inactive Chrome pages" },
+  "ruleTemplate_chromePages_text": { "message": "Close Chrome internal pages you have not looked at for 30 minutes" },
+  "ruleTemplate_domainGroups_name": { "message": "Group tabs by domain" },
+  "ruleTemplate_domainGroups_text": { "message": "Group tabs from the same domain when you have 3 or more" },
+  "ruleTemplate_aiGroup_name": { "message": "Group AI chats together" },
+  "ruleTemplate_aiGroup_text": { "message": "Put all tabs of AI assistants into one tab group" },
+  "ruleTemplate_shoppingGroup_name": { "message": "Group shopping tabs together" },
+  "ruleTemplate_shoppingGroup_text": { "message": "Put all shopping sites into one tab group" },
+  "ruleTemplate_articlesWeekend_name": { "message": "Snooze unread articles until the weekend" },
+  "ruleTemplate_articlesWeekend_text": { "message": "Snooze articles you have not read for a week. They come back on Saturday at 9 AM" },
+  "ruleTemplate_articles_name": { "message": "Snooze inactive articles" },
+  "ruleTemplate_articles_text": { "message": "Snooze articles you have not looked at for 30 minutes" },
+  "ruleTemplate_unused_name": { "message": "Suspend unused tabs" },
+  "ruleTemplate_unused_text": { "message": "Suspend tabs after a day without use, to free memory. They load again when you open them" },
+  "ruleTemplate_video_name": { "message": "Suspend memory-heavy video tabs" },
+  "ruleTemplate_video_text": { "message": "Suspend video streaming tabs after 30 minutes of inactivity" },
   "dashboard_rules_deleted": { "message": "Rule deleted" },
   "dashboard_rules_changeFailed": {
     "message": "The change was not saved: $error$",
@@ -2582,6 +2733,7 @@
   "dashboard_rules_paramName": { "message": "Name:" },
   "dashboard_rules_paramNamePlaceholder": { "message": "Auto-generated" },
   "dashboard_rules_paramSnoozeFor": { "message": "Snooze for:" },
+  "dashboard_rules_paramSnooze": { "message": "Snooze:" },
   "dashboard_rules_paramUnitMinutes": { "message": "minutes" },
   "dashboard_rules_paramUnitHours": { "message": "hours" },
   "dashboard_rules_paramUnitDays": { "message": "days" },

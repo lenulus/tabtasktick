@@ -289,6 +289,7 @@ export async function addSnoozedTabs(entries) {
  * @returns {Promise<Object>} Wake result
  * @returns {number[]} return.newTabIds - IDs of the newly created chrome tabs
  * @returns {Object[]} return.failed - Tabs that are still snoozed ({ id, url, error })
+ * @returns {Object[]} return.woken - Which tab each entry has become ({ id, tabId })
  *
  * @example
  * // Wake specific snoozed tabs
@@ -307,6 +308,7 @@ export async function addSnoozedTabs(entries) {
  */
 export async function wakeTabs(snoozedTabIds, options = {}) {
   const { makeActive = true, targetWindowId } = options; // Default to active for better UX
+  const woken = [];
   const newTabIds = [];
   const failed = [];
   let newWindowId = null; // Shared by every tab in this call that needs a new window
@@ -340,6 +342,7 @@ export async function wakeTabs(snoozedTabIds, options = {}) {
     }
 
     newTabIds.push(newTab.id);
+    woken.push({ id: tab.id, tabId: newTab.id });
     await settleWaking([tab]);
 
     // Joining the old group would pull the tab out of the window opened for it
@@ -350,7 +353,7 @@ export async function wakeTabs(snoozedTabIds, options = {}) {
 
   await syncAlarms();
   console.log(`Woke ${newTabIds.length} tabs, ${failed.length} failed.`);
-  return { newTabIds, failed };
+  return { newTabIds, woken, failed };
 }
 
 /**

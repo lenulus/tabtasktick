@@ -26,16 +26,19 @@ import { formatLeftOpen } from './services/utils/snoozeFormatters.js';
 import * as ScheduledExportService from './services/execution/ScheduledExportService.js';
 import * as ClearDataService from './services/execution/ClearDataService.js';
 import * as ClosedTabsService from './services/execution/ClosedTabsService.js';
+import * as UndoService from './services/execution/UndoService.js';
+import * as RuleResultsService from './services/execution/RuleResultsService.js';
 
 // Import activity formatter for detailed rule execution messages
 import { t, tPlural } from './services/utils/i18n.js';
-import { getQuickOrganizePreview } from './services/selection/selectQuickOrganize.js';
+import { getHealthReport, getSuggestedRule } from './services/selection/healthReport.js';
 import { getSavableUrl } from './services/utils/collectionWindow.js';
 import { formatActionCounts, formatRuleActivityMessage } from './services/utils/activityFormatter.js';
 
 // Import listener utilities for safe async pattern
 import { safeAsyncListener } from './services/utils/listeners.js';
 import { createSerialQueue } from './services/utils/serialQueue.js';
+import { isSameValue } from './services/utils/sameValue.js';
 
 // TabTaskTick Phase 2.6: Import services for message handlers
 import * as CollectionService from './services/execution/CollectionService.js';
@@ -117,6 +120,10 @@ function buildContextForEngine(tabs, windows) {
       tab.age = Date.now() - tab.createdAt;
     } else if (tab.lastAccessed) {
       tab.age = Date.now() - tab.lastAccessed;
+    }
+
+    if (tab.quietSince) {
+      tab.last_sound = tab.audible ? 0 : Math.max(0, Date.now() - tab.quietSince);
     }
 
     // Add to indices
@@ -309,6 +316,7 @@ function getActivityIcon(action) {
   const icons = {
     close: '🗑️',
     reopen: '↩️',
+    undo: '↩️',
     snooze: '⏰',
     group: '📁',
     bookmark: '🔖',
@@ -324,6 +332,7 @@ function getActivityColor(action) {
   const colors = {
     close: '#dc3545',
     reopen: '#198754',
+    undo: '#198754',
     snooze: '#fd7e14',
     group: '#0d6efd',
     bookmark: '#198754',
@@ -349,7 +358,9 @@ async function loadActivityLog() {
 chrome.runtime.onInstalled.addListener(safeAsyncListener(async (details) => {
   if (details?.reason === 'install') {
     // Seed via the service so the storage key/shape stay a single source of truth.
-    await ReviewPromptService.seedInstall();
+    const isNewUser = await ReviewPromptService.seedInstall();
+    // The overview says what the extension can do for the tabs that are open now
+    if (isNewUser) await chrome.tabs.create({ url: chrome.runtime.getURL('dashboard/dashboard.html') });
   }
   console.log('TabTaskTick installed');
   await loadDomainCategories();
@@ -483,7 +494,8 @@ async function getRuleContext(spareReopened = false) {
 /**
  * What the list of closed tabs says about tabs that are closed from now on. Test Mode leaves no traces there
  *
- * @param {'rule'|'duplicates'|'user'} type
+ * @param {'rule'|'duplicates'|'user'|'report'} type - 'report': a rule that is not stored, run once from
+ *   the health report
  * @param {Object} [rule]
  * @returns {Promise<Object|undefined>} `closedBy`, as for ClosedTabsService.expectClosing
  */
@@ -529,10 +541,16 @@ async function executeRule(ruleId, triggerType = 'manual', testMode = false) {
     state.testRuleExecutions.set(rule.name, executions);
   }
 
-  return ruleRuns(() => runRuleNow(rule, triggerType, testMode));
+  const result = await ruleRuns(() => runRuleNow(rule, triggerType, testMode));
+  return { ...result, actions: undefined, closedAt: undefined }; // Not for pages
 }
 
-/** Runs a rule on the tabs that are open now. Call it through ruleRuns(). */
+/**
+ * Runs a rule on the tabs that are open now. Call it through ruleRuns().
+ *
+ * @returns {Promise<Object>} What pages are told, and also `actions` (as from the rules engine) and
+ *   `closedAt` (under which the tabs that were closed are on the list of closed tabs)
+ */
 async function runRuleNow(rule, triggerType, testMode) {
   try {
     const { runRules } = getEngine();
@@ -548,9 +566,10 @@ async function runRuleNow(rule, triggerType, testMode) {
 
     // Run the single rule
     // The checks whether it may run have been made: disabled rules can be run by hand
+    const closedBy = await getClosedBy(rule.id ? 'rule' : 'report', rule);
     const results = await runRules([rule], context, {
       dryRun: false,
-      closedBy: await getClosedBy('rule', rule),
+      closedBy,
       forceExecution: true
     });
 
@@ -580,15 +599,13 @@ async function runRuleNow(rule, triggerType, testMode) {
     }
 
     // Extract detailed action counts for frontend
-    const actionCounts = {};
+    const actionCounts = countActions(results.rules[0]?.actions ?? []);
     let totalActions = 0;
 
     if (results.rules.length > 0) {
       const ruleResult = results.rules[0];
       for (const action of ruleResult.actions) {
         if (action.success) {
-          const type = action.action || action.type;
-          actionCounts[type] = (actionCounts[type] || 0) + 1;
           totalActions++;
 
           // Update statistics
@@ -611,9 +628,12 @@ async function runRuleNow(rule, triggerType, testMode) {
       // Save statistics
       await chrome.storage.local.set({ statistics: state.statistics });
     }
+    if (rule.id && closedBy) await RuleResultsService.addResults(rule, actionCounts); // Not in Test Mode
 
     return {
       success: true,
+      actions: results.rules[0]?.actions ?? [],
+      closedAt: closedBy?.time,
       matchCount: results.totalMatches,
       actionCount: totalActions,
       actionCounts: actionCounts,
@@ -625,6 +645,15 @@ async function runRuleNow(rule, triggerType, testMode) {
     console.error('Error executing rule:', error);
     return { success: false, error: error.message };
   }
+}
+
+/** How many tabs were changed, by action, such as { close: 3 } */
+function countActions(actions) {
+  const counts = {};
+  for (const { action, type, success } of actions) {
+    if (success) counts[action || type] = (counts[action || type] ?? 0) + 1;
+  }
+  return counts;
 }
 
 /**
@@ -717,10 +746,9 @@ async function executeAllRules() {
     const totals = { matches: 0, actions: 0, errors: [] };
     await ruleRuns(async () => {
       for (const rule of enabledRules) {
-        const results = await runRules([rule], await getRuleContext(), {
-          dryRun: false,
-          closedBy: await getClosedBy('rule', rule)
-        });
+        const closedBy = await getClosedBy('rule', rule);
+        const results = await runRules([rule], await getRuleContext(), { dryRun: false, closedBy });
+        if (closedBy) await RuleResultsService.addResults(rule, countActions(results.rules[0]?.actions ?? []));
         totals.matches += results.totalMatches;
         totals.actions += results.totalActions;
         totals.errors.push(...results.errors);
@@ -841,8 +869,11 @@ async function checkImmediateTriggers() {
 /**
  * Adds a rule. What it does not say about pinned tabs and groups is taken from the settings and stored
  * with the rule: later changes of the settings do not change what it does.
+ *
+ * @param {Object} rule
+ * @param {Object} [options] - As for changeRules
  */
-async function addRule(rule) {
+async function addRule(rule, options) {
   await ensureStateLoaded();
   const newRule = {
     ...rule,
@@ -852,7 +883,7 @@ async function addRule(rule) {
   const used = await changeRules(rules => [
     ...rules,
     { ...newRule, priority: newRule.priority ?? Math.max(0, ...rules.map(r => r.priority || 0)) + 1 }
-  ]);
+  ], options);
 
   return { success: true, ruleId: newRule.id, timePassed: used.includes(newRule.id) };
 }
@@ -918,6 +949,131 @@ async function deleteRule(ruleId) {
 
 function generateRuleId() {
   return `rule_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+}
+
+// ============================================================================
+// Health Report
+// ============================================================================
+
+/** Key in chrome.storage.local: IDs of the suggestions that the user does not want to see */
+const HIDDEN_SUGGESTIONS = 'hiddenSuggestions';
+
+/**
+ * What there is to tidy up now (see healthReport.js), and what the rules did in the last seven days
+ *
+ * @param {Object} request
+ * @param {number} [request.tabLimit] - The limit that the user has chosen on the page
+ */
+async function createHealthReport({ tabLimit }) {
+  await ensureStateLoaded();
+  const [context, { [HIDDEN_SUGGESTIONS]: hidden = [] }, results] = await Promise.all([
+    getRuleContext(),
+    chrome.storage.local.get(HIDDEN_SUGGESTIONS),
+    RuleResultsService.getResults(state.rules)
+  ]);
+  const report = await getHealthReport({
+    tabs: context.tabs,
+    rules: state.rules,
+    settings: state.settings,
+    hidden,
+    tabLimit,
+    preview: rule => getEngine().previewRule(rule, context)
+  });
+  return { ...report, results, activeRuleIds: state.rules.filter(rule => rule.enabled).map(rule => rule.id) };
+}
+
+/** Hides a suggestion, or shows it again */
+async function hideSuggestion({ id, hidden }) {
+  const { [HIDDEN_SUGGESTIONS]: ids = [] } = await chrome.storage.local.get(HIDDEN_SUGGESTIONS);
+  const otherIds = ids.filter(other => other !== id);
+  await chrome.storage.local.set({ [HIDDEN_SUGGESTIONS]: hidden ? [...otherIds, id] : otherIds });
+  return { success: true };
+}
+
+/**
+ * Does what a suggestion of the health report says, once or with a rule from now on
+ *
+ * @param {Object} request
+ * @param {string} request.id - ID of the suggestion
+ * @param {number} [request.tabLimit] - As for createHealthReport
+ * @param {boolean} request.keep - Whether to turn the rule on
+ * @returns {Promise<Object>} What was done, as `actionCounts`; `undoId` for undo(); `closedAt` of the
+ *   closed tabs; and the `ruleId`, if the rule is on now
+ */
+async function runSuggestion({ id, tabLimit, keep }) {
+  await ensureStateLoaded();
+  return ruleRuns(async () => {
+    const suggested = getSuggestedRule(id, { rules: state.rules, settings: state.settings, tabLimit });
+    if (!suggested) return { success: false, error: t('dashboard_health_isOn') };
+
+    const before = await UndoService.takeSnapshot();
+    const turnedOn = keep ? await turnOnSuggestedRule(suggested) : null;
+    const rule = turnedOn?.rule ?? { ...suggested.rule, id: undefined }; // Without an ID it does not count as the rule of the user
+
+    const { actions, ...result } = await runRuleNow(rule, 'manual', false);
+    if (!result.success) {
+      if (turnedOn) await turnOffSuggestedRule(turnedOn);
+      return result;
+    }
+
+    const getTabIds = type => new Set(actions.filter(({ action, success }) => success && action === type).map(({ tabId }) => tabId));
+    const snoozedIds = getTabIds('snooze');
+    const undoId = await UndoService.remember(before, {
+      groupedTabIds: [...getTabIds('group')],
+      snoozedTabs: snoozedIds.size > 0 ? (await SnoozeService.getSnoozedTabs()).filter(tab => snoozedIds.has(tab.originalTabId)) : [],
+      closedAt: result.closedAt,
+      data: { name: rule.name, turnedOn: turnedOn && { ...turnedOn, counts: result.actionCounts } }
+    });
+    return { ...result, undoId, ruleId: rule.id };
+  });
+}
+
+/**
+ * Stores the rule of a suggestion, or switches it on. Its first run is up to the caller
+ *
+ * @returns {Promise<{rule: Object, previous: Object|null}>} As it is stored now, and as it was before
+ */
+async function turnOnSuggestedRule({ rule, isStored }) {
+  const previous = isStored ? state.rules.find(({ id }) => id === rule.id) : null;
+  let ruleId = rule.id;
+  if (isStored) await changeRules(rules => rules.map(other => (other.id === ruleId ? rule : other)), { runStarted: false });
+  else ({ ruleId } = await addRule({ ...rule, createdAt: Date.now() }, { runStarted: false }));
+  return { rule: state.rules.find(({ id }) => id === ruleId), previous };
+}
+
+/** Takes back turnOnSuggestedRule(). A rule that the user has changed since then is only switched off */
+async function turnOffSuggestedRule({ rule, previous }) {
+  await changeRules(rules => rules.flatMap(current => {
+    if (current.id !== rule.id) return [current];
+    if (!isSameValue(current, rule)) return [{ ...current, enabled: false }];
+    return previous ? [previous] : [];
+  }));
+}
+
+/**
+ * Takes back grouping by domain, or a suggestion of the health report. If a rule was turned on with it,
+ * that is turned off first: otherwise it could do the same again
+ *
+ * @param {string[]} undoIds - From groupTabsByDomain() or runSuggestion(), the oldest first
+ */
+async function undo(undoIds) {
+  await ensureStateLoaded();
+  return ruleRuns(async () => {
+    const total = { reopened: 0, woken: 0, ungrouped: 0, failed: 0 };
+    for (const undoId of [...undoIds].reverse()) {
+      const data = await UndoService.getUndoData(undoId);
+      if (!data) return { success: false, error: t('undo_tooLate') };
+      if (data.turnedOn) {
+        await turnOffSuggestedRule(data.turnedOn);
+        await RuleResultsService.removeResults(data.turnedOn.rule.id, data.turnedOn.counts);
+      }
+
+      const result = await UndoService.undo(undoId);
+      for (const key of Object.keys(total)) total[key] += result[key];
+      logActivity('undo', t('activity_undone', data.name), 'manual');
+    }
+    return { success: true, ...total };
+  });
 }
 
 // ============================================================================
@@ -1200,12 +1356,20 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse(snoozeExecResult);
         break;
 
-      case 'getQuickOrganizePreview':
-        await ensureStateLoaded();
-        sendResponse(await getQuickOrganizePreview({
-          protectPinned: state.settings.skipPinnedByDefault,
-          protectGroups: state.settings.keepGroupsByDefault
-        }));
+      case 'getHealthReport':
+        sendResponse(await createHealthReport(request));
+        break;
+
+      case 'runSuggestion':
+        sendResponse(await runSuggestion(request));
+        break;
+
+      case 'hideSuggestion':
+        sendResponse(await hideSuggestion(request));
+        break;
+
+      case 'undo':
+        sendResponse(await undo(request.undoIds));
         break;
 
       case 'suspendInactiveTabs':
@@ -2008,19 +2172,25 @@ async function quickSnoozeCurrent(minutes = 120) {
  * @param {'targeted'|'per_window'|'global'} [options.scope] - See groupTabs
  * @param {number} [options.windowId] - The window to group, or to group all tabs in
  * @returns {Promise<Object>} As for groupTabs, and `keptInGroups`: how many tabs were left in their
- *   groups because of the setting
+ *   groups because of the setting, and `undoId` for undo(), if anything was grouped
  */
 async function groupTabsByDomain({ scope = 'targeted', windowId }) {
   await ensureStateLoaded();
   const tabs = await chrome.tabs.query(scope === 'targeted' ? { windowId } : {});
   const tabsToGroup = state.settings.keepGroupsByDefault ? tabs.filter(tab => !isGrouped(tab)) : tabs;
+  const before = await UndoService.takeSnapshot();
   const result = await groupTabs(tabsToGroup.map(tab => tab.id), { byDomain: true, scope, targetWindowId: windowId });
 
   const changedGroups = result.results.filter(step => step.success).length; // New ones, and those that got more tabs
+  let undoId = null;
   if (changedGroups > 0) {
     logActivity('group', tPlural('activity_groupedByDomain', changedGroups), 'manual');
+    undoId = await UndoService.remember(before, {
+      groupedTabIds: result.plan.flatMap(step => step.tabIds),
+      data: { name: t('dashboard_groups_groupByDomainBtn') }
+    });
   }
-  return { ...result, keptInGroups: tabs.length - tabsToGroup.length };
+  return { ...result, undoId, keptInGroups: tabs.length - tabsToGroup.length };
 }
 
 // ============================================================================
@@ -2387,6 +2557,8 @@ ScheduledExportService.initialize().catch(error => {
 TabTimeService.initialize({ onWindowsRestored: ClosedTabsService.followWindows }).catch(error => {
   console.error('Failed to load when tabs were opened:', error);
 });
+
+UndoService.initialize();
 
 ClosedTabsService.initialize().catch(error => {
   console.error('Failed to delete old closed tabs:', error);

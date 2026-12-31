@@ -69,6 +69,7 @@ import { closeWindow } from './execution/WindowService.js';
 import * as ProgressiveSyncService from './execution/ProgressiveSyncService.js';
 import { createWindowWithTabsAndGroups, isSystemTab } from './utils/windowCreation.js';
 import { getLastUse } from './utils/lastUse.js';
+import { isSameValue } from './utils/sameValue.js';
 import { getAllCollections } from './utils/storage-queries.js';
 import * as CollectionImportService from './execution/CollectionImportService.js';
 import { buildMultipleCollectionExports, buildUncategorizedTasksExport } from './utils/collectionExportBuilder.js';
@@ -683,9 +684,9 @@ function isSameRule(rule, importedRule) {
   if (rule.id === importedRule.id) return true;
 
   const getContent = ({ trigger, when, then, flags, tabLimit, conditions, actions }) => (
-    JSON.stringify([trigger, when, then, flags, tabLimit, conditions, actions])
+    [trigger, when, then, flags, tabLimit, conditions, actions]
   );
-  return getContent(rule) === getContent(importedRule);
+  return isSameValue(getContent(rule), getContent(importedRule));
 }
 
 /**

@@ -29,6 +29,7 @@ export function getSubjectLabel(subject) {
     age: t('dashboard_rules_subject_age'),
     last_access: t('dashboard_rules_subject_lastAccess'),
     pinned: t('dashboard_rules_subject_pinned'),
+    last_sound: t('dashboard_rules_subject_lastSound'),
     audible: t('dashboard_rules_subject_audible'),
     muted: t('dashboard_rules_subject_muted'),
     group: t('dashboard_rules_subject_group'),
@@ -36,6 +37,7 @@ export function getSubjectLabel(subject) {
     window_id: t('dashboard_rules_subject_windowId'),
     duplicate: t('dashboard_rules_subject_duplicate'),
     category: t('dashboard_rules_subject_category'),
+    meeting: t('dashboard_rules_subject_meeting'),
     index: t('dashboard_rules_subject_index'),
     active: t('dashboard_rules_subject_active')
   };
@@ -67,7 +69,7 @@ export function getOperatorLabel(operator, type) {
   };
   if (type === 'duration') {
     Object.assign(labels, { gt: t('dashboard_rules_op_olderThan'), lt: t('dashboard_rules_op_newerThan') });
-  } else if (type === 'origin') {
+  } else if (type === 'origin' || type === 'meeting') {
     Object.assign(labels, { eq: labels.is, neq: labels.isNot });
   }
   return Object.hasOwn(labels, operator) ? labels[operator] : String(operator);
@@ -90,6 +92,7 @@ export function getCategoryLabel(category) {
     news: t('dashboard_rules_category_news'),
     shopping: t('dashboard_rules_category_shopping'),
     productivity: t('dashboard_rules_category_productivity'),
+    ai: t('dashboard_rules_category_ai'),
     reference: t('dashboard_rules_category_reference'),
     dev: t('dashboard_rules_category_dev'),
     gaming: t('dashboard_rules_category_gaming'),
@@ -119,6 +122,14 @@ export function getOrigins() {
     { value: 'redirect', label: t('dashboard_rules_origin_redirect') },
     { value: 'typed', label: t('dashboard_rules_origin_typed') },
     { value: 'bookmark', label: t('dashboard_rules_origin_bookmark') }
+  ];
+}
+
+/** @returns {Array<{value: string, label: string}>} The kinds of meeting pages (see meetingPages.js) */
+export function getMeetingPageKinds() {
+  return [
+    { value: 'app', label: t('dashboard_rules_meeting_app') },
+    { value: 'browser', label: t('dashboard_rules_meeting_browser') }
   ];
 }
 
@@ -155,10 +166,13 @@ function describeValue(value, type) {
   if (value === true) return t('dashboard_rules_valueYes');
   if (value === false) return t('dashboard_rules_valueNo');
   if (type === 'category') return [value ?? []].flat().map(getCategoryLabel).join(', ');
-  if (type === 'origin') return getOrigins().find(origin => origin.value === value)?.label ?? String(value ?? '');
+  if (type === 'origin') return findLabel(getOrigins(), value);
+  if (type === 'meeting') return findLabel(getMeetingPageKinds(), value);
   if (type === 'duration' && typeof value === 'number') {
     const duration = splitDuration(value);
     if (duration) return `${duration.value}${duration.unit}`;
   }
   return String(value ?? '');
 }
+
+const findLabel = (choices, value) => choices.find(choice => choice.value === value)?.label ?? String(value ?? '');

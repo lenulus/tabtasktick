@@ -39,7 +39,7 @@ export function formatRuleActivityMessage(ruleName, results, triggerType) {
   // Build detailed message
   const actionParts = [];
   for (const [type, count] of Object.entries(actionCounts)) {
-    actionParts.push(tPlural('activity_actionPart', count, [formatActionType(type)]));
+    actionParts.push(formatActionCount(type, count));
   }
 
   if (actionParts.length === 0) {
@@ -58,6 +58,11 @@ export function getActivityText({ action, details }) {
   return action === 'rule' ? details : details.charAt(0).toLocaleUpperCase() + details.slice(1);
 }
 
+function formatActionCount(type, count) {
+  if (type === 'close-duplicates') return tPlural('activity_closedDuplicates', count);
+  return tPlural('activity_actionPart', count, [formatActionType(type)]);
+}
+
 /**
  * Format action type for display with proper grammar
  * @param {string} type - Action type
@@ -66,7 +71,6 @@ export function getActivityText({ action, details }) {
 function formatActionType(type) {
   const verbKeys = {
     'close': 'activity_verb_close',
-    'close-duplicates': 'activity_verb_closeDuplicate',
     'reopen': 'activity_verb_reopen',
     'group': 'activity_verb_group',
     'snooze': 'activity_verb_snooze',
@@ -105,7 +109,7 @@ export function formatActionCounts(actionCounts) {
 
   const actionParts = [];
   for (const [type, count] of Object.entries(actionCounts)) {
-    actionParts.push(tPlural('activity_actionPart', count, [formatActionType(type)]));
+    actionParts.push(formatActionCount(type, count));
   }
 
   return actionParts.join(t('activity_join'));

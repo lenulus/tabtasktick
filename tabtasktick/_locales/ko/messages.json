@@ -121,6 +121,31 @@
   "common_edit": {
     "message": "편집"
   },
+  "common_undo": {
+    "message": "실행 취소"
+  },
+  "undo_done": {
+    "message": "실행 취소됨"
+  },
+  "undo_incomplete_one": {
+    "message": "탭 $count$개를 다시 열지 못했습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_incomplete_other": {
+    "message": "탭 $count$개를 다시 열지 못했습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_tooLate": {
+    "message": "더 이상 실행 취소할 수 없습니다."
+  },
   "common_loading": {
     "message": "불러오는 중..."
   },
@@ -1681,8 +1706,21 @@
   "activity_verb_close": {
     "message": "닫음"
   },
-  "activity_verb_closeDuplicate": {
-    "message": "중복 닫음"
+  "activity_closedDuplicates_one": {
+    "message": "중복 탭 $count$개 닫음",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_closedDuplicates_other": {
+    "message": "중복 탭 $count$개 닫음",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "activity_verb_reopen": {
     "message": "다시 엶"
@@ -1737,6 +1775,14 @@
   },
   "activity_ruleDeleted": {
     "message": "규칙 삭제됨: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_undone": {
+    "message": "실행 취소됨: $name$",
     "placeholders": {
       "name": {
         "content": "$1"
@@ -2994,9 +3040,6 @@
   },
   "dashboard_footer_settings": {
     "message": "설정"
-  },
-  "dashboard_overview_title": {
-    "message": "대시보드 개요"
   },
   "dashboard_overview_quickOrganize": {
     "message": "빠른 정리"
@@ -4383,83 +4426,6 @@
   "dashboard_modal_confirmMessage": {
     "message": "계속하시겠습니까?"
   },
-  "dashboard_organize_title": {
-    "message": "빠른 정리"
-  },
-  "dashboard_organize_closeDupes": {
-    "message": "중복 탭 닫기"
-  },
-  "dashboard_organize_dupeCount": {
-    "message": "($count$개 발견)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_one": {
-    "message": "(그룹 $count$개)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_other": {
-    "message": "(그룹 $count$개)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_one": {
-    "message": "(탭 $count$개)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_other": {
-    "message": "(탭 $count$개)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupDomains": {
-    "message": "탭을 도메인별로 그룹화"
-  },
-  "dashboard_organize_snoozeInactive": {
-    "message": "7일 동안 사용하지 않은 탭 다시 알림 (일주일 후 돌아옵니다)"
-  },
-  "dashboard_organize_suspendUnused": {
-    "message": "사용하지 않는 탭을 일시 중단하여 메모리 확보"
-  },
-  "dashboard_organize_nothing": {
-    "message": "정리할 항목이 없습니다"
-  },
-  "dashboard_organize_done": {
-    "message": "완료: $actions$",
-    "placeholders": {
-      "actions": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_failed": {
-    "message": "일부를 정리하지 못했습니다: $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_organizeNow": {
-    "message": "지금 정리"
-  },
   "dashboard_rule_addNew": {
     "message": "새 규칙 추가"
   },
@@ -5596,6 +5562,299 @@
   "dashboard_overview_noActivity": {
     "message": "최근 활동 없음"
   },
+  "dashboard_health_title": {
+    "message": "탭 상태"
+  },
+  "dashboard_health_intro": {
+    "message": "$windows$에 $tabs$가 열려 있습니다. 아래 규칙은 각각 한 가지를 지금 정리하고 계속 정리된 상태로 유지합니다. 켜기 전에는 아무것도 바뀌지 않으며 바로 실행 취소할 수 있습니다.",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_introTidy": {
+    "message": "$windows$에 $tabs$가 열려 있으며 지금은 정리할 것이 없습니다.",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_duplicates_one": {
+    "message": "개 탭이 같은 창에서 중복됩니다"
+  },
+  "dashboard_health_duplicates_other": {
+    "message": "개 탭이 같은 창에서 중복됩니다"
+  },
+  "dashboard_health_meetings_one": {
+    "message": "개 탭이 회의 후에 남아 있습니다"
+  },
+  "dashboard_health_meetings_other": {
+    "message": "개 탭이 회의 후에 남아 있습니다"
+  },
+  "dashboard_health_tabLimit_one": {
+    "message": "개 탭은 너무 많이 열린 것일 수 있습니다"
+  },
+  "dashboard_health_tabLimit_other": {
+    "message": "개 탭은 너무 많이 열린 것일 수 있습니다"
+  },
+  "dashboard_health_aiChats_one": {
+    "message": "개 AI 채팅이 일주일 동안 열리지 않았습니다"
+  },
+  "dashboard_health_aiChats_other": {
+    "message": "개 AI 채팅이 일주일 동안 열리지 않았습니다"
+  },
+  "dashboard_health_articles_one": {
+    "message": "개 글을 일주일 동안 읽지 않았습니다"
+  },
+  "dashboard_health_articles_other": {
+    "message": "개 글을 일주일 동안 읽지 않았습니다"
+  },
+  "dashboard_health_unused_one": {
+    "message": "개 탭이 하루 동안 사용되지 않았지만 메모리를 차지합니다"
+  },
+  "dashboard_health_unused_other": {
+    "message": "개 탭이 하루 동안 사용되지 않았지만 메모리를 차지합니다"
+  },
+  "dashboard_health_groups_one": {
+    "message": "개 탭을 $groups$로 정리할 수 있습니다",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groups_other": {
+    "message": "개 탭을 $groups$로 정리할 수 있습니다",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groupCount_one": {
+    "message": "$count$개 그룹",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupCount_other": {
+    "message": "$count$개 그룹",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_one": {
+    "message": "지금 탭 $count$개를 닫습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_other": {
+    "message": "지금 탭 $count$개를 닫습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_one": {
+    "message": "지금 탭 $count$개를 미룹니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_other": {
+    "message": "지금 탭 $count$개를 미룹니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_one": {
+    "message": "지금 탭 $count$개를 일시 중단합니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_other": {
+    "message": "지금 탭 $count$개를 일시 중단합니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_one": {
+    "message": "지금 탭 $count$개를 웹사이트별로 그룹화합니다. 아무것도 닫지 않습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_other": {
+    "message": "지금 탭 $count$개를 웹사이트별로 그룹화합니다. 아무것도 닫지 않습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_belowLimit": {
+    "message": "지금은 아무것도 닫지 않습니다. 이 한도보다 적습니다."
+  },
+  "dashboard_health_tabLimitNote": {
+    "message": "모두 최근 $duration$ 동안 사용되지 않았습니다.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_aiChatsNote": {
+    "message": "저장된 채팅은 각 웹사이트의 계정에 남아 있습니다."
+  },
+  "dashboard_health_rule": {
+    "message": "규칙:"
+  },
+  "dashboard_health_storedOff": {
+    "message": "이 규칙은 이미 있지만 꺼져 있습니다."
+  },
+  "dashboard_health_turnOn": {
+    "message": "규칙 켜기"
+  },
+  "dashboard_health_once": {
+    "message": "이번만"
+  },
+  "dashboard_health_hide": {
+    "message": "숨기기"
+  },
+  "dashboard_health_hideTitle": {
+    "message": "다시 제안하지 않기"
+  },
+  "dashboard_health_suggestAgain": {
+    "message": "다시 제안하기"
+  },
+  "dashboard_health_showHidden_one": {
+    "message": "숨긴 제안 $count$개 보기",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_showHidden_other": {
+    "message": "숨긴 제안 $count$개 보기",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_hideHidden": {
+    "message": "다시 숨기기"
+  },
+  "dashboard_health_show": {
+    "message": "어떤 것인지 보기"
+  },
+  "dashboard_health_showClosed": {
+    "message": "보거나 하나씩 다시 열기"
+  },
+  "dashboard_health_hideList": {
+    "message": "목록 숨기기"
+  },
+  "dashboard_health_isOnNow": {
+    "message": "규칙이 켜졌습니다"
+  },
+  "dashboard_health_isOn": {
+    "message": "이 규칙은 이미 켜져 있습니다."
+  },
+  "dashboard_health_undoClosed": {
+    "message": "실행 취소하면 다시 열리고 규칙이 꺼집니다. 이후 규칙이 닫는 탭은 닫은 탭에 30일 동안 남습니다."
+  },
+  "dashboard_health_undoSnoozed": {
+    "message": "실행 취소하면 다시 열리고 규칙이 꺼집니다."
+  },
+  "dashboard_health_undoGrouped": {
+    "message": "실행 취소하면 모든 탭이 원래 위치로 돌아가고 규칙이 꺼집니다."
+  },
+  "dashboard_health_undoRule": {
+    "message": "실행 취소하면 규칙이 꺼집니다."
+  },
+  "dashboard_health_nothingYet": {
+    "message": "아직 할 일이 없었습니다."
+  },
+  "dashboard_health_stay": {
+    "message": "이 상태를 유지할까요? 규칙은 아직 꺼져 있습니다."
+  },
+  "dashboard_health_changeRule": {
+    "message": "규칙 엔진에서 변경"
+  },
+  "dashboard_health_openAgainRule": {
+    "message": "다시 열림. 규칙이 건드리지 않습니다"
+  },
+  "dashboard_health_lastUsed": {
+    "message": "마지막 사용: $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_openedApp": {
+    "message": "앱을 열었음"
+  },
+  "dashboard_health_fewer": {
+    "message": "탭 줄이기"
+  },
+  "dashboard_health_more": {
+    "message": "탭 늘리기"
+  },
+  "dashboard_health_failed": {
+    "message": "작업하지 못했습니다: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_loadFailed": {
+    "message": "제안을 불러오지 못했습니다"
+  },
+  "dashboard_health_week": {
+    "message": "이번 주에 규칙이 한 일"
+  },
+  "dashboard_health_manageRules": {
+    "message": "규칙 관리"
+  },
+  "dashboard_health_reopen": {
+    "message": "다시 열기…"
+  },
+  "dashboard_health_numbers": {
+    "message": "숫자로 보는 탭"
+  },
+  "dashboard_health_privacy": {
+    "message": "모든 것이 이 컴퓨터에만 있습니다. 계정도 추적도 없습니다."
+  },
   "dashboard_history_today": {
     "message": "오늘"
   },
@@ -5680,6 +5939,14 @@
   },
   "dashboard_closed_byRule": {
     "message": "규칙: $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byReport": {
+    "message": "탭 상태, 한 번만: $rule$",
     "placeholders": {
       "rule": {
         "content": "$1"
@@ -6262,6 +6529,12 @@
   "dashboard_rules_subject_lastAccess": {
     "message": "마지막 접근"
   },
+  "dashboard_rules_subject_lastSound": {
+    "message": "마지막 소리"
+  },
+  "dashboard_rules_subject_meeting": {
+    "message": "회의 페이지"
+  },
   "dashboard_rules_subject_pinned": {
     "message": "고정됨"
   },
@@ -6400,6 +6673,12 @@
   "dashboard_rules_origin_bookmark": {
     "message": "북마크에서"
   },
+  "dashboard_rules_meeting_app": {
+    "message": "앱을 연 페이지"
+  },
+  "dashboard_rules_meeting_browser": {
+    "message": "브라우저에서 하는 통화"
+  },
   "dashboard_rules_category_social": {
     "message": "소셜 미디어"
   },
@@ -6466,6 +6745,9 @@
   "dashboard_rules_category_test": {
     "message": "테스트"
   },
+  "dashboard_rules_category_ai": {
+    "message": "AI 어시스턴트"
+  },
   "dashboard_rules_action_close": {
     "message": "탭 닫기"
   },
@@ -6531,6 +6813,9 @@
       }
     }
   },
+  "dashboard_rules_actionUntilWeekend": {
+    "message": "토요일 오전 9시까지"
+  },
   "dashboard_rules_confirmDelete": {
     "message": "이 규칙을 삭제하시겠습니까?"
   },
@@ -6539,6 +6824,100 @@
   },
   "dashboard_rules_templateAdded": {
     "message": "템플릿을 비활성화된 상태로 추가했습니다. 동작을 확인한 후 활성화하세요."
+  },
+  "ruleTemplate_duplicates_name": {
+    "message": "중복 탭 닫기"
+  },
+  "ruleTemplate_duplicates_text": {
+    "message": "모든 창에서 중복 탭을 닫고 가장 오래된 탭만 남깁니다"
+  },
+  "ruleTemplate_windowDuplicates_name": {
+    "message": "같은 창의 중복 탭 닫기"
+  },
+  "ruleTemplate_windowDuplicates_text": {
+    "message": "같은 창에서 페이지를 다시 열면 이전 탭을 닫습니다. 다른 창에 있는 사본은 그대로 둡니다"
+  },
+  "ruleTemplate_tabLimit_name": {
+    "message": "탭을 최대 $count$개로 유지",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_tabLimit_text": {
+    "message": "탭이 $count$개를 넘으면 가장 오래 사용하지 않은 탭부터 닫습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_meetings_name": {
+    "message": "끝난 회의 페이지 닫기"
+  },
+  "ruleTemplate_meetings_text": {
+    "message": "앱을 연 Google Meet, Zoom, Teams 페이지를 닫습니다. 브라우저에서 하는 통화는 탭이 1시간 동안 소리가 없고 사용되지 않을 때까지 그대로 둡니다"
+  },
+  "ruleTemplate_oldAiChats_name": {
+    "message": "오래된 AI 채팅 닫기"
+  },
+  "ruleTemplate_oldAiChats_text": {
+    "message": "일주일 동안 사용하지 않은 AI 어시스턴트 채팅을 닫습니다"
+  },
+  "ruleTemplate_social_name": {
+    "message": "사용하지 않는 소셜 미디어 탭 닫기"
+  },
+  "ruleTemplate_social_text": {
+    "message": "60분 동안 보지 않은 소셜 미디어 탭을 닫습니다"
+  },
+  "ruleTemplate_chromePages_name": {
+    "message": "사용하지 않는 Chrome 페이지 정리"
+  },
+  "ruleTemplate_chromePages_text": {
+    "message": "30분 동안 보지 않은 Chrome 내부 페이지를 닫습니다"
+  },
+  "ruleTemplate_domainGroups_name": {
+    "message": "도메인별로 탭 그룹화"
+  },
+  "ruleTemplate_domainGroups_text": {
+    "message": "같은 도메인의 탭이 3개 이상이면 그룹화합니다"
+  },
+  "ruleTemplate_aiGroup_name": {
+    "message": "AI 채팅을 한 그룹으로"
+  },
+  "ruleTemplate_aiGroup_text": {
+    "message": "AI 어시스턴트 탭을 모두 하나의 탭 그룹에 넣습니다"
+  },
+  "ruleTemplate_shoppingGroup_name": {
+    "message": "쇼핑 탭을 한 그룹으로"
+  },
+  "ruleTemplate_shoppingGroup_text": {
+    "message": "쇼핑 사이트를 모두 하나의 탭 그룹에 넣습니다"
+  },
+  "ruleTemplate_articlesWeekend_name": {
+    "message": "읽지 않은 글을 주말까지 미루기"
+  },
+  "ruleTemplate_articlesWeekend_text": {
+    "message": "일주일 동안 읽지 않은 글을 미룹니다. 토요일 오전 9시에 돌아옵니다"
+  },
+  "ruleTemplate_articles_name": {
+    "message": "보지 않는 글 미루기"
+  },
+  "ruleTemplate_articles_text": {
+    "message": "30분 동안 보지 않은 글을 미룹니다"
+  },
+  "ruleTemplate_unused_name": {
+    "message": "사용하지 않는 탭 일시 중단"
+  },
+  "ruleTemplate_unused_text": {
+    "message": "하루 동안 사용하지 않은 탭을 일시 중단하여 메모리를 확보합니다. 열면 다시 로드됩니다"
+  },
+  "ruleTemplate_video_name": {
+    "message": "메모리를 많이 쓰는 동영상 탭 일시 중단"
+  },
+  "ruleTemplate_video_text": {
+    "message": "30분 동안 사용하지 않은 동영상 스트리밍 탭을 일시 중단합니다"
   },
   "dashboard_rules_deleted": {
     "message": "규칙이 삭제되었습니다"
@@ -6625,6 +7004,9 @@
   },
   "dashboard_rules_paramSnoozeFor": {
     "message": "미루기 기간:"
+  },
+  "dashboard_rules_paramSnooze": {
+    "message": "미루기:"
   },
   "dashboard_rules_paramUnitMinutes": {
     "message": "분"
