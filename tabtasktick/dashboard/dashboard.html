@@ -57,6 +57,14 @@
           </svg>
           <span data-i18n="dashboard_nav_snoozed">Snoozed</span>
         </a>
+
+        <a href="#" class="nav-item" data-view="closed">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <path d="M9 9l6 6m0-6l-6 6"></path>
+          </svg>
+          <span data-i18n="dashboard_nav_closed">Closed Tabs</span>
+        </a>
         
         <a href="#" class="nav-item" data-view="history">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -355,6 +363,22 @@
 
         <div class="snoozed-timeline" id="snoozedTimeline">
           <!-- Snoozed tabs timeline will be populated here -->
+        </div>
+      </div>
+
+      <!-- Closed Tabs View -->
+      <div class="view" id="closed">
+        <div class="view-header">
+          <h1 data-i18n="dashboard_closed_title">Closed Tabs</h1>
+          <div class="header-actions">
+            <input type="search" class="search-input" id="searchClosed" placeholder="Find a closed tab..." aria-label="Find a closed tab..." data-i18n-placeholder="dashboard_closed_search" data-i18n-label="dashboard_closed_search">
+            <button class="btn btn-secondary" id="clearClosed" data-i18n="dashboard_closed_clear" hidden>Clear List</button>
+          </div>
+        </div>
+        <p class="closed-intro" data-i18n="dashboard_closed_intro">Everything TabTaskTick closed in the last 30 days, and why. Private tabs are not kept.</p>
+
+        <div class="closed-container" id="closedContainer">
+          <!-- Closed tabs will be populated here -->
         </div>
       </div>
 

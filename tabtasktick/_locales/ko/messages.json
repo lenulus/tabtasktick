@@ -1570,6 +1570,9 @@
   "activity_verb_closeDuplicate": {
     "message": "중복 닫음"
   },
+  "activity_verb_reopen": {
+    "message": "다시 엶"
+  },
   "activity_verb_group": {
     "message": "그룹화함"
   },
@@ -2850,6 +2853,9 @@
   },
   "dashboard_nav_snoozed": {
     "message": "미룬 탭"
+  },
+  "dashboard_nav_closed": {
+    "message": "닫은 탭"
   },
   "dashboard_nav_history": {
     "message": "기록"
@@ -5524,6 +5530,165 @@
   },
   "dashboard_history_clearFailed": {
     "message": "기록을 지우지 못했습니다. 다시 시도하세요."
+  },
+  "dashboard_closed_title": {
+    "message": "닫은 탭"
+  },
+  "dashboard_closed_intro": {
+    "message": "지난 30일 동안 TabTaskTick이 닫은 모든 탭과 그 이유입니다. 시크릿 탭은 보관되지 않습니다."
+  },
+  "dashboard_closed_search": {
+    "message": "닫은 탭 검색..."
+  },
+  "dashboard_closed_clear": {
+    "message": "목록 지우기"
+  },
+  "dashboard_closed_confirmClear": {
+    "message": "닫은 탭 목록을 지울까요? 여기에서 다시 열 수 없게 됩니다."
+  },
+  "dashboard_closed_cleared": {
+    "message": "닫은 탭 목록을 지웠습니다"
+  },
+  "dashboard_closed_clearFailed": {
+    "message": "목록을 지우지 못했습니다. 다시 시도하세요."
+  },
+  "dashboard_closed_loadFailed": {
+    "message": "닫은 탭을 불러오지 못했습니다"
+  },
+  "dashboard_closed_emptyTitle": {
+    "message": "닫은 탭 없음"
+  },
+  "dashboard_closed_emptyText": {
+    "message": "TabTaskTick이 닫은 탭은 30일 동안 여기에 남아 있어 다시 열 수 있습니다"
+  },
+  "dashboard_closed_noMatch": {
+    "message": "검색과 일치하는 닫은 탭이 없습니다"
+  },
+  "dashboard_closed_byRule": {
+    "message": "규칙: $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byDuplicates": {
+    "message": "중복 탭을 닫음"
+  },
+  "dashboard_closed_byUser": {
+    "message": "탭을 닫음"
+  },
+  "dashboard_closed_byUserWindow": {
+    "message": "창을 닫음"
+  },
+  "dashboard_closed_byImport": {
+    "message": "백업을 복원할 때 대체됨"
+  },
+  "dashboard_closed_changeRule": {
+    "message": "이 규칙 변경"
+  },
+  "dashboard_closed_reopen": {
+    "message": "다시 열기"
+  },
+  "dashboard_closed_reopenAll": {
+    "message": "모두 다시 열기"
+  },
+  "dashboard_closed_openAgain": {
+    "message": "다시 열림"
+  },
+  "dashboard_closed_unused": {
+    "message": "$duration$ 동안 사용 안 함",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_one": {
+    "message": "사본 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_other": {
+    "message": "사본 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_one": {
+    "message": "탭 $count$개를 열까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_other": {
+    "message": "탭 $count$개를 열까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_one": {
+    "message": "$count$개 더 보기",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_other": {
+    "message": "$count$개 더 보기",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_one": {
+    "message": "탭 $count$개를 다시 열었습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_other": {
+    "message": "탭 $count$개를 다시 열었습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_failed_one": {
+    "message": "탭 $count$개를 열지 못했습니다. 이 목록에 남아 있습니다: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_closed_failed_other": {
+    "message": "탭 $count$개를 열지 못했습니다. 이 목록에 남아 있습니다: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
   },
   "dashboard_groups_noGroupedTabs": {
     "message": "그룹 해제할 그룹화된 탭이 없습니다"

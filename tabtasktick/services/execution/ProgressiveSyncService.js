@@ -594,20 +594,27 @@ export function getSyncStatus(collectionId) {
  * first, and does not close the window if that fails.
  *
  * @param {number} windowId - Chrome window ID
+ * @param {Object} [options]
+ * @param {Object} [options.closedBy] - Why, for the list of closed tabs (see ClosedTabsService.expectClosing).
+ *   Tabs that are saved in the collection are not on that list
  * @returns {Promise<Object>} Result
  * @returns {boolean} return.success - Whether the window was closed
  * @returns {string} [return.error] - Why not
  */
-export async function closeWindow(windowId) {
+export async function closeWindow(windowId, { closedBy } = {}) {
+  let isSaved = false;
   try {
     await initialize();
     const collectionId = await findCollectionByWindowId(windowId);
-    if (collectionId) await syncIfTracked(collectionId);
+    if (collectionId) {
+      await syncIfTracked(collectionId);
+      isSaved = shouldTrack(collectionId);
+    }
   } catch (error) {
     return { success: false, error: error.message };
   }
   state.windowsPutAway.add(windowId);
-  const result = await WindowService.closeWindow(windowId);
+  const result = await WindowService.closeWindow(windowId, { closedBy: isSaved ? undefined : closedBy });
   if (!result.success) state.windowsPutAway.delete(windowId);
   return result;
 }

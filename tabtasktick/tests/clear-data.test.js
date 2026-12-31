@@ -12,7 +12,7 @@ const HOUR = 60 * 60 * 1000;
 const DELAY = 20; // How soon changes to an open collection are saved
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-let browser, Clear, Snooze, Backups, Sync, Windows, Collections, Capture, TabTimes, db;
+let browser, Clear, ClosedTabs, TabActions, Snooze, Backups, Sync, Windows, Collections, Capture, TabTimes, db;
 
 beforeEach(async () => {
   jest.spyOn(console, 'log').mockImplementation(() => {});
@@ -24,6 +24,8 @@ beforeEach(async () => {
 
   jest.resetModules();
   Clear = await import('../services/execution/ClearDataService.js');
+  ClosedTabs = await import('../services/execution/ClosedTabsService.js');
+  TabActions = await import('../services/execution/TabActionsService.js');
   Snooze = await import('../services/execution/SnoozeService.js');
   Backups = await import('../services/execution/ScheduledExportService.js');
   Sync = await import('../services/execution/ProgressiveSyncService.js');
@@ -82,6 +84,20 @@ test('deleted snoozed tabs do not come back with the next snooze', async () => {
   await Snooze.snoozeTabs([looseTabId], Date.now() + HOUR);
 
   expect(browser.storage.snoozedTabs.map(tab => tab.url)).toEqual(['https://a.test/3']);
+});
+
+test('closed tabs are forgotten', async () => {
+  await ClosedTabs.initialize();
+  const { tabIds: [tabId] } = browser.openWindow(['https://c.test/1', 'https://c.test/2']);
+  await TabActions.closeTabs([tabId], { closedBy: { type: 'user', time: Date.now() } });
+  await wait(DELAY);
+  const [closedTab] = await ClosedTabs.getClosedTabs();
+  expect(closedTab).toMatchObject({ url: 'https://c.test/1' });
+
+  await Clear.clearAllData();
+
+  expect(await ClosedTabs.getClosedTabs()).toEqual([]);
+  expect(await ClosedTabs.reopenTabs([closedTab.id])).toEqual({ reopened: [], failed: [] });
 });
 
 test('a deleted collection is not saved again when its window changes', async () => {

@@ -24,6 +24,8 @@ import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
  * @param {boolean} [options.dryRun=false] - Simulate without executing
  * @param {boolean} [options.forceExecution=false] - Also run disabled rules
  * @param {boolean} [options.skipPinned=false] - Leave pinned tabs alone in rules that are not about them
+ * @param {object} [options.closedBy] - What the list of closed tabs says about tabs that the rules close
+ *   (see ClosedTabsService.expectClosing)
  * @returns {object} Execution results and statistics
  */
 export async function runRules(rules, context, options = {}) {
@@ -58,6 +60,7 @@ export async function runRules(rules, context, options = {}) {
 
         // Add rule name to context for logging
         context.ruleName = rule.name;
+        context.closedBy = options.closedBy;
 
         // A rule that closes duplicates leaves one copy of each page open
         const actionTypes = [ruleActions].flat().map(action => normalizeAction(action).type);
@@ -108,7 +111,8 @@ export async function runRules(rules, context, options = {}) {
  * @param {Array} actions - Array of action definitions
  * @param {Array} tabs - Array of tabs to act on
  * @param {object} context - Execution context with chrome API, and optionally `keepOpen` (Set of IDs
- *   of tabs that must not be closed), `keepGrouped` (of tabs that stay in their groups) and `ruleName`
+ *   of tabs that must not be closed), `keepGrouped` (of tabs that stay in their groups), `ruleName` and
+ *   `closedBy` (as for ClosedTabsService.expectClosing)
  * @param {boolean} dryRun - Whether to simulate without executing
  * @returns {Array} Array of execution results
  */
@@ -134,10 +138,22 @@ export async function executeActions(actions, tabs, context, dryRun = false) {
         scope,
         strategy,
         dryRun,
+        closedBy: context.closedBy,
         chromeApi: context.chrome
       });
       results.push(...dupeResults);
       continue; // Move to next action
+    }
+
+    // All at once: only then is it known whether whole windows are closed
+    if (action.type === 'close' && !dryRun) {
+      const tabIds = tabs.map(tab => tab.id).filter(id => !context.keepOpen?.has(id));
+      const { closed, errors } = await closeTabs(tabIds, { closedBy: context.closedBy });
+      for (const tabId of tabIds) {
+        const error = errors.find(failure => failure.tabId === tabId)?.error;
+        results.push({ tabId, action: 'close', success: closed.includes(tabId), ...(error && { error }) });
+      }
+      continue;
     }
 
     // Handle batch actions (like group)
@@ -240,9 +256,6 @@ async function executeAction(action, tab, context, dryRun) {
 
   // Delegate all actions to services
   switch (actionType) {
-  case 'close':
-    return await closeTabs([tab.id]);
-
   case 'pin':
     return await pinTabs([tab.id]);
 

@@ -24,7 +24,7 @@
  *
  * @architecture
  * - Layer: Execution Service (Basic Operations)
- * - Dependencies: chrome.tabs, chrome.tabGroups, chrome.windows, closingTabs
+ * - Dependencies: chrome.tabs, chrome.tabGroups, chrome.windows, closingTabs, ClosedTabsService
  * - Used By: Rules engine, command handlers, dashboard bulk actions, keyboard shortcuts
  * - Pattern: Thin wrappers around Chrome APIs with consistent error handling
  *
@@ -42,6 +42,7 @@
  *   preserveGroup: true
  * });
  */
+import { cancelClosing, expectClosing } from './ClosedTabsService.js';
 import { removeTabs } from '../utils/closingTabs.js';
 
 // TabActionsService - Handle simple tab operations (close, pin, mute, move)
@@ -55,6 +56,9 @@ import { removeTabs } from '../utils/closingTabs.js';
  * were closed, not all tabs.
  *
  * @param {Array<number>} tabIds - Tab IDs to close
+ * @param {object} [options]
+ * @param {object} [options.closedBy] - Why, for the list of closed tabs (see ClosedTabsService.expectClosing).
+ *   Without it, the tabs cannot be opened again from there
  * @returns {Promise<object>} Result with closed tabs and errors
  * @returns {boolean} return.success - True if any tabs closed
  * @returns {Array<number>} return.closed - Successfully closed tab IDs
@@ -64,7 +68,7 @@ import { removeTabs } from '../utils/closingTabs.js';
  * const result = await closeTabs([123, 456, 789]);
  * console.log(`Closed ${result.closed.length}/${tabIds.length} tabs`);
  */
-export async function closeTabs(tabIds) {
+export async function closeTabs(tabIds, { closedBy } = {}) {
   const results = {
     success: true,
     closed: [],
@@ -72,11 +76,13 @@ export async function closeTabs(tabIds) {
     details: {}
   };
 
+  await expectClosing(tabIds, closedBy);
   for (const tabId of tabIds) {
     try {
       await removeTabs(tabId);
       results.closed.push(tabId);
     } catch (error) {
+      cancelClosing(tabId);
       results.errors.push({
         tabId,
         error: error.message

@@ -56,6 +56,7 @@ import {
 import { selectTabs } from '../selection/selectTabs.js';
 import { deduplicateWindow as deduplicateWindowOrchestrator } from './DeduplicationOrchestrator.js';
 import * as CollectionService from './CollectionService.js';
+import { expectClosing } from './ClosedTabsService.js';
 import { selectCollections } from '../selection/selectCollections.js';
 import { getCollection } from '../utils/storage-queries.js';
 
@@ -443,6 +444,7 @@ export async function deleteSnoozedWindow(snoozeId) {
  * @param {string} [strategy='oldest'] - Which duplicate to keep (see DeduplicationOrchestrator)
  * @param {boolean} [dryRun=false] - Preview mode (don't actually close tabs)
  * @param {boolean} [protectPinned=false] - Never close pinned tabs. They still count as copies
+ * @param {object} [closedBy] - Why, for the list of closed tabs (see ClosedTabsService.expectClosing)
  *
  * @returns {Promise<Array>} One result for each tab to close (from DeduplicationOrchestrator)
  *
@@ -456,9 +458,9 @@ export async function deleteSnoozedWindow(snoozeId) {
  * const preview = await deduplicateWindow(123, 'newest', true);
  * console.log(`Would close ${preview.length} tabs`);
  */
-export async function deduplicateWindow(windowId, strategy = 'oldest', dryRun = false, protectPinned = false) {
+export async function deduplicateWindow(windowId, strategy = 'oldest', dryRun = false, protectPinned = false, closedBy = undefined) {
   // THIN - delegate to orchestrator
-  return await deduplicateWindowOrchestrator(windowId, strategy, dryRun, protectPinned);
+  return await deduplicateWindowOrchestrator(windowId, strategy, dryRun, protectPinned, closedBy);
 }
 
 /**
@@ -839,11 +841,12 @@ export async function focusWindow(windowId) {
 /**
  * Closes a Chrome window.
  *
- * Closes the specified window and all its tabs. Use with caution - this operation
- * cannot be undone. If a collection may be open in the window, use
+ * Closes the specified window and all its tabs. If a collection may be open in the window, use
  * ProgressiveSyncService.closeWindow(), which saves it first.
  *
  * @param {number} windowId - Chrome window ID to close
+ * @param {object} [options]
+ * @param {object} [options.closedBy] - Why, for the list of closed tabs (see ClosedTabsService.expectClosing)
  * @returns {Promise<object>} Result with success status
  * @returns {boolean} return.success - True if window was closed
  * @returns {string} return.error - Error message (if failed)
@@ -854,8 +857,9 @@ export async function focusWindow(windowId) {
  *   console.log('Window closed successfully');
  * }
  */
-export async function closeWindow(windowId) {
+export async function closeWindow(windowId, { closedBy } = {}) {
   try {
+    if (closedBy) await expectClosing((await chrome.tabs.query({ windowId })).map(tab => tab.id), closedBy);
     await chrome.windows.remove(windowId);
     return { success: true };
   } catch (error) {

@@ -43,17 +43,18 @@ describe('db.js - IndexedDB Utilities', () => {
       const db = await getDB();
       expect(db).toBeDefined();
       expect(db.name).toBe('TabTaskTickDB');
-      expect(db.version).toBe(4); // Current version with Progressive Sync migration
+      expect(db.version).toBe(5);
     });
 
-    test('creates all 4 object stores', async () => {
+    test('creates all object stores', async () => {
       const db = await getDB();
 
       expect(db.objectStoreNames.contains('collections')).toBe(true);
       expect(db.objectStoreNames.contains('folders')).toBe(true);
       expect(db.objectStoreNames.contains('tabs')).toBe(true);
       expect(db.objectStoreNames.contains('tasks')).toBe(true);
-      expect(db.objectStoreNames.length).toBe(4);
+      expect(db.objectStoreNames.contains('closedTabs')).toBe(true);
+      expect(db.objectStoreNames.length).toBe(5);
     });
 
     test('creates indexes for collections store', async () => {

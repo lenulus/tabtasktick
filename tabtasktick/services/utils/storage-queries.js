@@ -4,7 +4,7 @@
  * Simple CRUD operations for TabTaskTick's IndexedDB stores.
  * Called ONLY by execution services - no business logic here.
  *
- * Stores: collections, folders, tabs, tasks
+ * Stores: collections, folders, tabs, tasks, closedTabs
  * Pattern: Each operation uses withTransaction() for atomicity
  * Returns: Standardized {success, data, error} objects
  */
@@ -16,6 +16,7 @@ import {
   putInStore,
   deleteFromStore,
   getAllFromStore,
+  getAllKeysFromStore,
   QuotaExceededError
 } from './db.js';
 
@@ -662,6 +663,86 @@ export async function deleteTask(id) {
     console.error('deleteTask failed:', error);
     throw error;
   }
+}
+
+// ============================================================================
+// CLOSED TABS
+// ============================================================================
+
+/**
+ * Get what the extension has closed
+ *
+ * @returns {Promise<Array>} Closed tabs, the oldest first
+ */
+export async function getAllClosedTabs() {
+  return withTransaction(['closedTabs'], 'readonly', tx => getAllFromStore(tx.objectStore('closedTabs')));
+}
+
+/**
+ * Save closed tabs (create or update)
+ *
+ * @param {Array<Object>} closedTabs
+ * @returns {Promise<void>}
+ */
+export async function saveClosedTabs(closedTabs) {
+  await withTransaction(['closedTabs'], 'readwrite', tx => (
+    Promise.all(closedTabs.map(closedTab => putInStore(tx.objectStore('closedTabs'), closedTab)))
+  ));
+}
+
+/**
+ * Delete closed tabs
+ *
+ * @param {Array<string>} ids
+ * @returns {Promise<void>}
+ */
+export async function deleteClosedTabs(ids) {
+  await withTransaction(['closedTabs'], 'readwrite', tx => (
+    Promise.all(ids.map(id => deleteFromStore(tx.objectStore('closedTabs'), id)))
+  ));
+}
+
+/**
+ * Delete all closed tabs
+ *
+ * @returns {Promise<void>}
+ */
+export async function deleteAllClosedTabs() {
+  await withTransaction(['closedTabs'], 'readwrite', tx => { tx.objectStore('closedTabs').clear(); });
+}
+
+/**
+ * Change closed tabs, in the same transaction that reads them
+ *
+ * @param {function(Object): Object} change - Gets each closed tab. Returns the same object if nothing has changed
+ * @returns {Promise<void>}
+ */
+export async function changeClosedTabs(change) {
+  await withTransaction(['closedTabs'], 'readwrite', async (tx) => {
+    const store = tx.objectStore('closedTabs');
+    for (const closedTab of await getAllFromStore(store)) {
+      const changed = change(closedTab);
+      if (changed !== closedTab) await putInStore(store, changed);
+    }
+  });
+}
+
+/**
+ * Delete the oldest closed tabs
+ *
+ * @param {Object} options
+ * @param {number} options.before - Timestamp: all that were closed earlier
+ * @param {number} options.maxCount - How many of the others may stay
+ * @returns {Promise<void>}
+ */
+export async function pruneClosedTabs({ before, maxCount }) {
+  await withTransaction(['closedTabs'], 'readwrite', async (tx) => {
+    const store = tx.objectStore('closedTabs');
+    // The IDs start with the time, so this works without reading what is stored
+    await deleteFromStore(store, IDBKeyRange.upperBound(String(before)));
+    const ids = await getAllKeysFromStore(store);
+    if (ids.length > maxCount) await deleteFromStore(store, IDBKeyRange.upperBound(ids[ids.length - maxCount - 1]));
+  });
 }
 
 // ============================================================================

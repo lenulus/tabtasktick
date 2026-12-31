@@ -1854,6 +1854,9 @@
   "activity_verb_closeDuplicate": {
     "message": "doublon fermé"
   },
+  "activity_verb_reopen": {
+    "message": "rouvert"
+  },
   "activity_verb_group": {
     "message": "regroupé"
   },
@@ -3177,6 +3180,9 @@
   },
   "dashboard_nav_snoozed": {
     "message": "Reportés"
+  },
+  "dashboard_nav_closed": {
+    "message": "Onglets fermés"
   },
   "dashboard_nav_history": {
     "message": "Historique"
@@ -6215,6 +6221,208 @@
   },
   "dashboard_history_clearFailed": {
     "message": "Échec de l'effacement de l'historique. Veuillez réessayer."
+  },
+  "dashboard_closed_title": {
+    "message": "Onglets fermés"
+  },
+  "dashboard_closed_intro": {
+    "message": "Tout ce que TabTaskTick a fermé au cours des 30 derniers jours, et pourquoi. Les onglets de navigation privée ne sont pas conservés."
+  },
+  "dashboard_closed_search": {
+    "message": "Rechercher un onglet fermé..."
+  },
+  "dashboard_closed_clear": {
+    "message": "Effacer la liste"
+  },
+  "dashboard_closed_confirmClear": {
+    "message": "Effacer la liste des onglets fermés ? Vous ne pourrez plus les rouvrir depuis cette page."
+  },
+  "dashboard_closed_cleared": {
+    "message": "Liste des onglets fermés effacée"
+  },
+  "dashboard_closed_clearFailed": {
+    "message": "La liste n'a pas pu être effacée. Veuillez réessayer."
+  },
+  "dashboard_closed_loadFailed": {
+    "message": "Les onglets fermés n'ont pas pu être chargés"
+  },
+  "dashboard_closed_emptyTitle": {
+    "message": "Aucun onglet fermé"
+  },
+  "dashboard_closed_emptyText": {
+    "message": "Les onglets que TabTaskTick ferme restent ici pendant 30 jours pour que vous puissiez les rouvrir"
+  },
+  "dashboard_closed_noMatch": {
+    "message": "Aucun onglet fermé ne correspond à votre recherche"
+  },
+  "dashboard_closed_byRule": {
+    "message": "Règle : $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byDuplicates": {
+    "message": "Vous avez fermé des doublons"
+  },
+  "dashboard_closed_byUser": {
+    "message": "Vous avez fermé des onglets"
+  },
+  "dashboard_closed_byUserWindow": {
+    "message": "Vous avez fermé une fenêtre"
+  },
+  "dashboard_closed_byImport": {
+    "message": "Remplacés lors de la restauration d'une sauvegarde"
+  },
+  "dashboard_closed_changeRule": {
+    "message": "Modifier cette règle"
+  },
+  "dashboard_closed_reopen": {
+    "message": "Rouvrir"
+  },
+  "dashboard_closed_reopenAll": {
+    "message": "Tout rouvrir"
+  },
+  "dashboard_closed_openAgain": {
+    "message": "De nouveau ouvert"
+  },
+  "dashboard_closed_unused": {
+    "message": "non utilisé depuis $duration$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_one": {
+    "message": "$count$ copie",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_many": {
+    "message": "$count$ copies",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_other": {
+    "message": "$count$ copies",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_one": {
+    "message": "Ouvrir $count$ onglet ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_many": {
+    "message": "Ouvrir $count$ onglets ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_other": {
+    "message": "Ouvrir $count$ onglets ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_one": {
+    "message": "Afficher $count$ autre",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_many": {
+    "message": "Afficher $count$ autres",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_other": {
+    "message": "Afficher $count$ autres",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_one": {
+    "message": "$count$ onglet rouvert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_many": {
+    "message": "$count$ onglets rouverts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_other": {
+    "message": "$count$ onglets rouverts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_failed_one": {
+    "message": "$count$ onglet n'a pas pu être ouvert et reste dans cette liste : $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_closed_failed_many": {
+    "message": "$count$ onglets n'ont pas pu être ouverts et restent dans cette liste : $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_closed_failed_other": {
+    "message": "$count$ onglets n'ont pas pu être ouverts et restent dans cette liste : $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
   },
   "dashboard_groups_noGroupedTabs": {
     "message": "Aucun onglet groupé à dégrouper"

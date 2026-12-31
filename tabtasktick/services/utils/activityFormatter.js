@@ -67,6 +67,7 @@ function formatActionType(type) {
   const verbKeys = {
     'close': 'activity_verb_close',
     'close-duplicates': 'activity_verb_closeDuplicate',
+    'reopen': 'activity_verb_reopen',
     'group': 'activity_verb_group',
     'snooze': 'activity_verb_snooze',
     'bookmark': 'activity_verb_bookmark',

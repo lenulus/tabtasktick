@@ -81,6 +81,7 @@
   │   ├── TabActionsService.js      # Basic tab operations
   │   ├── SuspensionService.js      # Tab suspension (discard)
   │   ├── TabTimeService.js         # Remembers when each tab was opened and left
+  │   ├── ClosedTabsService.js      # Remembers what the extension has closed, and reopens it
   │   ├── DeduplicationOrchestrator.js # Duplicate removal
   │   ├── executeSnoozeOperations.js # Snooze orchestration
   │   ├── ScheduledExportService.js # Auto-backup system
@@ -93,6 +94,7 @@
   └── utils/             # Utility services
       ├── snoozeFormatters.js # UI text formatting
       ├── snoozedPeriods.js # Snoozed tabs by day, as lists show them
+      ├── closedTabGroups.js # Closed tabs by reason, as the dashboard shows them
       ├── collectionWindow.js # What a window looks like as a collection
       ├── html.js         # Makes values safe to insert into HTML
       ├── favicon.js      # Icons of web pages, from Chrome's icon store
@@ -263,6 +265,7 @@ const { operations, summary } = await detectSnoozeOperations(selectedTabIds);
 **Key Features**:
 - Batch processing with graceful error handling
 - Partial success support (some tabs may fail, others succeed)
+- `closeTabs(tabIds, { closedBy })` puts the tabs on the list of closed tabs (see ClosedTabsService). Close all of them with one call: only then is it known whether a whole window is closed
 - Group preservation during tab moves. Moving never changes which window has the focus
 - `moveTabsToWindow` takes a window ID, `'new'` or `'current'`. With `reuseWindow: true`, `'new'` uses the window that already has only these tabs, so that a rule does not open one window after another. With `dryRun: true` it only says what would move
 
@@ -272,11 +275,11 @@ const { operations, summary } = await detectSnoozeOperations(selectedTabIds);
 ```javascript
 import * as TabActionsService from './services/execution/TabActionsService.js';
 
-const result = await TabActionsService.closeTabs([123, 456, 789]);
+const result = await TabActionsService.closeTabs([123, 456, 789], { closedBy: { type: 'user', time: Date.now() } });
 console.log(`Closed ${result.closed.length}, errors: ${result.errors.length}`);
 ```
 
-**Dependencies**: chrome.tabs, chrome.tabGroups, chrome.windows
+**Dependencies**: ClosedTabsService, closingTabs, chrome.tabs, chrome.tabGroups, chrome.windows
 
 **Exports**: closeTabs, pinTabs, unpinTabs, muteTabs, unmuteTabs, moveTabsToWindow
 
@@ -344,7 +347,7 @@ await WindowService.snoozeWindow(123, 2 * 60 * 60 * 1000, {
 await WindowService.deduplicateWindow(123, 'oldest');
 ```
 
-**Dependencies**: SnoozeService, windowCreation, selectTabs, DeduplicationOrchestrator
+**Dependencies**: SnoozeService, ClosedTabsService, windowCreation, selectTabs, DeduplicationOrchestrator
 
 **Exports** (snooze and window operations): snoozeWindow, restoreWindow, deleteSnoozedWindow, getWindowMetadata, getAllWindows, deduplicateWindow, cleanupOrphanedWindowMetadata
 
@@ -392,6 +395,7 @@ console.log(`Suspended: ${result.suspended.length}, Skipped: ${result.skipped.le
 - If it is not known when a tab was opened, it counts as opened when it was last used. A tab can look younger than it is, but never older: a rule may close old tabs
 - The active tab of each window is in use, also while another window is in front. When it stops being the active one, it was left (`leftAt`)
 - Pages of the extension can read the times as well. They read what is stored each time, and never write
+- Tells who asks (`onWindowsRestored`) which window is which after a restart of Chrome
 
 **When to Use**: For the age of a tab (rule condition `age`), for its last use (`last_access`, inactive tabs), and for both in exports. **Never use `tab.lastAccessed` for the last use**: get the tabs from `addTabTimes` and call `getLastUse(tab)` (`services/utils/lastUse.js`)
 
@@ -408,6 +412,33 @@ const unusedFor = Date.now() - getLastUse(tab);
 **Dependencies**: chrome.tabs, chrome.storage
 
 **Exports**: initialize, addTabTimes, getCreationTimes, setCreationTime (Test Mode), reset
+
+---
+
+#### ClosedTabsService.js
+
+**Purpose**: "Closed Tabs" on the dashboard: remembers for 30 days which tabs the extension has closed, and why, and opens them again in their old window, place and group
+
+**Rules**:
+- **Every place that closes tabs says why**, with `closedBy: { type, time, ruleId?, ruleName? }`. `type` is `'rule'`, `'duplicates'`, `'user'` or `'import'`; `time` is the same for everything that is closed together. In the background, `getClosedBy(type, rule)` returns it, or nothing while Test Mode runs. Without `closedBy` a tab is not remembered
+- `expectClosing` notes where the tabs are, before they are closed. A tab gets on the list when Chrome says that it is gone, so it is not there if the user stays on a page that asks "Leave site?"
+- Private tabs must never be stored. Empty tabs, snoozed tabs, and windows whose tabs are saved in a collection are not on the list either
+- A window that is gone comes back only if all of its tabs were closed together. Otherwise its tabs go to the last window that was used, and never to a private one (`findOpenWindow` in `windowCreation.js`)
+- Rules that close tabs and run on their own leave a reopened tab alone until it is closed or Chrome restarts (`withoutReopenedTabs`). Rules that the user runs do not
+- Backups do not include the list
+- `groupClosedTabs` (`services/utils/closedTabGroups.js`) decides what the page shows together
+
+**Example**:
+```javascript
+import { getClosedTabs, reopenTabs } from './services/execution/ClosedTabsService.js';
+
+const [latest] = await getClosedTabs();
+const { reopened, failed } = await reopenTabs([latest.id]);
+```
+
+**Dependencies**: TabTimeService, lastUse, windowCreation, serialQueue, storage-queries, chrome.tabs, chrome.tabGroups, chrome.storage.session
+
+**Exports**: initialize, expectClosing, cancelClosing, getClosedTabs, reopenTabs, clearClosedTabs, followWindows, withoutReopenedTabs
 
 ---
 
@@ -645,7 +676,7 @@ await ProgressiveSyncService.trackCollection(collection.id);
 
 **When to Use**: Send the `clearAllData` message; the background also resets the rules and settings that it keeps itself. **A service that starts to keep stored data in memory has to be reset here**
 
-**Dependencies**: SnoozeService, ProgressiveSyncService, WindowService, TabTimeService, db, chrome.storage, chrome.alarms
+**Dependencies**: SnoozeService, ClosedTabsService, ProgressiveSyncService, WindowService, TabTimeService, db, chrome.storage, chrome.alarms
 
 **Exports**: clearAllData
 
@@ -772,7 +803,7 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 **Purpose**: Closes tabs, and knows which ones are still being closed (`removeTabs`, `isBeingClosed`)
 
 **Rules**:
-- Use `removeTabs(ids)` in place of `chrome.tabs.remove`. If a page asks "Leave site?", Chrome waits for the answer, and never reports it if the user stays
+- Use `removeTabs(ids)` in place of `chrome.tabs.remove`, or better `closeTabs` (`TabActionsService`), which also puts them on the list of closed tabs. If a page asks "Leave site?", Chrome waits for the answer, and never reports it if the user stays
 - Code that looks for copies of a page leaves out tabs that are being closed (`isBeingClosed(tab)`). Otherwise it closes the other copy, and there is none left once the user leaves the page
 
 ---
@@ -890,6 +921,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Snooze tabs | `SnoozeService` → via `executeSnoozeOperations` |
 | Snooze windows | `WindowService` → via `executeSnoozeOperations` |
 | Suspend tabs (free memory) | `SuspensionService` |
+| List or reopen what was closed | `ClosedTabsService` |
 | Find out when a tab was opened | `TabTimeService` |
 | Find out when a tab was last used | `getLastUse` (in `lastUse.js`), on tabs from `addTabTimes` |
 | Group tabs | `groupTabs` |
@@ -909,7 +941,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | List snoozed tabs by day | `groupSnoozedByPeriod` (in `snoozedPeriods.js`) |
 | Show or change the name of a window | `WindowNameService` |
 | Describe a rule condition | `describeConditions` (in `conditionFormatter`) |
-| Close tabs in a service | `removeTabs` (in `closingTabs`) |
+| Close tabs in a service | `closeTabs` (in `TabActionsService`), with `closedBy` |
 | Insert a value into HTML | `escapeHtml` / `safeColor` (in `html.js`) |
 | Use a color | A name from `components/theme.css` |
 | Show the icon of a page | `getFaviconUrl` (in `favicon.js`) |

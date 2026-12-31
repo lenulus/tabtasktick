@@ -53,6 +53,7 @@ import {
 } from './modules/views/rules.js';
 import { loadGroupsView, groupTabsByDomain, ungroupAllTabs } from './modules/views/groups.js';
 import { loadSnoozedView } from './modules/views/snoozed.js';
+import { loadClosedView, refreshClosedView } from './modules/views/closed.js';
 import { loadHistoryView } from './modules/views/history.js';
 import { loadCollectionsView, saveCurrentWindow } from './modules/views/collections.js';
 
@@ -234,6 +235,9 @@ function switchView(view, filter = null) {
     break;
   case 'snoozed':
     loadSnoozedView();
+    break;
+  case 'closed':
+    loadClosedView();
     break;
   case 'history':
     loadHistoryView();
@@ -732,6 +736,9 @@ async function refreshData() {
     break;
   case 'snoozed':
     await loadSnoozedView();
+    break;
+  case 'closed':
+    await refreshClosedView();
     break;
   case 'history':
     await loadHistoryView();

@@ -695,17 +695,18 @@ async function closeExistingTabs(existingTabIds) {
   await ProgressiveSyncService.flush() // What was changed in the last seconds is not saved yet
     .catch(error => console.error('Failed to save collections before closing their windows:', error));
 
+  const closedBy = { type: 'import', time: Date.now() };
   const openTabs = await chrome.tabs.query({});
   for (const windowId of new Set(openTabs.map(tab => tab.windowId))) {
     const tabIds = openTabs.filter(tab => tab.windowId === windowId).map(tab => tab.id);
     const oldTabIds = tabIds.filter(id => existingTabIds.includes(id));
 
     if (oldTabIds.length === tabIds.length) {
-      await closeWindow(windowId);
+      await closeWindow(windowId, { closedBy });
     } else if (oldTabIds.length > 0) {
       // Something else was opened in this window meanwhile. It stays, so the window does
       await ProgressiveSyncService.releaseWindow(windowId);
-      await closeTabs(oldTabIds);
+      await closeTabs(oldTabIds, { closedBy });
     }
   }
 }

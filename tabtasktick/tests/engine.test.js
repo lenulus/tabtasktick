@@ -246,6 +246,21 @@ describe('Engine - executeActions', () => {
     expect(results[0].success).toBe(true);
   });
   
+  test('should report for each tab whether it was closed, and close no copy that has to stay', async () => {
+    const tabs = [1, 2, 3].map(id => createTab({ id }));
+    chromeMock.tabs.remove.mockImplementation(async id => {
+      if (id === 2) throw new Error('Tabs cannot be edited right now');
+    });
+
+    const results = await executeActions([{ action: 'close' }], tabs, { keepOpen: new Set([3]) }, false);
+
+    expect(results).toEqual([
+      { tabId: 1, action: 'close', success: true },
+      { tabId: 2, action: 'close', success: false, error: 'Tabs cannot be edited right now' }
+    ]);
+    chromeMock.tabs.remove.mockResolvedValue(undefined);
+  });
+
   test('should create named groups', async () => {
     const tabs = [createTab({ id: 1, windowId: 1 })];
     const actions = [{ action: 'group', name: 'Work', minTabsPerGroup: 1 }];

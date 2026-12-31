@@ -4,7 +4,7 @@
  */
 
 import { runRules, previewRule, executeActions } from '../lib/engine.v2.services.js';
-import { normalizeAction } from '../lib/action-validator.js';
+import { closesTabs, normalizeAction } from '../lib/action-validator.js';
 import { moveTabsToWindow } from '../services/execution/TabActionsService.js';
 import { getQuickOrganizePreview } from '../services/selection/selectQuickOrganize.js';
 import { selectTabs } from '../services/selection/selectTabs.js';
@@ -210,4 +210,14 @@ describe('Quick Organize', () => {
     expect((await selectTabs({ active: true })).map(tab => tab.id)).toEqual([tabIds[0]]);
     expect((await selectTabs({ active: false })).map(tab => tab.id)).toEqual([tabIds[1]]);
   });
+});
+
+test.each([
+  [true, { then: [{ action: 'group' }, { action: 'close' }] }],
+  [true, { then: [{ type: 'close-duplicates' }] }],
+  [true, { actions: { action: 'close' } }], // As early versions stored it
+  [false, { then: [{ action: 'snooze', for: '1h' }] }],
+  [false, {}]
+])('knows whether a rule closes tabs: %s for %j', (expected, rule) => {
+  expect(closesTabs(rule)).toBe(expected);
 });

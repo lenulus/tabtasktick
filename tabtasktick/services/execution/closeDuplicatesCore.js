@@ -8,6 +8,7 @@
  */
 
 import { selectCopiesToClose } from '../selection/selectDuplicates.js';
+import { cancelClosing, expectClosing } from './ClosedTabsService.js';
 import { removeTabs } from '../utils/closingTabs.js';
 
 /**
@@ -20,14 +21,18 @@ import { removeTabs } from '../utils/closingTabs.js';
  * @param {string} strategy - The copy to keep, as `keep` for selectCopiesToClose
  * @param {boolean} dryRun - If true, return preview without executing
  * @param {object} chromeApi - Chrome API object (for dependency injection in tests)
- * @param {object} [options] - focusedWindowId and protectPinned, as for selectCopiesToClose
+ * @param {object} [options] - focusedWindowId and protectPinned, as for selectCopiesToClose, and
+ *   closedBy, as for ClosedTabsService.expectClosing
  * @returns {Promise<Array>} Results array with { tabId, action, success, details } or { error }
  */
 export async function closeDuplicatesCore(tabs, strategy = 'oldest', dryRun = false, chromeApi = chrome, options = {}) {
   const results = [];
   const keep = strategy || 'oldest';
 
-  for (const tab of selectCopiesToClose(tabs, { ...options, keep })) {
+  const copies = selectCopiesToClose(tabs, { ...options, keep });
+  if (!dryRun) await expectClosing(copies.map(tab => tab.id), options.closedBy);
+
+  for (const tab of copies) {
     try {
       if (!dryRun) {
         await removeTabs(tab.id, chromeApi);
@@ -43,6 +48,7 @@ export async function closeDuplicatesCore(tabs, strategy = 'oldest', dryRun = fa
         }
       });
     } catch (error) {
+      cancelClosing(tab.id);
       results.push({
         tabId: tab.id,
         action: 'close-duplicates',

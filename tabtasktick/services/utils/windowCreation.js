@@ -24,7 +24,8 @@
  * @architecture
  * - Layer: Utility (pure orchestration logic)
  * - Dependencies: chrome.windows, chrome.tabs, chrome.tabGroups
- * - Used By: ExportImportService, RestoreCollectionService, WindowService (snoozed windows)
+ * - Used By: ExportImportService, RestoreCollectionService, WindowService (snoozed windows),
+ *   SnoozeService, ClosedTabsService (single tabs)
  * - Storage: None (callers record the created tabs and groups from the result)
  *
  * @example
@@ -361,6 +362,37 @@ export async function createWindowWithTabsAndGroups(options) {
       warnings
     }
   };
+}
+
+/**
+ * Finds the open window in which a tab should be opened again.
+ *
+ * @param {number|null} [windowId] - Window in which it was, if that matters
+ * @param {Object} [options]
+ * @param {boolean} [options.orLastFocused=true] - If that window is gone, take the one that the user
+ *   has used last. Never a private one: what is opened there is gone once it is closed
+ * @returns {Promise<number|null>} Window ID, or null if a new window is needed
+ */
+export async function findOpenWindow(windowId, { orLastFocused = true } = {}) {
+  if (windowId) {
+    try {
+      return (await chrome.windows.get(windowId)).id;
+    } catch {
+      // This window is gone
+    }
+  }
+  if (!orLastFocused) return null;
+
+  try {
+    // Service workers can't use getCurrent. Skip popups and app windows, which can't hold tabs.
+    const lastFocused = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+    if (!lastFocused.incognito) return lastFocused.id;
+    const windows = await chrome.windows.getAll({ windowTypes: ['normal'] });
+    return windows.find(window => !window.incognito)?.id ?? null;
+  } catch {
+    // Chrome is running without a window (common on macOS)
+    return null;
+  }
 }
 
 /**

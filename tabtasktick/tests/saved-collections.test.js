@@ -419,6 +419,19 @@ describe('Closing the window of a collection', () => {
     expect((await contents(id)).tabs).toEqual(['a', 'new']);
   });
 
+  test('its tabs are on the list of closed tabs only if the collection does not have them', async () => {
+    const ClosedTabs = await import('../services/execution/ClosedTabsService.js');
+    await ClosedTabs.initialize();
+    const windowIds = ['tracked', 'fixed', 'none'].map(name => browser.openWindow([url(name)]).id);
+    await save(windowIds[0], 'Tracked');
+    await save(windowIds[1], 'Fixed', { trackingEnabled: false });
+
+    for (const windowId of windowIds) await Sync.closeWindow(windowId, { closedBy: { type: 'user', time: Date.now() } });
+    await saved();
+
+    expect((await ClosedTabs.getClosedTabs()).map(nameOf).sort()).toEqual(['fixed', 'none']);
+  });
+
   test('saves nothing while tracking is turned off', async () => {
     const { id: windowId } = browser.openWindow([url('a')]);
     const id = await save(windowId, 'Fixed', { trackingEnabled: false });
@@ -481,6 +494,21 @@ describe('Restoring a backup with "Replace All Windows"', () => {
 
     expect(browser.allUrls()).toEqual([url('restored')]);
     expect(await contents(id)).toEqual({ active: false, tabs: [...NAMES, 'new'], folders: [], notes: [] });
+  });
+
+  test('what was open before is on the list of closed tabs, and comes back in its windows', async () => {
+    const ClosedTabs = await import('../services/execution/ClosedTabsService.js');
+    await ClosedTabs.initialize();
+    browser.openWindow([url('a'), url('b')]);
+    browser.openWindow([url('c'), url('d')]);
+
+    await replaceAll();
+    const closedTabs = await ClosedTabs.getClosedTabs();
+    expect(closedTabs.map(nameOf)).toEqual(['a', 'b', 'c', 'd']);
+    expect(new Set(closedTabs.map(tab => tab.closedBy.type))).toEqual(new Set(['import']));
+
+    await ClosedTabs.reopenTabs(closedTabs.map(tab => tab.id));
+    expect(browser.view().map(win => win.urls)).toEqual([[url('restored')], [url('a'), url('b')], [url('c'), url('d')]]);
   });
 
   test('a tab opened during the import stays open, and its window no longer belongs to the collection', async () => {

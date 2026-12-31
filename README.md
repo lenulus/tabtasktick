@@ -39,6 +39,9 @@ Define rules that keep the browser tidy on their own:
 - **Smart snoozing** of tabs and entire windows ("snooze until tomorrow morning")
 - **Memory suspension** of inactive tabs to keep Chrome fast
 
+### Closed Tabs — nothing is gone for good
+Every tab that TabTaskTick closes, by a rule or by hand, is kept for 30 days on the dashboard, together with the reason. Reopen one tab or all of them: each goes back to its old place, window, and tab group. The page is loaded again, so its back history and anything typed into it are gone. Tabs in private windows are not kept.
+
 ### Dashboard & Analytics
 A bird's-eye view of your browsing: overview stats, top domains, a log of the last 50 things that you and your rules did, and bulk actions (select / move / close / group) across every window.
 
@@ -91,6 +94,8 @@ TabTaskTick is built privacy-first:
 - **No cloud sync.** All data (Collections, Tasks, Rules, history) stays on your machine in IndexedDB and `chrome.storage.local`.
 - **No tracking.** No analytics inside the extension, no data sent to external servers.
 - **Offline ready.** Works without an internet connection.
+
+Tabs that TabTaskTick has closed are listed for 30 days, so that you can reopen them. You can clear the list at any time, private windows are never on it, and backups do not include it.
 
 The extension has no access to the content of the pages you visit. It reads the titles and addresses of your tabs for the features above, and never transmits them. Page icons come from Chrome's own icon store, so showing a list of saved or snoozed tabs contacts no website.
 

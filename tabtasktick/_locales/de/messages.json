@@ -1588,6 +1588,9 @@
   "activity_verb_closeDuplicate": {
     "message": "Duplikat geschlossen"
   },
+  "activity_verb_reopen": {
+    "message": "wieder geöffnet"
+  },
   "activity_verb_group": {
     "message": "gruppiert"
   },
@@ -2868,6 +2871,9 @@
   },
   "dashboard_nav_snoozed": {
     "message": "Schlummernd"
+  },
+  "dashboard_nav_closed": {
+    "message": "Geschlossene Tabs"
   },
   "dashboard_nav_history": {
     "message": "Verlauf"
@@ -5542,6 +5548,165 @@
   },
   "dashboard_history_clearFailed": {
     "message": "Verlauf konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
+  },
+  "dashboard_closed_title": {
+    "message": "Geschlossene Tabs"
+  },
+  "dashboard_closed_intro": {
+    "message": "Alles, was TabTaskTick in den letzten 30 Tagen geschlossen hat, und warum. Inkognito-Tabs werden nicht aufbewahrt."
+  },
+  "dashboard_closed_search": {
+    "message": "Geschlossenen Tab suchen..."
+  },
+  "dashboard_closed_clear": {
+    "message": "Liste löschen"
+  },
+  "dashboard_closed_confirmClear": {
+    "message": "Liste der geschlossenen Tabs löschen? Sie können sie dann nicht mehr von hier aus öffnen."
+  },
+  "dashboard_closed_cleared": {
+    "message": "Liste der geschlossenen Tabs gelöscht"
+  },
+  "dashboard_closed_clearFailed": {
+    "message": "Die Liste konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
+  },
+  "dashboard_closed_loadFailed": {
+    "message": "Die geschlossenen Tabs konnten nicht geladen werden"
+  },
+  "dashboard_closed_emptyTitle": {
+    "message": "Keine geschlossenen Tabs"
+  },
+  "dashboard_closed_emptyText": {
+    "message": "Tabs, die TabTaskTick schließt, bleiben 30 Tage lang hier, damit Sie sie wieder öffnen können"
+  },
+  "dashboard_closed_noMatch": {
+    "message": "Kein geschlossener Tab passt zu Ihrer Suche"
+  },
+  "dashboard_closed_byRule": {
+    "message": "Regel: $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byDuplicates": {
+    "message": "Sie haben Duplikate geschlossen"
+  },
+  "dashboard_closed_byUser": {
+    "message": "Sie haben Tabs geschlossen"
+  },
+  "dashboard_closed_byUserWindow": {
+    "message": "Sie haben ein Fenster geschlossen"
+  },
+  "dashboard_closed_byImport": {
+    "message": "Ersetzt, als Sie eine Sicherung wiederhergestellt haben"
+  },
+  "dashboard_closed_changeRule": {
+    "message": "Diese Regel ändern"
+  },
+  "dashboard_closed_reopen": {
+    "message": "Wieder öffnen"
+  },
+  "dashboard_closed_reopenAll": {
+    "message": "Alle wieder öffnen"
+  },
+  "dashboard_closed_openAgain": {
+    "message": "Wieder offen"
+  },
+  "dashboard_closed_unused": {
+    "message": "$duration$ nicht benutzt",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_one": {
+    "message": "$count$ Kopie",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_other": {
+    "message": "$count$ Kopien",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_one": {
+    "message": "$count$ Tab öffnen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_other": {
+    "message": "$count$ Tabs öffnen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_one": {
+    "message": "$count$ weiteren anzeigen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_other": {
+    "message": "$count$ weitere anzeigen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_one": {
+    "message": "$count$ Tab wieder geöffnet",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_other": {
+    "message": "$count$ Tabs wieder geöffnet",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_failed_one": {
+    "message": "$count$ Tab konnte nicht geöffnet werden und bleibt in dieser Liste: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_closed_failed_other": {
+    "message": "$count$ Tabs konnten nicht geöffnet werden und bleiben in dieser Liste: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
   },
   "dashboard_groups_noGroupedTabs": {
     "message": "Keine gruppierten Tabs, deren Gruppierung aufgehoben werden könnte"
