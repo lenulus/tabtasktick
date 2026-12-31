@@ -6489,7 +6489,21 @@
     }
   },
   "dashboard_rules_condTriple": {
-    "message": "$subject$ $operator$ $value$",
+    "message": "$subject$ $value$ $operator$",
+    "placeholders": {
+      "subject": {
+        "content": "$1"
+      },
+      "operator": {
+        "content": "$2"
+      },
+      "value": {
+        "content": "$3"
+      }
+    }
+  },
+  "dashboard_rules_condAgo": {
+    "message": "$subject$ $value$ $operator$",
     "placeholders": {
       "subject": {
         "content": "$1"
@@ -6628,11 +6642,23 @@
   "dashboard_rules_op_isNot": {
     "message": "아님"
   },
-  "dashboard_rules_op_olderThan": {
-    "message": "보다 오래됨"
+  "dashboard_rules_op_moreThan": {
+    "message": "초과"
   },
-  "dashboard_rules_op_newerThan": {
-    "message": "보다 최근"
+  "dashboard_rules_op_lessThan": {
+    "message": "미만"
+  },
+  "dashboard_rules_op_moreThanAgo": {
+    "message": "넘게 지남"
+  },
+  "dashboard_rules_op_lessThanAgo": {
+    "message": "미만 지남"
+  },
+  "dashboard_rules_op_atLeastAgo": {
+    "message": "이상 지남"
+  },
+  "dashboard_rules_op_atMostAgo": {
+    "message": "이하 지남"
   },
   "dashboard_rules_builder_ofConditions": {
     "message": "다음 조건 중:"
@@ -6674,6 +6700,15 @@
     "message": "시간"
   },
   "dashboard_rules_builder_days": {
+    "message": "일"
+  },
+  "dashboard_rules_builder_minutesAgo": {
+    "message": "분"
+  },
+  "dashboard_rules_builder_hoursAgo": {
+    "message": "시간"
+  },
+  "dashboard_rules_builder_daysAgo": {
     "message": "일"
   },
   "dashboard_rules_origin_user": {

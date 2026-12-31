@@ -6,8 +6,7 @@ import { CONDITION_SUBJECTS, findConditionProblem, isGroup, simplifyConditions }
 import { parseDuration, splitDuration } from './utils/time.js';
 import {
   describeCondition, describeConditions, getCategoryLabel, getJunctionLabel, getMeetingPageKinds, getOperatorLabel, getOrigins,
-  getSubjectHint,
-  getSubjectLabel
+  getSubjectHint, getSubjectLabel, isTimeAgo
 } from '../services/utils/conditionFormatter.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { t } from '../services/utils/i18n.js';
@@ -183,7 +182,7 @@ export class ConditionsBuilder {
       </label>
       <select class="subject-select" title="${escapeHtml(t('dashboard_rules_builder_subject'))}">
         ${this.subjects.map(s => 
-    `<option value="${escapeHtml(s.value)}" data-type="${escapeHtml(s.type)}" ${s.value === condition.subject ? 'selected' : ''}>${escapeHtml(s.label)}</option>`
+    `<option value="${escapeHtml(s.value)}" ${s.value === condition.subject ? 'selected' : ''}>${escapeHtml(s.label)}</option>`
   ).join('')}
       </select>
       <select class="operator-select" title="${escapeHtml(t('dashboard_rules_builder_operator'))}">
@@ -192,7 +191,7 @@ export class ConditionsBuilder {
   ).join('')}
       </select>
       <div class="value-input-container">
-        ${this.createValueInput(subject.type, condition.value)}
+        ${this.createValueInput(subject, condition.value)}
       </div>
       <button class="btn-icon remove-condition" title="${escapeHtml(t('dashboard_rules_builder_removeCondition'))}">×</button>
       <p class="condition-hint">${escapeHtml(getSubjectHint(subject.value))}</p>
@@ -201,7 +200,7 @@ export class ConditionsBuilder {
     return row;
   }
 
-  createValueInput(type, value) {
+  createValueInput({ value: subject, type }, value) {
     switch (type) {
     case 'boolean':
       return `
@@ -213,13 +212,18 @@ export class ConditionsBuilder {
       
     case 'duration':
       const duration = this.parseDuration(value);
+      const units = isTimeAgo(subject) ? {
+        m: t('dashboard_rules_builder_minutesAgo'), h: t('dashboard_rules_builder_hoursAgo'), d: t('dashboard_rules_builder_daysAgo')
+      } : {
+        m: t('dashboard_rules_builder_minutes'), h: t('dashboard_rules_builder_hours'), d: t('dashboard_rules_builder_days')
+      };
       return `
           <div class="duration-input">
             <input type="number" class="value-input value-duration-number" value="${escapeHtml(duration.value)}" min="1">
             <select class="value-duration-unit">
-              <option value="m" ${duration.unit === 'm' ? 'selected' : ''}>${escapeHtml(t('dashboard_rules_builder_minutes'))}</option>
-              <option value="h" ${duration.unit === 'h' ? 'selected' : ''}>${escapeHtml(t('dashboard_rules_builder_hours'))}</option>
-              <option value="d" ${duration.unit === 'd' ? 'selected' : ''}>${escapeHtml(t('dashboard_rules_builder_days'))}</option>
+              ${Object.entries(units).map(([unit, label]) => (
+    `<option value="${escapeHtml(unit)}" ${unit === duration.unit ? 'selected' : ''}>${escapeHtml(label)}</option>`
+  )).join('')}
             </select>
           </div>
         `;
@@ -388,8 +392,8 @@ export class ConditionsBuilder {
 
   handleSubjectChange(select) {
     const row = select.closest('.condition-row');
-    const newType = select.selectedOptions[0].dataset.type;
-    const operators = this.getOperatorsFor({ value: select.value, type: newType });
+    const subject = this.subjects.find(s => s.value === select.value);
+    const operators = this.getOperatorsFor(subject);
     
     // Update operators
     const operatorSelect = row.querySelector('.operator-select');
@@ -399,7 +403,7 @@ export class ConditionsBuilder {
     
     // Update value input
     const valueContainer = row.querySelector('.value-input-container');
-    valueContainer.innerHTML = this.createValueInput(newType, null);
+    valueContainer.innerHTML = this.createValueInput(subject, null);
     row.querySelector('.condition-hint').textContent = getSubjectHint(select.value);
     
     this.updatePreview();

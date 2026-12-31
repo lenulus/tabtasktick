@@ -110,5 +110,5 @@ test('the preview says the same as the list of rules', () => {
   document.body.insertAdjacentHTML('beforeend', '<div id="preview"></div>');
   const conditions = { any: [{ subject: 'category', operator: 'in', value: ['news'] }, { none: [{ subject: 'age', operator: 'gt', value: '2d' }] }] };
   new ConditionsBuilder(container, conditions, { previewSelector: '#preview' });
-  expect(document.getElementById('preview').textContent).toBe('ANY of: Category in News & Media, (NONE of: Tab Age older than 2d)');
+  expect(document.getElementById('preview').textContent).toBe('ANY of: Category in News & Media, (NONE of: Tab Age more than 2d)');
 });

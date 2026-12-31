@@ -148,11 +148,13 @@ test('conditions about sound say how they count', () => {
   openRuleModal({ id: 'r1', name: 'Rule', enabled: true, when, then: THEN, trigger: TRIGGER });
   const hint = document.querySelector('.condition-hint');
   expect(hint.textContent).toContain('do not count');
-  expect(document.querySelector('.operator-select').selectedOptions[0].textContent).toBe('greater than'); // Not "older than", as for the age
+  expect(document.querySelector('.operator-select').selectedOptions[0].textContent).toBe('more than');
+  expect(document.querySelector('.value-duration-unit').selectedOptions[0].textContent).toBe('minutes')
 
   choose('.subject-select', 'last_sound');
   expect(hint.textContent).toContain('from when it was opened');
-  expect(document.querySelector('.operator-select').selectedOptions[0].textContent).toBe('older than');
+  expect(document.querySelector('.operator-select').selectedOptions[0].textContent).toBe('more than');
+  expect(document.querySelector('.value-duration-unit').selectedOptions[0].textContent).toBe('hours ago');
   choose('.subject-select', 'url');
   expect(hint.textContent).toBe('');
 });

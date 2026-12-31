@@ -6520,6 +6520,20 @@
       }
     }
   },
+  "dashboard_rules_condAgo": {
+    "message": "$subject$ $operator$ $value$",
+    "placeholders": {
+      "subject": {
+        "content": "$1"
+      },
+      "operator": {
+        "content": "$2"
+      },
+      "value": {
+        "content": "$3"
+      }
+    }
+  },
   "dashboard_rules_junctionAll": {
     "message": "ALLE"
   },
@@ -6646,11 +6660,23 @@
   "dashboard_rules_op_isNot": {
     "message": "ist nicht"
   },
-  "dashboard_rules_op_olderThan": {
-    "message": "älter als"
+  "dashboard_rules_op_moreThan": {
+    "message": "mehr als"
   },
-  "dashboard_rules_op_newerThan": {
-    "message": "neuer als"
+  "dashboard_rules_op_lessThan": {
+    "message": "weniger als"
+  },
+  "dashboard_rules_op_moreThanAgo": {
+    "message": "vor mehr als"
+  },
+  "dashboard_rules_op_lessThanAgo": {
+    "message": "vor weniger als"
+  },
+  "dashboard_rules_op_atLeastAgo": {
+    "message": "vor mindestens"
+  },
+  "dashboard_rules_op_atMostAgo": {
+    "message": "vor höchstens"
   },
   "dashboard_rules_builder_ofConditions": {
     "message": "der folgenden Bedingungen:"
@@ -6692,6 +6718,15 @@
     "message": "Stunden"
   },
   "dashboard_rules_builder_days": {
+    "message": "Tage"
+  },
+  "dashboard_rules_builder_minutesAgo": {
+    "message": "Minuten"
+  },
+  "dashboard_rules_builder_hoursAgo": {
+    "message": "Stunden"
+  },
+  "dashboard_rules_builder_daysAgo": {
     "message": "Tage"
   },
   "dashboard_rules_origin_user": {

@@ -6502,6 +6502,20 @@
       }
     }
   },
+  "dashboard_rules_condAgo": {
+    "message": "$subject$ が $value$ $operator$",
+    "placeholders": {
+      "subject": {
+        "content": "$1"
+      },
+      "operator": {
+        "content": "$2"
+      },
+      "value": {
+        "content": "$3"
+      }
+    }
+  },
   "dashboard_rules_junctionAll": {
     "message": "すべて"
   },
@@ -6628,11 +6642,23 @@
   "dashboard_rules_op_isNot": {
     "message": "ではない"
   },
-  "dashboard_rules_op_olderThan": {
+  "dashboard_rules_op_moreThan": {
+    "message": "より長い"
+  },
+  "dashboard_rules_op_lessThan": {
+    "message": "より短い"
+  },
+  "dashboard_rules_op_moreThanAgo": {
     "message": "より前"
   },
-  "dashboard_rules_op_newerThan": {
+  "dashboard_rules_op_lessThanAgo": {
     "message": "より後"
+  },
+  "dashboard_rules_op_atLeastAgo": {
+    "message": "以上前"
+  },
+  "dashboard_rules_op_atMostAgo": {
+    "message": "以内"
   },
   "dashboard_rules_builder_ofConditions": {
     "message": "の条件を満たす:"
@@ -6674,6 +6700,15 @@
     "message": "時間"
   },
   "dashboard_rules_builder_days": {
+    "message": "日"
+  },
+  "dashboard_rules_builder_minutesAgo": {
+    "message": "分"
+  },
+  "dashboard_rules_builder_hoursAgo": {
+    "message": "時間"
+  },
+  "dashboard_rules_builder_daysAgo": {
     "message": "日"
   },
   "dashboard_rules_origin_user": {

@@ -6795,6 +6795,20 @@
       }
     }
   },
+  "dashboard_rules_condAgo": {
+    "message": "$subject$ $operator$ $value$",
+    "placeholders": {
+      "subject": {
+        "content": "$1"
+      },
+      "operator": {
+        "content": "$2"
+      },
+      "value": {
+        "content": "$3"
+      }
+    }
+  },
   "dashboard_rules_junctionAll": {
     "message": "TODAS"
   },
@@ -6921,11 +6935,23 @@
   "dashboard_rules_op_isNot": {
     "message": "no es"
   },
-  "dashboard_rules_op_olderThan": {
+  "dashboard_rules_op_moreThan": {
+    "message": "más de"
+  },
+  "dashboard_rules_op_lessThan": {
+    "message": "menos de"
+  },
+  "dashboard_rules_op_moreThanAgo": {
     "message": "hace más de"
   },
-  "dashboard_rules_op_newerThan": {
+  "dashboard_rules_op_lessThanAgo": {
     "message": "hace menos de"
+  },
+  "dashboard_rules_op_atLeastAgo": {
+    "message": "hace al menos"
+  },
+  "dashboard_rules_op_atMostAgo": {
+    "message": "hace como máximo"
   },
   "dashboard_rules_builder_ofConditions": {
     "message": "de las siguientes condiciones:"
@@ -6967,6 +6993,15 @@
     "message": "horas"
   },
   "dashboard_rules_builder_days": {
+    "message": "días"
+  },
+  "dashboard_rules_builder_minutesAgo": {
+    "message": "minutos"
+  },
+  "dashboard_rules_builder_hoursAgo": {
+    "message": "horas"
+  },
+  "dashboard_rules_builder_daysAgo": {
     "message": "días"
   },
   "dashboard_rules_origin_user": {

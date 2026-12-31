@@ -28,8 +28,7 @@ describe('Rule Description Formatting', () => {
 
     const description = describeConditions(conditions);
 
-    // Should show "older than" not "gt"
-    expect(description).toContain('older than');
+    expect(description).toBe('ALL of: Last Accessed more than 1h ago');
     expect(description).not.toContain(' gt ');
   });
 
@@ -57,10 +56,10 @@ describe('Rule Description Formatting', () => {
 
     const description = describeConditions(conditions);
 
-    // Should be human-readable: "ALL of: URL starts with ..., Last Accessed older than 1h"
+    // Should be human-readable: "ALL of: URL starts with ..., Last Accessed more than 1h ago"
     expect(description).toContain('ALL of:');
     expect(description).toContain('URL starts with');
-    expect(description).toContain('Last Accessed older than');
+    expect(description).toContain('Last Accessed more than 1h ago');
 
     // Should NOT contain internal representation
     expect(description).not.toContain('startsWith');
