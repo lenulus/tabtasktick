@@ -269,7 +269,8 @@ graph TB
 | **SnoozeService** | Execution | WindowService, windowCreation, chrome.tabs, chrome.alarms, chrome.storage | WindowService, ExportImportService, executeSnoozeOperations |
 | **groupTabs** | Execution | chrome.tabs, chrome.tabGroups, chrome.windows | Rules engine, bulk actions |
 | **TabTimeService** | Execution | domainUtils, chrome.tabs, chrome.storage | Background (rules), selectTabs, ExportImportService, DeduplicationOrchestrator, ClearDataService, dashboard (All Tabs) |
-| **ExportImportService** | Execution | windowCreation, SnoozeService, TabActionsService, TabTimeService, WindowService, ProgressiveSyncService, chrome.tabs, chrome.windows, chrome.downloads | ScheduledExportService |
+| **ExportImportService** | Execution | selectMissingTabs, windowCreation, SnoozeService, TabActionsService, TabTimeService, WindowService, ProgressiveSyncService, chrome.tabs, chrome.windows, chrome.downloads | ScheduledExportService |
+| **selectMissingTabs** | Selection | selectTabs (normalizeUrlForDuplicates), windowCreation (isSystemTab) | ExportImportService |
 | **DeduplicationOrchestrator** | Execution | selectTabs, selectDuplicates, TabTimeService, chrome.tabs | WindowService, rules engine, background (popup, shortcut) |
 | **executeSnoozeOperations** | Orchestrator | WindowService, SnoozeService | Background handlers, UI |
 | **WindowService** | Orchestrator | SnoozeService, ClosedTabsService, windowCreation, selectTabs, DeduplicationOrchestrator, CollectionService (TabTaskTick) | executeSnoozeOperations, context menus |

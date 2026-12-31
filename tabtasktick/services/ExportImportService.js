@@ -26,6 +26,7 @@
  * Import scopes:
  * - 'new-windows': Create new windows for each window in import (preserves structure)
  * - 'current-window': Import all tabs into current window (flattens structure)
+ * - 'missing-tabs': Open only the tabs that are not open any more, in the windows where they were
  * - 'replace-all': Import into new windows, then close the windows that were open before
  *
  * @module services/ExportImportService
@@ -36,6 +37,7 @@
  *   - SnoozeService (snoozed tab restoration)
  *   - TabTimeService (when tabs were opened)
  *   - WindowService, ProgressiveSyncService (closing windows without changing their collections)
+ *   - selectMissingTabs (which tabs are not open any more)
  *   - chrome.tabs (tab creation/query)
  *   - chrome.windows (window creation/management)
  *   - chrome.tabGroups (group creation/management)
@@ -67,7 +69,8 @@ import { closeTabs } from './execution/TabActionsService.js';
 import { addTabTimes } from './execution/TabTimeService.js';
 import { closeWindow } from './execution/WindowService.js';
 import * as ProgressiveSyncService from './execution/ProgressiveSyncService.js';
-import { createWindowWithTabsAndGroups, isSystemTab } from './utils/windowCreation.js';
+import { selectMissingTabs } from './selection/selectMissingTabs.js';
+import { createWindowWithTabsAndGroups, isSystemTab, openTabsInPlace } from './utils/windowCreation.js';
 import { getLastUse } from './utils/lastUse.js';
 import { isSameValue } from './utils/sameValue.js';
 import { getAllCollections } from './utils/storage-queries.js';
@@ -245,14 +248,16 @@ async function buildJSONExport(tabs, windows, groups, options, state) {
     created: exportDate,
     createdReadable: exportDateReadable,
     scope: options.scope || 'all-windows',
-    description: `${tabs.length} tabs across ${windows.length} window${windows.length > 1 ? 's' : ''}`,
+    description: options.includeTabs === false
+      ? 'Without open tabs'
+      : `${formatCount(tabs.length, 'tab')} across ${formatCount(windows.length, 'window')}`,
     browser: navigator.userAgent,
     extension: {
       name: 'TabTaskTick',
       version: chrome.runtime.getManifest().version
     },
     session: {
-      summary: `${windows.length} window${windows.length > 1 ? 's' : ''}, ${tabs.length} tabs, ${groups.length} groups`,
+      summary: [formatCount(windows.length, 'window'), formatCount(tabs.length, 'tab'), formatCount(groups.length, 'group')].join(', '),
       windows: sessionWindows,
       tabs: sessionTabs,
       groups: sessionGroups
@@ -379,25 +384,29 @@ async function buildMarkdownExport(tabs, windows, groups, options, state) {
   let markdown = `# TabTaskTick Export - ${new Date().toLocaleDateString()}\n\n`;
 
   markdown += '## Summary\n';
-  markdown += `- **Open Tabs**: ${tabs.length} in ${formatCount(windows.length, 'window')}\n`;
-  markdown += `- **Tab Groups**: ${groups.length}\n`;
+  if (options.includeTabs !== false) {
+    markdown += `- **Open Tabs**: ${tabs.length} in ${formatCount(windows.length, 'window')}\n`;
+    if (options.includeGroups !== false) markdown += `- **Tab Groups**: ${groups.length}\n`;
+  }
   if (snoozedTabs.length > 0) markdown += `- **Snoozed Tabs**: ${snoozedTabs.length}\n`;
   if (activeRules.length > 0) markdown += `- **Active Rules**: ${activeRules.length}\n`;
   markdown += '\n';
 
-  markdown += '## Windows\n\n';
+  if (windows.length > 0) markdown += '## Windows\n\n';
 
   windows.forEach(window => {
     const windowTabs = tabs.filter(t => t.windowId === window.id);
     const sections = groups.filter(g => g.windowId === window.id)
       .map(group => ({ name: getGroupName(group), tabs: windowTabs.filter(t => t.groupId === group.id) }));
     const ungroupedTabs = windowTabs.filter(t => t.groupId === -1);
-    if (ungroupedTabs.length > 0) sections.push({ name: 'Ungrouped Tabs', tabs: ungroupedTabs });
+    if (ungroupedTabs.length > 0) {
+      sections.push({ name: options.includeGroups === false ? null : 'Ungrouped Tabs', tabs: ungroupedTabs });
+    }
 
     markdown += `### ${escapeMarkdown(windowNames[window.id])} (${formatCount(windowTabs.length, 'tab')})\n\n`;
 
     for (const section of sections) {
-      markdown += `#### ${section.name} (${section.tabs.length})\n`;
+      if (section.name) markdown += `#### ${section.name} (${section.tabs.length})\n`;
       section.tabs.forEach((tab, index) => {
         const link = `[${escapeMarkdown(tab.title || tab.url)}](${escapeMarkdownUrl(tab.url)})`;
         markdown += `${index + 1}. ${link}${tab.pinned ? ' 📌' : ''}\n`;
@@ -429,6 +438,25 @@ async function buildMarkdownExport(tabs, windows, groups, options, state) {
   return { markdown, format: 'markdown' };
 }
 
+/** What is open now, in one window or in all of them */
+async function getOpenTabs({ windowId, withGroups }) {
+  const query = windowId ? { windowId } : {};
+
+  // Private windows are only saved if the user asks for that very window
+  const isWanted = item => windowId || !item.incognito;
+  const tabs = (await chrome.tabs.query(query)).filter(isWanted).map(tab => ({
+    ...tab,
+    url: tab.url || tab.pendingUrl, // Until its page answers, a new tab has no address of its own
+    groupId: withGroups ? tab.groupId : -1
+  }));
+  const windows = windowId
+    ? [await chrome.windows.get(windowId)]
+    : (await chrome.windows.getAll()).filter(isWanted);
+  const tabGroupIds = new Set(tabs.map(tab => tab.groupId));
+  const groups = (await chrome.tabGroups.query(query)).filter(group => tabGroupIds.has(group.id));
+  return { tabs, windows, groups };
+}
+
 /**
  * Exports browser session data in specified format.
  *
@@ -445,6 +473,9 @@ async function buildMarkdownExport(tabs, windows, groups, options, state) {
  * @param {string} [options.scope='all-windows'] - Export scope: 'all-windows' or 'current-window'
  * @param {string} [options.format='json'] - Output format: 'json', 'csv', or 'markdown'
  * @param {number} [options.currentWindowId=null] - Window ID (required if scope='current-window')
+ * @param {boolean} [options.includeTabs=true] - Include the open tabs and their windows. Without them, a
+ *   JSON export has the same form, with empty lists in `session`. A CSV export has nothing but tabs
+ * @param {boolean} [options.includeGroups=true] - Include which tabs are in which group
  * @param {boolean} [options.includeRules=false] - Include automation rules in export
  * @param {boolean} [options.includeSnoozed=false] - Include snoozed tabs in export
  * @param {boolean} [options.includeSettings=false] - Include extension settings in export
@@ -480,6 +511,13 @@ async function buildMarkdownExport(tabs, windows, groups, options, state) {
  * );
  *
  * @example
+ * // Only the rules and settings, for another computer
+ * const settings = await exportData(
+ *   { includeTabs: false, includeSnoozed: false, includeStatistics: false, includeCollections: false },
+ *   state
+ * );
+ *
+ * @example
  * // CSV export for analysis
  * const csv = await exportData(
  *   { scope: 'all-windows', format: 'csv' },
@@ -500,19 +538,9 @@ export async function exportData(options = {}, state) {
     currentWindowId = null
   } = options;
 
-  const isOneWindow = scope === 'current-window' && currentWindowId;
-  const query = isOneWindow ? { windowId: currentWindowId } : {};
-
-  // Private windows are only saved if the user asks for that very window
-  const isWanted = item => isOneWindow || !item.incognito;
-  const tabs = (await chrome.tabs.query(query)).filter(isWanted).map(tab => (
-    tab.url ? tab : { ...tab, url: tab.pendingUrl } // Until its page answers, a new tab has no address of its own
-  ));
-  const windows = isOneWindow
-    ? [await chrome.windows.get(currentWindowId)]
-    : (await chrome.windows.getAll()).filter(isWanted);
-  const tabGroupIds = new Set(tabs.map(tab => tab.groupId));
-  const groups = (await chrome.tabGroups.query(query)).filter(group => tabGroupIds.has(group.id));
+  const { tabs, windows, groups } = options.includeTabs === false
+    ? { tabs: [], windows: [], groups: [] }
+    : await getOpenTabs({ windowId: scope === 'current-window' ? currentWindowId : null, withGroups: options.includeGroups !== false });
 
   switch (format) {
   case 'json':
@@ -562,18 +590,81 @@ function getImportGroupInfo(groups) {
   return new Map(groups.map(group => {
     // Exports made before `title` was added only have the display name
     const title = group.title ?? (group.name === UNNAMED_GROUP_LABEL ? '' : group.name);
-    return [
-      group.groupId ?? parseExportId(group.id, 'g'),
-      { name: title || '', color: group.color, collapsed: group.collapsed }
-    ];
+    const groupId = group.groupId ?? parseExportId(group.id, 'g');
+    return [groupId, { groupId, name: title || '', color: group.color, collapsed: group.collapsed }];
   }));
+}
+
+/**
+ * Compares the tabs of a backup with those that are open now.
+ *
+ * @returns {Promise<Map<number, {openWindowId: number|null, tabs: Object[]}>>} By the ID of the window in
+ *   the backup, as selectMissingTabs returns them
+ */
+async function compareWithOpenTabs(tabs, windows) {
+  const names = new Map(windows.map(windowData => [getExportWindowId(windowData), windowData.name]));
+  const savedWindows = [...groupTabsBySourceWindow(tabs, windows)].map(([id, sourceWindow]) => ({
+    id,
+    name: names.get(id),
+    tabs: sourceWindow.tabs
+      .map(tab => ({ id: tab.tabId, url: tab.url, pinned: tab.pinned, exported: tab }))
+      .sort((a, b) => (a.exported.position ?? 0) - (b.exported.position ?? 0))
+  }));
+
+  const open = await getOpenTabs({ withGroups: true });
+  const openNames = await getWindowNames(open.windows, open.tabs);
+  const compared = selectMissingTabs({
+    savedWindows,
+    openWindows: open.windows.map(({ id, type }) => (
+      { id, type, name: openNames[id], tabs: open.tabs.filter(tab => tab.windowId === id) }
+    )),
+    snoozedTabs: await SnoozeService.getSnoozedTabs()
+  });
+  return new Map(compared.map(({ id, openWindowId, tabs: windowTabs }) => [id, {
+    openWindowId,
+    tabs: windowTabs.map(({ tab, openTabId, isSnoozed }) => ({ tab: tab.exported, openTabId, isSnoozed }))
+  }]));
+}
+
+/** A file can come from anywhere, so any of these lists can be missing */
+const readSession = session => ({ tabs: session?.tabs ?? [], windows: session?.windows ?? [], groups: session?.groups ?? [] });
+
+const isMissing = ({ openTabId, isSnoozed }) => openTabId === null && !isSnoozed;
+
+/**
+ * Says which tabs of a backup importData would open with the scope 'missing-tabs', and where.
+ *
+ * @param {Object} data - As for importData
+ * @returns {Promise<{total: number, missing: number, snoozed: number, windows: Object[]}>} `windows` are
+ *   those from which tabs are missing: `{ name, openWindowName, tabs: [{ title, url }] }`.
+ *   `openWindowName` is null if they open in a new window
+ */
+export async function getMissingTabs({ session }) {
+  const { tabs, windows } = readSession(session);
+  const compared = await compareWithOpenTabs(tabs, windows);
+  const open = await getOpenTabs({ withGroups: false });
+  const openWindowNames = await getShownWindowNames(open.windows, open.tabs);
+
+  const everyTab = [...compared.values()].flatMap(window => window.tabs);
+  return {
+    total: everyTab.length,
+    missing: everyTab.filter(isMissing).length,
+    snoozed: everyTab.filter(({ isSnoozed }) => isSnoozed).length,
+    windows: [...compared].map(([id, { openWindowId, tabs: windowTabs }], index) => ({
+      name: windows.find(windowData => getExportWindowId(windowData) === id)?.name
+        || getDefaultWindowName(windowTabs.map(({ tab }) => tab), index + 1),
+      openWindowName: openWindowNames[openWindowId] ?? null,
+      tabs: windowTabs.filter(isMissing).map(({ tab }) => ({ title: tab.title || tab.url, url: tab.url }))
+    })).filter(window => window.tabs.length > 0)
+  };
 }
 
 /**
  * Opens the exported tabs, one source window at a time.
  *
- * With scope 'current-window' everything goes into the last focused window; otherwise each
- * source window becomes a new window.
+ * With scope 'current-window' everything goes into the last focused window. With 'missing-tabs', the
+ * tabs that are not open any more go back to their windows, if these are open. Otherwise each source
+ * window becomes a new window.
  */
 async function importTabsAndGroups(tabs, groups, windows, scope, importGroups) {
   const result = {
@@ -585,12 +676,24 @@ async function importTabsAndGroups(tabs, groups, windows, scope, importGroups) {
     errors: [],
     warnings: []
   };
-  const createNewWindow = scope !== 'current-window';
-  const currentWindowId = createNewWindow
-    ? undefined
-    : (await chrome.windows.getLastFocused({ windowTypes: ['normal'] })).id;
+  const isOnlyMissing = scope === 'missing-tabs';
+  const compared = isOnlyMissing ? await compareWithOpenTabs(tabs, windows) : null;
+  const currentWindowId = scope === 'current-window'
+    ? (await chrome.windows.getLastFocused({ windowTypes: ['normal'] })).id
+    : null;
   const groupInfoById = importGroups ? getImportGroupInfo(groups) : new Map();
   const windowIdMap = new Map(); // Exported window ID -> new window ID
+
+  const describeTab = tab => {
+    const groupId = parseExportId(tab.groupId, 'g');
+    return {
+      url: tab.url || 'about:blank',
+      pinned: tab.pinned || false,
+      groupKey: groupInfoById.has(groupId) ? `group-${groupId}` : null,
+      groupInfo: groupInfoById.get(groupId) || null,
+      metadata: tab // Holds the position used for ordering
+    };
+  };
 
   for (const [sourceWindowId, sourceWindow] of groupTabsBySourceWindow(tabs, windows)) {
     const restorableTabs = sourceWindow.tabs.filter(tab => !isSystemTab(tab.url));
@@ -599,46 +702,46 @@ async function importTabsAndGroups(tabs, groups, windows, scope, importGroups) {
       result.skippedTabCount += skippedCount;
       result.warnings.push(`Skipped ${skippedCount} browser pages that cannot be imported`);
     }
-    if (restorableTabs.length === 0) continue;
+
+    const { openWindowId, tabs: comparedTabs } = compared?.get(sourceWindowId) ?? {};
+    const tabsToOpen = isOnlyMissing ? comparedTabs.filter(isMissing).map(({ tab }) => tab) : restorableTabs;
+    if (tabsToOpen.length === 0) continue;
 
     try {
-      const created = await createWindowWithTabsAndGroups({
-        tabs: restorableTabs.map(tab => {
-          const groupId = parseExportId(tab.groupId, 'g');
-          return {
-            url: tab.url || 'about:blank',
-            pinned: tab.pinned || false,
-            groupKey: groupInfoById.has(groupId) ? `group-${groupId}` : null,
-            groupInfo: groupInfoById.get(groupId) || null,
-            metadata: tab // Holds the position used for ordering
-          };
-        }),
-        createNewWindow,
-        windowId: currentWindowId,
-        focused: result.windowCount === 0, // Only the first window takes focus
-        windowState: sourceWindow.state
-      });
+      const isNewWindow = !currentWindowId && !openWindowId;
+      const created = openWindowId
+        ? await openTabsInPlace({
+          windowId: openWindowId,
+          tabs: comparedTabs.filter(({ isSnoozed }) => !isSnoozed)
+            .map(({ tab, openTabId }) => ({ ...describeTab(tab), openTabId }))
+        })
+        : await createWindowWithTabsAndGroups({
+          tabs: tabsToOpen.map(describeTab),
+          createNewWindow: isNewWindow,
+          windowId: currentWindowId,
+          // Only the first window takes focus. None does if the user stays in a window that is open
+          focused: !isOnlyMissing && result.windowCount === 0,
+          windowState: sourceWindow.state
+        });
 
       result.tabCount += created.stats.tabsCreated;
       result.groupCount += created.stats.groupsCreated;
       result.failedTabCount += created.stats.tabsFailed;
       result.errors.push(...created.stats.warnings);
-      if (createNewWindow) {
+      if (isNewWindow) {
         result.windowCount++;
         windowIdMap.set(sourceWindowId, created.windowId);
       }
     } catch (error) {
       console.error(`Failed to restore window ${sourceWindowId}:`, error);
-      result.failedTabCount += restorableTabs.length;
+      result.failedTabCount += tabsToOpen.length;
       result.errors.push(`Could not restore a window: ${error.message}`);
     }
   }
 
-  // Restore custom window names. When importing into the current window, tabs from several
-  // windows share one window, so per-window names don't apply.
-  if (createNewWindow) {
-    await restoreWindowNames(windows, windowIdMap, tabs);
-  }
+  // Restore custom window names. Windows that were open already keep theirs, and the current one
+  // can hold the tabs of several windows
+  await restoreWindowNames(windows, windowIdMap, tabs);
   return result;
 }
 
@@ -799,7 +902,7 @@ async function importSnoozedTabs(snoozedTabs) {
  *
  * Import process:
  * 1. Validate import data structure
- * 2. Create windows, tabs and groups (groups if importGroups=true)
+ * 2. Create windows, tabs and groups (if shouldImportTabs=true, groups if importGroups=true)
  * 3. Import automation rules (if shouldImportRules=true)
  * 4. Restore snoozed tabs via SnoozeService (if shouldImportSnoozed=true)
  * 5. Import settings (if importSettings=true)
@@ -812,8 +915,8 @@ async function importSnoozedTabs(snoozedTabs) {
  * items can succeed while others fail.
  *
  * @param {Object} data - Export data (from exportData function)
- * @param {Object} data.session - Session data (required)
- * @param {Array} data.session.tabs - Tab objects to restore
+ * @param {Object} [data.session] - Session data
+ * @param {Array} data.session.tabs - Tab objects to restore. Empty in an export without tabs
  * @param {Array} data.session.windows - Window objects to create
  * @param {Array} data.session.groups - Group objects to recreate
  * @param {Object} [data.extensionData] - Extension data (rules, snoozed tabs, settings)
@@ -822,7 +925,10 @@ async function importSnoozedTabs(snoozedTabs) {
  * @param {Array} [data.extensionData.snoozedTabs] - Snoozed tabs
  * @param {Object} [data.extensionData.settings] - Extension settings
  * @param {Object} [options={}] - Import configuration
- * @param {string} [options.scope='new-windows'] - Import scope: 'new-windows', 'current-window', or 'replace-all'
+ * @param {boolean} [options.shouldImportTabs=true] - Whether to open the tabs. If not, no window is changed,
+ *   whatever the scope is
+ * @param {string} [options.scope='new-windows'] - Import scope: 'new-windows', 'current-window',
+ *   'missing-tabs' (see getMissingTabs) or 'replace-all'
  * @param {boolean} [options.importGroups=true] - Whether to recreate tab groups
  * @param {boolean} [options.shouldImportRules=true] - Whether to import automation rules
  * @param {boolean} [options.shouldImportSnoozed=true] - Whether to restore snoozed tabs
@@ -840,6 +946,7 @@ async function importSnoozedTabs(snoozedTabs) {
  * @returns {number} return.imported.groups - Number of groups recreated
  * @returns {number} return.imported.rules - Number of rules imported
  * @returns {number} return.imported.snoozed - Number of snoozed tabs restored
+ * @returns {boolean} return.imported.settings - Whether the settings were replaced
  * @returns {number} [return.imported.collections] - Number of collections imported (if shouldImportCollections=true)
  * @returns {number} [return.imported.tasks] - Number of tasks imported (if shouldImportCollections=true)
  * @returns {Object} return.failed - Counts of items that could not be imported
@@ -881,6 +988,15 @@ async function importSnoozedTabs(snoozedTabs) {
  * );
  *
  * @example
+ * // Open what was lost since the backup, and leave everything else as it is
+ * const result = await importData(
+ *   exportData,
+ *   { scope: 'missing-tabs', shouldImportRules: false, shouldImportSnoozed: false, shouldImportCollections: false },
+ *   state,
+ *   changeRules
+ * );
+ *
+ * @example
  * // Handle partial import with errors
  * const result = await importData(exportData, options, state, changeRules);
  * if (result.errors.length > 0) {
@@ -892,6 +1008,7 @@ async function importSnoozedTabs(snoozedTabs) {
  */
 export async function importData(data, options = {}, state, changeRules) {
   const {
+    shouldImportTabs = true,
     scope = 'new-windows',
     importGroups = true,
     shouldImportRules = true,
@@ -902,7 +1019,7 @@ export async function importData(data, options = {}, state, changeRules) {
 
   const result = {
     success: false,
-    imported: { windows: 0, tabs: 0, groups: 0, rules: 0, snoozed: 0 },
+    imported: { windows: 0, tabs: 0, groups: 0, rules: 0, snoozed: 0, settings: false },
     failed: { tabs: 0 },
     rulesSwitchedOff: 0,
     replacedExisting: false,
@@ -911,16 +1028,18 @@ export async function importData(data, options = {}, state, changeRules) {
   };
 
   try {
-    if (!data || !data.session) throw new Error('Invalid import data: missing session information');
-    if (data.session.tabs && !Array.isArray(data.session.tabs)) throw new Error('Invalid import data: tabs are not a list');
+    if (!data?.session && !data?.extensionData) throw new Error('Invalid import data: missing session information');
+    const { tabs, windows, groups } = readSession(shouldImportTabs ? data.session : null);
+    if (!Array.isArray(tabs)) throw new Error('Invalid import data: tabs are not a list');
 
     // Remember tabs, not windows: anything opened while importing must survive
-    const existingTabIds = scope === 'replace-all'
+    const isReplacing = scope === 'replace-all' && tabs.length > 0;
+    const existingTabIds = isReplacing
       ? (await chrome.tabs.query({})).filter(tab => !tab.incognito).map(tab => tab.id) // Backups have no private tabs
       : [];
 
-    if (data.session && data.session.tabs && data.session.tabs.length > 0) {
-      const importResult = await importTabsAndGroups(data.session.tabs, data.session.groups || [], data.session.windows || [], scope, importGroups);
+    if (tabs.length > 0) {
+      const importResult = await importTabsAndGroups(tabs, groups, windows, scope, importGroups);
       result.imported.tabs = importResult.tabCount;
       result.imported.groups = importResult.groupCount;
       result.imported.windows = importResult.windowCount;
@@ -948,6 +1067,7 @@ export async function importData(data, options = {}, state, changeRules) {
       try {
         state.settings = { ...state.settings, ...data.extensionData.settings };
         await chrome.storage.local.set({ settings: state.settings });
+        result.imported.settings = true;
       } catch (e) {
         result.errors.push('Failed to import settings: ' + e.message);
       }
@@ -994,7 +1114,7 @@ export async function importData(data, options = {}, state, changeRules) {
 
     result.success = result.failed.tabs === 0;
 
-    if (scope === 'replace-all') {
+    if (isReplacing) {
       if (result.success && result.imported.tabs > 0) {
         await closeExistingTabs(existingTabIds);
         result.replacedExisting = true;

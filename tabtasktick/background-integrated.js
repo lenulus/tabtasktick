@@ -1651,6 +1651,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse(importResult);
         break;
 
+      case 'getMissingTabs': // What importData would open with the scope 'missing-tabs'
+        sendResponse(await ExportImportService.getMissingTabs(request.data));
+        break;
+
         // Scheduled Backup Operations (Phase 8.4)
       case 'getScheduledExportConfig':
         const config = await ScheduledExportService.getScheduledExportConfig();

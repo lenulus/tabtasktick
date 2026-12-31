@@ -1424,17 +1424,18 @@
   "dashboard_backup_createDesc": { "message": "Save your tabs, groups, rules, and settings." },
   "dashboard_backup_scope": { "message": "Scope" },
   "dashboard_backup_include": { "message": "Include" },
-  "dashboard_backup_includeGroups": { "message": "Tab Groups & Organization" },
+  "dashboard_backup_includeTabs": { "message": "Open Tabs" },
+  "dashboard_backup_includeGroups": { "message": "Tab Groups" },
   "dashboard_backup_includeRules": { "message": "Rules & Automation" },
   "dashboard_backup_includeSnoozed": { "message": "Snoozed Tabs" },
   "dashboard_backup_includeSettings": { "message": "Settings & Preferences" },
   "dashboard_backup_includeStatistics": { "message": "Usage Statistics" },
   "dashboard_backup_includeCollections": { "message": "Collections & Tasks" },
   "dashboard_backup_format": { "message": "Format" },
-  "dashboard_backup_formatJSON": { "message": "Full Backup (.json)" },
-  "dashboard_backup_formatJSONHint": { "message": "Complete backup - can be restored" },
+  "dashboard_backup_formatJSON": { "message": "Backup (.json)" },
+  "dashboard_backup_formatJSONHint": { "message": "Can be restored" },
   "dashboard_backup_formatCSV": { "message": "Spreadsheet (.csv)" },
-  "dashboard_backup_formatCSVHint": { "message": "For Excel/Google Sheets analysis" },
+  "dashboard_backup_formatCSVHint": { "message": "Only open tabs, for Excel/Google Sheets" },
   "dashboard_backup_formatMarkdown": { "message": "Document (.md)" },
   "dashboard_backup_formatMarkdownHint": { "message": "Human-readable list" },
   "dashboard_backup_backupNow": { "message": "Backup Now" },
@@ -1454,7 +1455,10 @@
   "dashboard_backup_importCurrentWindowHint": { "message": "Append to current window" },
   "dashboard_backup_importReplaceAll": { "message": "Replace All Windows" },
   "dashboard_backup_importReplaceAllHint": { "message": "⚠️ Closes all existing windows" },
-  "dashboard_backup_options": { "message": "Options" },
+  "dashboard_backup_importMissing": { "message": "Only Missing Tabs" },
+  "dashboard_backup_importMissingHint": { "message": "Opens what is not open now, in the windows where it was" },
+  "dashboard_backup_options": { "message": "What to Restore" },
+  "dashboard_backup_importTabs": { "message": "Import tabs" },
   "dashboard_backup_importGroups": { "message": "Import tab groups" },
   "dashboard_backup_importRules": { "message": "Import rules (merge)" },
   "dashboard_backup_importSnoozed": { "message": "Import snoozed tabs" },
@@ -2025,6 +2029,7 @@
     "message": "$count$ tasks",
     "placeholders": { "count": { "content": "$1" } }
   },
+  "dashboard_backup_summarySettings": { "message": "settings" },
   "dashboard_backup_selectJsonFile": { "message": "Please select a JSON file" },
   "dashboard_backup_fileTooLarge": { "message": "File too large (max 10MB)" },
   "dashboard_backup_invalidFile": { "message": "Invalid TabTaskTick export file" },
@@ -2105,11 +2110,35 @@
     "message": "⚠️ All $count$ tabs have restricted URLs and cannot be imported.",
     "placeholders": { "count": { "content": "$1" } }
   },
+  "dashboard_backup_missingCount_one": {
+    "message": "$count$ of $total$ tabs is missing:",
+    "placeholders": { "count": { "content": "$1" }, "total": { "content": "$2" } }
+  },
+  "dashboard_backup_missingCount_other": {
+    "message": "$count$ of $total$ tabs are missing:",
+    "placeholders": { "count": { "content": "$1" }, "total": { "content": "$2" } }
+  },
+  "dashboard_backup_nothingMissing": { "message": "No tabs are missing." },
+  "dashboard_backup_missingInNewWindow": { "message": "Opens in a new window" },
+  "dashboard_backup_missingInOpenWindow": {
+    "message": "Opens in the window “$name$”",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "dashboard_backup_missingSnoozed_one": {
+    "message": "$count$ tab is snoozed. It is not missing: it wakes up by itself.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_backup_missingSnoozed_other": {
+    "message": "$count$ tabs are snoozed. They are not missing: they wake up by themselves.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "dashboard_backup_fileReadFailed": {
     "message": "Failed to read file: $error$",
     "placeholders": { "error": { "content": "$1" } }
   },
   "dashboard_backup_noFileSelected": { "message": "No file selected" },
+  "dashboard_backup_nothingSelected": { "message": "Select at least one thing first" },
+  "dashboard_backup_nothingToRestore": { "message": "There is nothing in this file that can be restored" },
   "dashboard_backup_importing": { "message": "Importing data..." },
   "dashboard_backup_importSuccess": {
     "message": "Successfully imported: $summary$",

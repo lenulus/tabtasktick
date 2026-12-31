@@ -3636,8 +3636,11 @@
   "dashboard_backup_include": {
     "message": "Einschließen"
   },
+  "dashboard_backup_includeTabs": {
+    "message": "Offene Tabs"
+  },
   "dashboard_backup_includeGroups": {
-    "message": "Tab-Gruppen & Organisation"
+    "message": "Tab-Gruppen"
   },
   "dashboard_backup_includeRules": {
     "message": "Regeln & Automatisierung"
@@ -3658,16 +3661,16 @@
     "message": "Format"
   },
   "dashboard_backup_formatJSON": {
-    "message": "Vollständige Sicherung (.json)"
+    "message": "Sicherung (.json)"
   },
   "dashboard_backup_formatJSONHint": {
-    "message": "Vollständige Sicherung – kann wiederhergestellt werden"
+    "message": "Kann wiederhergestellt werden"
   },
   "dashboard_backup_formatCSV": {
     "message": "Tabelle (.csv)"
   },
   "dashboard_backup_formatCSVHint": {
-    "message": "Für Analysen in Excel/Google Sheets"
+    "message": "Nur offene Tabs, für Excel/Google Sheets"
   },
   "dashboard_backup_formatMarkdown": {
     "message": "Dokument (.md)"
@@ -3726,8 +3729,17 @@
   "dashboard_backup_importReplaceAllHint": {
     "message": "⚠️ Schließt alle vorhandenen Fenster"
   },
+  "dashboard_backup_importMissing": {
+    "message": "Nur fehlende Tabs"
+  },
+  "dashboard_backup_importMissingHint": {
+    "message": "Öffnet, was jetzt nicht offen ist, in den Fenstern, in denen es war"
+  },
   "dashboard_backup_options": {
-    "message": "Optionen"
+    "message": "Was wiederherstellen?"
+  },
+  "dashboard_backup_importTabs": {
+    "message": "Tabs importieren"
   },
   "dashboard_backup_importGroups": {
     "message": "Tab-Gruppen importieren"
@@ -5220,6 +5232,9 @@
       }
     }
   },
+  "dashboard_backup_summarySettings": {
+    "message": "Einstellungen"
+  },
   "dashboard_backup_selectJsonFile": {
     "message": "Bitte wählen Sie eine JSON-Datei"
   },
@@ -5390,6 +5405,58 @@
       }
     }
   },
+  "dashboard_backup_missingCount_one": {
+    "message": "$count$ von $total$ Tabs fehlt:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_missingCount_other": {
+    "message": "$count$ von $total$ Tabs fehlen:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_nothingMissing": {
+    "message": "Es fehlen keine Tabs."
+  },
+  "dashboard_backup_missingInNewWindow": {
+    "message": "Öffnet sich in einem neuen Fenster"
+  },
+  "dashboard_backup_missingInOpenWindow": {
+    "message": "Öffnet sich im Fenster „$name$“",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_one": {
+    "message": "$count$ Tab schlummert. Er fehlt nicht, sondern wacht von selbst auf.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_other": {
+    "message": "$count$ Tabs schlummern. Sie fehlen nicht, sondern wachen von selbst auf.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_fileReadFailed": {
     "message": "Datei konnte nicht gelesen werden: $error$",
     "placeholders": {
@@ -5400,6 +5467,12 @@
   },
   "dashboard_backup_noFileSelected": {
     "message": "Keine Datei ausgewählt"
+  },
+  "dashboard_backup_nothingSelected": {
+    "message": "Wählen Sie zuerst mindestens eine Sache aus"
+  },
+  "dashboard_backup_nothingToRestore": {
+    "message": "Diese Datei enthält nichts, was wiederhergestellt werden kann"
   },
   "dashboard_backup_importing": {
     "message": "Daten werden importiert..."

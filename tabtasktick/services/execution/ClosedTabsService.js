@@ -22,7 +22,7 @@ import { addTabTimes } from './TabTimeService.js';
 import { getLastUse } from '../utils/lastUse.js';
 import { safeAsyncListener } from '../utils/listeners.js';
 import { createSerialQueue } from '../utils/serialQueue.js';
-import { createBrowserWindow, findOpenWindow } from '../utils/windowCreation.js';
+import { createBrowserWindow, findOpenWindow, putIntoGroup } from '../utils/windowCreation.js';
 import {
   changeClosedTabs,
   deleteAllClosedTabs,
@@ -253,9 +253,9 @@ async function reopenTab(closedTab) {
   await changeReopened(ids => [...ids, tab.id]);
 
   const group = pinned ? null : closedTab.group;
-  const groupId = await putIntoGroup(tab.id, group, oldGroup ?? openGroups.find(({ windowId, title, color }) => (
+  const groupId = await putIntoGroup(tab.id, group, (oldGroup ?? openGroups.find(({ windowId, title, color }) => (
     windowId === tab.windowId && title && title === group?.title && color === group.color
-  )));
+  )))?.id);
 
   const isNewWindow = windowId === null;
   const isOtherGroup = groupId !== null && groupId !== group.id;
@@ -265,35 +265,6 @@ async function reopenTab(closedTab) {
     ...(isOtherGroup && other.group?.id === group.id && { group: { ...other.group, id: groupId } })
   });
   return { tabId: tab.id, moved: isNewWindow || isOtherGroup ? moved : null };
-}
-
-/**
- * Puts a tab into its group, or takes it out of one: Chrome adds a tab to the group between whose
- * tabs it is opened. A tab that is not in its group is better than none, so this never throws.
- *
- * @param {number} tabId
- * @param {Object|null} group - As it is stored
- * @param {Object} [openGroup] - The group, if it is still open
- * @returns {Promise<number|null>} ID of the group
- */
-async function putIntoGroup(tabId, group, openGroup) {
-  try {
-    if (!group) {
-      const { groupId } = await chrome.tabs.get(tabId);
-      if (groupId > -1) await chrome.tabs.ungroup(tabId);
-      return null;
-    }
-    if (openGroup) return await chrome.tabs.group({ tabIds: [tabId], groupId: openGroup.id });
-
-    const { windowId } = await chrome.tabs.get(tabId);
-    const groupId = await chrome.tabs.group({ tabIds: [tabId], createProperties: { windowId } });
-    const { title, color, collapsed } = group;
-    await chrome.tabGroups.update(groupId, { title, color, collapsed });
-    return groupId;
-  } catch (error) {
-    console.error('Could not put a tab into its group again:', error);
-    return null;
-  }
 }
 
 async function readReopened() {

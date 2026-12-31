@@ -484,26 +484,28 @@
 
               <div class="export-options">
                 <div class="option-group">
-                  <h3 data-i18n="dashboard_backup_scope">Scope</h3>
-                  <div class="radio-group">
-                    <label class="radio-option">
-                      <input type="radio" name="exportScope" value="current-window" id="scopeCurrentWindow">
-                      <span id="currentWindowScopeLabel"></span>
-                    </label>
-                    <label class="radio-option">
-                      <input type="radio" name="exportScope" value="all-windows" id="scopeAllWindows" checked>
-                      <span id="allWindowsScopeLabel"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div class="option-group">
                   <h3 data-i18n="dashboard_backup_include">Include</h3>
                   <div class="checkbox-group">
                     <label class="checkbox-option">
-                      <input type="checkbox" id="includeGroups" checked>
-                      <span data-i18n="dashboard_backup_includeGroups">Tab Groups & Organization</span>
+                      <input type="checkbox" id="includeTabs" checked>
+                      <span data-i18n="dashboard_backup_includeTabs">Open Tabs</span>
                     </label>
+                    <div class="sub-options" id="exportTabsOptions">
+                      <div class="radio-group" role="radiogroup" data-i18n-label="dashboard_backup_scope">
+                        <label class="radio-option">
+                          <input type="radio" name="exportScope" value="current-window" id="scopeCurrentWindow">
+                          <span id="currentWindowScopeLabel"></span>
+                        </label>
+                        <label class="radio-option">
+                          <input type="radio" name="exportScope" value="all-windows" id="scopeAllWindows" checked>
+                          <span id="allWindowsScopeLabel"></span>
+                        </label>
+                      </div>
+                      <label class="checkbox-option">
+                        <input type="checkbox" id="includeGroups" checked>
+                        <span data-i18n="dashboard_backup_includeGroups">Tab Groups</span>
+                      </label>
+                    </div>
                     <label class="checkbox-option">
                       <input type="checkbox" id="includeRules" checked>
                       <span data-i18n="dashboard_backup_includeRules">Rules & Automation</span>
@@ -532,13 +534,13 @@
                   <div class="radio-group">
                     <label class="radio-option">
                       <input type="radio" name="exportFormat" value="json" id="formatJSON" checked>
-                      <span data-i18n="dashboard_backup_formatJSON">Full Backup (.json)</span>
-                      <small data-i18n="dashboard_backup_formatJSONHint">Complete backup - can be restored</small>
+                      <span data-i18n="dashboard_backup_formatJSON">Backup (.json)</span>
+                      <small data-i18n="dashboard_backup_formatJSONHint">Can be restored</small>
                     </label>
                     <label class="radio-option">
                       <input type="radio" name="exportFormat" value="csv" id="formatCSV">
                       <span data-i18n="dashboard_backup_formatCSV">Spreadsheet (.csv)</span>
-                      <small data-i18n="dashboard_backup_formatCSVHint">For Excel/Google Sheets analysis</small>
+                      <small data-i18n="dashboard_backup_formatCSVHint">Only open tabs, for Excel/Google Sheets</small>
                     </label>
                     <label class="radio-option">
                       <input type="radio" name="exportFormat" value="markdown" id="formatMarkdown">
@@ -609,33 +611,43 @@
                 <!-- Import Options (Hidden by default) -->
                 <div class="import-settings" id="importOptions" style="display: none;">
                   <div class="option-group">
-                    <h3 data-i18n="dashboard_backup_importTo">Import To</h3>
-                    <div class="radio-group">
-                      <label class="radio-option">
-                        <input type="radio" name="importScope" value="new-windows" id="importNewWindows" checked>
-                        <span data-i18n="dashboard_backup_importNewWindows">New Window(s)</span>
-                        <small data-i18n="dashboard_backup_importNewWindowsHint">Safest - Creates new windows</small>
-                      </label>
-                      <label class="radio-option">
-                        <input type="radio" name="importScope" value="current-window" id="importCurrentWindow">
-                        <span data-i18n="dashboard_backup_importCurrentWindow">Current Window</span>
-                        <small data-i18n="dashboard_backup_importCurrentWindowHint">Append to current window</small>
-                      </label>
-                      <label class="radio-option">
-                        <input type="radio" name="importScope" value="replace-all" id="importReplaceAll">
-                        <span data-i18n="dashboard_backup_importReplaceAll">Replace All Windows</span>
-                        <small data-i18n="dashboard_backup_importReplaceAllHint">⚠️ Closes all existing windows</small>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div class="option-group">
-                    <h3 data-i18n="dashboard_backup_options">Options</h3>
+                    <h3 data-i18n="dashboard_backup_options">What to Restore</h3>
                     <div class="checkbox-group">
                       <label class="checkbox-option">
-                        <input type="checkbox" id="importGroups" checked>
-                        <span data-i18n="dashboard_backup_importGroups">Import tab groups</span>
+                        <input type="checkbox" id="importTabs" checked>
+                        <span data-i18n="dashboard_backup_importTabs">Import tabs</span>
                       </label>
+                      <div class="sub-options" id="importTabsOptions">
+                        <div class="radio-group" role="radiogroup" data-i18n-label="dashboard_backup_importTo">
+                          <label class="radio-option">
+                            <input type="radio" name="importScope" value="new-windows" id="importNewWindows" checked>
+                            <span data-i18n="dashboard_backup_importNewWindows">New Window(s)</span>
+                            <small data-i18n="dashboard_backup_importNewWindowsHint">Safest - Creates new windows</small>
+                          </label>
+                          <label class="radio-option">
+                            <input type="radio" name="importScope" value="missing-tabs" id="importMissingTabs">
+                            <span data-i18n="dashboard_backup_importMissing">Only Missing Tabs</span>
+                            <small data-i18n="dashboard_backup_importMissingHint">Opens what is not open now, in the windows where it was</small>
+                          </label>
+                          <div class="missing-tabs" id="missingTabs" aria-live="polite" hidden>
+                            <!-- Dynamically populated -->
+                          </div>
+                          <label class="radio-option">
+                            <input type="radio" name="importScope" value="current-window" id="importCurrentWindow">
+                            <span data-i18n="dashboard_backup_importCurrentWindow">Current Window</span>
+                            <small data-i18n="dashboard_backup_importCurrentWindowHint">Append to current window</small>
+                          </label>
+                          <label class="radio-option">
+                            <input type="radio" name="importScope" value="replace-all" id="importReplaceAll">
+                            <span data-i18n="dashboard_backup_importReplaceAll">Replace All Windows</span>
+                            <small data-i18n="dashboard_backup_importReplaceAllHint">⚠️ Closes all existing windows</small>
+                          </label>
+                        </div>
+                        <label class="checkbox-option">
+                          <input type="checkbox" id="importGroups" checked>
+                          <span data-i18n="dashboard_backup_importGroups">Import tab groups</span>
+                        </label>
+                      </div>
                       <label class="checkbox-option">
                         <input type="checkbox" id="importRules" checked>
                         <span data-i18n="dashboard_backup_importRules">Import rules (merge)</span>

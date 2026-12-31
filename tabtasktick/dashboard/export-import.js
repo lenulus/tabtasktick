@@ -2,10 +2,29 @@
 
 import { t, tPlural } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
+import { getFaviconUrl } from '../services/utils/favicon.js';
 import { sendMessage } from '../services/utils/messages.js';
+import { ignoreWhileRunning } from '../services/utils/serialQueue.js';
+import { isSystemTab } from '../services/utils/windowCreation.js';
 import { showNotification } from './modules/core/shared-utils.js';
 
 let importedData = null;
+
+/** What of the chosen file would open with "Only Missing Tabs". Null until it is known */
+let missingTabs = null;
+
+/** IDs of the checkboxes for the import that the user has changed: they stay as they are */
+const changedByUser = new Set();
+
+/** What each format can hold, as the checkboxes on the page */
+const FORMAT_CONTENT = {
+  json: ['includeTabs', 'includeRules', 'includeSnoozed', 'includeSettings', 'includeStatistics', 'includeCollections'],
+  csv: ['includeTabs'],
+  markdown: ['includeTabs', 'includeRules', 'includeSnoozed']
+};
+
+const isChecked = id => document.getElementById(id).checked;
+const getChosen = name => document.querySelector(`input[name="${name}"]:checked`).value;
 
 let listenersAttached = false;
 
@@ -17,8 +36,10 @@ function _initExportImport() {
   if (listenersAttached) return; // The page was opened before
   listenersAttached = true;
 
-  // Export button
+  // Export
   document.getElementById('exportDataBtn')?.addEventListener('click', handleExport);
+  document.querySelector('.export-options')?.addEventListener('change', updateExportOptions);
+  updateExportOptions();
 
   // File upload handling
   const fileDropZone = document.getElementById('fileDropZone');
@@ -58,8 +79,13 @@ function _initExportImport() {
   const cancelImportBtn = document.getElementById('cancelImport');
 
   if (confirmImportBtn) {
-    confirmImportBtn.addEventListener('click', handleImport);
+    confirmImportBtn.addEventListener('click', ignoreWhileRunning(handleImport)); // Twice would open everything twice
   }
+  document.getElementById('importOptions')?.addEventListener('change', (e) => {
+    if (e.target.type === 'checkbox') changedByUser.add(e.target.id);
+    preselectImports(readContent(importedData));
+    updateImportOptions();
+  });
 
   if (cancelImportBtn) {
     cancelImportBtn.addEventListener('click', resetImport);
@@ -87,12 +113,22 @@ async function updateTabCounts() {
   }
 }
 
+/** Shows only choices that make a difference */
+function updateExportOptions() {
+  document.getElementById('exportTabsOptions').hidden = !isChecked('includeTabs');
+  const content = FORMAT_CONTENT[getChosen('exportFormat')];
+  for (const id of FORMAT_CONTENT.json) document.getElementById(id).disabled = !content.includes(id);
+}
+
 // Handle export
 async function handleExport() {
-  console.log('handleExport called');
   try {
-    const scope = document.querySelector('input[name="exportScope"]:checked')?.value || 'all-windows';
-    const format = document.querySelector('input[name="exportFormat"]:checked')?.value || 'json';
+    const scope = getChosen('exportScope');
+    const format = getChosen('exportFormat');
+    if (!FORMAT_CONTENT[format].some(isChecked)) {
+      showNotification(t('dashboard_backup_nothingSelected'), 'warning');
+      return;
+    }
 
     // Get current window ID if needed
     let currentWindowId = null;
@@ -106,11 +142,13 @@ async function handleExport() {
       scope,
       format,
       currentWindowId,
-      includeRules: document.getElementById('includeRules')?.checked ?? true,
-      includeSnoozed: document.getElementById('includeSnoozed')?.checked ?? true,
-      includeSettings: document.getElementById('includeSettings')?.checked ?? true,
-      includeStatistics: document.getElementById('includeStatistics')?.checked ?? true,
-      includeCollections: document.getElementById('includeCollections')?.checked ?? true
+      includeTabs: isChecked('includeTabs'),
+      includeGroups: isChecked('includeGroups'),
+      includeRules: isChecked('includeRules'),
+      includeSnoozed: isChecked('includeSnoozed'),
+      includeSettings: isChecked('includeSettings'),
+      includeStatistics: isChecked('includeStatistics'),
+      includeCollections: isChecked('includeCollections')
     };
 
     showNotification(t('dashboard_backup_exporting', format.toUpperCase()), 'info');
@@ -153,9 +191,7 @@ async function handleExport() {
     // Show summary
     if (format === 'json') {
       const summary = [];
-      if (data.session) {
-        summary.push(tPlural('dashboard_backup_summaryTabs', data.session.tabs.length));
-      }
+      if (options.includeTabs) summary.push(tPlural('dashboard_backup_summaryTabs', data.session.tabs.length));
       if (data.extensionData && data.extensionData.rules) {
         summary.push(tPlural('dashboard_backup_summaryRules', data.extensionData.rules.length));
       }
@@ -165,7 +201,10 @@ async function handleExport() {
       const { collections, tasks } = countCollectionsAndTasks(data.extensionData);
       if (collections) summary.push(tPlural('dashboard_backup_summaryCollections', collections));
       if (tasks) summary.push(tPlural('dashboard_backup_summaryTasks', tasks));
-      showNotification(t('dashboard_backup_exportedSummary', summary.join(', ')), 'success');
+      if (options.includeSettings) summary.push(t('dashboard_backup_summarySettings'));
+      showNotification(summary.length > 0
+        ? t('dashboard_backup_exportedSummary', summary.join(', '))
+        : t('dashboard_backup_exportedFormat', 'JSON'), 'success');
     } else {
       showNotification(t('dashboard_backup_exportedFormat', format.toUpperCase()), 'success');
     }
@@ -182,6 +221,42 @@ function countCollectionsAndTasks({ collections = [], tasks = [] } = {}) {
     collections: collections.length,
     tasks: collections.reduce((count, collection) => count + (collection.tasks?.length ?? 0), tasks.length)
   };
+}
+
+/** Counts what a backup holds that can be restored, and the tabs that Chrome does not let us open */
+function readContent({ session, extensionData = {} }) {
+  const { tabs = [], windows = [], groups = [] } = session ?? {};
+  const { rules = [], snoozedTabs = [], settings } = extensionData;
+  const restricted = tabs.filter(tab => isSystemTab(tab.url)).length;
+  return {
+    tabs: tabs.length - restricted,
+    restricted,
+    windows: windows.length,
+    groups: groups.length,
+    rules: rules.length,
+    snoozed: snoozedTabs.length,
+    settings: Boolean(settings),
+    ...countCollectionsAndTasks(extensionData)
+  };
+}
+
+/** What a backup holds, in words */
+function describeContent(content) {
+  const items = [];
+  if (content.tabs || content.restricted) {
+    let tabs = tPlural('dashboard_backup_previewTabs', content.tabs);
+    if (content.windows > 1) {
+      tabs = t('dashboard_backup_previewTabsInWindows', [tabs, tPlural('dashboard_backup_previewWindowCount', content.windows)]);
+    }
+    items.push(content.restricted ? t('dashboard_backup_previewRestricted', [tabs, String(content.restricted)]) : tabs);
+  }
+  if (content.groups) items.push(tPlural('dashboard_backup_previewGroups', content.groups));
+  if (content.rules) items.push(tPlural('dashboard_backup_previewRules', content.rules));
+  if (content.snoozed) items.push(tPlural('dashboard_backup_previewSnoozed', content.snoozed));
+  if (content.collections) items.push(tPlural('dashboard_backup_summaryCollections', content.collections));
+  if (content.tasks) items.push(tPlural('dashboard_backup_summaryTasks', content.tasks));
+  if (content.settings) items.push(t('dashboard_backup_includeSettings'));
+  return items;
 }
 
 // Handle file selection for import
@@ -205,12 +280,20 @@ async function handleFileSelect(file) {
     const data = JSON.parse(text);
 
     // Validate structure
-    if (!data.format || !data.session) {
+    if (!data?.format || !(data.session || data.extensionData)) {
       showNotification(t('dashboard_backup_invalidFile'), 'error');
       return;
     }
 
+    const content = readContent(data);
+    const items = describeContent(content);
+    if (items.length === 0) {
+      showNotification(t('dashboard_backup_nothingToRestore'), 'warning');
+      return;
+    }
+
     importedData = data;
+    missingTabs = null;
 
     // Display file info
     document.getElementById('fileName').textContent = file.name;
@@ -218,81 +301,18 @@ async function handleFileSelect(file) {
     document.getElementById('fileFormat').textContent = data.format || t('dashboard_backup_formatUnknown');
     document.getElementById('fileInfo').style.display = 'block';
 
-    // Display preview
-    const summaryList = document.getElementById('importSummaryList');
-    summaryList.innerHTML = '';
+    document.getElementById('importSummaryList').replaceChildren(...items.map(item => {
+      const li = document.createElement('li');
+      li.textContent = item;
+      return li;
+    }));
 
-    // Count importable tabs (excluding restricted URLs)
-    let importableTabCount = 0;
-    let restrictedTabCount = 0;
-
-    if (data.session && data.session.tabs) {
-      data.session.tabs.forEach(tab => {
-        if (tab.url && (
-          tab.url.startsWith('chrome://') ||
-          tab.url.startsWith('edge://') ||
-          tab.url.startsWith('about:') ||
-          tab.url.startsWith('chrome-extension://')
-        )) {
-          restrictedTabCount++;
-        } else {
-          importableTabCount++;
-        }
-      });
-    }
-
-    if (data.session) {
-      const items = [];
-
-      // Show importable tabs count with restricted note if needed
-      if (data.session.tabs) {
-        let tabInfo = tPlural('dashboard_backup_previewTabs', importableTabCount);
-        if (data.session.windows && data.session.windows.length > 1) {
-          tabInfo = t('dashboard_backup_previewTabsInWindows', [
-            tabInfo,
-            tPlural('dashboard_backup_previewWindowCount', data.session.windows.length)
-          ]);
-        }
-        if (restrictedTabCount > 0) {
-          tabInfo = t('dashboard_backup_previewRestricted', [tabInfo, String(restrictedTabCount)]);
-        }
-        items.push(tabInfo);
-      }
-
-      if (data.session.groups) items.push(tPlural('dashboard_backup_previewGroups', data.session.groups.length));
-      if (data.extensionData) {
-        if (data.extensionData.rules) items.push(tPlural('dashboard_backup_previewRules', data.extensionData.rules.length));
-        if (data.extensionData.snoozedTabs) items.push(tPlural('dashboard_backup_previewSnoozed', data.extensionData.snoozedTabs.length));
-        const { collections, tasks } = countCollectionsAndTasks(data.extensionData);
-        if (collections) items.push(tPlural('dashboard_backup_summaryCollections', collections));
-        if (tasks) items.push(tPlural('dashboard_backup_summaryTasks', tasks));
-      }
-
-      items.forEach(item => {
-        const li = document.createElement('li');
-        li.textContent = item;
-        summaryList.appendChild(li);
-      });
-    }
+    changedByUser.clear();
+    preselectImports(content);
 
     document.getElementById('importPreview').style.display = 'block';
     document.getElementById('importOptions').style.display = 'block';
-
-    // Update warning based on importable tabs only
-    const warning = document.getElementById('importWarning');
-    if (importableTabCount > 50) {
-      warning.textContent = tPlural('dashboard_backup_warnManyTabs', importableTabCount);
-      warning.style.display = 'block';
-    } else if (importableTabCount > 0) {
-      warning.textContent = tPlural('dashboard_backup_warnOpenTabs', importableTabCount);
-      warning.style.display = 'block';
-    } else if (importableTabCount === 0 && restrictedTabCount > 0) {
-      warning.textContent = tPlural('dashboard_backup_warnAllRestricted', restrictedTabCount);
-      warning.className = 'import-warning error';
-      warning.style.display = 'block';
-    } else {
-      warning.style.display = 'none';
-    }
+    await updateImportOptions();
 
     // Enable import button
     document.getElementById('confirmImport').disabled = false;
@@ -303,6 +323,95 @@ async function handleFileSelect(file) {
   }
 }
 
+/** Offers what is in the file, and selects what is likely to be wanted from it */
+function preselectImports(content) {
+  const offered = {
+    importTabs: content.tabs > 0,
+    importGroups: content.groups > 0,
+    importRules: content.rules > 0,
+    importSnoozed: content.snoozed > 0,
+    importSettings: content.settings,
+    importCollections: content.collections + content.tasks > 0
+  };
+  for (const [id, isOffered] of Object.entries(offered)) {
+    document.getElementById(id).closest('label').hidden = !isOffered;
+  }
+
+  const select = (id, isWanted) => {
+    if (!changedByUser.has(id)) document.getElementById(id).checked = offered[id] && isWanted;
+  };
+  select('importTabs', true);
+  select('importGroups', true);
+  // Whoever looks for missing tabs in windows that are open has everything else as well, and newer
+  const isOnlyMissing = isChecked('importTabs') && getChosen('importScope') === 'missing-tabs';
+  for (const id of ['importRules', 'importSnoozed', 'importCollections']) select(id, !isOnlyMissing);
+  // Those of a backup of everything are old ones. A file without tabs is made to take them along
+  select('importSettings', content.tabs === 0);
+}
+
+/** Shows only choices that make a difference, and what the chosen ones will do */
+async function updateImportOptions() {
+  const areTabsImported = isChecked('importTabs');
+  const isOnlyMissing = areTabsImported && getChosen('importScope') === 'missing-tabs';
+  document.getElementById('importTabsOptions').hidden = !areTabsImported;
+  document.getElementById('missingTabs').hidden = !isOnlyMissing;
+
+  const { tabs, restricted } = readContent(importedData);
+  const warning = document.getElementById('importWarning');
+  const isNoneOpenable = tabs === 0 && restricted > 0;
+  if (isNoneOpenable) {
+    warning.textContent = tPlural('dashboard_backup_warnAllRestricted', restricted);
+  } else {
+    warning.textContent = tPlural(tabs > 50 ? 'dashboard_backup_warnManyTabs' : 'dashboard_backup_warnOpenTabs', tabs);
+  }
+  warning.classList.toggle('error', isNoneOpenable);
+  warning.style.display = isNoneOpenable || (areTabsImported && !isOnlyMissing) ? 'block' : 'none';
+
+  if (isOnlyMissing && !missingTabs) await loadMissingTabs();
+}
+
+/** Compares the file with what is open now, and shows what is missing */
+async function loadMissingTabs() {
+  const data = importedData;
+  const container = document.getElementById('missingTabs');
+  try {
+    const compared = await sendMessage({ action: 'getMissingTabs', data });
+    if (data !== importedData) return; // Another file was chosen meanwhile
+    missingTabs = compared;
+    const { missing, total, snoozed, windows } = missingTabs;
+    const summary = missing > 0
+      ? tPlural('dashboard_backup_missingCount', missing, [String(total)])
+      : t('dashboard_backup_nothingMissing');
+    container.innerHTML = `
+      <p>${escapeHtml(summary)}</p>
+      ${windows.map(window => renderWindowWithMissingTabs(window)).join('')}
+      ${snoozed > 0 ? `<p class="missing-note">${escapeHtml(tPlural('dashboard_backup_missingSnoozed', snoozed))}</p>` : ''}
+    `;
+  } catch (error) {
+    console.error('Failed to find missing tabs:', error);
+    container.textContent = error.message;
+  }
+}
+
+function renderWindowWithMissingTabs({ name, openWindowName, tabs }) {
+  const place = openWindowName === null
+    ? t('dashboard_backup_missingInNewWindow')
+    : t('dashboard_backup_missingInOpenWindow', openWindowName);
+  return `
+    <details>
+      <summary>
+        <strong>${escapeHtml(name)}</strong> · ${escapeHtml(tPlural('dashboard_backup_summaryTabs', tabs.length))}
+        <small>${escapeHtml(place)}</small>
+      </summary>
+      <ul>
+        ${tabs.map(({ title, url }) => `
+          <li title="${escapeHtml(url)}"><img src="${escapeHtml(getFaviconUrl(url))}" alt=""><span>${escapeHtml(title)}</span></li>
+        `).join('')}
+      </ul>
+    </details>
+  `;
+}
+
 // Handle import
 async function handleImport() {
   if (!importedData) {
@@ -310,31 +419,30 @@ async function handleImport() {
     return;
   }
 
-  const confirmButton = document.getElementById('confirmImport');
-
   try {
     const options = {
-      scope: document.querySelector('input[name="importScope"]:checked')?.value || 'new-windows',
-      importGroups: document.getElementById('importGroups')?.checked ?? true,
-      shouldImportRules: document.getElementById('importRules')?.checked ?? true,
-      shouldImportSnoozed: document.getElementById('importSnoozed')?.checked ?? true,
-      importSettings: document.getElementById('importSettings')?.checked ?? false,
-      shouldImportCollections: document.getElementById('importCollections')?.checked ?? true
+      shouldImportTabs: isChecked('importTabs'),
+      scope: getChosen('importScope'),
+      importGroups: isChecked('importGroups'),
+      shouldImportRules: isChecked('importRules'),
+      shouldImportSnoozed: isChecked('importSnoozed'),
+      importSettings: isChecked('importSettings'),
+      shouldImportCollections: isChecked('importCollections')
     };
+    const { shouldImportTabs, shouldImportRules, shouldImportSnoozed, importSettings, shouldImportCollections } = options;
+    if (![shouldImportTabs, shouldImportRules, shouldImportSnoozed, importSettings, shouldImportCollections].includes(true)) {
+      showNotification(t('dashboard_backup_nothingSelected'), 'warning');
+      return;
+    }
 
-    if (options.scope === 'replace-all') {
+    if (shouldImportTabs && options.scope === 'replace-all') {
       const openTabs = (await chrome.tabs.query({})).filter(tab => !tab.incognito); // Private ones stay open
       if (!confirm(tPlural('dashboard_backup_confirmReplaceAll', openTabs.length))) return;
     }
 
-    confirmButton.disabled = true; // A second click would open everything twice
     showNotification(t('dashboard_backup_importing'), 'info');
 
-    const result = await chrome.runtime.sendMessage({
-      action: 'importData',
-      data: importedData,
-      options
-    });
+    const result = await sendMessage({ action: 'importData', data: importedData, options });
 
     const imported = result.imported || {};
     const failedTabs = result.failed?.tabs || 0;
@@ -347,6 +455,7 @@ async function handleImport() {
     if (imported.snoozed) summary.push(tPlural('dashboard_backup_summarySnoozed', imported.snoozed));
     if (imported.collections) summary.push(tPlural('dashboard_backup_summaryCollections', imported.collections));
     if (imported.tasks) summary.push(tPlural('dashboard_backup_summaryTasks', imported.tasks));
+    if (imported.settings) summary.push(t('dashboard_backup_summarySettings'));
 
     if (result.success && result.errors.length > 0 && summary.length > 0) {
       showNotification(t('dashboard_backup_importIncomplete', [summary.join(', '), result.errors.join('; ')]), 'error');
@@ -355,7 +464,8 @@ async function handleImport() {
       if (summary.length > 0) {
         showNotification(t('dashboard_backup_importSuccess', summary.join(', ')), 'success');
       } else {
-        showNotification(t('dashboard_backup_importNoItems'), 'warning');
+        const isNothingMissing = shouldImportTabs && options.scope === 'missing-tabs';
+        showNotification(t(isNothingMissing ? 'dashboard_backup_nothingMissing' : 'dashboard_backup_importNoItems'), isNothingMissing ? 'info' : 'warning');
       }
 
       // Reset the import form
@@ -365,20 +475,19 @@ async function handleImport() {
       console.error('Import incomplete:', result.errors);
       resetImport();
     } else {
-      showNotification(t('dashboard_backup_importFailed', result.error || result.errors?.[0] || t('common_unknownError')), 'error');
-      confirmButton.disabled = false;
+      showNotification(t('dashboard_backup_importFailed', result.errors?.[0] || t('common_unknownError')), 'error');
     }
 
   } catch (error) {
     console.error('Failed to import data:', error);
     showNotification(t('dashboard_backup_importFailed', error.message), 'error');
-    confirmButton.disabled = false;
   }
 }
 
 // Reset import form
 function resetImport() {
   importedData = null;
+  missingTabs = null;
   document.getElementById('fileInfo').style.display = 'none';
   document.getElementById('importPreview').style.display = 'none';
   document.getElementById('importOptions').style.display = 'none';

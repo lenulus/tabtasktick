@@ -10,16 +10,18 @@ About scheduled backups:
 ## Backing Up
 
 1. Open the dashboard and choose **Backup & Restore**.
-2. Choose the scope (all windows, or only the current one), what to include, and the format.
+2. Choose what to include, and the format. **Open Tabs** are those of all windows, or only of the current one. Without them, the file has no page that is open: for example, only your rules and settings to take along to another computer.
 3. Click **Backup Now** and choose where to save the file `tabmaster-export-YYYY-MM-DD.json`.
 
 | Format | For | Can be restored |
 |--------|-----|-----------------|
-| Full Backup (`.json`) | Backups, moving to another computer | Yes |
-| Spreadsheet (`.csv`) | Analyzing the open tabs | No |
-| Document (`.md`) | Reading | No |
+| Backup (`.json`) | Backups, moving to another computer | Yes |
+| Spreadsheet (`.csv`) | Analyzing the open tabs. It holds nothing else | No |
+| Document (`.md`) | Reading. It holds open tabs, snoozed tabs and the rules that are on | No |
 
-### What a Full Backup Holds
+### What a Backup Holds
+
+Everything that is included holds:
 
 - **Session**: open tabs, tab groups (names, colors, collapsed or not) and windows
 - **Rules**
@@ -42,11 +44,27 @@ Addresses and titles are stored as plain text. Think about what they say before 
 
 1. Drop the `.json` file on **Restore from Backup**, or click there to choose it.
 2. Check the preview.
-3. Choose where the tabs should open:
+3. Choose what to restore. Only what is in the file is offered. If you untick **Import tabs**, no window is changed.
+4. Choose where the tabs should open:
    - **New Window(s)**: one new window for each window in the backup. Your open windows stay as they are
+   - **Only Missing Tabs**: opens what is not open now, and says beforehand what that is (see below)
    - **Current Window**: all tabs are added to this window
    - **Replace All Windows**: restores the backup first and then closes the tabs that were open before. If any tab could not be opened, nothing is closed. Saved collections that were open are closed with all their tabs
-4. Choose the options and click **Restore Backup**.
+5. Click **Restore Backup**.
+
+### Only Missing Tabs
+
+For when some tabs or windows got lost and the others are still open. Each missing tab opens in the window where it was, at its old place and in its tab group. The tabs that are open stay as they are.
+
+A window is recognized by its ID, or, after a restart of Chrome, by the name that you have given to it or by its pages. If too few of them are open in one window, its missing tabs open in a new window.
+
+A tab is missing if its page is open in no window. These are not missing:
+
+- Tabs that you have moved to another window
+- Tabs that show another page of the same website now, if Chrome was not started again since the backup. Of pinned tabs, this is known also after a restart
+- Snoozed tabs: they wake up by themselves
+
+With this choice, rules, snoozed tabs and collections of the file are not selected at first: you have newer ones.
 
 How the parts are combined with what you have:
 
@@ -54,7 +72,7 @@ How the parts are combined with what you have:
 |------|--------------|
 | Rules | A rule that you have already is replaced, others are added, also if they have the name of another rule. No rule runs because it was imported. From a backup of version 1.4.16 or older, rules that would now act on more tabs than before are imported switched off |
 | Snoozed tabs | Are added. Tabs whose time has passed wake up |
-| Settings | Replace yours. This option is off unless you tick it |
+| Settings | Replace yours. This option is off unless you tick it. If the file has no tabs, it is on |
 | Collections and tasks | Are added. Importing the same backup twice gives you two copies |
 | Statistics | Are not restored |
 

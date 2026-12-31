@@ -368,3 +368,191 @@ describe('private windows', () => {
     expect(browser.allUrls().sort()).toEqual([...urls('a', 2), 'https://secret.test/']);
   });
 });
+
+describe('missing-tabs', () => {
+  const group = (tabIds, windowId, properties) => browser.chrome.tabs.group({ tabIds, createProperties: { windowId } })
+    .then(async id => { await browser.chrome.tabGroups.update(id, properties); return id; });
+  const restoreMissing = (data, options) => restore(data, { scope: 'missing-tabs', ...options });
+  const contents = () => browser.view().map(({ urls: pages, groups }) => [
+    pages.map(page => page.slice(8)).join(' '), ...groups.map(({ title, color, size }) => `${title}, ${color}, ${size}`)
+  ]);
+
+  test('opens what was closed since the backup, each tab in its place and its group', async () => {
+    const { id, tabIds } = browser.openWindow(['https://mail.test/', ...urls('a', 7)], { focused: true });
+    await browser.chrome.tabs.update(tabIds[0], { pinned: true });
+    await group(tabIds.slice(2, 5), id, { title: 'Work', color: 'red' });
+    browser.openWindow(urls('b', 3));
+    const data = await backUp();
+    await browser.chrome.tabs.remove([tabIds[0], tabIds[1], tabIds[3], tabIds[7]]);
+
+    expect(await restoreMissing(data)).toMatchObject({ success: true, imported: { windows: 0, tabs: 4, groups: 0 }, failed: { tabs: 0 }, warnings: [] });
+
+    expect(contents()).toEqual([
+      ['mail.test/ a.test/1 a.test/2 a.test/3 a.test/4 a.test/5 a.test/6 a.test/7', 'Work, red, 3'],
+      ['b.test/1 b.test/2 b.test/3']
+    ]);
+    expect((await browser.chrome.tabs.query({ pinned: true })).map(tab => tab.url)).toEqual(['https://mail.test/']);
+  });
+
+  test('opens nothing if nothing is missing, however often', async () => {
+    browser.openWindow(urls('a', 3), { group: { title: 'Work' }, grouped: 2 });
+    const data = await backUp();
+    const before = browser.view();
+
+    for (let n = 0; n < 2; n++) {
+      expect(await restoreMissing(data)).toMatchObject({ success: true, imported: { windows: 0, tabs: 0 }, errors: [], warnings: [] });
+    }
+    expect(browser.view()).toEqual(before);
+  });
+
+  test('opens a window that is gone as a window, with its name, and leaves the focus where it is', async () => {
+    const { id } = browser.openWindow(urls('a', 3), { group: { title: 'Work', color: 'red' }, grouped: 2 });
+    const { id: openId } = browser.openWindow(urls('b', 2), { focused: true });
+    browser.storage = { windowNames: { [id]: 'Research' } };
+    const data = await backUp();
+    await browser.chrome.windows.remove(id);
+
+    expect((await restoreMissing(data)).imported).toMatchObject({ windows: 1, tabs: 3, groups: 1 });
+
+    expect(contents()).toEqual([['b.test/1 b.test/2'], ['a.test/1 a.test/2 a.test/3', 'Work, red, 2']]);
+    const restored = (await browser.chrome.windows.getAll()).find(window => window.id !== openId);
+    expect(browser.storage.windowNames).toMatchObject({ [restored.id]: 'Research' });
+    expect((await browser.chrome.windows.getLastFocused()).id).toBe(openId);
+  });
+
+  test('finds a window by its pages, its groups by their names or tabs, and keeps what was opened since', async () => {
+    const { id, tabIds } = browser.openWindow(urls('a', 8));
+    await group(tabIds.slice(0, 2), id, { title: 'Work', color: 'red' });
+    await group(tabIds.slice(2, 4), id, { title: 'Old name', color: 'blue' });
+    await group(tabIds.slice(4, 6), id, { title: 'Gone', color: 'green' });
+    const data = await backUp();
+
+    // Chrome was started again: all IDs are new
+    browser.closeAllWindows();
+    browser.openWindow(urls('b', 5));
+    const [n1, a2, n2, a3, n3, a7] = ['https://n.test/1', 'https://a.test/2', 'https://n.test/2', 'https://a.test/3', 'https://n.test/3', 'https://a.test/7'];
+    const { id: newId, tabIds: newTabIds } = browser.openWindow([n1, a2, n2, a3, n3, a7]);
+    await group([newTabIds[1]], newId, { title: 'Work', color: 'yellow' });
+    await group([newTabIds[3]], newId, { title: 'New name', color: 'blue' });
+
+    expect((await restoreMissing(data)).imported).toMatchObject({ windows: 0, tabs: 5, groups: 1 });
+
+    expect(contents()[0]).toEqual(['b.test/1 b.test/2 b.test/3 b.test/4 b.test/5']);
+    expect(contents()[1]).toEqual([
+      'n.test/1 a.test/1 a.test/2 n.test/2 a.test/3 a.test/4 a.test/5 a.test/6 n.test/3 a.test/7 a.test/8',
+      'Work, yellow, 2', 'New name, blue, 2', 'Gone, green, 2'
+    ]);
+  });
+
+  test('leaves out groups if the user does not want them', async () => {
+    const { tabIds } = browser.openWindow(urls('a', 4), { group: { title: 'Work', color: 'red' }, grouped: 3 });
+    const data = await backUp();
+    await browser.chrome.tabs.remove([tabIds[1], tabIds[2]]);
+
+    await restoreMissing(data, { importGroups: false });
+    expect(contents()).toEqual([['a.test/1 a.test/2 a.test/3 a.test/4', 'Work, red, 1']]);
+  });
+
+  test('says beforehand what it will do', async () => {
+    const { tabIds } = browser.openWindow([...urls('a', 3), 'chrome://settings/'], { group: { title: 'Work' }, grouped: 1 });
+    const { id } = browser.openWindow(urls('b', 2));
+    browser.storage = { windowNames: { [id]: 'Research' } };
+    const data = await backUp();
+    await browser.chrome.windows.remove(id);
+    await browser.chrome.tabs.remove(tabIds[1]);
+
+    expect(await ExportImportService.getMissingTabs(data)).toEqual({
+      total: 5, missing: 3, snoozed: 0,
+      windows: [
+        { name: expect.any(String), openWindowName: expect.any(String), tabs: [{ title: 'https://a.test/2', url: 'https://a.test/2' }] },
+        { name: 'Research', openWindowName: null, tabs: urls('b', 2).map(url => ({ title: url, url })) }
+      ]
+    });
+    expect((await restoreMissing(data)).imported.tabs).toBe(3);
+    expect(await ExportImportService.getMissingTabs(data)).toMatchObject({ missing: 0, windows: [] });
+  });
+
+  test('never uses a private window, and tells what could not be opened', async () => {
+    browser.openWindow(urls('a', 3));
+    const data = await backUp();
+    browser.closeAllWindows();
+    browser.openWindow(urls('a', 2), { incognito: true });
+    browser.unopenableUrls.add('https://a.test/2');
+
+    const result = await restoreMissing(data);
+    expect(result).toMatchObject({ success: false, imported: { windows: 1, tabs: 2 }, failed: { tabs: 1 } });
+    expect(result.errors[0]).toContain('https://a.test/2');
+    expect(contents()).toEqual([['a.test/1 a.test/2'], ['a.test/1 a.test/3']]);
+  });
+
+  test('a tab that cannot be opened does not keep the others from an open window', async () => {
+    const { tabIds } = browser.openWindow(urls('a', 5));
+    const data = await backUp();
+    await browser.chrome.tabs.remove(tabIds.slice(1, 4));
+    browser.unopenableUrls.add('https://a.test/3');
+
+    expect(await restoreMissing(data)).toMatchObject({ success: false, imported: { tabs: 2 }, failed: { tabs: 1 } });
+    expect(contents()).toEqual([['a.test/1 a.test/2 a.test/4 a.test/5']]);
+  });
+});
+
+describe('without tabs', () => {
+  const rule = { id: 'r1', name: 'Mail', enabled: false, trigger: { type: 'manual' }, when: { all: [] }, then: [] };
+  const state = { rules: [rule], settings: { theme: 'dark' } };
+  const read = (data, options) => {
+    const target = { rules: [], settings: { theme: 'light', other: 1 } };
+    const changeRules = async change => { target.rules = change(target.rules); };
+    return ExportImportService.importData(data, options, target, changeRules).then(result => ({ result, target }));
+  };
+
+  test('a backup of the rules and settings has no page in it, and brings them back', async () => {
+    browser.openWindow(urls('a', 3), { group: { title: 'Work' }, grouped: 1 });
+    const data = await ExportImportService.exportData({ includeTabs: false, includeSnoozed: false, includeCollections: false }, state);
+    expect(JSON.stringify(data)).not.toMatch(/a\.test|Work/);
+    expect(data.session).toEqual({ summary: '0 windows, 0 tabs, 0 groups', windows: [], tabs: [], groups: [] });
+
+    // Whatever the scope is, no window changes
+    for (const scope of ['new-windows', 'missing-tabs', 'replace-all']) {
+      const { result, target } = await read(data, { scope, importSettings: true });
+      expect(result).toMatchObject({ success: true, imported: { tabs: 0, rules: 1, settings: true }, replacedExisting: false, warnings: [] });
+      expect(target).toMatchObject({ rules: [{ id: 'r1' }], settings: { theme: 'dark', other: 1 } });
+      expect(browser.allUrls()).toEqual(urls('a', 3));
+    }
+  });
+
+  test('those of a file are not opened, and nothing is closed for them, if the user does not want them', async () => {
+    browser.openWindow(urls('a', 3));
+    const data = await ExportImportService.exportData({ includeSnoozed: false, includeCollections: false }, state);
+    browser.closeAllWindows();
+    browser.openWindow(urls('b', 2));
+
+    const { result } = await read(data, { scope: 'replace-all', shouldImportTabs: false });
+    expect(result).toMatchObject({ success: true, imported: { tabs: 0, windows: 0, rules: 1, settings: false }, replacedExisting: false, warnings: [] });
+    expect(browser.allUrls()).toEqual(urls('b', 2));
+  });
+
+  test('a file that has only rules can be imported as well', async () => {
+    const { result } = await read({ format: 'x', extensionData: { rules: [rule] } });
+    expect(result).toMatchObject({ success: true, imported: { rules: 1 } });
+    expect((await read({ format: 'x' })).result.success).toBe(false);
+  });
+
+  test('a document for people lists only what was asked for', async () => {
+    browser.openWindow(urls('a', 3), { group: { title: 'Work' }, grouped: 1 });
+    const read = async options => (await ExportImportService.exportData({ format: 'markdown', includeSnoozed: false, ...options }, { rules: [{ ...rule, enabled: true }] })).markdown;
+
+    expect(await read({ includeTabs: false })).toMatch(/## Summary\n- \*\*Active Rules\*\*: 1\n\n## Active Rules\n1\. Mail/);
+    const withoutGroups = await read({ includeGroups: false });
+    expect(withoutGroups).not.toMatch(/Work|Group/);
+    expect(withoutGroups).toMatch(/1\. .*a\.test\/1.*\n2\. .*a\.test\/2.*\n3\. .*a\.test\/3/);
+  });
+});
+
+test('a backup without tab groups has the tabs, but not their groups', async () => {
+  browser.openWindow(urls('a', 3), { group: { title: 'Work' }, grouped: 2 });
+  const data = await ExportImportService.exportData({ ...EXPORT_OPTIONS, includeGroups: false }, {});
+  expect(JSON.stringify(data)).not.toContain('Work');
+  expect(data.session).toMatchObject({ groups: [], tabs: [{ groupId: null }, { groupId: null }, { groupId: null }] });
+  const { csv } = await ExportImportService.exportData({ format: 'csv', includeGroups: false }, {});
+  expect(csv).not.toContain('Work');
+});

@@ -75,6 +75,7 @@
   │   ├── ruleProtection.js        # What rules leave alone: pinned tabs and tabs in groups
   │   ├── tabLimit.js              # Rules that run only with too many tabs, and how many they act on
   │   ├── healthReport.js          # What there is to tidy up now, and the rule for it
+  │   ├── selectMissingTabs.js     # Which tabs of a backup are not open, and in which window they belong
   │   ├── detectSnoozeOperations.js # Window/tab snooze detection
   │   └── ...
   ├── execution/         # Execution services (how to act)
@@ -295,6 +296,21 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 - `app`: the page has only opened the app, or says that the meeting is over. `browser`: a call takes place in it, or did: its address does not change when the call ends. A page that is in neither list is no meeting page
 - **Chrome does not say whether a call is going on.** A rule for `browser` pages must also ask for a tab that was silent and not used for an hour (`last_sound`, `last_access`), as the template does. A call in which everyone is muted is silent too
 - The addresses are what these services used at the end of 2026. When one changes, the rule stops closing its pages. It must never close others: keep the patterns narrow
+
+---
+
+#### selectMissingTabs.js
+
+**Purpose**: Which tabs of a backup are not open any more, and in which open window each of them belongs. Pure function on the windows of the backup and the open ones
+
+**Rules**:
+- A window is recognized by its ID if one of its tabs or pages is still in it, by the name that the user has given to it, or by its pages. Pages that are open in several windows, such as the mail, say little. When in doubt it is another window, and its tabs open in a new one: that is easier to correct than tabs in a wrong window
+- A page that is open anywhere is not missing, also if the tab was moved. Copies are counted
+- A tab that shows another page of its website now is still there. This is known by its ID, and after a restart of Chrome for pinned tabs only
+- A snoozed tab is not missing
+- `findRestoredWindow` (in `collectionWindow.js`) is for windows that Chrome has just restored, with nearly all of their pages. Here, most of them can be missing
+
+**Exports**: selectMissingTabs
 
 ---
 
@@ -707,7 +723,9 @@ console.log(backup.success ? `Backup: ${backup.filename}` : `Failed: ${backup.er
 
 **Key Features**:
 - Three output formats: JSON (complete), CSV (spreadsheet), Markdown (human-readable)
-- Three import scopes: new-windows, current-window, replace-all
+- Tabs are optional in both directions: `includeTabs: false` when exporting, `shouldImportTabs: false` when importing. A file without tabs has empty lists in `session`, so that older versions can read it as well. Without tabs, an import changes no window, whatever the scope is
+- Four import scopes: new-windows, missing-tabs, current-window, replace-all
+- missing-tabs opens only what is not open any more, in the windows where it was (`selectMissingTabs`, `openTabsInPlace` in windowCreation). `getMissingTabs(data)` says beforehand what that is; the page shows it. It moves and closes nothing, and takes the focus from no window
 - Session restoration (window states, groups, pinned tabs), one source window at a time via windowCreation
 - `success` is false if any tab could not be opened; `failed.tabs` has the count
 - replace-all restores first, then closes the tabs that were open before, and only if every tab opened. It closes whole windows, so that collections that are open in them keep all their tabs
@@ -735,9 +753,9 @@ const result = await importData(jsonData, { scope: 'new-windows' }, state, chang
 console.log(`Restored ${result.imported.windows} windows, ${result.imported.tabs} tabs, ${result.failed.tabs} failed`);
 ```
 
-**Dependencies**: windowCreation, SnoozeService, TabActionsService, TabTimeService, lastUse, WindowService, ProgressiveSyncService, migrate-rules, chrome.tabs, chrome.windows, chrome.downloads
+**Dependencies**: selectMissingTabs, windowCreation, SnoozeService, TabActionsService, TabTimeService, lastUse, WindowService, ProgressiveSyncService, migrate-rules, chrome.tabs, chrome.windows, chrome.downloads
 
-**Exports**: exportData, importData
+**Exports**: exportData, importData, getMissingTabs
 
 ---
 
@@ -1050,6 +1068,8 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Remove duplicates | `DeduplicationOrchestrator` |
 | Decide which copies of a page to close | `selectCopiesToClose` (in `selectDuplicates`) |
 | Export/import session | `ExportImportService` |
+| Find out which tabs of a backup are missing | `getMissingTabs` (in `ExportImportService`) |
+| Open a tab at its old place and in its group | `openTabsInPlace` (in `windowCreation.js`) |
 | Schedule auto-backups | `ScheduledExportService` |
 | Save a window as a collection | `CaptureWindowService` |
 | Add a page to a collection | `addPage` (in `CollectionService`) |

@@ -3618,8 +3618,11 @@
   "dashboard_backup_include": {
     "message": "含める項目"
   },
+  "dashboard_backup_includeTabs": {
+    "message": "開いているタブ"
+  },
   "dashboard_backup_includeGroups": {
-    "message": "タブグループと整理"
+    "message": "タブグループ"
   },
   "dashboard_backup_includeRules": {
     "message": "ルールと自動化"
@@ -3640,16 +3643,16 @@
     "message": "形式"
   },
   "dashboard_backup_formatJSON": {
-    "message": "完全バックアップ（.json）"
+    "message": "バックアップ（.json）"
   },
   "dashboard_backup_formatJSONHint": {
-    "message": "完全なバックアップ - 復元可能"
+    "message": "復元できます"
   },
   "dashboard_backup_formatCSV": {
     "message": "スプレッドシート（.csv）"
   },
   "dashboard_backup_formatCSVHint": {
-    "message": "Excel/Google スプレッドシートでの分析用"
+    "message": "開いているタブのみ、Excel/Google スプレッドシート用"
   },
   "dashboard_backup_formatMarkdown": {
     "message": "ドキュメント（.md）"
@@ -3708,8 +3711,17 @@
   "dashboard_backup_importReplaceAllHint": {
     "message": "⚠️ 既存のすべてのウィンドウを閉じます"
   },
+  "dashboard_backup_importMissing": {
+    "message": "なくなったタブのみ"
+  },
+  "dashboard_backup_importMissingHint": {
+    "message": "現在開いていないタブを元のウィンドウで開きます"
+  },
   "dashboard_backup_options": {
-    "message": "オプション"
+    "message": "復元する内容"
+  },
+  "dashboard_backup_importTabs": {
+    "message": "タブをインポート"
   },
   "dashboard_backup_importGroups": {
     "message": "タブグループをインポート"
@@ -5202,6 +5214,9 @@
       }
     }
   },
+  "dashboard_backup_summarySettings": {
+    "message": "設定"
+  },
   "dashboard_backup_selectJsonFile": {
     "message": "JSONファイルを選択してください"
   },
@@ -5372,6 +5387,58 @@
       }
     }
   },
+  "dashboard_backup_missingCount_one": {
+    "message": "$total$個のタブのうち$count$個がなくなっています：",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_missingCount_other": {
+    "message": "$total$個のタブのうち$count$個がなくなっています：",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_nothingMissing": {
+    "message": "なくなったタブはありません。"
+  },
+  "dashboard_backup_missingInNewWindow": {
+    "message": "新しいウィンドウで開きます"
+  },
+  "dashboard_backup_missingInOpenWindow": {
+    "message": "ウィンドウ「$name$」で開きます",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_one": {
+    "message": "スヌーズ中のタブが$count$個あります。自動的に戻るため、なくなったタブには含まれません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_other": {
+    "message": "スヌーズ中のタブが$count$個あります。自動的に戻るため、なくなったタブには含まれません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_fileReadFailed": {
     "message": "ファイルの読み込みに失敗しました: $error$",
     "placeholders": {
@@ -5382,6 +5449,12 @@
   },
   "dashboard_backup_noFileSelected": {
     "message": "ファイルが選択されていません"
+  },
+  "dashboard_backup_nothingSelected": {
+    "message": "先に少なくとも1つ選択してください"
+  },
+  "dashboard_backup_nothingToRestore": {
+    "message": "このファイルには復元できるものがありません"
   },
   "dashboard_backup_importing": {
     "message": "データをインポート中..."

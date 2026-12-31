@@ -365,6 +365,121 @@ export async function createWindowWithTabsAndGroups(options) {
 }
 
 /**
+ * Opens tabs in a window that is open, each where it was: beside the tab that came before it, and in
+ * its group. The tabs that are in the window stay as they are.
+ *
+ * @param {Object} options
+ * @param {number} options.windowId
+ * @param {Object[]} options.tabs - All tabs that the window had, in their order, in the form that
+ *   createWindowWithTabsAndGroups takes. Those with an `openTabId` are open already. `groupInfo.groupId`
+ *   is the ID that the group had
+ * @returns {Promise<{windowId: number, stats: Object}>} As createWindowWithTabsAndGroups returns them
+ *
+ * @example
+ * await openTabsInPlace({
+ *   windowId: 123,
+ *   tabs: [{ url: 'https://a.com', openTabId: 7 }, { url: 'https://b.com' }] // Opens b.com beside tab 7
+ * });
+ */
+export async function openTabsInPlace({ windowId, tabs }) {
+  const isInWindow = new Set((await chrome.tabs.query({ windowId })).map(tab => tab.id));
+  const placed = tabs.map(tab => ({ ...tab, openTabId: isInWindow.has(tab.openTabId) ? tab.openTabId : null, isToOpen: !tab.openTabId }));
+  const groupIds = await findOpenGroups(windowId, placed);
+  const stats = { tabsCreated: 0, tabsSkipped: 0, tabsFailed: 0, groupsCreated: 0, warnings: [] };
+
+  for (const [position, tab] of placed.entries()) {
+    if (!tab.isToOpen) continue;
+    const { url, pinned = false, groupKey, groupInfo } = tab;
+    try {
+      const index = await findIndex(placed, position);
+      const { id } = await chrome.tabs.create({ windowId, url, pinned, active: false, ...(index !== null && { index }) });
+      tab.openTabId = id;
+      stats.tabsCreated++;
+
+      const group = groupKey && groupInfo && !pinned
+        ? { title: groupInfo.name, color: groupInfo.color, collapsed: groupInfo.collapsed }
+        : null;
+      const groupId = await putIntoGroup(id, group, groupIds.get(groupKey));
+      if (groupId !== null && !groupIds.has(groupKey)) {
+        groupIds.set(groupKey, groupId); // The next ones belong into it as well
+        stats.groupsCreated++;
+      }
+    } catch (error) {
+      stats.tabsFailed++;
+      stats.warnings.push(`Failed to create tab ${url}: ${error.message}`);
+    }
+  }
+  return { windowId, stats };
+}
+
+/** Where a tab belongs: behind the nearest one before it that is open, or else before the next one */
+async function findIndex(tabs, position) {
+  const isOpen = tab => tab.openTabId !== null;
+  const before = tabs.slice(0, position).findLast(isOpen);
+  if (before) return (await chrome.tabs.get(before.openTabId)).index + 1;
+  const after = tabs.slice(position).find(isOpen);
+  return after ? (await chrome.tabs.get(after.openTabId)).index : null;
+}
+
+/**
+ * Finds the groups of these tabs in the window: by ID, by title, or where most of their other tabs are
+ *
+ * @returns {Promise<Map<string, number>>} groupKey -> ID, without the groups that are not open
+ */
+async function findOpenGroups(windowId, tabs) {
+  let openGroups = await chrome.tabGroups.query({ windowId });
+  const openTabs = new Map((await chrome.tabs.query({ windowId })).map(tab => [tab.id, tab]));
+  const found = new Map();
+
+  const find = getGroup => {
+    for (const { groupKey, groupInfo } of tabs) {
+      if (!groupKey || !groupInfo || found.has(groupKey)) continue;
+      const group = getGroup(groupInfo, groupKey);
+      if (!group) continue;
+      found.set(groupKey, group.id);
+      openGroups = openGroups.filter(({ id }) => id !== group.id);
+    }
+  };
+  find(({ groupId }) => openGroups.find(({ id }) => id === groupId));
+  find(({ name }) => name && openGroups.find(({ title }) => title === name));
+  find((groupInfo, groupKey) => {
+    const countTabs = ({ id }) => tabs.filter(tab => tab.groupKey === groupKey && openTabs.get(tab.openTabId)?.groupId === id).length;
+    const [best] = openGroups.map(group => ({ id: group.id, count: countTabs(group) })).sort((a, b) => b.count - a.count);
+    return best?.count > 0 && best;
+  });
+  return found;
+}
+
+/**
+ * Puts a tab into its group, or takes it out of one: Chrome adds a tab to the group between whose
+ * tabs it is opened. A tab that is not in its group is better than none, so this never throws.
+ *
+ * @param {number} tabId
+ * @param {{title: string, color: string, collapsed: boolean}|null} group
+ * @param {number} [openGroupId] - The group, if it is open
+ * @returns {Promise<number|null>} ID of the group
+ */
+export async function putIntoGroup(tabId, group, openGroupId) {
+  try {
+    if (!group) {
+      const { groupId } = await chrome.tabs.get(tabId);
+      if (groupId > -1) await chrome.tabs.ungroup(tabId);
+      return null;
+    }
+    if (openGroupId) return await chrome.tabs.group({ tabIds: [tabId], groupId: openGroupId });
+
+    const { windowId } = await chrome.tabs.get(tabId);
+    const groupId = await chrome.tabs.group({ tabIds: [tabId], createProperties: { windowId } });
+    const { title, color, collapsed } = group;
+    await chrome.tabGroups.update(groupId, { title, color, collapsed });
+    return groupId;
+  } catch (error) {
+    console.error('Could not put a tab into its group again:', error);
+    return null;
+  }
+}
+
+/**
  * Finds the open window in which a tab should be opened again.
  *
  * @param {number|null} [windowId] - Window in which it was, if that matters
