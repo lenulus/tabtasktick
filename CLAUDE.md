@@ -74,6 +74,7 @@
   │   ├── ruleConditions.js        # What rule conditions mean
   │   ├── ruleProtection.js        # What rules leave alone: pinned tabs and tabs in groups
   │   ├── tabLimit.js              # Rules that run only with too many tabs, and how many they act on
+  │   ├── healthReport.js          # What there is to tidy up now, and the rule for it
   │   ├── detectSnoozeOperations.js # Window/tab snooze detection
   │   └── ...
   ├── execution/         # Execution services (how to act)
@@ -84,6 +85,8 @@
   │   ├── SuspensionService.js      # Tab suspension (discard)
   │   ├── TabTimeService.js         # Remembers when each tab was opened and left
   │   ├── ClosedTabsService.js      # Remembers what the extension has closed, and reopens it
+  │   ├── UndoService.js            # Takes back what was just done to many tabs
+  │   ├── RuleResultsService.js     # What each rule did in the last seven days
   │   ├── DeduplicationOrchestrator.js # Duplicate removal
   │   ├── executeSnoozeOperations.js # Snooze orchestration
   │   ├── ScheduledExportService.js # Auto-backup system
@@ -108,6 +111,10 @@
       ├── conditionFormatter.js # Rule conditions in words
       ├── tabLimitFormatter.js # Tab limits of rules in words
       ├── ruleProtectionFormatter.js # What a rule leaves alone, in words
+      ├── ruleTemplates.js # Rules that the user can add as they are
+      ├── meetingPages.js # Pages of Google Meet, Zoom and Teams
+      ├── undo.js         # The button "Undo"
+      ├── sameValue.js    # Whether two stored values are the same
       ├── WindowNameService.js # Names of windows
       ├── console-capture.js # Log level and debug recorder
       └── listeners.js    # Safe async listener wrapper
@@ -261,9 +268,31 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 ---
 
-#### selectQuickOrganize.js
+#### healthReport.js, ruleTemplates.js and dashboard/modules/views/health-report.js
 
-**Purpose**: What "Quick Organize" on the overview would do: copies, groups by domain, inactive tabs, tabs to suspend. Changes nothing (`getQuickOrganizePreview`)
+**Purpose**: "Tab health" on the overview: what there is to tidy up now, and the rule that does it. Each suggestion can be turned on, or run just this once, and taken back right away
+
+**Rules**:
+- **A suggestion says exactly what its buttons do.** A suggestion is a rule template (`ruleTemplates.js`), and what it finds is the preview of that rule by the rules engine (`getHealthReport`). Never count or select tabs for it in another way
+- A rule that the user has already, switched off, is suggested itself, so that there are not two of them. Nothing is suggested if it is on, or if the user has changed what it does (`getSuggestedRule`). Do not change the IDs of templates: installed rules have them as `originalSampleId`
+- To add a suggestion, add a template and an entry in `SUGGESTIONS`, and the texts `dashboard_health_<id>_one` and `_other`
+- Messages: `getHealthReport`, `runSuggestion { id, tabLimit, keep }` (`keep: true` turns the rule on, `false` runs it once), `hideSuggestion`, `undo { undoIds }`. "Undo" also takes back the rule: a new one is deleted, one that the user had is as before. If the user has changed it since, it is only switched off
+- "Just this once" is `closedBy.type: 'report'` on the list of closed tabs, and does not count as something that a rule did
+- The dashboard opens by itself once, after the installation, and never after an update. Chrome also reports `install` for an unpacked extension each time it starts: `seedInstall()` knows whether the user is new
+- Rules are managed on the page "Rules Engine". The report links to it
+
+**Exports**: getHealthReport, getSuggestedRule; getRuleTemplates, DEFAULT_TAB_LIMIT
+
+---
+
+#### meetingPages.js
+
+**Purpose**: Which pages are left over from meetings with Google Meet, Zoom and Teams (`getMeetingPage(url)`, rule condition `meeting`)
+
+**Rules**:
+- `app`: the page has only opened the app, or says that the meeting is over. `browser`: a call takes place in it, or did: its address does not change when the call ends. A page that is in neither list is no meeting page
+- **Chrome does not say whether a call is going on.** A rule for `browser` pages must also ask for a tab that was silent and not used for hours (`last_sound`, `last_access`), as the template does. A call in which everyone is muted is silent too
+- The addresses are what these services used at the end of 2026. When one changes, the rule stops closing its pages. It must never close others: keep the patterns narrow
 
 ---
 
@@ -460,7 +489,7 @@ const unusedFor = Date.now() - getLastUse(tab);
 **Purpose**: "Closed Tabs" on the dashboard: remembers for 30 days which tabs the extension has closed, and why, and opens them again in their old window, place and group
 
 **Rules**:
-- **Every place that closes tabs says why**, with `closedBy: { type, time, ruleId?, ruleName? }`. `type` is `'rule'`, `'duplicates'`, `'user'` or `'import'`; `time` is the same for everything that is closed together. In the background, `getClosedBy(type, rule)` returns it, or nothing while Test Mode runs. Without `closedBy` a tab is not remembered
+- **Every place that closes tabs says why**, with `closedBy: { type, time, ruleId?, ruleName? }`. `type` is `'rule'`, `'report'` (a suggestion of the health report, just once), `'duplicates'`, `'user'` or `'import'`; `time` is the same for everything that is closed together. In the background, `getClosedBy(type, rule)` returns it, or nothing while Test Mode runs. Without `closedBy` a tab is not remembered
 - `expectClosing` notes where the tabs are, before they are closed. A tab gets on the list when Chrome says that it is gone, so it is not there if the user stays on a page that asks "Leave site?"
 - Private tabs must never be stored. Empty tabs, snoozed tabs, and windows whose tabs are saved in a collection are not on the list either
 - A window that is gone comes back only if all of its tabs were closed together. Otherwise its tabs go to the last window that was used, and never to a private one (`findOpenWindow` in `windowCreation.js`)
@@ -479,6 +508,38 @@ const { reopened, failed } = await reopenTabs([latest.id]);
 **Dependencies**: TabTimeService, lastUse, windowCreation, serialQueue, storage-queries, chrome.tabs, chrome.tabGroups, chrome.storage.session
 
 **Exports**: initialize, expectClosing, cancelClosing, getClosedTabs, reopenTabs, clearClosedTabs, followWindows, withoutReopenedTabs
+
+---
+
+#### UndoService.js and undo.js
+
+**Purpose**: The button "Undo" right after something was done to many tabs: grouped tabs go back to their old place, window and group, closed ones are opened again, snoozed ones are woken
+
+**Rules**:
+- `takeSnapshot()` before, `remember(before, { groupedTabIds, snoozedTabs, closedAt, data })` after. It returns the ID for `undo(id)`, which works once. Pages call `undo(undoIds)` in `services/utils/undo.js`, which says what to tell the user
+- What the user has changed since then stays: tabs that were closed, or that are no longer in the group into which they were put, are left alone
+- **It is only offered right after grouping, and not later in the history.** Chrome keeps no record of groups, and the older a snapshot is, the more of what the user did since would be mixed up. Snapshots are gone when Chrome is closed (`chrome.storage.session`)
+- Moving a tab between two tabs of a group puts it into that group. `putBack` moves first, and sets the groups afterwards
+
+**Example**:
+```javascript
+import { takeSnapshot, remember, undo } from './services/execution/UndoService.js';
+
+const before = await takeSnapshot();
+await groupTabs(tabIds, { byDomain: true });
+const undoId = await remember(before, { groupedTabIds: tabIds });
+await undo(undoId); // When the user clicks "Undo"
+```
+
+**Dependencies**: ClosedTabsService, SnoozeService, serialQueue, chrome.tabs, chrome.tabGroups, chrome.storage.session
+
+**Exports**: initialize, takeSnapshot, remember, getUndoData, undo; undo (in `undo.js`)
+
+---
+
+#### RuleResultsService.js
+
+**Purpose**: "What your rules did this week" on the overview. Stores numbers only, per rule, day and action (`addResults`, `getResults`, `removeResults`). The background calls `addResults` whenever a rule has run
 
 ---
 
@@ -945,7 +1006,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 - **Never write `rules` to storage directly in the background.** Use `changeRules(rules => newRules)` in `background-integrated.js`: it stores them, brings the alarms in line and switches off "once" rules whose time has been used. Return new objects; the scheduler compares old and new rules
 - Saving rules never runs a rule, unless it was just switched on (repeat) or given a time that has passed (once). Pass `{ runStarted: false }` if not even those may run, as for imports
 - **When you change what stored rules mean**, raise `RULES_VERSION` in `lib/migrate-rules.js` and extend `updateOldRules`. It runs once, when the rules are loaded and before any of them can run. Rules that would act on tabs they left alone before are switched off with the mark `switchedOffByUpdate`, and the user is told: a rule that never did anything must not start to close tabs because of an update. Likewise, version 4 has written into each rule what it left alone so far (see ruleProtection.js). `convertOldConditions` reads the forms that early versions wrote, such as `{ eq: ['tab.domain', 'x.com'] }`
-- Templates are added switched off: some of them close tabs, and the user has not seen yet which ones
+- Templates are added switched off: some of them close tabs, and the user has not seen yet which ones. The health report turns them on: it has shown which tabs they change
 - Every time of a "once" rule is used at most once. A time missed while Chrome was closed is made up for at the next start
 
 ---
@@ -959,6 +1020,10 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Add or change a rule condition | `ruleConditions` |
 | Find out what a rule leaves alone | `ruleProtection` |
 | Find out if there are too many tabs for a rule | `measureTabLimit` (in `tabLimit.js`) |
+| Add a rule template, or a suggestion of the health report | `ruleTemplates`, `healthReport` |
+| Offer "Undo" after changing many tabs | `UndoService`, and `undo.js` in pages |
+| Find out what a rule did this week | `RuleResultsService` |
+| Compare stored rules | `isSameValue` (in `sameValue.js`), never `JSON.stringify`: Chrome sorts the fields |
 | Detect window vs tab operations | `detectSnoozeOperations` |
 | Close/pin/mute tabs | `TabActionsService` |
 | Snooze tabs | `SnoozeService` → via `executeSnoozeOperations` |

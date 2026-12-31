@@ -353,3 +353,25 @@ test('the unit of a snooze action stays the same if its number is changed', asyn
     });
   expect(updates.then).toEqual([{ type: 'snooze', for: '4d' }]);
 });
+
+describe('snoozing until the weekend needs no number', () => {
+  const number = () => document.querySelector('.action-param-snooze-value');
+
+  test('it can be chosen in place of a duration', async () => {
+    const { updates } = await edit({ when: WHEN, then: [{ type: 'snooze', for: '3d' }], trigger: TRIGGER }, () => {
+      choose('.action-param-snooze-unit', 'weekend');
+      expect(number().hidden).toBe(true);
+    });
+    expect(updates.then).toEqual([{ type: 'snooze', until: 'weekend' }]);
+  });
+
+  test('and be replaced by a duration again', async () => {
+    const { updates } = await edit({ when: WHEN, then: [{ type: 'snooze', until: 'weekend' }], trigger: TRIGGER }, () => {
+      expect(number().hidden).toBe(true);
+      choose('.action-param-snooze-unit', 'h');
+      expect(number().hidden).toBe(false);
+      choose('.action-param-snooze-value', '5');
+    });
+    expect(updates.then).toEqual([{ type: 'snooze', for: '5h' }]);
+  });
+});

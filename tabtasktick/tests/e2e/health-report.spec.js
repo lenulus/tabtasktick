@@ -59,7 +59,7 @@ test('duplicates: the rule closes them, and "Undo" opens them again and takes th
 
   await card.getByRole('button', { name: 'Turn on rule' }).click();
   await expect(card.locator('.health-status')).toHaveText('✓ Rule is on');
-  await expect(card.locator('.health-next')).toContainText('Closed 2 duplicates. Undo opens them again and turns the rule off.');
+  await expect(card.locator('.health-next')).toContainText('Closed 2 duplicates. Undo brings everything back and turns the rule off.');
   expect(await readWindow(testPage, windowId)).toEqual(['/b', '/a', '/last']);
   expect(await readRules(testPage)).toEqual([['Close duplicates in the same window', true]]);
 
@@ -172,7 +172,9 @@ test('the number of the tab limit can be chosen, and suggestions can be hidden',
   await expect(card).toContainText('Closes nothing now. You are below this limit.');
   await expect(card.getByRole('button', { name: 'More tabs' })).toBeFocused();
   await expect(card.getByRole('button', { name: 'Just this once' })).toBeDisabled();
-  await card.getByRole('button', { name: 'Fewer tabs' }).click();
+  await card.getByRole('button', { name: 'More tabs' }).dblclick(); // Both clicks count
+  await expect(card.locator('.health-limit')).toContainText('42');
+  for (let i = 0; i < 3; i++) await card.getByRole('button', { name: 'Fewer tabs' }).click();
   await expect(card.locator('.health-limit')).toContainText('12');
   const count = Number(await card.locator('.health-count').textContent());
   expect(count).toBeGreaterThan(3);

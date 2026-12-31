@@ -125,7 +125,7 @@ describe('the tab limit', () => {
     const { tabIds } = await openTabs(103);
     const limit = (await getReport()).suggestions.find(({ id }) => id === 'tabLimit');
     expect(limit).toMatchObject({ limit: 100, ruleName: getTemplate('limit_tabs').name });
-    expect(limit.tabs.map(tab => tab.id).sort()).toEqual(tabIds.slice(-3).sort());
+    expect(limit.tabs.map(tab => tab.id)).toEqual(tabIds.slice(-3).reverse());
   });
 
   test('stays on the page while the user looks for the right number', async () => {

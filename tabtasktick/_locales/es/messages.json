@@ -6036,10 +6036,10 @@
     "message": "Esta regla ya está activa."
   },
   "dashboard_health_undoClosed": {
-    "message": "Deshacer las abre de nuevo y desactiva la regla. Lo que la regla cierre después está 30 días en Pestañas cerradas."
+    "message": "Deshacer lo recupera todo y desactiva la regla. Lo que la regla cierre después está 30 días en Pestañas cerradas."
   },
   "dashboard_health_undoSnoozed": {
-    "message": "Deshacer las abre de nuevo y desactiva la regla."
+    "message": "Deshacer lo recupera todo y desactiva la regla."
   },
   "dashboard_health_undoGrouped": {
     "message": "Deshacer devuelve cada pestaña a su sitio y desactiva la regla."

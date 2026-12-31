@@ -256,6 +256,12 @@ graph TB
 | **selectDuplicates** | Selection | lastUse | selectTabs (statistics, rules), DeduplicationOrchestrator |
 | **ruleConditions** | Selection | None (pure) | selectTabs, rule editor (`lib/conditions-builder.js`) |
 | **tabLimit** | Selection | lastUse, `lib/action-validator.js` | rules engine, background (previews), tabLimitFormatter |
+| **healthReport** | Selection | ruleTemplates, ruleProtection, meetingPages, lastUse, sameValue | background (messages) |
+| **ruleTemplates** | Utility | conditionFormatter, i18n | healthReport, dashboard (Rules Engine) |
+| **meetingPages** | Utility | None (pure) | ruleConditions, healthReport |
+| **sameValue** | Utility | None (pure) | healthReport, ExportImportService, background |
+| **UndoService** | Execution | ClosedTabsService, SnoozeService, serialQueue, chrome.tabs, chrome.tabGroups, chrome.storage | background (health report, "Group by Domain") |
+| **RuleResultsService** | Execution | serialQueue, chrome.storage | background (when a rule has run, health report) |
 | **detectSnoozeOperations** | Selection | chrome.tabs | executeSnoozeOperations, UI |
 | **TabActionsService** | Execution | ClosedTabsService, chrome.tabs, chrome.tabGroups, chrome.windows | ExportImportService, rules engine |
 | **SuspensionService** | Execution | chrome.tabs | Rules engine, bulk actions |
@@ -525,6 +531,9 @@ These services have no dependencies on other services (only Chrome APIs):
 8. **TabTimeService** - When each tab was opened and left
 9. **closedTabGroups** - What the list of closed tabs looks like (pure utility)
 10. **tabLimitFormatter** - Tab limits of rules in words (pure utility)
+11. **meetingPages** - Pages of Google Meet, Zoom and Teams (pure utility)
+12. **sameValue** - Compares stored values (pure utility)
+13. **RuleResultsService** - What each rule did in the last seven days
 
 **Benefit**: These services can be tested in isolation with mocked Chrome APIs.
 
@@ -541,6 +550,8 @@ These services orchestrate multiple other services:
 7. **selectTabs** → TabTimeService (reads the times), ruleConditions, selectDuplicates, lastUse
 8. **TabActionsService** → ClosedTabsService (what is being closed)
 9. **ClosedTabsService** → TabTimeService, windowCreation, storage-queries
+10. **UndoService** → ClosedTabsService, SnoozeService
+11. **healthReport** → ruleTemplates, ruleProtection, meetingPages, lastUse
 
 **Benefit**: Clear separation of orchestration from execution.
 

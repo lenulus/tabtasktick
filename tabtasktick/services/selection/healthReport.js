@@ -96,7 +96,8 @@ function doesTheSame(rule, template) {
  * @property {boolean} isStored - Whether the user has the rule already, switched off
  * @property {boolean} isHidden
  * @property {{id: number, title: string, url: string, lastUsed: number, meeting: string|null}[]} tabs -
- *   Those that the rule would change now
+ *   Those that the rule would change now, in their order in the windows. For `tabLimit`, those that were
+ *   not used for longest are first
  * @property {{name: string, tabs: number}[]} [groups] - Only for `groups`: what it would sort them into
  * @property {number} [limit] - Only for `tabLimit`: how many tabs the rule allows
  */
@@ -115,6 +116,7 @@ export async function getHealthReport({ tabs, rules, settings, hidden = [], tabL
     if (matches.length < minTabs && !isChoosing) continue;
 
     const changed = matches.map(match => openTabs.get(match.id));
+    if (id === 'tabLimit') changed.sort((a, b) => getLastUse(a) - getLastUse(b)); // As the rule picks them
     suggestions.push({
       id,
       ruleName: rule.name,

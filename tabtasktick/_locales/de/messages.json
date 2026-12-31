@@ -5807,10 +5807,10 @@
     "message": "Diese Regel ist schon aktiv."
   },
   "dashboard_health_undoClosed": {
-    "message": "„Rückgängig“ öffnet sie wieder und deaktiviert die Regel. Was die Regel später schließt, steht 30 Tage unter „Geschlossene Tabs“."
+    "message": "„Rückgängig“ holt alles zurück und deaktiviert die Regel. Was die Regel später schließt, steht 30 Tage unter „Geschlossene Tabs“."
   },
   "dashboard_health_undoSnoozed": {
-    "message": "„Rückgängig“ öffnet sie wieder und deaktiviert die Regel."
+    "message": "„Rückgängig“ holt alles zurück und deaktiviert die Regel."
   },
   "dashboard_health_undoGrouped": {
     "message": "„Rückgängig“ bringt jeden Tab dorthin zurück, wo er war, und deaktiviert die Regel."

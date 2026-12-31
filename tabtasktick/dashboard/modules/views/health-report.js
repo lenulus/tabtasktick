@@ -14,7 +14,6 @@ import { formatActionCounts, getActivityText } from '../../../services/utils/act
 import { undo as takeBack } from '../../../services/utils/undo.js';
 
 const LIMIT_STEP = 10;
-const MAX_WITHOUT_ASKING = 20; // Every tab that is opened again loads its page
 const MINUTE_MS = 60 * 1000;
 
 /** What the buttons of each suggestion do now, and what else there is to know that the text of the rule does not say */
@@ -213,7 +212,7 @@ function renderTab({ title, url }, key, endHtml) {
       <img src="${escapeHtml(getFaviconUrl(url))}" class="tab-favicon" alt="">
       <div class="closed-tab-page" title="${escapeHtml(url)}">
         <span class="closed-tab-title">${escapeHtml(title)}</span>
-        <span class="closed-tab-site">${escapeHtml(extractDomain(url).replace(/^www\./, ''))}</span>
+        <span class="closed-tab-site">${escapeHtml(extractDomain(url, { handleSpecialUrls: 'filter' })?.replace(/^www\./, '') ?? '')}</span>
       </div>
       ${endHtml}
     </li>
@@ -322,11 +321,7 @@ async function runSuggestion(id, keep) {
 }
 
 async function undo(id) {
-  const { undoIds, closedTabs } = done.get(id);
-  const closedCount = closedTabs.filter(tab => !tab.isOpen).length;
-  if (closedCount > MAX_WITHOUT_ASKING && !confirm(tPlural('dashboard_closed_confirmReopen', closedCount))) return;
-
-  const { success, message, type } = await takeBack(undoIds);
+  const { success, message, type } = await takeBack(done.get(id).undoIds);
   if (success) done.delete(id);
   showNotification(message, type);
 }
@@ -369,7 +364,7 @@ function attachListeners() {
       break;
     case 'fewer':
     case 'more':
-      const { limit } = report.suggestions.find(suggestion => suggestion.id === id);
+      const limit = tabLimit ?? report.suggestions.find(suggestion => suggestion.id === id).limit; // Not the one that is shown: the user may click fast
       tabLimit = button.dataset.action === 'fewer' ? Math.max(LIMIT_STEP, limit - LIMIT_STEP) : limit + LIMIT_STEP;
       await loadHealthReport();
       break;

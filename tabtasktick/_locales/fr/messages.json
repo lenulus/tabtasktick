@@ -6594,10 +6594,10 @@
     "message": "Cette règle est déjà active."
   },
   "dashboard_health_undoClosed": {
-    "message": "Annuler les rouvre et désactive la règle. Ce que la règle fermera ensuite reste 30 jours dans Onglets fermés."
+    "message": "Annuler rétablit tout et désactive la règle. Ce que la règle fermera ensuite reste 30 jours dans Onglets fermés."
   },
   "dashboard_health_undoSnoozed": {
-    "message": "Annuler les rouvre et désactive la règle."
+    "message": "Annuler rétablit tout et désactive la règle."
   },
   "dashboard_health_undoGrouped": {
     "message": "Annuler remet chaque onglet à sa place et désactive la règle."

@@ -6594,10 +6594,10 @@
     "message": "Esta regra já está ativa."
   },
   "dashboard_health_undoClosed": {
-    "message": "Desfazer reabre todas e desativa a regra. O que a regra fechar depois fica 30 dias em Abas fechadas."
+    "message": "Desfazer traz tudo de volta e desativa a regra. O que a regra fechar depois fica 30 dias em Abas fechadas."
   },
   "dashboard_health_undoSnoozed": {
-    "message": "Desfazer reabre todas e desativa a regra."
+    "message": "Desfazer traz tudo de volta e desativa a regra."
   },
   "dashboard_health_undoGrouped": {
     "message": "Desfazer devolve cada aba ao lugar e desativa a regra."
