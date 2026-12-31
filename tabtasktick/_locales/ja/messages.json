@@ -286,6 +286,18 @@
   "popup_quickActions": {
     "message": "クイックアクション"
   },
+  "popup_closedToday": {
+    "message": "今日ルールが閉じたタブ"
+  },
+  "popup_closedToday_seeAll": {
+    "message": "すべて表示"
+  },
+  "popup_closedDuplicates_show": {
+    "message": "内容を表示"
+  },
+  "popup_closedDuplicates_hide": {
+    "message": "一覧を隠す"
+  },
   "popup_action_closeDuplicates": {
     "message": "重複を閉じる"
   },
@@ -3450,9 +3462,6 @@
   "dashboard_rules_title": {
     "message": "ルールエンジン"
   },
-  "dashboard_rules_runNow": {
-    "message": "今すぐルールを実行"
-  },
   "dashboard_rules_purgeAll": {
     "message": "すべて削除"
   },
@@ -3463,16 +3472,121 @@
     "message": "ルールを追加"
   },
   "dashboard_rules_createCustom": {
-    "message": "カスタムルールを作成"
+    "message": "自分でルールを作る"
   },
   "dashboard_rules_startFromTemplate": {
-    "message": "テンプレートから開始:"
+    "message": "テンプレートから始める"
+  },
+  "dashboard_rules_templatesStartOff": {
+    "message": "無効の状態で追加されるので、先に内容を確認できます。"
+  },
+  "dashboard_rules_addRuleDone": {
+    "message": "完了"
+  },
+  "dashboard_rules_addTemplate": {
+    "message": "追加"
+  },
+  "dashboard_rules_wouldClose_one": {
+    "message": "今は$count$個のタブを閉じます",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldClose_other": {
+    "message": "今は$count$個のタブを閉じます",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_one": {
+    "message": "今は$count$個のタブをグループ化します",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_other": {
+    "message": "今は$count$個のタブをグループ化します",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_one": {
+    "message": "今は$count$個のタブをスヌーズします",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_other": {
+    "message": "今は$count$個のタブをスヌーズします",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_one": {
+    "message": "今は$count$個のタブを休止します",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_other": {
+    "message": "今は$count$個のタブを休止します",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_added": {
+    "message": "追加済み"
+  },
+  "dashboard_rules_showRule": {
+    "message": "ルールを表示"
+  },
+  "dashboard_rules_wouldDoNothing": {
+    "message": "今は対象なし"
+  },
+  "dashboard_rules_testRule": {
+    "message": "テスト"
+  },
+  "dashboard_rules_runRule": {
+    "message": "実行"
+  },
+  "dashboard_rules_nothingThisWeek": {
+    "message": "今週はまだ何もしていません"
+  },
+  "dashboard_rules_switchedOff": {
+    "message": "無効"
+  },
+  "dashboard_rules_thisWeek": {
+    "message": "今週: $results$",
+    "placeholders": {
+      "results": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_moreSuggestions": {
+    "message": "何を追加するか迷ったら、概要で開いているタブに合うルールが提案されます。"
+  },
+  "dashboard_rules_moreClosed": {
+    "message": "ルールが閉じたものはすべて、閉じたタブの一覧に30日間残ります。"
   },
   "dashboard_rules_description": {
-    "message": "タブを管理する自動ルールを作成します。ルールは上から下へ順番に実行されます。ドラッグして並べ替えできます。"
-  },
-  "dashboard_rules_warning": {
-    "message": "ルールはタブを自動的に閉じたり変更したりできます。有効にする前にルールを慎重にテストしてください。"
+    "message": "ルールは上から順に実行されます。ドラッグして順序を変更できます。"
   },
   "dashboard_rules_disableAll": {
     "message": "すべて無効"
@@ -6842,18 +6956,31 @@
       }
     }
   },
-  "dashboard_rules_actionScope": {
-    "message": "[$scope$]",
-    "placeholders": {
-      "scope": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_actionKeepOldest": {
+    "message": "（最も古いものを残す）"
   },
-  "dashboard_rules_actionBy": {
-    "message": "$by$ で",
+  "dashboard_rules_actionKeepNewest": {
+    "message": "（最も新しいものを残す）"
+  },
+  "dashboard_rules_actionKeepNone": {
+    "message": "（1つも残さない）"
+  },
+  "dashboard_rules_actionInEachWindow": {
+    "message": "（ウィンドウごと）"
+  },
+  "dashboard_rules_actionByDomain": {
+    "message": "（ドメイン別）"
+  },
+  "dashboard_rules_actionByCategory": {
+    "message": "（カテゴリ別）"
+  },
+  "dashboard_rules_actionByWindow": {
+    "message": "（ウィンドウ別）"
+  },
+  "dashboard_rules_actionGroupName": {
+    "message": "（「$name$」として）",
     "placeholders": {
-      "by": {
+      "name": {
         "content": "$1"
       }
     }

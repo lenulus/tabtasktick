@@ -99,7 +99,7 @@
   └── utils/             # Utility services
       ├── snoozeFormatters.js # UI text formatting
       ├── snoozedPeriods.js # Snoozed tabs by day, as lists show them
-      ├── closedTabGroups.js # Closed tabs by reason, as the dashboard shows them
+      ├── closedTabGroups.js # Closed tabs by reason or by page, as lists show them
       ├── collectionWindow.js # What a window looks like as a collection
       ├── html.js         # Makes values safe to insert into HTML
       ├── favicon.js      # Icons of web pages, from Chrome's icon store
@@ -114,6 +114,7 @@
       ├── ruleTemplates.js # Rules that the user can add as they are
       ├── meetingPages.js # Pages of Google Meet, Zoom and Teams
       ├── undo.js         # The button "Undo"
+      ├── reopenTabs.js   # The buttons "Reopen" and "Reopen All" of closed tabs
       ├── sameValue.js    # Whether two stored values are the same
       ├── WindowNameService.js # Names of windows
       ├── console-capture.js # Log level and debug recorder
@@ -213,7 +214,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 **Rules**:
 - **The rule alone decides.** Without a flag there is no protection, so the same rule always does the same. The rules engine never reads the settings, and nothing may be left alone that the rule does not mention: the user could not tell why
-- The settings "Protect Pinned Tabs" (`skipPinnedByDefault`) and "Protect Tab Groups" (`keepGroupsByDefault`) are on by default. They are for buttons, such as "Close Duplicates" and "Group by Domain", and new rules start with them (`getDefaultFlags`). The editor shows them for a new rule, and `addRule` in the background adds them to rules that come without flags, such as templates
+- The settings "Protect Pinned Tabs" (`skipPinnedByDefault`) and "Protect Tab Groups" (`keepGroupsByDefault`) are on by default. They are for buttons, such as "Close Duplicates" and "Group by Domain", and new rules start with them (`getDefaultFlags`). The editor shows them for a new rule, and `withDefaultFlags` adds them to rules that come without flags, such as templates
 - A protection has no exceptions. A tab in a protected group stays there, also if the group is named after another domain, or if Chrome has put it there because it was opened from a link: a rule cannot tell that from what the user wants
 - Changing one of these settings changes no rule. The options page asks whether to update the rules that would differ (`selectRulesToUpdate`, message `setRuleProtection`)
 - A rule with a condition about pinned tabs or groups does what the condition says, and one that unpins tabs reaches pinned ones. `getReasonWithoutEffect` says so, and the editor shows the option as disabled, with the reason
@@ -221,7 +222,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 **Dependencies**: ruleConditions, action-validator (pure functions). The texts are in `ruleProtectionFormatter.js`
 
-**Exports**: PROTECTIONS, getDefaultFlags, getReasonWithoutEffect, isProtecting, selectRulesToUpdate
+**Exports**: PROTECTIONS, getDefaultFlags, withDefaultFlags, getReasonWithoutEffect, isProtecting, selectRulesToUpdate
 
 ---
 
@@ -279,10 +280,10 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 - Messages: `getHealthReport`, `runSuggestion { id, tabLimit, keep }` (`keep: true` turns the rule on, `false` runs it once), `hideSuggestion`, `undo { undoIds }`. "Undo" also takes back the rule: a new one is deleted, one that the user had is as before. If the user has changed it since, it is only switched off
 - "Just this once" is `closedBy.type: 'report'` on the list of closed tabs, and does not count as something that a rule did
 - The dashboard opens by itself once, after the installation, and never after an update. Chrome also reports `install` for an unpacked extension each time it starts: `seedInstall()` knows whether the user is new
-- Rules are managed on the page "Rules Engine". The report links to it
+- Rules are managed on the page "Rules Engine". The report links to it. The list of templates there says what each would do now (`getTemplatePreviews`), found out in the same way
 - Media tabs (`close_media`) are those that have played for more than a minute, not those of certain websites. Whether a tab has played is only known since the extension was installed, so this suggestion appears later than the others
 
-**Exports**: getHealthReport, getSuggestedRule; getRuleTemplates, DEFAULT_TAB_LIMIT
+**Exports**: getHealthReport, getSuggestedRule, getTemplatePreviews; getRuleTemplates, DEFAULT_TAB_LIMIT
 
 ---
 
@@ -499,7 +500,9 @@ const unusedFor = Date.now() - getLastUse(tab);
 - A window that is gone comes back only if all of its tabs were closed together. Otherwise its tabs go to the last window that was used, and never to a private one (`findOpenWindow` in `windowCreation.js`)
 - Rules that close tabs and run on their own leave a reopened tab alone until it is closed or Chrome restarts (`withoutReopenedTabs`). Rules that the user runs do not
 - Backups do not include the list
-- `groupClosedTabs` (`services/utils/closedTabGroups.js`) decides what the page shows together
+- `groupClosedTabs` (`services/utils/closedTabGroups.js`) decides what the page shows together, and `listClosedPages` which copies are one row, on the page and in the popup
+- Pages open closed tabs with `reopenTabs(ids)` in `services/utils/reopenTabs.js`, which says what to tell the user, and asks first if there are many
+- The popup asks for the tabs of today only (`getClosedTabs({ since })`): it loads every 5 seconds, and the list can have thousands
 
 **Example**:
 ```javascript
@@ -543,7 +546,7 @@ await undo(undoId); // When the user clicks "Undo"
 
 #### RuleResultsService.js
 
-**Purpose**: "What your rules did this week" on the overview. Stores numbers only, per rule, day and action (`addResults`, `getResults`, `removeResults`). The background calls `addResults` whenever a rule has run
+**Purpose**: "What your rules did this week" on the overview, and the line under each rule on the Rules page. Stores numbers only, per rule, day and action (`addResults`, `getResults`, `removeResults`). The background calls `addResults` whenever a rule has run
 
 ---
 
@@ -591,8 +594,9 @@ console.log(`Created ${result.summary.groupsCreated} groups`);
 - Multiple keep strategies: preferred, oldest, newest, mru, lru, all (closes nothing), none (closes every copy). See `selectDuplicates.js`
 - URL normalization via selectTabs (consistent duplicate detection)
 - `onlyClose` limits which tabs may be closed. The others still count as copies
+- If the copy in front of the user is closed, the one that stays is shown, also in another window (`showCopiesThatStay` in `closeDuplicatesCore.js`). A window comes to the front only while Chrome is in front itself: rules also run while the user works in another program
 - Knows when suspended tabs were opened and last used, although they have new IDs (TabTimeService)
-- The popup, the shortcut and the context menu go through `findAndCloseDuplicates` in `background-integrated.js`, which adds the setting for pinned tabs, the statistics and the activity log
+- The popup, the shortcut and the context menu go through `findAndCloseDuplicates` in `background-integrated.js`, which adds the setting for pinned tabs, the statistics and the activity log. It returns `{ closedCount, closedAt }`: with `closedAt` the popup finds them on the list of closed tabs
 
 **When to Use**: Any duplicate removal operation - provides consistent behavior across all surfaces
 
@@ -1033,7 +1037,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Snooze tabs | `SnoozeService` → via `executeSnoozeOperations` |
 | Snooze windows | `WindowService` → via `executeSnoozeOperations` |
 | Suspend tabs (free memory) | `SuspensionService` |
-| List or reopen what was closed | `ClosedTabsService` |
+| List or reopen what was closed | `ClosedTabsService`, and `reopenTabs.js` in pages |
 | Find out when a tab was opened | `TabTimeService` |
 | Find out how long a tab has played sound, or been silent | `addTabTimes` (`playedFor`, `quietSince`) |
 | Find out when a tab was last used | `getLastUse` (in `lastUse.js`), on tabs from `addTabTimes` |
@@ -1336,6 +1340,8 @@ Dashboard views are loaded again and again: after every change, on every visit, 
 - Attach a listener on the container once, behind a module-level `listenersAttached` flag, as in `tasks-list.js`. Read data such as collections from `state` when the event comes, not from the load that attached it
 - Listeners on elements that the load has just created are attached with every load
 - After a change to a task call `reloadTasksView()`. There are no window events for this
+- The dashboard refreshes the view that is shown every 30 seconds (`refreshData`). That must not close what the user has opened in it: the Rules page has `refreshRulesView` for this, beside `loadRulesView` for a visit
+- Do not disable a button while it works: it loses the focus. Ignore the second click instead
 
 ## ESLint and Code Quality
 

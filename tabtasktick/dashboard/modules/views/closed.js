@@ -8,11 +8,11 @@ import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 import { groupClosedTabs } from '../../../services/utils/closedTabGroups.js';
+import { reopenTabs } from '../../../services/utils/reopenTabs.js';
 import { extractDomain } from '../../../services/utils/domainUtils.js';
 import { formatDuration } from '../../../services/utils/duration.js';
 
 const ROWS_SHOWN = 8; // Of each group, until the user asks for more
-const MAX_WITHOUT_ASKING = 20; // Every tab loads its page
 const HOUR_MS = 60 * 60 * 1000;
 
 let closedTabs = [];
@@ -164,23 +164,11 @@ function formatWhen({ closedAt, isOneTime, rows }) {
 }
 
 async function reopen(ids) {
-  if (ids.length === 0) return;
-  if (ids.length > MAX_WITHOUT_ASKING && !confirm(tPlural('dashboard_closed_confirmReopen', ids.length))) return;
-
-  try {
-    const { reopened: opened, failed } = await sendMessage({ action: 'reopenClosedTabs', ids });
-    for (const { id, tabId } of opened) {
-      reopened.set(id, { closedTab: closedTabs.find(closedTab => closedTab.id === id), tabId });
-    }
-    if (failed.length > 0) {
-      showNotification(tPlural('dashboard_closed_failed', failed.length, failed[0].error), 'warning');
-    } else if (opened.length > 0) { // Not after a double click
-      showNotification(tPlural('dashboard_closed_reopened', opened.length), 'success');
-    }
-  } catch (error) {
-    console.error('Failed to reopen tabs:', error);
-    showNotification(tPlural('dashboard_closed_failed', ids.length, error.message), 'error');
+  const { reopened: opened, message, type } = await reopenTabs(ids);
+  for (const { id, tabId } of opened) {
+    reopened.set(id, { closedTab: closedTabs.find(closedTab => closedTab.id === id), tabId });
   }
+  if (message) showNotification(message, type);
   await refreshClosedView();
 }
 

@@ -107,7 +107,7 @@ test.describe('Rule safety', () => {
       await dialog.accept();
     });
     await page.goto(`chrome-extension://${extensionId}/dashboard/dashboard.html#rules`);
-    await page.click('#addRuleDropdown');
+    await page.click('#addRuleBtn');
     await page.click('#addCustomRuleBtn');
     await page.fill('#ruleName', 'From the editor');
     await page.click('#addActionBtn');

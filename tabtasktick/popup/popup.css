@@ -441,6 +441,103 @@ section h3 {
   color: var(--text-secondary);
 }
 
+/* Closed tabs: by rules today, and by "Close Duplicates" */
+[hidden] {
+  display: none !important;
+}
+
+.closed-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.closed-page {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+}
+
+.closed-page img {
+  width: 16px;
+  height: 16px;
+}
+
+.closed-page-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.closed-page-title,
+.closed-page-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.closed-page-title {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.closed-page-note,
+.closed-page-open {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.closed-page-open {
+  font-weight: 500;
+  color: var(--success-text);
+}
+
+.closed-page .manage-link,
+.closed-duplicates .manage-link {
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+.closed-duplicates {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--success-bg);
+  border-radius: 6px;
+}
+
+.closed-duplicates-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.closed-duplicates-header p {
+  flex: 1 1 140px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.closed-duplicates .manage-link {
+  background: var(--bg-primary);
+}
+
+.closed-duplicates .closed-pages {
+  max-height: 170px;
+  margin-top: 10px;
+  overflow-y: auto;
+}
+
+.closed-duplicates .closed-page {
+  background: var(--bg-primary);
+}
+
 /* Quick Actions */
 .action-buttons {
   display: grid;

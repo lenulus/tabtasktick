@@ -358,6 +358,18 @@
   "popup_quickActions": {
     "message": "Actions rapides"
   },
+  "popup_closedToday": {
+    "message": "Fermés par vos règles aujourd’hui"
+  },
+  "popup_closedToday_seeAll": {
+    "message": "Tout voir"
+  },
+  "popup_closedDuplicates_show": {
+    "message": "Voir lesquels"
+  },
+  "popup_closedDuplicates_hide": {
+    "message": "Masquer la liste"
+  },
   "popup_action_closeDuplicates": {
     "message": "Fermer les doublons"
   },
@@ -3903,9 +3915,6 @@
   "dashboard_rules_title": {
     "message": "Moteur de règles"
   },
-  "dashboard_rules_runNow": {
-    "message": "Exécuter les règles maintenant"
-  },
   "dashboard_rules_purgeAll": {
     "message": "Tout supprimer"
   },
@@ -3916,16 +3925,153 @@
     "message": "Ajouter une règle"
   },
   "dashboard_rules_createCustom": {
-    "message": "Créer une règle personnalisée"
+    "message": "Écrire votre propre règle"
   },
   "dashboard_rules_startFromTemplate": {
-    "message": "Partir d'un modèle :"
+    "message": "Partir d’un modèle"
+  },
+  "dashboard_rules_templatesStartOff": {
+    "message": "Il est ajouté désactivé, pour que vous puissiez d’abord le regarder."
+  },
+  "dashboard_rules_addRuleDone": {
+    "message": "Terminé"
+  },
+  "dashboard_rules_addTemplate": {
+    "message": "Ajouter"
+  },
+  "dashboard_rules_wouldClose_one": {
+    "message": "Fermerait $count$ onglet maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldClose_many": {
+    "message": "Fermerait $count$ onglets maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldClose_other": {
+    "message": "Fermerait $count$ onglets maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_one": {
+    "message": "Grouperait $count$ onglet maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_many": {
+    "message": "Grouperait $count$ onglets maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_other": {
+    "message": "Grouperait $count$ onglets maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_one": {
+    "message": "Reporterait $count$ onglet maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_many": {
+    "message": "Reporterait $count$ onglets maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_other": {
+    "message": "Reporterait $count$ onglets maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_one": {
+    "message": "Suspendrait $count$ onglet maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_many": {
+    "message": "Suspendrait $count$ onglets maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_other": {
+    "message": "Suspendrait $count$ onglets maintenant",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_added": {
+    "message": "Ajouté"
+  },
+  "dashboard_rules_showRule": {
+    "message": "Voir la règle"
+  },
+  "dashboard_rules_wouldDoNothing": {
+    "message": "Rien à faire pour l’instant"
+  },
+  "dashboard_rules_testRule": {
+    "message": "Tester"
+  },
+  "dashboard_rules_runRule": {
+    "message": "Exécuter"
+  },
+  "dashboard_rules_nothingThisWeek": {
+    "message": "Rien encore cette semaine"
+  },
+  "dashboard_rules_switchedOff": {
+    "message": "Désactivée"
+  },
+  "dashboard_rules_thisWeek": {
+    "message": "Cette semaine : $results$",
+    "placeholders": {
+      "results": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_moreSuggestions": {
+    "message": "Vous ne savez pas quoi ajouter ? L’aperçu suggère des règles pour les onglets que vous avez ouverts."
+  },
+  "dashboard_rules_moreClosed": {
+    "message": "Tout ce qu’une règle ferme reste 30 jours dans la liste des onglets fermés."
   },
   "dashboard_rules_description": {
-    "message": "Créez des règles automatisées pour gérer vos onglets. Les règles s'exécutent dans l'ordre, de haut en bas. Glissez pour réorganiser."
-  },
-  "dashboard_rules_warning": {
-    "message": "Les règles peuvent fermer ou modifier automatiquement des onglets. Testez-les soigneusement avant de les activer."
+    "message": "Les règles s’exécutent dans l’ordre, de haut en bas. Faites-les glisser pour changer l’ordre."
   },
   "dashboard_rules_disableAll": {
     "message": "Tout désactiver"
@@ -7781,18 +7927,31 @@
       }
     }
   },
-  "dashboard_rules_actionScope": {
-    "message": "[$scope$]",
-    "placeholders": {
-      "scope": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_actionKeepOldest": {
+    "message": "(garder le plus ancien)"
   },
-  "dashboard_rules_actionBy": {
-    "message": "par $by$",
+  "dashboard_rules_actionKeepNewest": {
+    "message": "(garder le plus récent)"
+  },
+  "dashboard_rules_actionKeepNone": {
+    "message": "(n’en garder aucun)"
+  },
+  "dashboard_rules_actionInEachWindow": {
+    "message": "dans chaque fenêtre séparément"
+  },
+  "dashboard_rules_actionByDomain": {
+    "message": "par domaine"
+  },
+  "dashboard_rules_actionByCategory": {
+    "message": "par catégorie"
+  },
+  "dashboard_rules_actionByWindow": {
+    "message": "par fenêtre"
+  },
+  "dashboard_rules_actionGroupName": {
+    "message": "sous « $name$ »",
     "placeholders": {
-      "by": {
+      "name": {
         "content": "$1"
       }
     }

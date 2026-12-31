@@ -138,10 +138,12 @@ export function cancelClosing(tabId) {
 /**
  * Lists the tabs that were closed in the last 30 days.
  *
+ * @param {Object} [options]
+ * @param {number} [options.since] - Only those that were closed at this time or later
  * @returns {Promise<Object[]>} The latest first; tabs that were closed together in the order in which they were open
  */
-export async function getClosedTabs() {
-  const closedTabs = await inTurn(getAllClosedTabs);
+export async function getClosedTabs({ since = 0 } = {}) {
+  const closedTabs = await inTurn(() => getAllClosedTabs({ since }));
   return closedTabs
     .filter(({ closedAt }) => closedAt > Date.now() - KEEP_FOR_MS)
     .sort((a, b) => b.closedAt - a.closedAt || byPosition(a, b));

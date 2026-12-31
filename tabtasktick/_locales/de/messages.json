@@ -304,6 +304,18 @@
   "popup_quickActions": {
     "message": "Schnellaktionen"
   },
+  "popup_closedToday": {
+    "message": "Heute von Ihren Regeln geschlossen"
+  },
+  "popup_closedToday_seeAll": {
+    "message": "Alle ansehen"
+  },
+  "popup_closedDuplicates_show": {
+    "message": "Zeigen"
+  },
+  "popup_closedDuplicates_hide": {
+    "message": "Ausblenden"
+  },
   "popup_action_closeDuplicates": {
     "message": "Duplikate schließen"
   },
@@ -3468,9 +3480,6 @@
   "dashboard_rules_title": {
     "message": "Regel-Engine"
   },
-  "dashboard_rules_runNow": {
-    "message": "Regeln jetzt ausführen"
-  },
   "dashboard_rules_purgeAll": {
     "message": "Alle löschen"
   },
@@ -3481,16 +3490,121 @@
     "message": "Regel hinzufügen"
   },
   "dashboard_rules_createCustom": {
-    "message": "Benutzerdefinierte Regel erstellen"
+    "message": "Eigene Regel schreiben"
   },
   "dashboard_rules_startFromTemplate": {
-    "message": "Aus Vorlage starten:"
+    "message": "Mit einer Vorlage beginnen"
+  },
+  "dashboard_rules_templatesStartOff": {
+    "message": "Sie wird deaktiviert hinzugefügt, damit Sie sie zuerst ansehen können."
+  },
+  "dashboard_rules_addRuleDone": {
+    "message": "Fertig"
+  },
+  "dashboard_rules_addTemplate": {
+    "message": "Hinzufügen"
+  },
+  "dashboard_rules_wouldClose_one": {
+    "message": "Würde jetzt $count$ Tab schließen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldClose_other": {
+    "message": "Würde jetzt $count$ Tabs schließen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_one": {
+    "message": "Würde jetzt $count$ Tab gruppieren",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_other": {
+    "message": "Würde jetzt $count$ Tabs gruppieren",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_one": {
+    "message": "Würde jetzt $count$ Tab schlummern lassen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_other": {
+    "message": "Würde jetzt $count$ Tabs schlummern lassen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_one": {
+    "message": "Würde jetzt $count$ Tab aussetzen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_other": {
+    "message": "Würde jetzt $count$ Tabs aussetzen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_added": {
+    "message": "Hinzugefügt"
+  },
+  "dashboard_rules_showRule": {
+    "message": "Regel zeigen"
+  },
+  "dashboard_rules_wouldDoNothing": {
+    "message": "Jetzt nichts zu tun"
+  },
+  "dashboard_rules_testRule": {
+    "message": "Testen"
+  },
+  "dashboard_rules_runRule": {
+    "message": "Ausführen"
+  },
+  "dashboard_rules_nothingThisWeek": {
+    "message": "Diese Woche noch nichts"
+  },
+  "dashboard_rules_switchedOff": {
+    "message": "Deaktiviert"
+  },
+  "dashboard_rules_thisWeek": {
+    "message": "Diese Woche: $results$",
+    "placeholders": {
+      "results": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_moreSuggestions": {
+    "message": "Nicht sicher, was Sie hinzufügen sollen? Die Übersicht schlägt Regeln für Ihre offenen Tabs vor."
+  },
+  "dashboard_rules_moreClosed": {
+    "message": "Alles, was eine Regel schließt, bleibt 30 Tage in der Liste der geschlossenen Tabs."
   },
   "dashboard_rules_description": {
-    "message": "Erstellen Sie automatisierte Regeln zur Verwaltung Ihrer Tabs. Regeln werden der Reihe nach von oben nach unten ausgeführt. Zum Umsortieren ziehen."
-  },
-  "dashboard_rules_warning": {
-    "message": "Regeln können Tabs automatisch schließen oder ändern. Testen Sie Regeln sorgfältig, bevor Sie sie aktivieren."
+    "message": "Regeln laufen der Reihe nach von oben nach unten. Zum Ändern der Reihenfolge ziehen."
   },
   "dashboard_rules_disableAll": {
     "message": "Alle deaktivieren"
@@ -6860,18 +6974,31 @@
       }
     }
   },
-  "dashboard_rules_actionScope": {
-    "message": "[$scope$]",
-    "placeholders": {
-      "scope": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_actionKeepOldest": {
+    "message": "(den ältesten behalten)"
   },
-  "dashboard_rules_actionBy": {
-    "message": "nach $by$",
+  "dashboard_rules_actionKeepNewest": {
+    "message": "(den neuesten behalten)"
+  },
+  "dashboard_rules_actionKeepNone": {
+    "message": "(keinen behalten)"
+  },
+  "dashboard_rules_actionInEachWindow": {
+    "message": "in jedem Fenster für sich"
+  },
+  "dashboard_rules_actionByDomain": {
+    "message": "nach Domain"
+  },
+  "dashboard_rules_actionByCategory": {
+    "message": "nach Kategorie"
+  },
+  "dashboard_rules_actionByWindow": {
+    "message": "nach Fenster"
+  },
+  "dashboard_rules_actionGroupName": {
+    "message": "als „$name$“",
     "placeholders": {
-      "by": {
+      "name": {
         "content": "$1"
       }
     }

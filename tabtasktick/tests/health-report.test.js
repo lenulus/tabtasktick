@@ -4,7 +4,7 @@
  */
 
 import { jest } from '@jest/globals';
-import { getHealthReport, getSuggestedRule } from '../services/selection/healthReport.js';
+import { getHealthReport, getSuggestedRule, getTemplatePreviews } from '../services/selection/healthReport.js';
 import { getRuleTemplates } from '../services/utils/ruleTemplates.js';
 import { isSameValue } from '../services/utils/sameValue.js';
 import { addResults, getResults, removeResults } from '../services/execution/RuleResultsService.js';
@@ -178,6 +178,25 @@ describe('the rule of a suggestion', () => {
     const renamed = { ...stored, name: 'Not too many' };
     expect(suggest('tabLimit', [renamed], { tabLimit: 70 }).rule).toMatchObject({ name: 'Not too many', tabLimit: { count: 70 } });
   });
+});
+
+test('the templates say what they would do now, with what the settings protect', async () => {
+  await openWindow([
+    ['https://a.test/1'], ['https://a.test/1'], ['https://b.test/1', 0, { pinned: true }], ['https://b.test/1', 0, { pinned: true }],
+    ['https://claude.ai/chat/1'], ['https://chatgpt.com/c/1']
+  ]);
+  const tabs = await chrome.tabs.query({});
+  const preview = rule => previewRule(rule, { tabs, openTabs: tabs, chrome });
+  const getPreviews = settings => getTemplatePreviews({ settings, preview });
+
+  const previews = await getPreviews(SETTINGS);
+  expect(previews.map(({ id }) => id)).toEqual(getRuleTemplates().map(({ id }) => id));
+  expect(previews).toContainEqual({ id: 'sample_2', action: 'close-duplicates', tabs: 1 });
+  expect(previews).toContainEqual({ id: 'group_ai_chats', action: 'group', tabs: 2 });
+  expect(previews).toContainEqual({ id: 'close_ai_chats', action: 'close', tabs: 0 }); // Not old enough
+
+  const withPinned = await getPreviews({ ...SETTINGS, skipPinnedByDefault: false });
+  expect(withPinned).toContainEqual({ id: 'sample_2', action: 'close-duplicates', tabs: 2 });
 });
 
 describe('what the rules did', () => {

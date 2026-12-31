@@ -259,6 +259,7 @@ graph TB
 | **healthReport** | Selection | ruleTemplates, ruleProtection, meetingPages, lastUse, sameValue | background (messages) |
 | **ruleTemplates** | Utility | conditionFormatter, i18n | healthReport, dashboard (Rules Engine) |
 | **meetingPages** | Utility | None (pure) | ruleConditions, healthReport |
+| **reopenTabs** | Utility | messages, i18n | popup, dashboard (Closed Tabs) |
 | **sameValue** | Utility | None (pure) | healthReport, ExportImportService, background |
 | **UndoService** | Execution | ClosedTabsService, SnoozeService, serialQueue, chrome.tabs, chrome.tabGroups, chrome.storage | background (health report, "Group by Domain") |
 | **RuleResultsService** | Execution | serialQueue, chrome.storage | background (when a rule has run, health report) |
@@ -529,7 +530,7 @@ These services have no dependencies on other services (only Chrome APIs):
 6. **SuspensionService** - Thin Chrome API wrapper
 7. **groupTabs** - Self-contained grouping logic
 8. **TabTimeService** - When each tab was opened and left, and how long it has played
-9. **closedTabGroups** - What the list of closed tabs looks like (pure utility)
+9. **closedTabGroups** - What the lists of closed tabs look like, in the dashboard and the popup (pure utility)
 10. **tabLimitFormatter** - Tab limits of rules in words (pure utility)
 11. **meetingPages** - Pages of Google Meet, Zoom and Teams (pure utility)
 12. **sameValue** - Compares stored values (pure utility)

@@ -28,15 +28,28 @@ export function groupClosedTabs(closedTabs) {
     const key = [type, ruleId ?? ruleName, isJoined ? new Date(closedAt).toDateString() : closedAt].join('|');
 
     if (!groups.has(key)) {
-      groups.set(key, { key, type, ruleId, ruleName, closedAt, isOneTime: true, isWindow: true, rows: new Map() });
+      groups.set(key, { key, type, ruleId, ruleName, closedAt, isOneTime: true, isWindow: true, tabs: [] });
     }
     const group = groups.get(key);
     group.isOneTime &&= closedAt === group.closedAt;
     group.isWindow &&= tab.isWholeWindow;
-
-    const rowKey = `${closedAt}|${tab.url}`;
-    if (!group.rows.has(rowKey)) group.rows.set(rowKey, { ids: [], tab });
-    group.rows.get(rowKey).ids.push(tab.id);
+    group.tabs.push(tab);
   }
-  return [...groups.values()].map(group => ({ ...group, rows: [...group.rows.values()] }));
+  return [...groups.values()].map(({ tabs, ...group }) => ({ ...group, rows: listClosedPages(tabs) }));
+}
+
+/**
+ * Lists closed tabs by page: copies that were closed in one go are one row.
+ *
+ * @param {Object[]} closedTabs - From ClosedTabsService.getClosedTabs
+ * @returns {{ids: string[], tab: Object}[]} In the same order. `tab` is the first of the copies
+ */
+export function listClosedPages(closedTabs) {
+  const rows = new Map();
+  for (const tab of closedTabs) {
+    const key = `${tab.closedAt}|${tab.url}`;
+    if (!rows.has(key)) rows.set(key, { ids: [], tab });
+    rows.get(key).ids.push(tab.id);
+  }
+  return [...rows.values()];
 }

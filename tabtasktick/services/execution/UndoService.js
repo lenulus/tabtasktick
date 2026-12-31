@@ -122,7 +122,7 @@ export async function undo(id) {
   });
   if (!entry) throw new Error('This can no longer be undone');
 
-  const closedTabs = entry.closedAt ? (await getClosedTabs()).filter(({ closedAt }) => closedAt === entry.closedAt) : [];
+  const closedTabs = entry.closedAt ? (await getClosedTabs({ since: entry.closedAt })).filter(({ closedAt }) => closedAt === entry.closedAt) : [];
   const { reopened, failed } = await reopenTabs(closedTabs.map(tab => tab.id));
 
   const ungrouped = await ungroup(entry.grouped);

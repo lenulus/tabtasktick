@@ -185,12 +185,12 @@ test.describe('Rule timing', () => {
   test.describe('in the rule editor', () => {
     const open = async (page, extensionId) => {
       await page.goto(`chrome-extension://${extensionId}/dashboard/dashboard.html#rules`);
-      await expect(page.locator('#addRuleDropdown')).toBeVisible();
+      await expect(page.locator('#addRuleBtn')).toBeVisible();
     };
 
     test('a snooze action snoozes for as long as it says', async ({ page, extensionId }) => {
       await open(page, extensionId);
-      await page.click('#addRuleDropdown');
+      await page.click('#addRuleBtn');
       await page.click('#addCustomRuleBtn');
       await page.fill('#ruleName', 'Snooze it');
       await page.fill('.value-string', '/snooze');
@@ -219,10 +219,11 @@ test.describe('Rule timing', () => {
 
     test('templates for inactive tabs leave the tab you are reading alone', async ({ page, extensionId }) => {
       await open(page, extensionId);
+      await page.click('#addRuleBtn');
       for (const id of ['sample_4', 'sample_5', 'sample_6', 'sample_8']) {
-        await page.click('#addRuleDropdown');
-        await page.click(`.sample-rule-item[data-sample-id="${id}"]`);
-        await expect(page.locator(`.sample-rule-item[data-sample-id="${id}"]`)).toHaveCount(0);
+        const template = page.locator(`.rule-template[data-template-id="${id}"]`);
+        await template.locator('[data-action="add"]').click();
+        await expect(template.locator('[data-action="show"]')).toBeVisible();
       }
 
       const rules = await readRules(page);

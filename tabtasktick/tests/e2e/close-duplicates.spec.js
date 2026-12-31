@@ -68,7 +68,7 @@ test.describe('Close duplicates', () => {
     await openTab(testPage, '/old');
     const suspended = await testPage.evaluate(async id => (await chrome.tabs.discard(id)).id, old);
 
-    expect(await send(testPage, { action: 'closeDuplicates' })).toBe(2);
+    expect(await send(testPage, { action: 'closeDuplicates' })).toMatchObject({ closedCount: 2 });
     expect(await openTabs(testPage)).toEqual([active, suspended].sort((a, b) => a - b));
   });
 

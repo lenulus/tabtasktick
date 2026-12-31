@@ -153,6 +153,17 @@
     <!-- Quick Actions -->
     <section class="quick-actions">
       <h2 data-i18n="popup_quickActions">Quick Actions</h2>
+      <!-- What "Close Duplicates" has closed -->
+      <div class="closed-duplicates" id="closedDuplicates" hidden>
+        <div class="closed-duplicates-header">
+          <p id="closedDuplicatesText" role="status"></p>
+          <button class="manage-link" id="showClosedDuplicates" aria-expanded="false" aria-controls="closedDuplicatesList"></button>
+          <button class="manage-link" id="reopenDuplicates" data-i18n="dashboard_closed_reopenAll">Reopen All</button>
+        </div>
+        <ul class="closed-pages" id="closedDuplicatesList" hidden>
+          <!-- Closed tabs will be populated here -->
+        </ul>
+      </div>
       <div class="action-buttons">
         <button class="action-btn primary" id="closeDuplicates">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -199,6 +210,16 @@
       </div>
     </section>
 
+    <!-- What rules closed today. Below the buttons, because it comes and goes -->
+    <section id="closedTodaySection" hidden>
+      <div class="section-header">
+        <h2 data-i18n="popup_closedToday">Closed by your rules today</h2>
+        <button class="manage-link" id="showAllClosed" data-i18n="popup_closedToday_seeAll">See All</button>
+      </div>
+      <ul class="closed-pages" id="closedTodayList">
+        <!-- Closed tabs will be populated here -->
+      </ul>
+    </section>
 
     <!-- Active Rules -->
     <section class="active-rules">

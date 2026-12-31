@@ -165,6 +165,21 @@ describe('what is remembered', () => {
     expect(await closedPages()).toEqual(pages('c', 'b'));
   });
 
+  test('can be read from a time on, which is all that the popup needs', async () => {
+    const { tabIds } = browser.openWindow(pages('a', 'b', 'c', 'd'));
+    const times = [];
+    for (const tabId of tabIds.slice(0, 3)) {
+      times.push(now);
+      await TabActions.closeTabs([tabId], { closedBy: { type: 'user', time: now } });
+      await settled();
+      now += DAY;
+    }
+    const since = async time => (await ClosedTabs.getClosedTabs({ since: time })).map(({ url }) => url);
+    expect(await since(times[1])).toEqual(pages('c', 'b')); // Including those of that moment
+    expect(await since(times[1] + 1)).toEqual(pages('c'));
+    expect(await since(now)).toEqual([]);
+  });
+
   test('the oldest go if there are too many', async () => {
     const { pruneClosedTabs, saveClosedTabs } = await import('../services/utils/storage-queries.js');
     await saveClosedTabs([1, 2, 3, 4].map(n => ({ id: `${now + n}-x`, url: page(n), closedAt: now + n })));

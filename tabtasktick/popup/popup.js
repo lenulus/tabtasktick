@@ -20,6 +20,7 @@ import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 import { groupSnoozedByPeriod } from '../services/utils/snoozedPeriods.js';
 import { sendMessage } from '../services/utils/messages.js';
 import { undo } from '../services/utils/undo.js';
+import { initializeClosedTabs, loadClosedToday, showClosedDuplicates } from './popup-closed-tabs.js';
 import * as ReviewPromptService from '../services/execution/ReviewPromptService.js';
 
 // Initialize console capture immediately
@@ -122,6 +123,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   // (implementation plan §6.2).
   await maybeShowReviewPrompt();
   await loadTestModeStatus();
+  initializeClosedTabs({ showNotification, showAll: () => openDashboard('closed'), onReopened: loadStatistics });
+  await loadClosedToday();
   await loadCollectionsAndTasks();
   await loadStatistics();
   await loadRules();
@@ -140,6 +143,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadCollectionsAndTasks();
     await loadStatistics();
     await loadSnoozedTabs();
+    await loadClosedToday();
   }, 5000);
 });
 
@@ -749,14 +753,10 @@ async function handleCloseDuplicates() {
     const button = elements.closeDuplicates;
     button.disabled = true;
     
-    const count = await sendMessage({ action: 'closeDuplicates' });
-    
-    if (count > 0) {
-      showNotification(tPlural('popup_notify_closedDuplicates', count), 'success');
-    } else {
-      showNotification(t('popup_notify_noDuplicates'), 'info');
-    }
+    const { closedCount, closedAt } = await sendMessage({ action: 'closeDuplicates' });
 
+    if (closedCount === 0) showNotification(t('popup_notify_noDuplicates'), 'info');
+    await showClosedDuplicates(closedCount, closedAt);
     await loadStatistics();
   } catch (error) {
     console.error('Failed to close duplicates:', error);

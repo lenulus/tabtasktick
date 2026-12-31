@@ -427,11 +427,12 @@ export function deleteFromStore(store, key) {
  * Helper for loading all data
  *
  * @param {IDBObjectStore} store - Object store to query
+ * @param {IDBKeyRange} [keys] - Only those with these keys
  * @returns {Promise<Array>} All records
  */
-export function getAllFromStore(store) {
+export function getAllFromStore(store, keys) {
   return new Promise((resolve, reject) => {
-    const request = store.getAll();
+    const request = store.getAll(keys);
 
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(new Error(`GetAll operation failed: ${request.error?.message || 'Unknown error'}`));

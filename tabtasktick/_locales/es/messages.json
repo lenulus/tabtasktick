@@ -349,6 +349,18 @@
   "popup_quickActions": {
     "message": "Acciones rápidas"
   },
+  "popup_closedToday": {
+    "message": "Cerradas hoy por tus reglas"
+  },
+  "popup_closedToday_seeAll": {
+    "message": "Ver todas"
+  },
+  "popup_closedDuplicates_show": {
+    "message": "Ver cuáles"
+  },
+  "popup_closedDuplicates_hide": {
+    "message": "Ocultar lista"
+  },
   "popup_action_closeDuplicates": {
     "message": "Cerrar duplicadas"
   },
@@ -3585,9 +3597,6 @@
   "dashboard_rules_title": {
     "message": "Motor de reglas"
   },
-  "dashboard_rules_runNow": {
-    "message": "Ejecutar reglas ahora"
-  },
   "dashboard_rules_purgeAll": {
     "message": "Eliminar todas"
   },
@@ -3598,16 +3607,153 @@
     "message": "Añadir regla"
   },
   "dashboard_rules_createCustom": {
-    "message": "Crear regla personalizada"
+    "message": "Escribir tu propia regla"
   },
   "dashboard_rules_startFromTemplate": {
-    "message": "Empezar desde una plantilla:"
+    "message": "Empezar con una plantilla"
+  },
+  "dashboard_rules_templatesStartOff": {
+    "message": "Se añade desactivada, para que puedas revisarla primero."
+  },
+  "dashboard_rules_addRuleDone": {
+    "message": "Listo"
+  },
+  "dashboard_rules_addTemplate": {
+    "message": "Añadir"
+  },
+  "dashboard_rules_wouldClose_one": {
+    "message": "Cerraría $count$ pestaña ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldClose_many": {
+    "message": "Cerraría $count$ pestañas ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldClose_other": {
+    "message": "Cerraría $count$ pestañas ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_one": {
+    "message": "Agruparía $count$ pestaña ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_many": {
+    "message": "Agruparía $count$ pestañas ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_other": {
+    "message": "Agruparía $count$ pestañas ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_one": {
+    "message": "Pospondría $count$ pestaña ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_many": {
+    "message": "Pospondría $count$ pestañas ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_other": {
+    "message": "Pospondría $count$ pestañas ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_one": {
+    "message": "Suspendería $count$ pestaña ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_many": {
+    "message": "Suspendería $count$ pestañas ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_other": {
+    "message": "Suspendería $count$ pestañas ahora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_added": {
+    "message": "Añadida"
+  },
+  "dashboard_rules_showRule": {
+    "message": "Ver regla"
+  },
+  "dashboard_rules_wouldDoNothing": {
+    "message": "Nada que hacer ahora"
+  },
+  "dashboard_rules_testRule": {
+    "message": "Probar"
+  },
+  "dashboard_rules_runRule": {
+    "message": "Ejecutar"
+  },
+  "dashboard_rules_nothingThisWeek": {
+    "message": "Nada esta semana todavía"
+  },
+  "dashboard_rules_switchedOff": {
+    "message": "Desactivada"
+  },
+  "dashboard_rules_thisWeek": {
+    "message": "Esta semana: $results$",
+    "placeholders": {
+      "results": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_moreSuggestions": {
+    "message": "¿No sabes qué añadir? El resumen sugiere reglas para las pestañas que tienes abiertas."
+  },
+  "dashboard_rules_moreClosed": {
+    "message": "Todo lo que cierra una regla queda 30 días en la lista de pestañas cerradas."
   },
   "dashboard_rules_description": {
-    "message": "Crea reglas automatizadas para gestionar tus pestañas. Las reglas se ejecutan en orden, de arriba abajo. Arrastra para reordenar."
-  },
-  "dashboard_rules_warning": {
-    "message": "Las reglas pueden cerrar o modificar pestañas automáticamente. Prueba las reglas con cuidado antes de activarlas."
+    "message": "Las reglas se ejecutan en orden, de arriba abajo. Arrástralas para cambiar el orden."
   },
   "dashboard_rules_disableAll": {
     "message": "Desactivar todas"
@@ -7135,18 +7281,31 @@
       }
     }
   },
-  "dashboard_rules_actionScope": {
-    "message": "[$scope$]",
-    "placeholders": {
-      "scope": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_actionKeepOldest": {
+    "message": "(conservar la más antigua)"
   },
-  "dashboard_rules_actionBy": {
-    "message": "por $by$",
+  "dashboard_rules_actionKeepNewest": {
+    "message": "(conservar la más reciente)"
+  },
+  "dashboard_rules_actionKeepNone": {
+    "message": "(no conservar ninguna)"
+  },
+  "dashboard_rules_actionInEachWindow": {
+    "message": "en cada ventana por separado"
+  },
+  "dashboard_rules_actionByDomain": {
+    "message": "por dominio"
+  },
+  "dashboard_rules_actionByCategory": {
+    "message": "por categoría"
+  },
+  "dashboard_rules_actionByWindow": {
+    "message": "por ventana"
+  },
+  "dashboard_rules_actionGroupName": {
+    "message": "como «$name$»",
     "placeholders": {
-      "by": {
+      "name": {
         "content": "$1"
       }
     }

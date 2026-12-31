@@ -28,8 +28,13 @@ beforeEach(() => {
       <input type="checkbox" id="ruleEnabled">
       <button id="saveRuleBtn"></button>
     </div>
-    <div id="rulesList"></div>
-    <div id="rulesEmptyState"></div>`;
+    <div id="rules">
+      <button id="addRuleBtn"></button>
+      <div id="addRulePanel" hidden><ul id="ruleTemplates"></ul></div>
+      <div class="rules-header"></div>
+      <div id="rulesList"></div>
+      <div id="rulesEmptyState"></div>
+    </div>`;
   browser = createFakeBrowser();
   savedRule = null;
   globalThis.chrome = {
@@ -39,7 +44,7 @@ beforeEach(() => {
       sendMessage: async ({ action, rule }) => {
         if (action === 'addRule') savedRule = structuredClone(rule);
         if (action === 'getSettings') return { settings: { skipPinnedByDefault: false, keepGroupsByDefault: false } };
-        return action === 'getRules' ? [] : { success: true };
+        return ['getRules', 'getRuleResults'].includes(action) ? [] : { success: true };
       }
     }
   };

@@ -286,6 +286,18 @@
   "popup_quickActions": {
     "message": "빠른 작업"
   },
+  "popup_closedToday": {
+    "message": "오늘 규칙이 닫은 탭"
+  },
+  "popup_closedToday_seeAll": {
+    "message": "모두 보기"
+  },
+  "popup_closedDuplicates_show": {
+    "message": "목록 보기"
+  },
+  "popup_closedDuplicates_hide": {
+    "message": "목록 숨기기"
+  },
   "popup_action_closeDuplicates": {
     "message": "중복 닫기"
   },
@@ -3450,9 +3462,6 @@
   "dashboard_rules_title": {
     "message": "규칙 엔진"
   },
-  "dashboard_rules_runNow": {
-    "message": "지금 규칙 실행"
-  },
   "dashboard_rules_purgeAll": {
     "message": "모두 삭제"
   },
@@ -3463,16 +3472,121 @@
     "message": "규칙 추가"
   },
   "dashboard_rules_createCustom": {
-    "message": "사용자 지정 규칙 만들기"
+    "message": "직접 규칙 만들기"
   },
   "dashboard_rules_startFromTemplate": {
-    "message": "템플릿으로 시작:"
+    "message": "템플릿으로 시작하기"
+  },
+  "dashboard_rules_templatesStartOff": {
+    "message": "먼저 살펴볼 수 있도록 비활성화된 상태로 추가됩니다."
+  },
+  "dashboard_rules_addRuleDone": {
+    "message": "완료"
+  },
+  "dashboard_rules_addTemplate": {
+    "message": "추가"
+  },
+  "dashboard_rules_wouldClose_one": {
+    "message": "지금 탭 $count$개를 닫습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldClose_other": {
+    "message": "지금 탭 $count$개를 닫습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_one": {
+    "message": "지금 탭 $count$개를 그룹화합니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_other": {
+    "message": "지금 탭 $count$개를 그룹화합니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_one": {
+    "message": "지금 탭 $count$개를 미룹니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_other": {
+    "message": "지금 탭 $count$개를 미룹니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_one": {
+    "message": "지금 탭 $count$개를 일시 중단합니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_other": {
+    "message": "지금 탭 $count$개를 일시 중단합니다",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_added": {
+    "message": "추가됨"
+  },
+  "dashboard_rules_showRule": {
+    "message": "규칙 보기"
+  },
+  "dashboard_rules_wouldDoNothing": {
+    "message": "지금은 할 일 없음"
+  },
+  "dashboard_rules_testRule": {
+    "message": "테스트"
+  },
+  "dashboard_rules_runRule": {
+    "message": "실행"
+  },
+  "dashboard_rules_nothingThisWeek": {
+    "message": "이번 주에는 아직 없음"
+  },
+  "dashboard_rules_switchedOff": {
+    "message": "비활성화됨"
+  },
+  "dashboard_rules_thisWeek": {
+    "message": "이번 주: $results$",
+    "placeholders": {
+      "results": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_moreSuggestions": {
+    "message": "무엇을 추가할지 모르겠나요? 개요에서 지금 열린 탭에 맞는 규칙을 제안합니다."
+  },
+  "dashboard_rules_moreClosed": {
+    "message": "규칙이 닫은 탭은 모두 닫은 탭 목록에 30일 동안 남습니다."
   },
   "dashboard_rules_description": {
-    "message": "탭을 관리할 자동 규칙을 만드세요. 규칙은 위에서 아래로 순서대로 실행됩니다. 드래그하여 순서를 변경하세요."
-  },
-  "dashboard_rules_warning": {
-    "message": "규칙은 자동으로 탭을 닫거나 수정할 수 있습니다. 활성화하기 전에 규칙을 신중하게 테스트하세요."
+    "message": "규칙은 위에서 아래로 차례대로 실행됩니다. 끌어서 순서를 바꿀 수 있습니다."
   },
   "dashboard_rules_disableAll": {
     "message": "모두 비활성화"
@@ -6842,18 +6956,31 @@
       }
     }
   },
-  "dashboard_rules_actionScope": {
-    "message": "[$scope$]",
-    "placeholders": {
-      "scope": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_actionKeepOldest": {
+    "message": "(가장 오래된 것 유지)"
   },
-  "dashboard_rules_actionBy": {
-    "message": "$by$ 기준",
+  "dashboard_rules_actionKeepNewest": {
+    "message": "(가장 최근 것 유지)"
+  },
+  "dashboard_rules_actionKeepNone": {
+    "message": "(하나도 남기지 않음)"
+  },
+  "dashboard_rules_actionInEachWindow": {
+    "message": "(창별로)"
+  },
+  "dashboard_rules_actionByDomain": {
+    "message": "(도메인별)"
+  },
+  "dashboard_rules_actionByCategory": {
+    "message": "(카테고리별)"
+  },
+  "dashboard_rules_actionByWindow": {
+    "message": "(창별)"
+  },
+  "dashboard_rules_actionGroupName": {
+    "message": "(“$name$”(으)로)",
     "placeholders": {
-      "by": {
+      "name": {
         "content": "$1"
       }
     }

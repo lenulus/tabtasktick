@@ -67,8 +67,8 @@ test('saving a rule that was not changed leaves it as it was', async ({ testPage
 
 test('a template is added switched off, and can be edited and saved without losing anything', async ({ testPage, context, extensionId }) => {
   const dashboard = await openDashboard(context, extensionId, 'rules');
-  await dashboard.click('#addRuleDropdown');
-  await dashboard.locator('.sample-rule-item').first().click();
+  await dashboard.click('#addRuleBtn');
+  await dashboard.locator('.rule-template [data-action="add"]').first().click();
   await expect(dashboard.locator('.rule-card')).toHaveCount(1);
   await expect(dashboard.locator('.rule-card .rule-switch input')).not.toBeChecked();
   await expect(dashboard.locator('.notification')).toContainText('switched off');
