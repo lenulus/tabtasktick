@@ -336,7 +336,7 @@ class CollectionSelectorController {
     const container = document.getElementById('collections-list');
     container.innerHTML = `
       <div class="empty-state">
-        <p style="color: var(--error-color);">${escapeHtml(message)}</p>
+        <p style="color: var(--danger-text);">${escapeHtml(message)}</p>
       </div>
     `;
   }

@@ -76,6 +76,8 @@ async function loadSettings() {
     const { settings } = await sendMessage({ action: 'getSettings' });
 
     // Apply valid settings to UI
+    document.getElementById('theme').value = settings.theme || 'system';
+
     const skipPinnedCheckbox = document.getElementById('skipPinnedByDefault');
     if (skipPinnedCheckbox) {
       skipPinnedCheckbox.checked = settings.skipPinnedByDefault ?? true;
@@ -277,6 +279,11 @@ function openDashboard() {
 // ============================================================================
 
 function setupEventListeners() {
+  // Every open page notices the change by itself (see lib/theme.js)
+  document.getElementById('theme').addEventListener('change', (e) => {
+    saveSetting('theme', e.target.value);
+  });
+
   // Tab Behavior settings
   const skipPinnedCheckbox = document.getElementById('skipPinnedByDefault');
   if (skipPinnedCheckbox) {

@@ -1,0 +1,197 @@
+/*
+ * All colors of the extension, for light and dark
+ *
+ * Every page loads this file first. `light-dark(a, b)` takes the first color in light mode and the
+ * second in dark mode. Which one it is depends on `color-scheme`: that of the computer, unless the
+ * user has chosen one in the settings (see lib/theme.js, which sets `data-theme`).
+ *
+ * Do not write colors anywhere else: use the names below. tests/theme.test.js checks it.
+ *
+ *   --bg-…       surfaces, from the page (lowest) to what is pressed
+ *   --text-…     text and icons
+ *   --border-…   lines
+ *   --primary-…  the purple of TabTaskTick. As text it needs --primary-text, which is lighter in dark mode
+ *   --info-…, --success-…, --warning-…, --danger-…   blue, green, yellow and red. Each has
+ *                -text (readable on every surface and on -bg), -bg, -border, and -fill for buttons
+ *                and dots, with --on-color as text
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces */
+  --bg-page: light-dark(#f5f7fa, #14171c);
+  --bg-primary: light-dark(#ffffff, #1e222a);
+  --bg-secondary: light-dark(#f8f9fa, #262b34);
+  --bg-tertiary: light-dark(#f0f0f0, #2c323d);
+  --bg-hover: light-dark(#e9ecef, #343b47);
+  --bg-active: light-dark(#dee2e6, #3e4654);
+  --bg-off: light-dark(#cccccc, #59626f); /* A switch that is off */
+  --bg-shade: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06)); /* On top of any color */
+  --bg-shade-strong: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.12));
+  --bg-glass: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08));
+  --bg-backdrop: light-dark(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.65)); /* Behind a dialog */
+  --bg-select: light-dark(ButtonFace, #1e222a);
+  --bg-button: light-dark(ButtonFace, #343b47);
+  --bg-icon: light-dark(transparent, #d5dae2); /* Behind the icons of web pages */
+  --bg-tooltip: light-dark(rgba(0, 0, 0, 0.83), #454e5d);
+
+  /* Text */
+  --text-primary: light-dark(#2c3e50, #e4e8ee);
+  --text-body: light-dark(#495057, #c6cdd7);
+  --text-secondary: light-dark(#6c757d, #a5aebc);
+  --text-muted: light-dark(#999999, #98a1af);
+  --text-neutral: light-dark(#333333, #e4e8ee); /* The dashboard uses grays without blue */
+  --text-neutral-secondary: light-dark(#666666, #a5aebc);
+  --on-color: #ffffff; /* On -fill colors and gradients */
+  --on-color-secondary: rgba(255, 255, 255, 0.8);
+  --on-color-tint: rgba(255, 255, 255, 0.2);
+  --on-color-tint-strong: rgba(255, 255, 255, 0.3);
+  --on-bright: #000000; /* On --warning-fill */
+
+  --neutral-fill: light-dark(#6c757d, #646e7d); /* With --on-color as text */
+
+  /* Lines */
+  --border-light: light-dark(#e9ecef, #323945);
+  --border-color: light-dark(#dee2e6, #3b4350);
+  --border-neutral: light-dark(#e0e0e0, #3b4350);
+  --border-strong: light-dark(#d1d5db, #4d5665);
+  --border-hover: light-dark(#adb5bd, #6a7484);
+
+  /* Purple */
+  --primary-color: #667eea;
+  --primary-hover: #5a67d8;
+  --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --primary-gradient-hover: linear-gradient(135deg, #5a67d8 0%, #6b42a0 100%);
+  --primary-gradient-text: linear-gradient(135deg, light-dark(#667eea, #93a4fb) 0%, light-dark(#764ba2, #b895e0) 100%);
+  --primary-text: light-dark(#667eea, #9dabf8);
+  --primary-text-hover: light-dark(#5a67d8, #b6c1fb);
+  --primary-border: light-dark(rgba(102, 126, 234, 0.25), rgba(102, 126, 234, 0.5));
+  --primary-tint: light-dark(rgba(102, 126, 234, 0.08), rgba(102, 126, 234, 0.18)); /* On top of any color */
+  --primary-tint-strong: light-dark(rgba(102, 126, 234, 0.1), rgba(102, 126, 234, 0.2));
+  --primary-bg: light-dark(#f1f4ff, #252c47);
+  --primary-bg-strong: light-dark(#e8eeff, #2f385b);
+  --primary-ring: light-dark(rgba(102, 126, 234, 0.1), rgba(102, 126, 234, 0.35)); /* Around what has the focus */
+  --primary-glow: rgba(102, 126, 234, 0.3);
+
+  /* Blue */
+  --info-text: light-dark(#1565c0, #8abcff);
+  --info-text-strong: light-dark(#1e40af, #b5d4ff);
+  --info-bg: light-dark(#e3f2fd, #1d3046);
+  --info-bg-hover: light-dark(#bbdefb, #28425f);
+  --info-bg-soft: light-dark(#f0f7ff, #202a3a);
+  --info-border: light-dark(#90caf9, #3a5f86);
+  --info-fill: #1a73e8;
+  --info-fill-hover: #1a63c8;
+
+  /* Green */
+  --success-text: light-dark(#2e7d32, #85d391);
+  --success-text-strong: light-dark(#065f46, #a6e3b0);
+  --success-bg: light-dark(#e8f5e9, #1d3526);
+  --success-border: light-dark(#4caf50, #3d7747);
+  --success-fill: light-dark(#28a745, #2b9145);
+
+  /* Yellow */
+  --warning-text: light-dark(#856404, #f0cb62);
+  --warning-bg: light-dark(#fff3cd, #3a311a);
+  --warning-bg-soft: light-dark(#fff8e1, #302a1c);
+  --warning-border: light-dark(#ffc107, #87701f);
+  --warning-fill: light-dark(#ffb300, #e0a416); /* With --on-bright as text */
+  --warning-fill-hover: light-dark(#ffa000, #f0b429);
+
+  /* Orange */
+  --orange-text: light-dark(#e65100, #ffb27d);
+  --orange-bg: light-dark(#fff3e0, #40301f);
+  --orange-border: light-dark(#ff9800, #8f6230);
+
+  /* Red */
+  --danger-text: light-dark(#c62828, #ff9d97);
+  --danger-text-strong: light-dark(#8a1c1c, #ffbdb8);
+  --danger-bg: light-dark(#fee2e2, #42262a);
+  --danger-border: light-dark(#f5c6cb, #71414a);
+  --danger-fill: light-dark(#dc3545, #cf3d4c);
+  --danger-fill-hover: #c82333;
+  --danger-glow: rgba(220, 53, 69, 0.3);
+
+  /* Violet */
+  --violet-text: light-dark(#7b1fa2, #dcaeea);
+  --violet-bg: light-dark(#f3e5f5, #38293f);
+
+  /* Priorities and states of tasks, with --on-color as text */
+  --priority-critical: #f5576c;
+  --priority-high: #fa709a;
+  --priority-medium: #667eea;
+  --priority-low: #4facfe;
+  --status-open: #667eea;
+  --status-active: #4facfe;
+  --status-fixed: light-dark(#43e97b, #2b9145);
+  --status-abandoned: light-dark(#999999, #646e7d);
+
+  /* Charts */
+  --chart-1: rgba(102, 126, 234, 0.8);
+  --chart-2: rgba(245, 87, 108, 0.8);
+  --chart-3: rgba(240, 147, 251, 0.8);
+  --chart-4: rgba(79, 172, 254, 0.8);
+  --chart-5: rgba(250, 112, 154, 0.8);
+  --chart-opened: #667eea;
+  --chart-opened-fill: rgba(102, 126, 234, 0.1);
+  --chart-closed: #f5576c;
+  --chart-closed-fill: rgba(245, 87, 108, 0.1);
+
+  /* Icons of the numbers on the overview */
+  --gradient-pink: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  --gradient-blue: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  --gradient-sunset: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+
+  /* Shadows */
+  --shadow-soft: light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.25));
+  --shadow-color: light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.35));
+  --shadow-strong: light-dark(rgba(0, 0, 0, 0.17), rgba(0, 0, 0, 0.5));
+  --shadow-deep: light-dark(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.65));
+
+  /* Scrollbars */
+  --scrollbar-track: light-dark(#f1f1f1, #1e222a);
+  --scrollbar-thumb: light-dark(#888888, #59626f);
+  --scrollbar-thumb-hover: light-dark(#555555, #7b8594);
+
+  /* Source code */
+  --code-text: light-dark(#24292e, #e1e4e8);
+  --code-keyword: light-dark(#d73a49, #f97583);
+  --code-string: light-dark(#032f62, #9ecbff);
+  --code-number: light-dark(#005cc5, #79b8ff);
+  --code-identifier: light-dark(#6f42c1, #b392f0);
+  --code-comment: light-dark(#6a737d, #8b949e);
+  --code-regex: light-dark(#22863a, #85e89d);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Fields and buttons that have no color of their own. Chrome's dark ones are of a brownish gray */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea) {
+  background-color: var(--bg-primary);
+}
+
+:where(select) {
+  background-color: var(--bg-select);
+}
+
+:where(button) {
+  background-color: var(--bg-button);
+}
+
+/* Icons of web pages are made for light surfaces: many are black. In dark mode they get a light tile */
+:where(img[src*="/_favicon/"]) {
+  background-color: var(--bg-icon);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--bg-icon);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--scrollbar-track);
+}

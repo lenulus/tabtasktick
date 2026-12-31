@@ -3,6 +3,7 @@
 
 import state from '../core/state.js';
 import { showNotification } from '../core/shared-utils.js';
+import { STATUS_COLORS } from '../core/utils.js';
 import {
   loadTasksData,
   openTaskTabs,
@@ -16,16 +17,16 @@ import {
 } from './tasks-base.js';
 import keyboardShortcuts from '../keyboard-shortcuts.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
-import { escapeHtml, safeColor } from '../../../services/utils/html.js';
+import { escapeHtml } from '../../../services/utils/html.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 import { countLinkedTabs } from '../../../services/utils/tab-snapshot.js';
 
 // Kanban columns, one for each status
 const KANBAN_COLUMNS = [
-  { id: 'open', color: '#667eea' },
-  { id: 'active', color: '#4facfe' },
-  { id: 'fixed', color: '#43e97b' },
-  { id: 'abandoned', color: '#999' }
+  { id: 'open', color: STATUS_COLORS.open },
+  { id: 'active', color: STATUS_COLORS.active },
+  { id: 'fixed', color: STATUS_COLORS.fixed },
+  { id: 'abandoned', color: STATUS_COLORS.abandoned }
 ];
 
 // ============================================================================
@@ -81,7 +82,7 @@ function renderKanbanBoard(tasks, collections) {
 
     html += `
       <div class="kanban-column" data-status="${escapeHtml(column.id)}">
-        <div class="kanban-column-header" style="background-color: ${safeColor(column.color, '#999')}">
+        <div class="kanban-column-header" style="background-color: ${escapeHtml(column.color)}">
           <h3>${escapeHtml(columnTitle)}</h3>
           <span class="kanban-column-count">${columnTasks.length}</span>
         </div>

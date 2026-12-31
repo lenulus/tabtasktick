@@ -4,6 +4,7 @@
   "version": "1.5.0",
   "description": "__MSG_appDesc__",
   "default_locale": "en",
+  "minimum_chrome_version": "123",
   "permissions": [
     "tabs",
     "tabGroups",

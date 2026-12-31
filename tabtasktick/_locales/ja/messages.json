@@ -1054,6 +1054,24 @@
   "options_tab_about": {
     "message": "情報"
   },
+  "options_section_appearance": {
+    "message": "外観"
+  },
+  "options_theme_label": {
+    "message": "ライトまたはダーク"
+  },
+  "options_theme_desc": {
+    "message": "ポップアップ、サイドパネル、ダッシュボードの見た目"
+  },
+  "options_theme_system": {
+    "message": "コンピューターに合わせる（デフォルト）"
+  },
+  "options_theme_light": {
+    "message": "ライト"
+  },
+  "options_theme_dark": {
+    "message": "ダーク"
+  },
   "options_section_tabBehavior": {
     "message": "タブの動作"
   },

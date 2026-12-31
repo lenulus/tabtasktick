@@ -1274,7 +1274,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     console.error('[Panel] Initialization failed:', error);
     // Show error in UI (last-resort diagnostic; t() degrades to the key if i18n is unavailable)
     document.body.innerHTML = `
-      <div style="padding: 20px; color: red;">
+      <div style="padding: 20px; color: var(--danger-text);">
         <h2>${t('sidepanel_panel_initError')}</h2>
         <pre>${escapeHtml(error.message)}\n${escapeHtml(error.stack)}</pre>
       </div>

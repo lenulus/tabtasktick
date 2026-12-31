@@ -1072,6 +1072,24 @@
   "options_tab_about": {
     "message": "Über"
   },
+  "options_section_appearance": {
+    "message": "Darstellung"
+  },
+  "options_theme_label": {
+    "message": "Hell oder dunkel"
+  },
+  "options_theme_desc": {
+    "message": "Wie Popup, Seitenleiste und Dashboard aussehen"
+  },
+  "options_theme_system": {
+    "message": "Wie Ihr Computer (Standard)"
+  },
+  "options_theme_light": {
+    "message": "Hell"
+  },
+  "options_theme_dark": {
+    "message": "Dunkel"
+  },
   "options_section_tabBehavior": {
     "message": "Tab-Verhalten"
   },

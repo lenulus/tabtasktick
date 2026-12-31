@@ -108,7 +108,6 @@ export const LIMITS = {
 
 // Default settings
 export const DEFAULT_SETTINGS = {
-  theme: 'light',
   autoCloseEnabled: false,
   showNotifications: true,
   defaultSnoozeMinutes: 60,

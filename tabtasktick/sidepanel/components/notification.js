@@ -152,9 +152,9 @@ const notificationStyles = `
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: white;
+  background: var(--bg-primary);
   border-radius: 6px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 6px -1px var(--shadow-color), 0 2px 4px -1px var(--shadow-soft);
   min-width: 300px;
   max-width: 350px;
   opacity: 0;
@@ -206,27 +206,27 @@ const notificationStyles = `
 }
 
 .notification-success {
-  border-left: 4px solid var(--success-color);
+  border-left: 4px solid var(--success-fill);
 }
 
 .notification-success .notification-icon {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .notification-error {
-  border-left: 4px solid var(--error-color);
+  border-left: 4px solid var(--danger-fill);
 }
 
 .notification-error .notification-icon {
-  color: var(--error-color);
+  color: var(--danger-text);
 }
 
 .notification-info {
-  border-left: 4px solid var(--info-color);
+  border-left: 4px solid var(--info-fill);
 }
 
 .notification-info .notification-icon {
-  color: var(--info-color);
+  color: var(--info-text);
 }
 `;
 

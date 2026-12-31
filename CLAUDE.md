@@ -109,6 +109,8 @@
 /popup/                  # THIN presentation layer
 /dashboard/              # THIN presentation layer
 /background.js           # THIN coordinator - calls services
+/components/theme.css    # ALL colors, for light and dark
+/lib/theme.js           # Applies the choice of light or dark, on every page
 /lib/engine.js          # Rules engine - does selection, calls execution services
 /lib/scheduler.js       # Decides when rules run (immediate, repeat, once)
 ```
@@ -677,6 +679,20 @@ card.innerHTML = `
 
 ---
 
+#### components/theme.css and lib/theme.js
+
+**Purpose**: Light and dark. `theme.css` has every color under a name, with a value for each (`light-dark(light, dark)`). Pages follow the computer, unless the user has chosen one in the settings (`settings.theme`)
+
+**Rules**:
+- Never write a color anywhere else, also not in a `style` attribute or in HTML that JavaScript puts together: use `var(--…)`. `npm test` finds colors in other files, names that do not exist, and texts that could not be read (`tests/theme.test.js`). Only colors that are data stay as they are, such as those of tab groups and collections
+- Choose a name by what it is for, not by how it looks. The comment at the top of `theme.css` says what each kind is for. `--primary-color` is for surfaces and lines; as text it is `--primary-text`
+- On a filled button or badge the text is `--on-color`, which is white in both modes. `--bg-primary` is not: it is dark in dark mode
+- Every page loads both files first in its `<head>`. `theme.js` is not a module, because modules run after the page is shown: the page would be white for a moment
+- What is drawn on a canvas does not know the names. Get the color with `getComputedStyle`, and draw again on the `themechange` event of the document (see the charts in `overview.js`)
+- `light-dark()` needs Chrome 123 (`minimum_chrome_version` in the manifest)
+
+---
+
 #### dueDate.js
 
 **Purpose**: Due dates that are the same day in every time zone, and wherever they are entered and shown
@@ -895,6 +911,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Describe a rule condition | `describeConditions` (in `conditionFormatter`) |
 | Close tabs in a service | `removeTabs` (in `closingTabs`) |
 | Insert a value into HTML | `escapeHtml` / `safeColor` (in `html.js`) |
+| Use a color | A name from `components/theme.css` |
 | Show the icon of a page | `getFaviconUrl` (in `favicon.js`) |
 | Show, edit or compare a due date | `dueDate` |
 | Send a message to the background | `sendMessage` (in `messages.js`) |

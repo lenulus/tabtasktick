@@ -140,6 +140,7 @@ function createInitialState() {
     activityLog: [], // Track recent activities
     testEngine: 'v1', // Track which engine to use for tests
     settings: {
+      theme: 'system', // Or 'light' or 'dark' (see lib/theme.js)
       skipPinnedByDefault: true, // Safe default: protect pinned tabs
       autoCloseEnabled: true,
       autoGroupEnabled: true,

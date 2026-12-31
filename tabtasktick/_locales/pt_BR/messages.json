@@ -1263,6 +1263,24 @@
   "options_tab_about": {
     "message": "Sobre"
   },
+  "options_section_appearance": {
+    "message": "Aparência"
+  },
+  "options_theme_label": {
+    "message": "Claro ou escuro"
+  },
+  "options_theme_desc": {
+    "message": "Aparência do popup, do painel lateral e do Painel"
+  },
+  "options_theme_system": {
+    "message": "Igual ao seu computador (padrão)"
+  },
+  "options_theme_light": {
+    "message": "Claro"
+  },
+  "options_theme_dark": {
+    "message": "Escuro"
+  },
   "options_section_tabBehavior": {
     "message": "Comportamento das abas"
   },
