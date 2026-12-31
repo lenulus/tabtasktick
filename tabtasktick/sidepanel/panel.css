@@ -1,25 +1,6 @@
 /* TabTaskTick Side Panel Styles */
 
 :root {
-  /* Color Palette - Matching TabTaskTick Brand */
-  --primary-color: #667eea;
-  --primary-hover: #5a67d8;
-  --accent-dark: #764ba2;
-  --secondary-color: #6c757d;
-  --success-color: #10b981;
-  --warning-color: #f59e0b;
-  --error-color: #ef4444;
-  --info-color: #3b82f6;
-
-  /* Neutral Colors */
-  --bg-primary: #ffffff;
-  --bg-secondary: #f8f9fa;
-  --bg-tertiary: #f0f0f0;
-  --border-color: #dee2e6;
-  --text-primary: #2c3e50;
-  --text-secondary: #6c757d;
-  --text-muted: #999999;
-
   /* Spacing - Compact desktop-optimized scale (matches popup) */
   --spacing-xs: 2px;
   --spacing-sm: 4px;
@@ -33,9 +14,9 @@
   --radius-lg: 8px;
 
   /* Shadows - Lighter desktop treatment (matches popup) */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.12);
+  --shadow-sm: 0 1px 2px 0 var(--shadow-soft);
+  --shadow-md: 0 2px 4px var(--shadow-color);
+  --shadow-lg: 0 4px 8px var(--shadow-color);
 
   /* Typography */
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -59,7 +40,7 @@ body {
   font-family: var(--font-family);
   font-size: var(--font-size-base);
   color: var(--text-primary);
-  background: var(--bg-secondary);
+  background: var(--bg-page);
   min-width: var(--panel-min-width);
   overflow-x: hidden;
 }
@@ -144,8 +125,8 @@ body {
 }
 
 .view-tab.active {
-  color: #667eea;
-  border-bottom-color: #667eea;
+  color: var(--primary-text);
+  border-bottom-color: var(--primary-color);
   background: var(--bg-secondary);
 }
 
@@ -370,7 +351,7 @@ body {
 
 .tag {
   font-size: var(--font-size-sm);
-  color: var(--primary-color);
+  color: var(--primary-text);
   background: var(--bg-tertiary);
   padding: 2px 8px;
   border-radius: var(--radius-sm);
@@ -419,7 +400,7 @@ body {
 .btn-back {
   background: none;
   border: none;
-  color: var(--primary-color);
+  color: var(--primary-text);
   font-size: var(--font-size-base);
   cursor: pointer;
   padding: var(--spacing-sm);
@@ -431,7 +412,7 @@ body {
 }
 
 .btn-back:hover {
-  color: var(--primary-hover);
+  color: var(--primary-text-hover);
 }
 
 .collection-header-detail {
@@ -595,18 +576,18 @@ body {
 }
 
 .status-active {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--info-bg);
+  color: var(--info-text-strong);
 }
 
 .status-fixed {
-  background: #d1fae5;
-  color: #065f46;
+  background: var(--success-bg);
+  color: var(--success-text-strong);
 }
 
 .status-abandoned {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--danger-bg);
+  color: var(--danger-text-strong);
 }
 
 .task-tabs-preview {
@@ -806,11 +787,11 @@ body {
   margin-left: var(--spacing-md);
   font-size: 11px;
   font-weight: 600;
-  color: var(--primary-color);
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  color: var(--primary-text);
+  background: var(--primary-tint-strong);
   padding: 2px 6px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(102, 126, 234, 0.2);
+  border: 1px solid var(--primary-border);
 }
 
 .form-input,
@@ -860,15 +841,15 @@ body {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: var(--primary-gradient);
+  color: var(--on-color);
   border: none;
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #5a67d8 0%, #6b42a0 100%);
+  background: var(--primary-gradient-hover);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 4px 12px var(--primary-glow);
 }
 
 .btn-secondary {
@@ -883,30 +864,30 @@ body {
 }
 
 .btn-danger {
-  background: #ef4444;
-  color: white;
+  background: var(--danger-fill);
+  color: var(--on-color);
   border: none;
 }
 
 .btn-danger:hover {
-  background: #dc2626;
+  background: var(--danger-fill-hover);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  box-shadow: 0 4px 12px var(--danger-glow);
 }
 
 /* Modal text styles */
 .danger-text {
-  color: #ef4444;
+  color: var(--danger-text);
   font-weight: 500;
   margin-top: var(--spacing-md);
 }
 
 .warning-text {
-  color: #f59e0b;
+  color: var(--warning-text);
   font-weight: 500;
   padding: var(--spacing-md);
-  background: #fef3c7;
-  border-left: 3px solid #f59e0b;
+  background: var(--warning-bg);
+  border-left: 3px solid var(--warning-fill);
   border-radius: var(--radius-sm);
   margin: var(--spacing-md) 0;
 }
@@ -937,7 +918,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--bg-backdrop);
   z-index: 999;
   display: flex;
   align-items: center;
@@ -977,9 +958,9 @@ body {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: white;
+  background: var(--bg-primary);
   border-radius: 6px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 6px -1px var(--shadow-color), 0 2px 4px -1px var(--shadow-soft);
   min-width: 300px;
   max-width: 350px;
   opacity: 0;
@@ -1031,34 +1012,34 @@ body {
 }
 
 .notification-success {
-  border-left: 4px solid var(--success-color);
+  border-left: 4px solid var(--success-fill);
 }
 
 .notification-success .notification-icon {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .notification-error {
-  border-left: 4px solid var(--error-color);
+  border-left: 4px solid var(--danger-fill);
 }
 
 .notification-error .notification-icon {
-  color: var(--error-color);
+  color: var(--danger-text);
 }
 
 .notification-info {
-  border-left: 4px solid var(--info-color);
+  border-left: 4px solid var(--info-fill);
 }
 
 .notification-info .notification-icon {
-  color: var(--info-color);
+  color: var(--info-text);
 }
 
 /* Modal Styles */
 .modal {
-  background: white;
+  background: var(--bg-primary);
   border-radius: 8px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 20px 25px -5px var(--shadow-color), 0 10px 10px -5px var(--shadow-soft);
   max-height: 90vh;
   overflow-y: auto;
   display: flex;
@@ -1256,19 +1237,19 @@ body {
 
 /* Priority Border Colors */
 .task-card.priority-critical {
-  border-left-color: #dc2626;
+  border-left-color: var(--danger-fill);
 }
 
 .task-card.priority-high {
-  border-left-color: #f59e0b;
+  border-left-color: var(--warning-fill);
 }
 
 .task-card.priority-medium {
-  border-left-color: #3b82f6;
+  border-left-color: var(--info-fill);
 }
 
 .task-card.priority-low {
-  border-left-color: #94a3b8;
+  border-left-color: var(--border-hover);
 }
 
 /* Task Header */
@@ -1294,11 +1275,11 @@ body {
 }
 
 .priority-high-icon {
-  color: #dc2626;
+  color: var(--danger-text);
 }
 
 .priority-low-icon {
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 /* Status Badge */
@@ -1317,18 +1298,18 @@ body {
 }
 
 .status-badge.status-active {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--info-bg);
+  color: var(--info-text-strong);
 }
 
 .status-badge.status-fixed {
-  background: #d1fae5;
-  color: #065f46;
+  background: var(--success-bg);
+  color: var(--success-text-strong);
 }
 
 .status-badge.status-abandoned {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--danger-bg);
+  color: var(--danger-text-strong);
 }
 
 /* Collection Badge */
@@ -1349,7 +1330,7 @@ body {
 }
 
 .task-meta .collection-badge:hover {
-  color: var(--primary-color);
+  color: var(--primary-text);
   text-decoration: underline;
 }
 
@@ -1361,7 +1342,7 @@ body {
 }
 
 .task-due-date.overdue {
-  color: var(--error-color);
+  color: var(--danger-text);
   font-weight: 500;
 }
 
@@ -1399,7 +1380,7 @@ body {
 /* Button Link Variant */
 .btn-link {
   background: transparent;
-  color: var(--primary-color);
+  color: var(--primary-text);
   border: none;
   padding: 4px 12px;
 }
@@ -1470,8 +1451,8 @@ textarea.form-control {
     box-shadow: none;
   }
   50% {
-    background: #fef3c7;
-    box-shadow: 0 0 0 3px #fbbf24;
+    background: var(--warning-bg);
+    box-shadow: 0 0 0 3px var(--warning-fill);
   }
 }
 
@@ -1498,8 +1479,8 @@ textarea.form-control {
 }
 
 .filter-toggle-btn.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: var(--primary-gradient);
+  color: var(--on-color);
 }
 
 .filters-panel {
@@ -1573,8 +1554,8 @@ textarea.form-control {
 }
 
 .filter-toggle.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: var(--primary-gradient);
+  color: var(--on-color);
 }
 
 /* Filter Multi-Select (Checkboxes) */
@@ -1633,7 +1614,7 @@ textarea.form-control {
 .filter-select:focus {
   outline: none;
   border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px var(--primary-ring);
 }
 
 /* Clear Filters Button */
@@ -1652,7 +1633,7 @@ textarea.form-control {
 .filter-clear-btn:hover {
   background: var(--bg-tertiary);
   color: var(--text-primary);
-  border-color: var(--secondary-color);
+  border-color: var(--border-hover);
 }
 
 /* Active Filter Badge */
@@ -1663,8 +1644,8 @@ textarea.form-control {
   min-width: 18px;
   height: 18px;
   padding: 0 var(--spacing-xs);
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: var(--primary-gradient);
+  color: var(--on-color);
   font-size: 11px;
   font-weight: 600;
   border-radius: 9px;
@@ -1739,7 +1720,7 @@ textarea.form-control {
 .control-select:focus {
   outline: none;
   border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px var(--primary-ring);
 }
 
 .sort-direction-btn {
@@ -1761,7 +1742,7 @@ textarea.form-control {
 .sort-direction-btn:hover {
   background: var(--bg-primary);
   border-color: var(--primary-color);
-  color: var(--primary-color);
+  color: var(--primary-text);
 }
 
 .sort-direction-btn:active {
@@ -1824,7 +1805,7 @@ textarea.form-control {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px var(--shadow-strong);
   z-index: 1000;
   overflow: hidden;
 }
@@ -1910,7 +1891,7 @@ textarea.form-control {
 }
 
 .emoji-grid-container::-webkit-scrollbar-thumb:hover {
-  background: var(--text-tertiary);
+  background: var(--text-muted);
 }
 
 /* Phase 8: Sync Status Section */
@@ -2043,8 +2024,8 @@ textarea.form-control {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #E3F2FD;
-  border: 1px solid #90CAF9;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
   border-radius: 6px;
   max-width: 100%;
   transition: background 0.2s ease;
@@ -2052,12 +2033,12 @@ textarea.form-control {
 }
 
 .tab-chip:hover {
-  background: #BBDEFB;
+  background: var(--info-bg-hover);
 }
 
 .tab-chip.inactive {
-  background: #F5F5F5;
-  border-color: #E0E0E0;
+  background: var(--bg-tertiary);
+  border-color: var(--border-neutral);
 }
 
 .tab-chip .favicon {
@@ -2077,14 +2058,14 @@ textarea.form-control {
 .tab-chip .tab-title {
   flex: 1;
   font-size: 13px;
-  color: #1565C0;
+  color: var(--info-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .tab-chip.inactive .tab-title {
-  color: #757575;
+  color: var(--text-secondary);
 }
 
 .tab-chip .remove-btn {
@@ -2093,7 +2074,7 @@ textarea.form-control {
   height: 20px;
   border: none;
   background: transparent;
-  color: #1565C0;
+  color: var(--info-text);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
@@ -2107,7 +2088,7 @@ textarea.form-control {
 
 .tab-chip .remove-btn:hover {
   opacity: 1;
-  background: rgba(21, 101, 192, 0.1);
+  background: var(--info-bg-hover);
   border-radius: 3px;
 }
 
@@ -2118,9 +2099,9 @@ textarea.form-control {
   gap: 8px;
   padding: 8px 12px;
   background: transparent;
-  border: 1px dashed #BDBDBD;
+  border: 1px dashed var(--border-strong);
   border-radius: 6px;
-  color: #757575;
+  color: var(--text-secondary);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -2128,9 +2109,9 @@ textarea.form-control {
 }
 
 .add-current-tab-btn:hover {
-  background: #F5F5F5;
-  border-color: #90CAF9;
-  color: #1565C0;
+  background: var(--bg-tertiary);
+  border-color: var(--info-border);
+  color: var(--info-text);
 }
 
 .add-current-tab-btn .icon {
@@ -2140,18 +2121,18 @@ textarea.form-control {
 /* Helper Text */
 .helper-text {
   font-size: 12px;
-  color: var(--text-tertiary);
+  color: var(--text-muted);
   margin: 4px 0 0 0;
 }
 
 /* Status Badge (for closed tabs) */
 .status-badge {
   padding: 2px 6px;
-  background: #FFF3E0;
+  background: var(--orange-bg);
   border-radius: 3px;
   font-size: 10px;
   font-weight: 500;
-  color: #E65100;
+  color: var(--orange-text);
 }
 
 /* Tab Reference Badge (for task lists) */
@@ -2160,19 +2141,19 @@ textarea.form-control {
   align-items: center;
   gap: 4px;
   padding: 2px 6px;
-  background: #E3F2FD;
-  border: 1px solid #90CAF9;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
   border-radius: 4px;
   font-size: 11px;
-  color: #1565C0;
+  color: var(--info-text);
   cursor: pointer;
   transition: all 0.2s ease;
   text-decoration: none;
 }
 
 .tab-reference-badge:hover {
-  background: #BBDEFB;
-  border-color: #1565C0;
+  background: var(--info-bg-hover);
+  border-color: var(--info-fill);
 }
 
 .tab-reference-badge .favicon {

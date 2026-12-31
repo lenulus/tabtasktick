@@ -354,7 +354,7 @@ async function getTriggerInfoHTML(rule) {
     // Get next run time from chrome.alarms if rule is enabled
     const nextRunTime = rule.enabled ? await getNextRunTime(rule.id) : null;
     const nextRunHTML = nextRunTime
-      ? ` <span style="color: #666;">${t('dashboard_rules_nextRun', nextRunTime)}</span>`
+      ? ` <span style="color: var(--text-neutral-secondary);">${t('dashboard_rules_nextRun', nextRunTime)}</span>`
       : '';
 
     return `
@@ -1043,8 +1043,8 @@ function updateTriggerParams() {
         </label>
         <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px;">
           <label for="debounceDuration" style="font-size: 13px;">${t('dashboard_rules_triggerWaitFor')}</label>
-          <input type="number" id="debounceDuration" value="2" min="0.1" max="60" step="0.1" style="width: 60px; padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px;">
-          <span style="font-size: 13px; color: #666;">${t('dashboard_rules_triggerSeconds')}</span>
+          <input type="number" id="debounceDuration" value="2" min="0.1" max="60" step="0.1" style="width: 60px; padding: 4px 8px; border: 1px solid var(--border-neutral); border-radius: 4px;">
+          <span style="font-size: 13px; color: var(--text-neutral-secondary);">${t('dashboard_rules_triggerSeconds')}</span>
         </div>
       `;
     break;
@@ -1481,13 +1481,13 @@ function showTestResultsModal(tabs, rule) {
   
   const tabsList = tabs.map(tab => {
     return `
-      <div style="padding: 10px; border-bottom: 1px solid #e0e0e0; display: flex; align-items: center; gap: 10px;">
+      <div style="padding: 10px; border-bottom: 1px solid var(--border-neutral); display: flex; align-items: center; gap: 10px;">
         <img src="${escapeHtml(getFaviconUrl(tab.url))}"
              style="width: 16px; height: 16px; flex-shrink: 0;">
         <div style="flex: 1; min-width: 0;">
           <div style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(tab.title || t('dashboard_rules_untitled'))}</div>
-          <div style="font-size: 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(tab.url)}</div>
-          ${tab.isDupe ? `<span style="font-size: 11px; color: #dc3545; font-weight: 500;">${t('dashboard_rules_duplicateTag')}</span>` : ''}
+          <div style="font-size: 12px; color: var(--text-neutral-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(tab.url)}</div>
+          ${tab.isDupe ? `<span style="font-size: 11px; color: var(--danger-text); font-weight: 500;">${t('dashboard_rules_duplicateTag')}</span>` : ''}
         </div>
       </div>
     `;
@@ -1500,7 +1500,7 @@ function showTestResultsModal(tabs, rule) {
         <button class="modal-close" id="testResultsCloseBtn">&times;</button>
       </div>
       <div class="modal-body" style="padding: 0; flex: 1; overflow-y: auto;">
-        <div style="padding: 16px; background: #f8f9fa; border-bottom: 1px solid #e0e0e0;">
+        <div style="padding: 16px; background: var(--bg-secondary); border-bottom: 1px solid var(--border-neutral);">
           <strong>${tPlural('dashboard_rules_wouldBeAffected', tabs.length)}</strong>
         </div>
         <div>

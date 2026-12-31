@@ -269,9 +269,9 @@ class ModalManager {
 // Modal styles (to be added to panel.css)
 const modalStyles = `
 .modal {
-  background: white;
+  background: var(--bg-primary);
   border-radius: 8px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 20px 25px -5px var(--shadow-color), 0 10px 10px -5px var(--shadow-soft);
   max-height: 90vh;
   overflow-y: auto;
   display: flex;

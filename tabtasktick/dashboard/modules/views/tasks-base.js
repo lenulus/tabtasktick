@@ -6,6 +6,7 @@ import state from '../core/state.js';
 import {
   showNotification
 } from '../core/shared-utils.js';
+import { PRIORITY_COLORS } from '../core/utils.js';
 
 import modalService from '../core/modal-service.js';
 import keyboardShortcuts from '../keyboard-shortcuts.js';
@@ -536,17 +537,10 @@ async function sendForEachTask(taskIds, createMessage) {
 // ============================================================================
 
 export function renderPriorityBadge(priority) {
-  const priorityColors = {
-    critical: '#f5576c',
-    high: '#fa709a',
-    medium: '#667eea',
-    low: '#4facfe'
-  };
-
-  const color = priorityColors[priority] || priorityColors.medium;
+  const color = PRIORITY_COLORS[priority] || PRIORITY_COLORS.medium;
   const emoji = priority === 'critical' || priority === 'high' ? '🔴' : '⚪';
 
-  return `<span class="priority-badge" style="background-color: ${color}; color: white;">
+  return `<span class="priority-badge" style="background-color: ${escapeHtml(color)}; color: var(--on-color);">
     ${emoji} ${escapeHtml(getPriorityLabel(priority))}
   </span>`;
 }

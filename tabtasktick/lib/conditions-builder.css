@@ -7,24 +7,24 @@
 
 /* Condition Groups */
 .condition-group {
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-neutral);
   border-radius: 6px;
   padding: 12px;
   margin-bottom: 12px;
   background: var(--bg-primary);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px var(--shadow-soft);
 }
 
 .condition-group[data-depth="1"] {
   background: var(--bg-secondary);
   margin-left: 20px;
-  border: 1px dashed var(--border-color);
+  border: 1px dashed var(--border-neutral);
 }
 
 .condition-group[data-depth="2"] {
   background: var(--bg-tertiary);
   margin-left: 20px;
-  border: 1px dashed #d0d0d0;
+  border: 1px dashed var(--border-strong);
 }
 
 .condition-group > .group-header {
@@ -39,11 +39,11 @@
 #ruleModal .junction-selector {
   width: auto;
   padding: 6px 12px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-neutral);
   border-radius: 4px;
   background: var(--bg-secondary);
   font-weight: 600;
-  color: var(--primary-color);
+  color: var(--primary-text);
   font-size: 14px;
   min-width: 80px;
 }
@@ -55,11 +55,11 @@
 .junction-selector:focus {
   outline: none;
   border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  box-shadow: 0 0 0 3px var(--primary-ring);
 }
 
 .group-description {
-  color: var(--text-primary);
+  color: var(--text-neutral);
   font-size: 14px;
   margin-left: 4px;
   font-weight: normal;
@@ -68,7 +68,7 @@
 
 .remove-group {
   margin-left: auto;
-  color: var(--error-color);
+  color: var(--danger-text);
   opacity: 0.7;
   transition: opacity 0.2s;
   cursor: pointer;
@@ -84,7 +84,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: 13px;
-  color: var(--text-secondary);
+  color: var(--text-neutral-secondary);
 }
 
 /* Condition Rows */
@@ -95,15 +95,15 @@
   gap: 8px;
   padding: 8px;
   margin-bottom: 8px;
-  background: #ffffff;
-  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-neutral);
   border-radius: 4px;
   transition: all 0.2s;
 }
 
 .condition-row:hover {
   border-color: var(--primary-color);
-  box-shadow: 0 2px 4px rgba(102, 126, 234, 0.1);
+  box-shadow: 0 2px 4px var(--primary-ring);
 }
 
 .condition-row:last-child {
@@ -116,7 +116,7 @@
   align-items: center;
   margin-bottom: 0;
   padding: 6px 8px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-neutral);
   border-radius: 4px;
   cursor: pointer;
   user-select: none;
@@ -124,7 +124,7 @@
 }
 
 .not-toggle:hover {
-  background: var(--hover-bg);
+  background: var(--bg-hover);
 }
 
 .not-checkbox {
@@ -132,16 +132,16 @@
 }
 
 #ruleModal .not-toggle:has(.not-checkbox:checked) {
-  background: var(--error-color);
-  color: white;
-  border-color: var(--error-color);
+  background: var(--danger-fill);
+  color: var(--on-color);
+  border-color: var(--danger-fill);
 }
 
 /* Selects and Inputs */
 .subject-select,
 .operator-select {
   padding: 6px 10px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-neutral);
   border-radius: 4px;
   background: var(--bg-primary);
 }
@@ -160,7 +160,7 @@
 .value-input {
   width: 100%;
   padding: 6px 10px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-neutral);
   border-radius: 4px;
   background: var(--bg-primary);
 }
@@ -197,7 +197,7 @@
   width: auto;
   min-width: 0;
   padding: 6px 10px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-neutral);
   border-radius: 4px;
   background: var(--bg-primary);
 }
@@ -206,7 +206,7 @@
 .value-category {
   width: 100%;
   padding: 4px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-neutral);
   border-radius: 4px;
   background: var(--bg-primary);
 }
@@ -216,8 +216,8 @@
 }
 
 .value-category option:checked {
-  background: var(--color-primary);
-  color: white;
+  background: var(--primary-color);
+  color: var(--on-color);
 }
 
 /* Action Buttons */
@@ -226,7 +226,7 @@
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px dashed var(--border-color);
+  border-top: 1px dashed var(--border-neutral);
 }
 
 .add-condition,
@@ -235,7 +235,7 @@
   font-size: 13px;
   border: 1px dashed var(--primary-color);
   background: transparent;
-  color: var(--primary-color);
+  color: var(--primary-text);
   transition: all 0.2s;
   cursor: pointer;
 }
@@ -244,12 +244,12 @@
 .add-group:hover {
   border-style: solid;
   background: var(--primary-color);
-  color: white;
+  color: var(--on-color);
 }
 
 .remove-condition {
   padding: 4px 8px;
-  color: var(--error-color);
+  color: var(--danger-text);
   opacity: 0.7;
   transition: opacity 0.2s;
   cursor: pointer;
@@ -264,7 +264,7 @@
   margin-top: 16px;
   padding: 12px;
   background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-neutral);
   border-radius: 4px;
 }
 
@@ -272,13 +272,13 @@
   margin: 0 0 8px 0;
   font-size: 12px;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--text-neutral-secondary);
 }
 
 .preview-text {
   font-size: 14px;
   line-height: 1.6;
-  color: var(--text-primary);
+  color: var(--text-neutral);
   font-family: monospace;
 }
 
@@ -302,12 +302,12 @@
 
 /* Validation States */
 .condition-row.invalid {
-  border-color: var(--error-color);
-  background: rgba(245, 101, 101, 0.1);
+  border-color: var(--danger-fill);
+  background: var(--danger-bg);
 }
 
 .value-input.invalid {
-  border-color: var(--error-color);
+  border-color: var(--danger-fill);
 }
 
 /* Loading State */
@@ -320,7 +320,7 @@
 .conditions-empty {
   text-align: center;
   padding: 40px;
-  color: var(--text-secondary);
+  color: var(--text-neutral-secondary);
 }
 
 /* Animations */

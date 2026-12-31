@@ -4,23 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Create Task</title>
+  <link rel="stylesheet" href="../../components/theme.css">
+  <script src="../../lib/theme.js"></script>
   <style>
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
-    }
-
-    :root {
-      --primary-color: #667eea;
-      --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      --bg-primary: #ffffff;
-      --bg-secondary: #f7fafc;
-      --text-primary: #2d3748;
-      --text-secondary: #718096;
-      --border-color: #e2e8f0;
-      --error-color: #f56565;
-      --success-color: #48bb78;
     }
 
     body {
@@ -55,7 +45,7 @@
     }
 
     label .required {
-      color: var(--error-color);
+      color: var(--danger-text);
     }
 
     input[type="text"],
@@ -105,7 +95,7 @@
     .tag-input-container button {
       padding: 10px 16px;
       background: var(--primary-gradient);
-      color: white;
+      color: var(--on-color);
       border: none;
       border-radius: 6px;
       cursor: pointer;
@@ -201,12 +191,12 @@
 
     .btn-primary {
       background: var(--primary-gradient);
-      color: white;
+      color: var(--on-color);
     }
 
     .btn-primary:hover:not(:disabled) {
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      box-shadow: 0 4px 12px var(--primary-glow);
     }
 
     .btn-secondary {
@@ -225,7 +215,7 @@
     }
 
     .error-message {
-      color: var(--error-color);
+      color: var(--danger-text);
       font-size: 13px;
       margin-top: 6px;
       display: none;

@@ -45,6 +45,9 @@ A bird's-eye view of your browsing: overview stats, top domains, a log of the la
 ### Backup & Recovery
 Export your full session — or a single window — to JSON, CSV, or Markdown. Schedule automatic backups with a retention policy, and restore from any backup file.
 
+### Light & Dark
+Every screen comes in light and dark. TabTaskTick follows your computer, or you choose one in the settings.
+
 ---
 
 ## Installation
@@ -64,6 +67,8 @@ git clone https://github.com/lenulus/tabtasktick.git
 2. Enable **Developer mode** (top right)
 3. Click **Load unpacked**
 4. Select the `tabtasktick/` directory (the inner folder containing `manifest.json`)
+
+TabTaskTick needs Chrome 123 or newer.
 
 ---
 
@@ -128,6 +133,7 @@ tabtasktick/
 │   ├── selection/             #   what to act on (read-only filtering)
 │   ├── execution/             #   how to act (state modification)
 │   └── utils/                 #   pure helpers (db, formatters, ...)
+├── components/                # Colors for light and dark, snooze dialog
 ├── lib/                       # Rules engine, DSL, scheduler, modals
 ├── icons/
 └── tests/                     # Unit (Jest) + E2E (Playwright)

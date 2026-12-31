@@ -5,7 +5,7 @@ import { getTimeAgo } from '../core/utils.js';
 import state from '../core/state.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { getActivityText } from '../../../services/utils/activityFormatter.js';
-import { escapeHtml, safeColor } from '../../../services/utils/html.js';
+import { escapeHtml } from '../../../services/utils/html.js';
 import { formatDuration } from '../../../services/utils/duration.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 
@@ -14,6 +14,36 @@ const chartInstances = {
   activity: null,
   domains: null
 };
+
+/** Charts are drawn on a canvas, which does not know the names in components/theme.css */
+function getThemeColor(name) {
+  const probe = document.createElement('span');
+  probe.style.color = `var(--${name})`;
+  document.body.append(probe);
+  const { color } = window.getComputedStyle(probe);
+  probe.remove();
+  return color;
+}
+
+/** Texts and lines of all charts, also of those that are shown already */
+function applyThemeToCharts() {
+  const textColor = getThemeColor('text-neutral-secondary');
+  const lineColor = getThemeColor('border-neutral');
+  Chart.defaults.color = textColor;
+  Chart.defaults.borderColor = lineColor;
+
+  Object.values(chartInstances).filter(Boolean).forEach(chart => {
+    // An axis has copied the defaults when the chart was created
+    Object.values(chart.config.options.scales).forEach(scale => {
+      scale.ticks.color = textColor;
+      scale.grid.color = lineColor;
+    });
+    chart.update('none');
+  });
+}
+
+document.addEventListener('themechange', applyThemeToCharts);
+applyThemeToCharts();
 
 // Cleanup function to destroy all charts
 export function cleanupCharts() {
@@ -107,7 +137,6 @@ export async function updateRecentActivity(filter = 'all') {
   // Format activities for display
   const formattedActivities = recentActivities.map(activity => ({
     icon: activity.icon,
-    color: activity.color,
     text: getActivityText(activity),
     time: getTimeAgo(activity.timestamp),
     source: activity.source
@@ -151,7 +180,7 @@ export async function updateRecentActivity(filter = 'all') {
   if (formattedActivities.length === 0) {
     container.innerHTML = `
       <div class="empty-state" style="padding: 20px;">
-        <p style="margin: 0; color: #6c757d; text-align: center;">${t('dashboard_overview_noActivity')}</p>
+        <p style="margin: 0; color: var(--text-secondary); text-align: center;">${t('dashboard_overview_noActivity')}</p>
       </div>
     `;
     return;
@@ -161,7 +190,7 @@ export async function updateRecentActivity(filter = 'all') {
     const item = document.createElement('div');
     item.className = 'activity-item';
     item.innerHTML = `
-      <div class="activity-icon" style="background: ${safeColor(activity.color, '#6c757d')}20; color: ${safeColor(activity.color, '#6c757d')};">
+      <div class="activity-icon" style="background: var(--bg-hover); color: var(--text-secondary);">
         ${escapeHtml(activity.icon || '📌')}
       </div>
       <div class="activity-content">
@@ -207,14 +236,14 @@ export function updateActivityChart() {
         datasets: [{
           label: t('dashboard_overview_chartTabsOpened'),
           data: last7Days.opened,
-          borderColor: 'rgb(102, 126, 234)',
-          backgroundColor: 'rgba(102, 126, 234, 0.1)',
+          borderColor: getThemeColor('chart-opened'),
+          backgroundColor: getThemeColor('chart-opened-fill'),
           tension: 0.4
         }, {
           label: t('dashboard_overview_chartTabsClosed'),
           data: last7Days.closed,
-          borderColor: 'rgb(245, 87, 108)',
-          backgroundColor: 'rgba(245, 87, 108, 0.1)',
+          borderColor: getThemeColor('chart-closed'),
+          backgroundColor: getThemeColor('chart-closed-fill'),
           tension: 0.4
         }]
       },
@@ -294,13 +323,7 @@ export function updateDomainsChart(topDomains) {
       labels: topDomains.map(d => d.domain),
       datasets: [{
         data: topDomains.map(d => d.count),
-        backgroundColor: [
-          'rgba(102, 126, 234, 0.8)',
-          'rgba(245, 87, 108, 0.8)',
-          'rgba(240, 147, 251, 0.8)',
-          'rgba(79, 172, 254, 0.8)',
-          'rgba(250, 112, 154, 0.8)'
-        ],
+        backgroundColor: ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'].map(getThemeColor),
         borderWidth: 0
       }]
     },

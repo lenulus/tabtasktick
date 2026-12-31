@@ -541,15 +541,11 @@ async function showMoveToWindowDialog(tabIds) {
     return `
                 <button class="window-option"
                         data-window-id="${escapeHtml(win.id)}"
-                        style="padding: 12px; border: 1px solid #e0e0e0; border-radius: 8px;
-                               background: white; text-align: left; cursor: pointer; display: flex;
-                               align-items: center; gap: 10px; transition: all 0.2s;
-                               ${isSource ? 'opacity: 0.5; cursor: not-allowed;' : ''}"
                         ${isSource ? 'disabled' : ''}>
                   <div style="width: 12px; height: 12px; border-radius: 50%; background: ${safeColor(windowColor, '#999')}; flex-shrink: 0;"></div>
                   <div style="flex: 1;">
                     <div style="font-weight: 500;">${escapeHtml(windowNames.get(win.id))}</div>
-                    <div style="font-size: 12px; color: #666; margin-top: 4px;">
+                    <div style="font-size: 12px; color: var(--text-neutral-secondary); margin-top: 4px;">
                       ${tPlural('dashboard_count_tabs', tabCount)}
                       ${isSource ? ` ${t('dashboard_moveDialog_currentLocation')}` : ''}
                     </div>
@@ -557,15 +553,12 @@ async function showMoveToWindowDialog(tabIds) {
                 </button>
               `;
   }).join('')}
-            <button class="window-option"
-                    data-window-id="new"
-                    style="padding: 12px; border: 2px dashed #667eea; border-radius: 8px;
-                           background: #f8f9ff; text-align: left; cursor: pointer; display: flex;
-                           align-items: center; gap: 10px; transition: all 0.2s;">
+            <button class="window-option window-option-new"
+                    data-window-id="new">
               <div style="width: 12px; height: 12px; display: flex; align-items: center;
-                          justify-content: center; color: #667eea; font-weight: bold;">+</div>
+                          justify-content: center; color: var(--primary-text); font-weight: bold;">+</div>
               <div style="flex: 1;">
-                <div style="font-weight: 500; color: #667eea;">${t('dashboard_moveDialog_createNew')}</div>
+                <div style="font-weight: 500; color: var(--primary-text);">${t('dashboard_moveDialog_createNew')}</div>
               </div>
             </button>
           </div>
@@ -586,18 +579,6 @@ async function showMoveToWindowDialog(tabIds) {
   openDialog(dialog, close);
   dialog.querySelector('.modal-close').addEventListener('click', close);
 
-  // Add hover effect for non-disabled buttons
-  dialog.querySelectorAll('.window-option:not([disabled])').forEach(btn => {
-    btn.addEventListener('mouseenter', () => {
-      btn.style.background = '#f8f9fa';
-      btn.style.borderColor = '#667eea';
-    });
-    btn.addEventListener('mouseleave', () => {
-      btn.style.background = btn.dataset.windowId === 'new' ? '#f8f9ff' : 'white';
-      btn.style.borderColor = btn.dataset.windowId === 'new' ? '#667eea' : '#e0e0e0';
-    });
-  });
-  
   // Handle window selection
   dialog.querySelectorAll('.window-option:not([disabled])').forEach(btn => {
     btn.addEventListener('click', async () => {

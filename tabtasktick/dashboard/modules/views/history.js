@@ -4,7 +4,7 @@
 import { showNotification } from '../core/shared-utils.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { getActivityText } from '../../../services/utils/activityFormatter.js';
-import { escapeHtml, safeColor } from '../../../services/utils/html.js';
+import { escapeHtml } from '../../../services/utils/html.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 
 export async function loadHistoryView() {
@@ -51,7 +51,6 @@ export async function loadHistoryView() {
       description: getActivityText(activity),
       timestamp: activity.timestamp,
       source: activity.source,
-      color: activity.color,
       icon: activity.icon
     });
   });
@@ -102,7 +101,7 @@ function renderHistory(history, isFiltered) {
         item.action === 'rule' ? `<span class="source-badge rule">${t('dashboard_history_badgeRule')}</span>` : '';
       
       historyItem.innerHTML = `
-        <div class="history-icon" style="color: ${safeColor(item.color, '#666')};">
+        <div class="history-icon" style="color: var(--text-neutral-secondary);">
           ${escapeHtml(item.icon || '📌')}
         </div>
         <div class="history-content">

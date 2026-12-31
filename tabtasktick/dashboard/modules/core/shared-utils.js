@@ -133,13 +133,13 @@ export async function showRenameWindowsDialog() {
       <div class="modal-body">
         ${windows.map((win, index) => `
           <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
-            <label style="min-width: 100px; color: #6c757d; font-size: 14px;">${t('dashboard_rename_windowLabel', [escapeHtml(index + 1)])}</label>
+            <label style="min-width: 100px; color: var(--text-secondary); font-size: 14px;">${t('dashboard_rename_windowLabel', [escapeHtml(index + 1)])}</label>
             <input type="text"
                    class="rename-input"
                    data-window-id="${escapeHtml(win.id)}"
                    placeholder="${escapeHtml(getDefaultWindowName(win.tabs, index + 1))}"
                    value="${escapeHtml(windowNames[win.id] || '')}"
-                   style="flex: 1; padding: 8px 12px; border: 1px solid #e9ecef; border-radius: 6px; font-size: 14px;">
+                   style="flex: 1; padding: 8px 12px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 14px;">
           </div>
         `).join('')}
       </div>

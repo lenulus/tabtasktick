@@ -4,19 +4,13 @@
   --preview-width: 320px;
   --preview-padding: 12px;
   --preview-radius: 8px;
-  --preview-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
-  --preview-bg: #ffffff;
-  --preview-border: #e0e0e0;
-  --preview-text: #333333;
-  --preview-text-secondary: #666666;
-  --preview-action-hover: #f5f5f5;
-  
+
   position: absolute !important;
   width: var(--preview-width);
-  background: var(--preview-bg) !important;
-  border: 1px solid var(--preview-border);
+  background: var(--bg-primary) !important;
+  border: 1px solid var(--border-neutral);
   border-radius: var(--preview-radius);
-  box-shadow: var(--preview-shadow);
+  box-shadow: 0 4px 24px var(--shadow-strong);
   z-index: 99999 !important;
   opacity: 0;
   transform: translateY(4px);
@@ -42,32 +36,14 @@
   pointer-events: all !important;
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .tab-preview-card {
-    --preview-bg: #1e1e1e;
-    --preview-border: #333333;
-    --preview-text: #e0e0e0;
-    --preview-text-secondary: #999999;
-    --preview-action-hover: #333333;
-    --preview-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
-  }
-}
-
 /* Screenshot container */
 .preview-screenshot-container {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #f5f5f5;
+  background: var(--bg-tertiary);
   border-radius: var(--preview-radius) var(--preview-radius) 0 0;
   overflow: hidden;
-}
-
-@media (prefers-color-scheme: dark) {
-  .preview-screenshot-container {
-    background: #2a2a2a;
-  }
 }
 
 .preview-screenshot {
@@ -90,11 +66,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--preview-text-secondary);
+  color: var(--text-neutral-secondary);
   background: linear-gradient(
     135deg,
     transparent 40%,
-    rgba(0, 0, 0, 0.02) 50%,
+    var(--bg-shade) 50%,
     transparent 60%
   );
   background-size: 400% 400%;
@@ -127,7 +103,7 @@
 .preview-title {
   font-size: 14px;
   font-weight: 500;
-  color: var(--preview-text);
+  color: var(--text-neutral);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -136,7 +112,7 @@
 
 .preview-url {
   font-size: 12px;
-  color: var(--preview-text-secondary);
+  color: var(--text-neutral-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -148,11 +124,11 @@
   display: flex;
   gap: 16px;
   padding: 8px 0;
-  border-top: 1px solid var(--preview-border);
-  border-bottom: 1px solid var(--preview-border);
+  border-top: 1px solid var(--border-neutral);
+  border-bottom: 1px solid var(--border-neutral);
   margin-bottom: 12px;
   font-size: 11px;
-  color: var(--preview-text-secondary);
+  color: var(--text-neutral-secondary);
 }
 
 .preview-memory,
@@ -176,19 +152,19 @@
 .preview-action {
   flex: 1;
   padding: 6px;
-  border: 1px solid var(--preview-border);
+  border: 1px solid var(--border-neutral);
   background: transparent;
   border-radius: 4px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--preview-text);
+  color: var(--text-neutral);
   transition: all 150ms;
 }
 
 .preview-action:hover {
-  background: var(--preview-action-hover);
+  background: var(--bg-tertiary);
   transform: translateY(-1px);
 }
 
@@ -197,9 +173,9 @@
 }
 
 .preview-action.active {
-  color: #1976d2;
-  border-color: #1976d2;
-  background: rgba(25, 118, 210, 0.08);
+  color: var(--info-text);
+  border-color: var(--info-fill);
+  background: var(--info-bg);
 }
 
 .preview-action svg {
@@ -210,21 +186,21 @@
 
 /* Specific action styles */
 .preview-action[data-action="close"]:hover {
-  color: #d32f2f;
-  border-color: #d32f2f;
-  background: rgba(211, 47, 47, 0.08);
+  color: var(--danger-text);
+  border-color: var(--danger-fill);
+  background: var(--danger-bg);
 }
 
 .preview-action[data-action="snooze"]:hover {
-  color: #f57c00;
-  border-color: #f57c00;
-  background: rgba(245, 124, 0, 0.08);
+  color: var(--orange-text);
+  border-color: var(--orange-border);
+  background: var(--orange-bg);
 }
 
 .preview-action[data-action="pin"]:hover {
-  color: #388e3c;
-  border-color: #388e3c;
-  background: rgba(56, 142, 60, 0.08);
+  color: var(--success-text);
+  border-color: var(--success-border);
+  background: var(--success-bg);
 }
 
 /* Animation for screenshot loading */

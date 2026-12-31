@@ -3,7 +3,9 @@
 
 import {
   debounce,
-  getTimeAgo
+  getTimeAgo,
+  PRIORITY_COLORS,
+  STATUS_COLORS
 } from '../core/utils.js';
 
 import state from '../core/state.js';
@@ -98,7 +100,7 @@ function renderControls() {
           <option value="created">${t('dashboard_collections_sortCreated')}</option>
           <option value="tabCount">${t('dashboard_collections_sortTabCount')}</option>
         </select>
-        <div class="view-toggle" style="display: inline-flex; gap: 2px; background: #f0f0f0; border-radius: 6px; padding: 2px;">
+        <div class="view-toggle" style="display: inline-flex; gap: 2px; background: var(--bg-tertiary); border-radius: 6px; padding: 2px;">
           <button class="view-toggle-btn active" data-view="grid" title="${t('dashboard_tabs_gridViewTitle')}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <rect x="3" y="3" width="7" height="7"></rect>
@@ -755,27 +757,15 @@ function renderCollectionDetails(collection) {
           <h4>${t('dashboard_collections_tasksHeading', String(tasks.length))}</h4>
           <div class="details-list">
             ${tasks.map(task => {
-    const priorityColors = {
-      critical: '#f5576c',
-      high: '#fa709a',
-      medium: '#667eea',
-      low: '#4facfe'
-    };
-    const statusColors = {
-      open: '#667eea',
-      active: '#4facfe',
-      fixed: '#43e97b',
-      abandoned: '#999'
-    };
     return `
                 <div class="detail-list-item">
                   <div class="detail-list-info">
                     <div class="detail-list-title">${escapeHtml(task.summary)}</div>
                     <div class="detail-list-meta">
-                      <span class="task-status-badge" style="background: ${statusColors[task.status] || statusColors.open}">
+                      <span class="task-status-badge" style="background: ${escapeHtml(STATUS_COLORS[task.status] || STATUS_COLORS.open)}">
                         ${escapeHtml(task.status)}
                       </span>
-                      <span class="task-priority-badge" style="background: ${priorityColors[task.priority] || priorityColors.medium}">
+                      <span class="task-priority-badge" style="background: ${escapeHtml(PRIORITY_COLORS[task.priority] || PRIORITY_COLORS.medium)}">
                         ${escapeHtml(task.priority)}
                       </span>
                       ${countLinkedTabs(task) > 0 ? `

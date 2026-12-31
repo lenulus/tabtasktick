@@ -1101,6 +1101,24 @@
   "options_tab_about": {
     "message": "Acerca de"
   },
+  "options_section_appearance": {
+    "message": "Apariencia"
+  },
+  "options_theme_label": {
+    "message": "Claro u oscuro"
+  },
+  "options_theme_desc": {
+    "message": "Aspecto del popup, el panel lateral y el Panel"
+  },
+  "options_theme_system": {
+    "message": "Igual que tu ordenador (predeterminado)"
+  },
+  "options_theme_light": {
+    "message": "Claro"
+  },
+  "options_theme_dark": {
+    "message": "Oscuro"
+  },
   "options_section_tabBehavior": {
     "message": "Comportamiento de las pestañas"
   },

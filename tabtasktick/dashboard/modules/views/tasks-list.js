@@ -3,6 +3,7 @@
 
 import state from '../core/state.js';
 import { showNotification } from '../core/shared-utils.js';
+import { PRIORITY_COLORS } from '../core/utils.js';
 import {
   loadTasksData,
   changeTask,
@@ -143,19 +144,12 @@ function renderListRow(task, collectionMap) {
   const collection = collectionMap.get(task.collectionId);
   const collectionName = collection
     ? `${collection.isActive ? '🟢 ' : ''}${escapeHtml(collection.name)}`
-    : `<span style="color: #999;">${t('dashboard_tasks_uncategorized')}</span>`;
+    : `<span style="color: var(--text-muted);">${t('dashboard_tasks_uncategorized')}</span>`;
 
   const dueDate = task.dueDate ? formatDueDate(task.dueDate) : '-';
   const dueDateClass = isOverdue(task.dueDate) ? 'overdue' : '';
 
-  const priorityColors = {
-    critical: '#f5576c',
-    high: '#fa709a',
-    medium: '#667eea',
-    low: '#4facfe'
-  };
-
-  const priorityColor = priorityColors[task.priority] || priorityColors.medium;
+  const priorityColor = PRIORITY_COLORS[task.priority] || PRIORITY_COLORS.medium;
 
   const tabCount = countLinkedTabs(task);
 
@@ -179,7 +173,7 @@ function renderListRow(task, collectionMap) {
         ${collectionName}
       </td>
       <td class="col-priority" data-field="priority">
-        <span class="priority-badge-small" style="background-color: ${priorityColor}">
+        <span class="priority-badge-small" style="background-color: ${escapeHtml(priorityColor)}">
           ${escapeHtml(getPriorityLabel(task.priority))}
         </span>
       </td>

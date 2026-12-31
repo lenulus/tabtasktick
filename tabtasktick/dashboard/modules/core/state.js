@@ -39,7 +39,6 @@ const state = {
   
   // Settings
   settings: {
-    theme: 'light',
     autoSuspend: false,
     suspendAfter: 30,
     notifications: true
@@ -229,7 +228,6 @@ export function resetState(paths = null) {
     editingRule: null,
     sampleRules: [],
     settings: {
-      theme: 'light',
       autoSuspend: false,
       suspendAfter: 30,
       notifications: true

@@ -53,6 +53,21 @@ export function getTimeAgo(timestamp) {
   return new Date(timestamp).toLocaleDateString();
 }
 
+/** Colors of priorities and states of tasks (see components/theme.css) */
+export const PRIORITY_COLORS = {
+  critical: 'var(--priority-critical)',
+  high: 'var(--priority-high)',
+  medium: 'var(--priority-medium)',
+  low: 'var(--priority-low)'
+};
+
+export const STATUS_COLORS = {
+  open: 'var(--status-open)',
+  active: 'var(--status-active)',
+  fixed: 'var(--status-fixed)',
+  abandoned: 'var(--status-abandoned)'
+};
+
 /**
  * Get Chrome group color as hex
  * @param {string} chromeColor - Chrome color name

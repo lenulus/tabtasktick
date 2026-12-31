@@ -1054,6 +1054,24 @@
   "options_tab_about": {
     "message": "정보"
   },
+  "options_section_appearance": {
+    "message": "모양"
+  },
+  "options_theme_label": {
+    "message": "밝게 또는 어둡게"
+  },
+  "options_theme_desc": {
+    "message": "팝업, 사이드 패널, 대시보드의 모양"
+  },
+  "options_theme_system": {
+    "message": "컴퓨터 설정과 동일(기본값)"
+  },
+  "options_theme_light": {
+    "message": "밝게"
+  },
+  "options_theme_dark": {
+    "message": "어둡게"
+  },
   "options_section_tabBehavior": {
     "message": "탭 동작"
   },

@@ -4,18 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TabTaskTick - Settings</title>
+  <link rel="stylesheet" href="../components/theme.css">
+  <script src="../lib/theme.js"></script>
   <link rel="stylesheet" href="options.css">
   <style>
     .rp-state { width: 100%; font-size: 12px; }
     .rp-state-verdict { font-weight: 600; margin-bottom: 6px; }
     .rp-gate-list { list-style: none; margin: 0 0 8px; padding: 0; }
     .rp-gate-list li { margin: 2px 0; }
-    .rp-gate-pass { color: #2e7d32; font-weight: 700; }
-    .rp-gate-fail { color: #c62828; font-weight: 700; }
+    .rp-gate-pass { color: var(--success-text); font-weight: 700; }
+    .rp-gate-fail { color: var(--danger-text); font-weight: 700; }
     .rp-state-json {
       margin: 0;
       padding: 8px;
-      background: rgba(0, 0, 0, 0.05);
+      background: var(--bg-shade);
       border-radius: 4px;
       max-height: 240px;
       overflow: auto;
@@ -52,6 +54,22 @@
 
       <!-- General Tab -->
       <div class="tab-panel active" id="general">
+        <section class="settings-section">
+          <h2 data-i18n="options_section_appearance">Appearance</h2>
+
+          <div class="setting-item">
+            <div class="setting-info">
+              <label for="theme" data-i18n="options_theme_label">Light or Dark</label>
+              <p class="setting-description" data-i18n="options_theme_desc">How the popup, the side panel and the dashboard look</p>
+            </div>
+            <select id="theme" class="setting-select">
+              <option value="system" data-i18n="options_theme_system">Same as your computer (default)</option>
+              <option value="light" data-i18n="options_theme_light">Light</option>
+              <option value="dark" data-i18n="options_theme_dark">Dark</option>
+            </select>
+          </div>
+        </section>
+
         <section class="settings-section">
           <h2 data-i18n="options_section_tabBehavior">Tab Behavior</h2>
 

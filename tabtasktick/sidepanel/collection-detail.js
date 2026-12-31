@@ -1016,7 +1016,7 @@ export class CollectionDetailView {
       if (response?.success) {
         textarea.defaultValue = saved;
         // Show subtle success indicator
-        textarea.style.borderColor = 'var(--success-color)';
+        textarea.style.borderColor = 'var(--success-fill)';
         setTimeout(() => {
           textarea.style.borderColor = '';
         }, 1000);

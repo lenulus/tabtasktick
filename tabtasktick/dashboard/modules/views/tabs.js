@@ -694,7 +694,7 @@ function updateWindowFilterDropdown(windows, windowNameMap, currentWindowId) {
   const renameOption = document.createElement('option');
   renameOption.value = 'rename';
   renameOption.textContent = t('dashboard_tabs_renameWindowsOption');
-  renameOption.style.borderTop = '1px solid #ddd';
+  renameOption.style.borderTop = '1px solid var(--border-neutral)';
   windowFilter.appendChild(renameOption);
 }
 
@@ -853,16 +853,16 @@ function showTabDetails(tab) {
 
   // Format tab data for display
   const formatValue = (value) => {
-    if (value === null) return '<span style="color: #999;">null</span>';
-    if (value === undefined) return '<span style="color: #999;">undefined</span>';
-    if (typeof value === 'boolean') return `<span style="color: ${value ? '#4caf50' : '#f44336'};">${escapeHtml(value)}</span>`;
-    if (typeof value === 'number') return `<span style="color: #2196f3;">${escapeHtml(value)}</span>`;
-    if (typeof value === 'string') return `<span style="color: #ff9800;">"${escapeHtml(value)}"</span>`;
+    if (value === null) return '<span style="color: var(--text-muted);">null</span>';
+    if (value === undefined) return '<span style="color: var(--text-muted);">undefined</span>';
+    if (typeof value === 'boolean') return `<span style="color: ${value ? 'var(--success-text)' : 'var(--danger-text)'};">${escapeHtml(value)}</span>`;
+    if (typeof value === 'number') return `<span style="color: var(--info-text);">${escapeHtml(value)}</span>`;
+    if (typeof value === 'string') return `<span style="color: var(--orange-text);">"${escapeHtml(value)}"</span>`;
     if (Array.isArray(value)) {
       if (value.length === 0) return '[]';
-      return `<span style="color: #9c27b0;">[${value.length} items]</span>`;
+      return `<span style="color: var(--violet-text);">[${value.length} items]</span>`;
     }
-    if (typeof value === 'object') return '<span style="color: #9c27b0;">{...}</span>';
+    if (typeof value === 'object') return '<span style="color: var(--violet-text);">{...}</span>';
     return escapeHtml(value);
   };
 
@@ -873,7 +873,7 @@ function showTabDetails(tab) {
 
     // Special handling for certain fields
     if (key === 'categories' && Array.isArray(value)) {
-      displayValue = value.length > 0 ? escapeHtml(value.join(', ')) : '<span style="color: #999;">none</span>';
+      displayValue = value.length > 0 ? escapeHtml(value.join(', ')) : '<span style="color: var(--text-muted);">none</span>';
     } else if (key === 'age' || key === 'lastAccess') {
       const ms = value;
       if (ms) {
@@ -888,7 +888,7 @@ function showTabDetails(tab) {
         else if (minutes > 0) timeStr = `${minutes}m ${seconds % 60}s`;
         else timeStr = `${seconds}s`;
 
-        displayValue = `${formatValue(ms)} <span style="color: #666;">(${timeStr})</span>`;
+        displayValue = `${formatValue(ms)} <span style="color: var(--text-neutral-secondary);">(${timeStr})</span>`;
       }
     } else if (Array.isArray(value) && value.length > 0) {
       displayValue = value.map(v => formatValue(v)).join(', ');
@@ -896,33 +896,33 @@ function showTabDetails(tab) {
 
     return `
       <tr>
-        <td style="font-weight: 600; padding: 8px; border-bottom: 1px solid #eee; vertical-align: top;">${escapeHtml(key)}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #eee; font-family: monospace; font-size: 13px;">${displayValue}</td>
+        <td style="font-weight: 600; padding: 8px; border-bottom: 1px solid var(--border-light); vertical-align: top;">${escapeHtml(key)}</td>
+        <td style="padding: 8px; border-bottom: 1px solid var(--border-light); font-family: monospace; font-size: 13px;">${displayValue}</td>
       </tr>
     `;
   }).join('');
 
   modal.innerHTML = `
     <div class="modal-content" style="max-width: 800px; max-height: 80vh; overflow: hidden; display: flex; flex-direction: column;">
-      <div class="modal-header" style="padding: 20px; border-bottom: 1px solid #eee;">
+      <div class="modal-header" style="padding: 20px; border-bottom: 1px solid var(--border-light);">
         <h2 style="margin: 0; font-size: 18px;">${t('dashboard_tabs_detailsTitle')}</h2>
-        <button class="modal-close" style="position: absolute; top: 20px; right: 20px; background: none; border: none; font-size: 24px; cursor: pointer; color: #666;">×</button>
+        <button class="modal-close" style="position: absolute; top: 20px; right: 20px; background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-neutral-secondary);">×</button>
       </div>
       <div style="padding: 20px; overflow-y: auto; flex: 1;">
         <div style="margin-bottom: 20px;">
-          <div style="font-size: 14px; color: #666; margin-bottom: 8px;">
+          <div style="font-size: 14px; color: var(--text-neutral-secondary); margin-bottom: 8px;">
             <img src="${escapeHtml(getFaviconUrl(tab.url))}" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 8px;">
             <strong>${escapeHtml(tab.title)}</strong>
           </div>
-          <div style="font-size: 12px; color: #999; font-family: monospace; word-break: break-all;">
+          <div style="font-size: 12px; color: var(--text-muted); font-family: monospace; word-break: break-all;">
             ${escapeHtml(tab.url)}
           </div>
         </div>
         <table style="width: 100%; border-collapse: collapse;">
           <thead>
             <tr>
-              <th style="text-align: left; padding: 8px; border-bottom: 2px solid #ddd; background: #f5f5f5;">${t('dashboard_tabs_detailsAttribute')}</th>
-              <th style="text-align: left; padding: 8px; border-bottom: 2px solid #ddd; background: #f5f5f5;">${t('dashboard_tabs_detailsValue')}</th>
+              <th style="text-align: left; padding: 8px; border-bottom: 2px solid var(--border-neutral); background: var(--bg-tertiary);">${t('dashboard_tabs_detailsAttribute')}</th>
+              <th style="text-align: left; padding: 8px; border-bottom: 2px solid var(--border-neutral); background: var(--bg-tertiary);">${t('dashboard_tabs_detailsValue')}</th>
             </tr>
           </thead>
           <tbody>
@@ -930,7 +930,7 @@ function showTabDetails(tab) {
           </tbody>
         </table>
       </div>
-      <div class="modal-footer" style="padding: 16px; border-top: 1px solid #eee; display: flex; justify-content: space-between;">
+      <div class="modal-footer" style="padding: 16px; border-top: 1px solid var(--border-light); display: flex; justify-content: space-between;">
         <button class="btn btn-secondary copy-json-btn">${t('dashboard_tabs_copyJson')}</button>
         <button class="btn btn-primary close-modal-btn">${t('common_close')}</button>
       </div>
