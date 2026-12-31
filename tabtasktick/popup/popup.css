@@ -94,10 +94,10 @@ body.modal-open {
   visibility: hidden;
 }
 
-/* Numbers. Each one is a link to the dashboard */
+/* Numbers. Each one is a link to the dashboard. They stay on one line, so the buttons below never move */
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 12px 20px;
 }
@@ -106,8 +106,8 @@ body.modal-open {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 6px 10px;
+  gap: 4px;
+  padding: 6px 8px;
   background: var(--bg-secondary);
   border: none;
   border-radius: 6px;
@@ -122,6 +122,9 @@ body.modal-open {
 }
 
 .stat-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12px;
   color: var(--text-secondary);
 }

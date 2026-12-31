@@ -136,7 +136,7 @@ test('"Close Duplicates" in the popup says what it has closed, and "Reopen All" 
   await popup.close();
 });
 
-test('the popup has the bar, the buttons, the numbers, the rules and the snoozed tabs in this order', async ({ context, testPage, extensionId }) => {
+test('the popup has the bar, the numbers, the buttons, the rules and the snoozed tabs in this order', async ({ context, testPage, extensionId }) => {
   for (const path of ['/a', '/a', '/b', '/later']) await openTab(testPage, path);
   await addRule(testPage, 'r1', 'Close the news', '/news');
   await testPage.evaluate(async url => {
@@ -148,7 +148,7 @@ test('the popup has the bar, the buttons, the numbers, the rules and the snoozed
   await expect(popup.locator('#snoozedSection')).toBeVisible();
   await expect(popup.locator('#collectionsBanner')).toBeVisible();
 
-  const parts = ['.header', '#collectionsBanner', '.quick-actions', '.stats', '.rules', '#snoozedSection', '.footer'];
+  const parts = ['.header', '#collectionsBanner', '.stats', '.quick-actions', '.rules', '#snoozedSection', '.footer'];
   const places = await popup.evaluate(selectors => selectors.map(selector => {
     const { top, bottom } = document.querySelector(selector).getBoundingClientRect();
     return [top, bottom];

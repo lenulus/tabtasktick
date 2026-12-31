@@ -106,6 +106,34 @@
       </div>
     </div>
 
+    <!-- Numbers. Each one opens its page on the dashboard -->
+    <section class="stats">
+      <button class="stat" data-dashboard-view="tabs">
+        <span class="stat-label" data-i18n="popup_stat_tabs">Tabs</span>
+        <span class="stat-value" id="totalTabs">-</span>
+      </button>
+      <button class="stat" data-dashboard-view="groups">
+        <span class="stat-label" data-i18n="popup_stat_groups">Groups</span>
+        <span class="stat-value" id="groupedTabs">-</span>
+      </button>
+      <button class="stat" data-dashboard-view="tabs" data-filter="duplicates">
+        <span class="stat-label" data-i18n="popup_stat_duplicates">Duplicates</span>
+        <span class="stat-value" id="duplicates">-</span>
+      </button>
+      <button class="stat" data-dashboard-view="snoozed">
+        <span class="stat-label" data-i18n="popup_stat_snoozed">Snoozed</span>
+        <span class="stat-value" id="snoozedTabs">-</span>
+      </button>
+      <button class="stat" data-dashboard-view="collections">
+        <span class="stat-label" data-i18n="popup_collections_label">Collections</span>
+        <span class="stat-value" id="collectionsCount">-</span>
+      </button>
+      <button class="stat" data-dashboard-view="tasks">
+        <span class="stat-label" data-i18n="popup_tasks_label">Tasks</span>
+        <span class="stat-value" id="tasksCount">-</span>
+      </button>
+    </section>
+
     <!-- Quick Actions -->
     <section class="quick-actions">
       <h2 data-i18n="popup_quickActions">Quick Actions</h2>
@@ -173,34 +201,6 @@
           <!-- Closed tabs will be populated here -->
         </ul>
       </div>
-    </section>
-
-    <!-- Numbers. Each one opens its page on the dashboard -->
-    <section class="stats">
-      <button class="stat" data-dashboard-view="tabs">
-        <span class="stat-label" data-i18n="popup_stat_tabs">Tabs</span>
-        <span class="stat-value" id="totalTabs">-</span>
-      </button>
-      <button class="stat" data-dashboard-view="groups">
-        <span class="stat-label" data-i18n="popup_stat_groups">Groups</span>
-        <span class="stat-value" id="groupedTabs">-</span>
-      </button>
-      <button class="stat" data-dashboard-view="tabs" data-filter="duplicates">
-        <span class="stat-label" data-i18n="popup_stat_duplicates">Duplicates</span>
-        <span class="stat-value" id="duplicates">-</span>
-      </button>
-      <button class="stat" data-dashboard-view="snoozed">
-        <span class="stat-label" data-i18n="popup_stat_snoozed">Snoozed</span>
-        <span class="stat-value" id="snoozedTabs">-</span>
-      </button>
-      <button class="stat" data-dashboard-view="collections">
-        <span class="stat-label" data-i18n="popup_collections_label">Collections</span>
-        <span class="stat-value" id="collectionsCount">-</span>
-      </button>
-      <button class="stat" data-dashboard-view="tasks">
-        <span class="stat-label" data-i18n="popup_tasks_label">Tasks</span>
-        <span class="stat-value" id="tasksCount">-</span>
-      </button>
     </section>
 
     <!-- Rules -->

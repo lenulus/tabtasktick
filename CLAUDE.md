@@ -896,7 +896,7 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 - `dashboard.css` and `lib/conditions-builder.css` style the same page, and both have groups with a header and actions. Start a selector with its container (`.group-card`, `.condition-group >`), and in the rule editor with `#ruleModal` where `dashboard.css` has a rule for all of its fields
 - Everything has one name: duplicates are closed, tabs are suspended, rules are deleted. IDs of windows and other internal details are not shown. Entries of the history are texts in the language of the user (`activityFormatter.js`)
 - Register shortcuts in `keyboard-shortcuts.js` with a translated description. The help dialog lists what is registered
-- The popup has this order: the bar at the top, Quick Actions, the numbers, rules, snoozed tabs. Chrome shows 600 pixels of a popup at most, so the buttons and the numbers have to stay small enough for the rules to begin above that
+- The popup has this order: the bar at the top, the numbers, Quick Actions, rules, snoozed tabs. Chrome shows 600 pixels of a popup at most, so the numbers and the buttons have to stay small enough for the rules to begin above that. The numbers are above the buttons, so they always take up the same space, also before they are loaded
 - The bar at the top is for everything that asks or warns the user, one at a time (`showBar` in `popup.js`): Test Mode, or else the review prompt, or else "Try Collections". It is decided before the popup is shown and never comes later: it would move the buttons just as the user clicks one. Whatever else comes and goes is below the buttons
 
 ---
