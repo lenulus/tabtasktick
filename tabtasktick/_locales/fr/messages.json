@@ -6530,6 +6530,18 @@
   "dashboard_health_aiChatsNote": {
     "message": "Les chats enregistrés restent dans votre compte sur chaque site."
   },
+  "dashboard_health_media_one": {
+    "message": "onglet avec vidéo ou son n'a pas servi depuis un jour"
+  },
+  "dashboard_health_media_many": {
+    "message": "onglets avec vidéo ou son n'ont pas servi depuis un jour"
+  },
+  "dashboard_health_media_other": {
+    "message": "onglets avec vidéo ou son n'ont pas servi depuis un jour"
+  },
+  "dashboard_health_mediaNote": {
+    "message": "Certains sites ne se souviennent pas de l'endroit où vous vous êtes arrêté."
+  },
   "dashboard_health_rule": {
     "message": "Règle :"
   },
@@ -7468,6 +7480,15 @@
   "dashboard_rules_subject_lastSound": {
     "message": "Dernier son"
   },
+  "dashboard_rules_subject_timePlaying": {
+    "message": "Durée de lecture"
+  },
+  "dashboard_rules_hint_lastSound": {
+    "message": "Temps écoulé depuis que l'onglet a joué du son. S'il n'en a jamais joué, le temps compte depuis son ouverture."
+  },
+  "dashboard_rules_hint_timePlaying": {
+    "message": "Durée totale pendant laquelle l'onglet a joué du son sur ce site. Les sons de moins de 10 secondes, comme ceux des nouveaux messages, ne comptent pas."
+  },
   "dashboard_rules_subject_meeting": {
     "message": "Page de réunion"
   },
@@ -7800,6 +7821,12 @@
   },
   "ruleTemplate_oldAiChats_text": {
     "message": "Ferme les chats avec des assistants IA après une semaine sans utilisation"
+  },
+  "ruleTemplate_media_name": {
+    "message": "Fermer les onglets multimédias après un jour"
+  },
+  "ruleTemplate_media_text": {
+    "message": "Ferme les onglets qui ont joué du son pendant plus d'une minute, comme les vidéos, après un jour de silence et sans utilisation"
   },
   "ruleTemplate_social_name": {
     "message": "Fermer les onglets de réseaux sociaux inutilisés"

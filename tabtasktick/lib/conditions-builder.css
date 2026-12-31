@@ -110,6 +110,17 @@
   margin-bottom: 0;
 }
 
+.condition-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.condition-hint:empty {
+  display: none;
+}
+
 /* NOT Toggle */
 #ruleModal .not-toggle {
   display: flex;
@@ -188,7 +199,8 @@
   gap: 4px;
 }
 
-#ruleModal .value-duration-number {
+#ruleModal .duration-input > .value-duration-number {
+  flex: none;
   width: 64px;
 }
 

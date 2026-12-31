@@ -83,7 +83,7 @@
   │   ├── WindowService.js          # Window-level orchestration
   │   ├── TabActionsService.js      # Basic tab operations
   │   ├── SuspensionService.js      # Tab suspension (discard)
-  │   ├── TabTimeService.js         # Remembers when each tab was opened and left
+  │   ├── TabTimeService.js         # Remembers when each tab was opened and left, and how long it has played
   │   ├── ClosedTabsService.js      # Remembers what the extension has closed, and reopens it
   │   ├── UndoService.js            # Takes back what was just done to many tabs
   │   ├── RuleResultsService.js     # What each rule did in the last seven days
@@ -280,6 +280,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 - "Just this once" is `closedBy.type: 'report'` on the list of closed tabs, and does not count as something that a rule did
 - The dashboard opens by itself once, after the installation, and never after an update. Chrome also reports `install` for an unpacked extension each time it starts: `seedInstall()` knows whether the user is new
 - Rules are managed on the page "Rules Engine". The report links to it
+- Media tabs (`close_media`) are those that have played for more than a minute, not those of certain websites. Whether a tab has played is only known since the extension was installed, so this suggestion appears later than the others
 
 **Exports**: getHealthReport, getSuggestedRule; getRuleTemplates, DEFAULT_TAB_LIMIT
 
@@ -291,7 +292,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 **Rules**:
 - `app`: the page has only opened the app, or says that the meeting is over. `browser`: a call takes place in it, or did: its address does not change when the call ends. A page that is in neither list is no meeting page
-- **Chrome does not say whether a call is going on.** A rule for `browser` pages must also ask for a tab that was silent and not used for hours (`last_sound`, `last_access`), as the template does. A call in which everyone is muted is silent too
+- **Chrome does not say whether a call is going on.** A rule for `browser` pages must also ask for a tab that was silent and not used for an hour (`last_sound`, `last_access`), as the template does. A call in which everyone is muted is silent too
 - The addresses are what these services used at the end of 2026. When one changes, the rule stops closing its pages. It must never close others: keep the patterns narrow
 
 ---
@@ -455,7 +456,7 @@ console.log(`Suspended: ${result.suspended.length}, Skipped: ${result.skipped.le
 
 #### TabTimeService.js
 
-**Purpose**: Remembers when each open tab was opened, and when the user left it. Chrome only says when the user switched to a tab (`tab.lastAccessed`): a page that was read for three hours until just now looks as if nobody had used it for three hours
+**Purpose**: Remembers when each open tab was opened, when the user left it, and how long it has played sound. Chrome only says when the user switched to a tab (`tab.lastAccessed`): a page that was read for three hours until just now looks as if nobody had used it for three hours
 
 **Key Features**:
 - Stored under `tabTimes`, because the service worker stops whenever it has nothing to do
@@ -463,6 +464,9 @@ console.log(`Suspended: ${result.suspended.length}, Skipped: ${result.skipped.le
 - After a restart of Chrome all tabs have new IDs. A restored window is recognized if more than half of its pages, and at least two, are open in one window again, and one of them was last used before the restart (compared with `tabTimesSavedAt`). Pages that Chrome is set to open at every start are new each time
 - If it is not known when a tab was opened, it counts as opened when it was last used. A tab can look younger than it is, but never older: a rule may close old tabs
 - The active tab of each window is in use, also while another window is in front. When it stops being the active one, it was left (`leftAt`)
+- `quietSince`: when a tab that is silent now has last played sound, or was opened if it never has (rule condition `last_sound`). It says nothing about whether it has played at all
+- `playedFor`: how long a tab has played in total (rule condition `time_playing`). Sounds under 10 seconds are those of notifications and do not count, and it starts over on another website. This is how media tabs are recognized
+- Sound starts and stops all the time during a call, so these changes are stored after 20 seconds, not after 2. It must stay less than 30: Chrome stops the service worker then
 - Pages of the extension can read the times as well. They read what is stored each time, and never write
 - Tells who asks (`onWindowsRestored`) which window is which after a restart of Chrome
 
@@ -478,7 +482,7 @@ const age = Date.now() - tab.createdAt;
 const unusedFor = Date.now() - getLastUse(tab);
 ```
 
-**Dependencies**: chrome.tabs, chrome.storage
+**Dependencies**: domainUtils, chrome.tabs, chrome.storage
 
 **Exports**: initialize, addTabTimes, getCreationTimes, setCreationTime (Test Mode), reset
 
@@ -912,7 +916,7 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 
 #### conditionFormatter.js
 
-**Purpose**: Rule conditions in the language of the user: `describeConditions(conditions)`, and the labels of subjects, operators, categories and origins
+**Purpose**: Rule conditions in the language of the user: `describeConditions(conditions)`, and the labels of subjects, operators, categories and origins. `getSubjectHint(subject)` has what the name of a subject does not say; the rule editor shows it below the condition
 
 **When to Use**: Wherever a condition is shown. The list of rules and the rule editor both use it, so they call everything the same. Stored rules can have older forms: pass them through `convertOldConditions` (`lib/migrate-rules.js`) and `simplifyConditions` first
 
@@ -1031,6 +1035,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Suspend tabs (free memory) | `SuspensionService` |
 | List or reopen what was closed | `ClosedTabsService` |
 | Find out when a tab was opened | `TabTimeService` |
+| Find out how long a tab has played sound, or been silent | `addTabTimes` (`playedFor`, `quietSince`) |
 | Find out when a tab was last used | `getLastUse` (in `lastUse.js`), on tabs from `addTabTimes` |
 | Group tabs | `groupTabs` |
 | Sort tasks, or store their order | `sortTasks` (in `selectTasks`), `reorderTasks` (in `TaskService`) |

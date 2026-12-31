@@ -182,13 +182,18 @@ test.describe('Dashboard', () => {
 
     const problems = await editor.evaluate(modal => [...modal.querySelectorAll('.condition-row')].flatMap(row => {
       const outer = row.getBoundingClientRect();
-      const parts = [...row.children].map(part => ({ name: part.className, ...part.getBoundingClientRect().toJSON() }));
+      const parts = [...row.children].filter(part => part.offsetParent).map(part => ({ name: part.className, ...part.getBoundingClientRect().toJSON() }));
       return [
         ...parts.filter(part => part.right > outer.right || part.bottom > outer.bottom).map(part => `${part.name} sticks out`),
         ...(outer.height > 70 ? [`a row is ${outer.height}px high`] : [])
       ];
     }));
     expect(problems).toEqual([]);
+    expect((await box(editor.locator('.value-duration-unit'))).width).toBeGreaterThan(90); // "minutes" can be read
+
+    await editor.locator('.subject-select').first().selectOption('time_playing');
+    const [row, hint] = [await box(editor.locator('.condition-row').first()), await box(editor.locator('.condition-hint').first())];
+    expect(hint.width).toBeGreaterThan(row.width - 40); // Below the fields, not beside them
     await dashboard.close();
   });
 

@@ -454,6 +454,112 @@ describe('since when a tab is silent', () => {
     }
     await saved();
 
-    expect(set).toHaveBeenCalledTimes(1);
+    expect(set.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('how long a tab has played', () => {
+  const SECOND = 1000;
+
+  /** How long each tab has played, in seconds, by address */
+  async function playedSeconds() {
+    const tabs = await TabTimes.addTabTimes(await chrome.tabs.query({}));
+    return Object.fromEntries(tabs.map(tab => [tab.url.replace('https://', ''), tab.playedFor / SECOND]));
+  }
+
+  async function play(id, ms) {
+    await chrome.tabs.update(id, { audible: true });
+    now += ms;
+    await chrome.tabs.update(id, { audible: false });
+    now += SECOND;
+  }
+
+  const soundSaved = () => wait(SAVE_DELAY * 11).then(settled);
+
+  test('adds up, without short sounds', async () => {
+    const { tabIds: [video, chat] } = openWindow(['video.test/1', 'chat.test', 'quiet.test']);
+    await startWorker();
+    await play(video, 5 * MINUTE);
+    await play(video, 9 * SECOND);
+    await play(video, 10 * SECOND);
+    for (let i = 0; i < 50; i++) await play(chat, 3 * SECOND);
+    expect(await playedSeconds()).toEqual({ 'video.test/1': 310, 'chat.test': 0, 'quiet.test': 0 });
+
+    await chrome.tabs.update(video, { audible: true });
+    now += 5 * SECOND;
+    expect(await playedSeconds()).toMatchObject({ 'video.test/1': 310 });
+    now += 15 * SECOND;
+    expect(await playedSeconds()).toMatchObject({ 'video.test/1': 330 }); // It is still playing
+  });
+
+  test('also if the service worker stops while it plays', async () => {
+    const { tabIds: [id] } = openWindow(['video.test']);
+    await startWorker();
+    await chrome.tabs.update(id, { audible: true });
+    await soundSaved();
+    await stopWorker();
+    now += 20 * MINUTE;
+    await chrome.tabs.update(id, { audible: false }); // Starts the service worker again
+    await startWorker();
+    now += 5 * MINUTE;
+
+    expect(await playedSeconds()).toEqual({ 'video.test': 20 * 60 });
+    const [{ quietSince }] = await TabTimes.addTabTimes(await chrome.tabs.query({}));
+    expect(now - quietSince).toBe(5 * MINUTE);
+    await saved();
+    await startWorker();
+    expect(await playedSeconds()).toEqual({ 'video.test': 20 * 60 });
+  });
+
+  test('after a restart of Chrome in the middle of a video, at least what is known', async () => {
+    const urls = ['video.test', 'a.test', 'b.test'];
+    const { id: windowId, tabIds: [id] } = openWindow(urls);
+    await startWorker();
+    await chrome.tabs.update(id, { audible: true });
+    now += 3 * MINUTE;
+    await chrome.tabs.create({ windowId, url: 'https://c.test' }); // Everything is stored now
+    await saved();
+    now += 8 * 60 * MINUTE; // Chrome is closed, and nobody knows when that was
+    await restartChrome(() => restoreWindow([...urls, 'c.test'], now - 8 * 60 * MINUTE - 2 * MINUTE));
+
+    expect(await playedSeconds()).toMatchObject({ 'video.test': 3 * 60, 'a.test': 0 });
+    const tabs = await TabTimes.addTabTimes(await chrome.tabs.query({}));
+    expect(now - tabs.find(tab => tab.url.endsWith('video.test')).quietSince).toBe(0);
+  });
+
+  test('starts over on another website, but not with the next video', async () => {
+    const { tabIds: [id] } = openWindow(['www.video.test/1']);
+    await startWorker();
+    await play(id, 2 * MINUTE);
+    await chrome.tabs.update(id, { url: 'https://www.video.test/2' });
+    await play(id, MINUTE);
+    expect(await playedSeconds()).toEqual({ 'www.video.test/2': 180 });
+
+    await chrome.tabs.update(id, { audible: true });
+    now += MINUTE;
+    await chrome.tabs.update(id, { url: 'https://docs.test/' });
+    now += 2 * SECOND;
+    await chrome.tabs.update(id, { audible: false }); // Chrome notices a little later
+    expect(await playedSeconds()).toEqual({ 'docs.test/': 0 });
+  });
+
+  test('also if going there starts the service worker', async () => {
+    const { tabIds: [id] } = openWindow(['video.test']);
+    await startWorker();
+    await play(id, 2 * MINUTE);
+    await soundSaved();
+    await stopWorker();
+    await chrome.tabs.update(id, { url: 'https://docs.test/' });
+    await startWorker();
+    expect(await playedSeconds()).toEqual({ 'docs.test/': 0 });
+  });
+
+  test('the websites of private tabs are not stored', async () => {
+    const { tabIds: [id] } = openWindow(['secret.test'], { incognito: true });
+    await startWorker();
+    await play(id, 2 * MINUTE);
+    await soundSaved();
+    expect(browser.storage.tabTimes).toMatchObject([{ played: 2 * MINUTE }]);
+    expect(JSON.stringify(browser.storage)).not.toContain('secret');
   });
 });

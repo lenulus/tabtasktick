@@ -31,11 +31,11 @@ function store(templateId, changes = {}) {
   return { ...getTemplate(templateId), description: undefined, id: 'mine', originalSampleId: templateId, enabled: true, ...changes };
 }
 
-/** Opens a window, with tabs that were not used for the given time */
+/** Opens a window, with tabs that were not used for the given time. Each can have more details */
 function openWindow(pages, options) {
   const { id, tabIds } = browser.openWindow(pages.map(([url]) => url), options);
-  return Promise.all(pages.map(([, unusedFor = 0], index) => (
-    chrome.tabs.update(tabIds[index], { lastAccessed: Date.now() - unusedFor })
+  return Promise.all(pages.map(([, unusedFor = 0, details], index) => (
+    chrome.tabs.update(tabIds[index], { lastAccessed: Date.now() - unusedFor, ...details })
   ))).then(() => ({ id, tabIds }));
 }
 
@@ -66,18 +66,22 @@ describe('suggestions', () => {
     expect(others.map(({ id }) => id)).toEqual(['groups']);
   });
 
-  test('leftover meetings, AI chats and articles, each with what the list shows', async () => {
+  test('leftover meetings, AI chats, media and articles, each with what the list shows', async () => {
     await openWindow([
       ['https://us02web.zoom.us/j/83945612345#success', HOUR],
       ['https://meet.google.com/abc-defg-hij', HOUR], // The call may still be going on
       ['https://claude.ai/chat/1', 8 * DAY],
       ['https://chatgpt.com/c/2', 2 * DAY],
+      ['https://courses.test/lesson/4', 2 * DAY, { playedFor: 20 * 60 * 1000, quietSince: Date.now() - 2 * DAY }],
+      ['https://radio.test/', 2 * DAY, { playedFor: 2 * DAY, quietSince: Date.now() - 2 * HOUR }], // Until two hours ago
+      ['https://chat.test/', 2 * DAY, { playedFor: 0, quietSince: Date.now() - 2 * DAY }],
       ['https://medium.com/@a/b', 9 * DAY]
     ]);
     const { suggestions } = await getReport();
     expect(suggestions.map(({ id, tabs }) => [id, tabs.map(tab => tab.url)])).toEqual([
       ['meetings', ['https://us02web.zoom.us/j/83945612345#success']],
       ['aiChats', ['https://claude.ai/chat/1']],
+      ['media', ['https://courses.test/lesson/4']],
       ['articles', ['https://medium.com/@a/b']]
     ]);
     const [{ tabs: [meeting] }] = suggestions;

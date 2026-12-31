@@ -84,6 +84,20 @@ export function getRuleTemplates({ tabLimit = DEFAULT_TAB_LIMIT } = {}) {
       trigger: { type: 'repeat', repeat_every: '1h' }
     },
     {
+      id: 'close_media',
+      name: t('ruleTemplate_media_name'),
+      description: t('ruleTemplate_media_text'),
+      when: {
+        all: [
+          { subject: 'time_playing', operator: 'gt', value: '1m' },
+          { subject: 'last_sound', operator: 'gt', value: '1d' },
+          isUnusedFor('1d')
+        ]
+      },
+      then: [{ type: 'close' }],
+      trigger: { type: 'repeat', repeat_every: '1h' }
+    },
+    {
       id: 'sample_6',
       name: t('ruleTemplate_social_name'),
       description: t('ruleTemplate_social_text'),
