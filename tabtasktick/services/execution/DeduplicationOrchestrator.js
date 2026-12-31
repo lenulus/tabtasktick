@@ -79,6 +79,7 @@ import { isBeingClosed } from '../utils/closingTabs.js';
  * @param {string} [options.scope='global'] - Scope mode: 'global' | 'per-window' | 'window'
  * @param {string} [options.strategy='oldest'] - Keep strategy: 'oldest' | 'newest' | 'mru' | 'lru' | 'preferred' | 'all' | 'none'
  * @param {boolean} [options.protectPinned=false] - Never close pinned tabs. They still count as copies
+ * @param {Set<number>|null} [options.onlyClose=null] - IDs of the only tabs that may be closed. The others still count as copies
  * @param {boolean} [options.dryRun=false] - Preview mode (no actual tab closure)
  * @param {object} [options.closedBy] - Why, for the list of closed tabs (see ClosedTabsService.expectClosing)
  * @param {object} [options.chromeApi=chrome] - Chrome API object (dependency injection for tests)
@@ -127,6 +128,7 @@ export async function deduplicate(options) {
     scope = 'global',
     strategy = 'oldest',
     protectPinned = false,
+    onlyClose = null,
     dryRun = false,
     closedBy,
     chromeApi = chrome
@@ -152,6 +154,7 @@ export async function deduplicate(options) {
   const closeOptions = {
     closedBy,
     protectPinned,
+    onlyClose,
     focusedWindowId: strategy === 'preferred' ? await getLastFocusedWindowId(chromeApi) : null
   };
 

@@ -233,6 +233,12 @@ describe('imported rules', () => {
     expect(rules.every(r => r.enabled && r.then[0].action === 'close')).toBe(true);
   });
 
+  test('are different ones if only their tab limits differ', async () => {
+    const limited = { ...sameName[0], id: 'other', tabLimit: { count: 100, scope: 'all', onlyAsNeeded: true } };
+    expect((await importRules([sameName[0]], [limited])).map(({ id, tabLimit }) => [id, tabLimit?.count])).toEqual([['other', 100], ['r1', undefined]]);
+    expect((await importRules([{ ...limited, id: 'r9' }], [limited])).map(({ id }) => id)).toEqual(['other']);
+  });
+
   test('leave another rule with the same name alone', async () => {
     const rules = await importRules([sameName[0]], [sameName[1]]); // r1 was deleted since the backup
 

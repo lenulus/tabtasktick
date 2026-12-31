@@ -7,12 +7,14 @@
  * - state: Actions that modify tab state (can combine with each other)
  * - organizational: Actions that reorganize tabs (can combine with state)
  * - deferral: Actions that defer tab handling (limited combinations)
+ * - memory: Actions that free memory (can combine with state and organizational)
  */
 const ACTION_CATEGORIES = {
   terminal: ['close', 'close-duplicates'],
   state: ['pin', 'unpin', 'mute', 'unmute'],
   organizational: ['group', 'move_to_window'],
-  deferral: ['snooze']
+  deferral: ['snooze'],
+  memory: ['suspend']
 };
 
 /**
@@ -26,6 +28,9 @@ const SPECIAL_RULES = {
   // Mute/unmute are mutually exclusive
   mute: { excludes: ['unmute'] },
   unmute: { excludes: ['mute'] },
+
+  // Pinned tabs are never suspended
+  suspend: { excludes: ['pin'] },
 
   // Close has no parameters
   close: { allowsWith: [] }
@@ -191,8 +196,9 @@ export function sortActionsByPriority(actions) {
   const priority = {
     state: 1,        // First: modify state
     organizational: 2, // Second: reorganize
-    deferral: 3,     // Third: defer/backup
-    terminal: 4      // Last: destroy
+    memory: 3,       // Third: suspend, which gives the tab a new ID
+    deferral: 4,     // Fourth: defer/backup
+    terminal: 5      // Last: destroy
   };
   
   return [...actions].sort((a, b) => {
@@ -225,8 +231,19 @@ export function normalizeAction(action) {
     const target = windowId ?? to ?? normalized.window_id;
     normalized.window_id = target ?? (normalized.type === 'move_to_window' ? 'new' : undefined);
     normalized.type = 'move_to_window';
+  } else if (normalized.type === 'discard') {
+    normalized.type = 'suspend';
   }
   return normalized;
+}
+
+/**
+ * What a rule does, as the types of its actions
+ * @param {object} rule - Rule, also of an older version
+ * @returns {string[]} Such as `['pin', 'group']`
+ */
+export function getActionTypes(rule) {
+  return [rule.then || rule.actions || []].flat().map(action => normalizeAction(action).type);
 }
 
 /**
@@ -235,8 +252,7 @@ export function normalizeAction(action) {
  * @returns {boolean}
  */
 export function closesTabs(rule) {
-  return [rule.then || rule.actions || []].flat()
-    .some(action => ['close', 'close-duplicates'].includes(normalizeAction(action).type));
+  return getActionTypes(rule).some(type => ['close', 'close-duplicates'].includes(type));
 }
 
 /**

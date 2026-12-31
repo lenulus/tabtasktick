@@ -2592,6 +2592,101 @@
     "message": "Rule preview: $count$ tabs match, but none would be changed",
     "placeholders": { "count": { "content": "$1" } }
   },
+  "dashboard_rules_limit_title": { "message": "Tab limit" },
+  "dashboard_rules_limit_sentence": {
+    "message": "Only with more than $count$ tabs $scope$",
+    "placeholders": { "count": { "content": "$1" }, "scope": { "content": "$2" } }
+  },
+  "dashboard_rules_limit_count": { "message": "Number of tabs" },
+  "dashboard_rules_limit_scope": { "message": "Where to count tabs" },
+  "dashboard_rules_limit_scopeAll": { "message": "in all windows together" },
+  "dashboard_rules_limit_scopeWindow": { "message": "in one window" },
+  "dashboard_rules_limit_needed": { "message": "Only as many as needed, unused for longest first" },
+  "dashboard_rules_limit_every": { "message": "Every tab that matches" },
+  "dashboard_rules_limit_noteOpen": { "message": "Every open tab counts." },
+  "dashboard_rules_limit_noteLoaded": { "message": "Tabs that are suspended already do not count." },
+  "dashboard_rules_limit_noteSafe": { "message": "Pinned tabs, active tabs and tabs that play audio are left alone." },
+  "dashboard_rules_limit_enterCount": { "message": "Enter a number of tabs for the tab limit." },
+  "dashboard_rules_limit_completeConditions": { "message": "Complete the conditions, or remove them if the rule is for every tab." },
+  "dashboard_rules_limit_nothing": { "message": "This rule would do nothing now." },
+  "dashboard_rules_limit_tooFew": { "message": "There are not enough tabs that match to get back to the limit." },
+  "dashboard_rules_limit_notExceeded": { "message": "The tab limit of this rule is not exceeded, so there is nothing to do." },
+  "dashboard_rules_limit_everyTab": { "message": "Every tab" },
+  "dashboard_rules_limit_card": { "message": "Tab limit:" },
+  "dashboard_rules_limit_cardNeeded": { "message": "as many as needed" },
+  "dashboard_rules_limit_cardEvery": { "message": "every tab that matches" },
+  "dashboard_rules_limit_cardAll_one": {
+    "message": "more than $count$ tab in all windows together",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_cardAll_other": {
+    "message": "more than $count$ tabs in all windows together",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_cardWindow_one": {
+    "message": "more than $count$ tab in one window",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_cardWindow_other": {
+    "message": "more than $count$ tabs in one window",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_open_one": {
+    "message": "You have $count$ tab open.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_open_other": {
+    "message": "You have $count$ tabs open.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_loaded_one": {
+    "message": "$count$ of your tabs is not suspended.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_loaded_other": {
+    "message": "$count$ of your tabs are not suspended.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_windows_one": {
+    "message": "$count$ of your $total$ windows is over this limit.",
+    "placeholders": { "count": { "content": "$1" }, "total": { "content": "$2" } }
+  },
+  "dashboard_rules_limit_windows_other": {
+    "message": "$count$ of your $total$ windows are over this limit.",
+    "placeholders": { "count": { "content": "$1" }, "total": { "content": "$2" } }
+  },
+  "dashboard_rules_limit_wouldClose_one": {
+    "message": "This rule would close $count$ tab now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_wouldClose_other": {
+    "message": "This rule would close $count$ tabs now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_wouldSnooze_one": {
+    "message": "This rule would snooze $count$ tab now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_wouldSnooze_other": {
+    "message": "This rule would snooze $count$ tabs now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_wouldSuspend_one": {
+    "message": "This rule would suspend $count$ tab now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_wouldSuspend_other": {
+    "message": "This rule would suspend $count$ tabs now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_wouldChange_one": {
+    "message": "This rule would change $count$ tab now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_limit_wouldChange_other": {
+    "message": "This rule would change $count$ tabs now.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "dashboard_rules_testFailed": {
     "message": "Rule test failed: $error$",
     "placeholders": { "error": { "content": "$1" } }

@@ -7,9 +7,10 @@
 // Delegates selection to SelectionService, only handles orchestration
 
 import { selectLastCopies, selectTabsMatchingRule, selectTabsToKeepGrouped } from '../services/selection/selectTabs.js';
+import { selectTabsOverLimit } from '../services/selection/tabLimit.js';
 import * as SnoozeService from '../services/execution/SnoozeService.js';
 import * as SuspensionService from '../services/execution/SuspensionService.js';
-import { validateActionList, sortActionsByPriority, getSnoozeDuration, normalizeAction } from './action-validator.js';
+import { validateActionList, sortActionsByPriority, getSnoozeDuration, getActionTypes, normalizeAction } from './action-validator.js';
 import { groupTabs } from '../services/execution/groupTabs.js';
 import { closeTabs, pinTabs, unpinTabs, muteTabs, unmuteTabs, moveTabsToWindow } from '../services/execution/TabActionsService.js';
 import { parseDuration } from './utils/time.js';
@@ -19,7 +20,8 @@ import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 /**
  * Run all enabled rules against the current context
  * @param {Array} rules - Array of rule definitions
- * @param {object} context - Execution context with chrome API
+ * @param {object} context - Execution context with chrome API, `tabs` and `windows`. If `tabs` leaves
+ *   out some open tabs, `openTabs` has all of them: they count for the tab limits of rules
  * @param {object} options - Run options
  * @param {boolean} [options.dryRun=false] - Simulate without executing
  * @param {boolean} [options.forceExecution=false] - Also run disabled rules
@@ -63,7 +65,7 @@ export async function runRules(rules, context, options = {}) {
         context.closedBy = options.closedBy;
 
         // A rule that closes duplicates leaves one copy of each page open
-        const actionTypes = [ruleActions].flat().map(action => normalizeAction(action).type);
+        const actionTypes = getActionTypes(rule);
         const isClosing = actionTypes.includes('close');
         const lastCopies = isClosing ? await selectLastCopies(rule, matches, context.tabs, context.windows) : [];
         context.keepOpen = new Set(lastCopies.map(tab => tab.id));
@@ -71,6 +73,14 @@ export async function runRules(rules, context, options = {}) {
         // And one that groups tabs leaves the groups of the user and of other rules alone
         const settled = actionTypes.includes('group') ? await selectTabsToKeepGrouped(rule, matches) : [];
         context.keepGrouped = new Set(settled.map(tab => tab.id));
+
+        // A rule with a tab limit may act on some of them only, or on none
+        context.actOn = null;
+        if (rule.tabLimit) {
+          const plan = await executeActions(ruleActions, matches, context, true);
+          const openTabs = context.openTabs ?? context.tabs ?? await chrome.tabs.query({});
+          context.actOn = new Set(selectTabsOverLimit(rule, matches, plan, openTabs).map(tab => tab.id));
+        }
 
         // 2. Execute actions on matched tabs
         const actions = await executeActions(
@@ -109,14 +119,14 @@ export async function runRules(rules, context, options = {}) {
 /**
  * Execute actions on matched tabs
  * @param {Array} actions - Array of action definitions
- * @param {Array} tabs - Array of tabs to act on
+ * @param {Array} matches - The tabs that match the rule
  * @param {object} context - Execution context with chrome API, and optionally `keepOpen` (Set of IDs
- *   of tabs that must not be closed), `keepGrouped` (of tabs that stay in their groups), `ruleName` and
- *   `closedBy` (as for ClosedTabsService.expectClosing)
+ *   of tabs that must not be closed), `keepGrouped` (of tabs that stay in their groups), `actOn` (of
+ *   the only tabs that may be changed), `ruleName` and `closedBy` (as for ClosedTabsService.expectClosing)
  * @param {boolean} dryRun - Whether to simulate without executing
  * @returns {Array} Array of execution results
  */
-export async function executeActions(actions, tabs, context, dryRun = false) {
+export async function executeActions(actions, matches, context, dryRun = false) {
   const actionArray = [actions].flat().map(normalizeAction);
 
   // Validate and sort actions
@@ -125,6 +135,7 @@ export async function executeActions(actions, tabs, context, dryRun = false) {
     console.warn('Invalid action combination:', validation.errors);
   }
 
+  const tabs = context.actOn ? matches.filter(tab => context.actOn.has(tab.id)) : matches;
   const sortedActions = sortActionsByPriority(actionArray);
   const results = [];
 
@@ -134,7 +145,8 @@ export async function executeActions(actions, tabs, context, dryRun = false) {
       const strategy = action.keep || 'oldest';
       const scope = action.scope || 'global'; // NEW: support scope parameter
       const dupeResults = await deduplicate({
-        tabs,
+        tabs: matches, // Copies that stay open have to be known as well
+        onlyClose: context.actOn,
         scope,
         strategy,
         dryRun,
@@ -244,9 +256,12 @@ async function executeAction(action, tab, context, dryRun) {
 
   // Handle dry-run mode at engine level (services don't know about dry-run)
   if (dryRun) {
-    const isSuspension = actionType === 'suspend' || actionType === 'discard';
+    const canAct = {
+      suspend: () => SuspensionService.canSuspend(tab, action.params),
+      snooze: async () => !await SnoozeService.getReasonToStayOpen(tab)
+    };
     return {
-      success: !isSuspension || SuspensionService.canSuspend(tab, action.params),
+      success: await canAct[actionType]?.() ?? true,
       dryRun: true,
       action: actionType,
       tabId: tab.id,
@@ -269,7 +284,6 @@ async function executeAction(action, tab, context, dryRun) {
     return await unmuteTabs([tab.id]);
 
   case 'suspend':
-  case 'discard':
     const result = await SuspensionService.suspendTabs([tab.id], action.params);
     if (result.errors.length > 0) {
       return { success: false, error: result.errors[0].error };

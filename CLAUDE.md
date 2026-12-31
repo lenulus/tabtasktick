@@ -72,6 +72,7 @@
   │   ├── selectTabs.js            # Tab selection patterns
   │   ├── selectDuplicates.js      # Which copies of a page to close
   │   ├── ruleConditions.js        # What rule conditions mean
+  │   ├── tabLimit.js              # Rules that run only with too many tabs, and how many they act on
   │   ├── detectSnoozeOperations.js # Window/tab snooze detection
   │   └── ...
   ├── execution/         # Execution services (how to act)
@@ -104,6 +105,7 @@
       ├── serialQueue.js  # Runs async tasks one at a time
       ├── closingTabs.js  # Closes tabs, and knows which ones wait for "Leave site?"
       ├── conditionFormatter.js # Rule conditions in words
+      ├── tabLimitFormatter.js # Tab limits of rules in words
       ├── WindowNameService.js # Names of windows
       ├── console-capture.js # Log level and debug recorder
       └── listeners.js    # Safe async listener wrapper
@@ -194,6 +196,25 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 **Dependencies**: None (pure functions)
 
 **Exports**: CONDITION_SUBJECTS, matchesConditions, usesSubject, findConditionProblem, simplifyConditions, isGroup
+
+---
+
+#### tabLimit.js
+
+**Purpose**: Rules with a tab limit, `rule.tabLimit = { count, scope: 'all' | 'window', onlyAsNeeded }`: whether there are too many tabs (`measureTabLimit`), and which of the matching tabs the rule acts on (`selectTabsOverLimit`)
+
+**Rules**:
+- Every open tab counts, also one that the rule does not match or must leave alone. That is why the engine gets `openTabs` beside `tabs`. For a rule that suspends, only tabs that are not suspended count: it would never get back to its limit otherwise
+- With `onlyAsNeeded`, a rule that closes, snoozes or suspends acts on as many tabs as are too many, those that were not used for longest first. Pinned, active and playing tabs are never among them. Actions that do not change the number of tabs (`getLimitEffect` returns null) apply to every tab that matches
+- The engine asks what the rule would do without the limit (a dry run), and then lets it act only on what `selectTabsOverLimit` picks (`context.actOn`). A tab that the rule could not close or snooze does not use up a place
+- A limit that is not a number is never exceeded
+- Only a rule with a limit can do without conditions (`when: { all: [] }` matches every tab)
+- What a rule does is read with `getActionTypes(rule)` (`lib/action-validator.js`), which knows older names of actions
+- `tabLimitFormatter.js` has the texts for the list of rules and the editor. The editor asks the background what the rule would do now (`previewRule` with `rule`), so it always agrees with what happens
+
+**Dependencies**: lastUse, action-validator
+
+**Exports**: getLimitEffect, measureTabLimit, selectTabsOverLimit
 
 ---
 
@@ -294,7 +315,7 @@ console.log(`Closed ${result.closed.length}, errors: ${result.errors.length}`);
 - Stored list is the source of truth; one alarm (`snooze_next_wake`) is derived from it, so alarms lost in an extension update are rebuilt on worker start
 - An entry is removed only after its tab has opened; a tab that cannot be opened stays snoozed with a `wakeError` and is retried by the periodic check
 - Snoozed windows always wake as windows (via WindowService.restoreWindow)
-- Tabs that could not come back the way they were stay open, and `snoozeTabs` returns them as `leftOpen`: private tabs (their addresses must not be stored), and local files unless the user allows access to them. Every surface tells the user, with `formatLeftOpen`
+- Tabs that could not come back the way they were (`getReasonToStayOpen`) stay open, and `snoozeTabs` returns them as `leftOpen`: private tabs (their addresses must not be stored), and local files unless the user allows access to them. Every surface tells the user, with `formatLeftOpen`
 - Flexible restoration modes for individual tabs (original/current/new window)
 - Lazy initialization (handles service worker restarts)
 - Whatever the user snoozes is noted in the history: call `logSnoozed(count)` in `background-integrated.js` for every new way to snooze. What a rule snoozes is noted with the rule
@@ -316,7 +337,7 @@ const { snoozed, leftOpen } = await SnoozeService.snoozeTabs([123, 456], snoozeU
 
 **Dependencies**: chrome.tabs, chrome.alarms, chrome.storage, chrome.extension, windowCreation, WindowService (waking windows and metadata cleanup)
 
-**Exports**: initialize, snoozeTabs, addSnoozedTabs, wakeTabs, wakeAllSnoozed, claimForWaking, finishWaking, releaseFromWaking, getSnoozedTabs, deleteSnoozedTab, rescheduleSnoozedTab, handleAlarm
+**Exports**: initialize, snoozeTabs, getReasonToStayOpen, addSnoozedTabs, wakeTabs, wakeAllSnoozed, claimForWaking, finishWaking, releaseFromWaking, getSnoozedTabs, deleteSnoozedTab, rescheduleSnoozedTab, handleAlarm
 
 ---
 
@@ -485,6 +506,7 @@ console.log(`Created ${result.summary.groupsCreated} groups`);
 - Three scope modes: global (all windows), per-window (each isolated), window (specific only)
 - Multiple keep strategies: preferred, oldest, newest, mru, lru, all (closes nothing), none (closes every copy). See `selectDuplicates.js`
 - URL normalization via selectTabs (consistent duplicate detection)
+- `onlyClose` limits which tabs may be closed. The others still count as copies
 - Knows when suspended tabs were opened and last used, although they have new IDs (TabTimeService)
 - The popup, the shortcut and the context menu go through `findAndCloseDuplicates` in `background-integrated.js`, which adds the setting for pinned tabs, the statistics and the activity log
 
@@ -916,6 +938,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Select tabs by criteria | `selectTabs` |
 | Find the tabs a rule matches | `selectTabsMatchingRule` (in `selectTabs`) |
 | Add or change a rule condition | `ruleConditions` |
+| Find out if there are too many tabs for a rule | `measureTabLimit` (in `tabLimit.js`) |
 | Detect window vs tab operations | `detectSnoozeOperations` |
 | Close/pin/mute tabs | `TabActionsService` |
 | Snooze tabs | `SnoozeService` → via `executeSnoozeOperations` |

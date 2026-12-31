@@ -38,6 +38,7 @@ Define rules that keep the browser tidy on their own:
 - **De-duplication** globally or per-window
 - **Smart snoozing** of tabs and entire windows ("snooze until tomorrow morning")
 - **Memory suspension** of inactive tabs to keep Chrome fast
+- **Tab limits**: a rule can wait until you have, say, more than 100 tabs, in all windows together or in one, and then close, snooze, or suspend only as many as needed, starting with those you have not used for longest
 
 ### Closed Tabs — nothing is gone for good
 Every tab that TabTaskTick closes, by a rule or by hand, is kept for 30 days on the dashboard, together with the reason. Reopen one tab or all of them: each goes back to its old place, window, and tab group. The page is loaded again, so its back history and anything typed into it are gone. Tabs in private windows are not kept.

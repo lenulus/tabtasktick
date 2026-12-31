@@ -3,7 +3,7 @@
  */
 
 import { jest } from '@jest/globals';
-import { openRuleModal, saveRule, setupRulesEventListeners } from '../dashboard/modules/views/rules.js';
+import { closeRuleModal, openRuleModal, saveRule, setupRulesEventListeners } from '../dashboard/modules/views/rules.js';
 import { getTrigger } from '../lib/scheduler.js';
 import { matchesConditions, simplifyConditions } from '../services/selection/ruleConditions.js';
 
@@ -14,6 +14,7 @@ const EDITOR = `
     <div id="conditionsContainer"></div>
     <div id="conditionPreview"></div>
     <div id="actionsContainer"></div>
+    <fieldset id="tabLimit"></fieldset>
     <button id="addActionBtn"></button>
     <select id="triggerType">
       <option value="immediate"></option><option value="repeat"></option>
@@ -137,6 +138,69 @@ test.each([
   ['with a decimal duration', { when: { all: [{ subject: 'age', operator: 'gt', value: '1.5h' }] }, then: THEN, trigger: TRIGGER }]
 ])('a rule %s is left alone if nothing was changed', async (_, rule) => {
   expect((await edit(rule)).updates).toEqual({ updatedAt: expect.any(Number) });
+});
+
+test('"Add Condition" adds one condition, however often the editor was opened', () => {
+  for (let n = 0; n < 3; n++) {
+    if (n > 0) closeRuleModal();
+    openRuleModal({ id: 'r1', name: 'Rule', enabled: true, when: WHEN, then: THEN, trigger: TRIGGER });
+  }
+  document.querySelector('.add-condition').click();
+  expect(document.querySelectorAll('.condition-row')).toHaveLength(2);
+});
+
+describe('the tab limit', () => {
+  const LIMIT = { count: 20, scope: 'window', onlyAsNeeded: false };
+  const setLimit = (selector, change) => {
+    const field = document.querySelector(selector);
+    Object.assign(field, change);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  test('is for all windows together and only as many tabs as needed, unless the user changes it', async () => {
+    const { updates } = await edit({ when: WHEN, then: THEN, trigger: TRIGGER }, () => setLimit('#tabLimitOn', { checked: true }));
+    expect(updates).toEqual({ tabLimit: { count: 100, scope: 'all', onlyAsNeeded: true }, updatedAt: expect.any(Number) });
+  });
+
+  test('is shown as it is stored, and stays if nothing was changed', async () => {
+    const { updates } = await edit({ when: WHEN, then: THEN, trigger: TRIGGER, tabLimit: LIMIT }, () => {
+      expect(document.getElementById('tabLimitOn').checked).toBe(true);
+      expect(document.getElementById('tabLimitCount').value).toBe('20');
+      expect(document.getElementById('tabLimitScope').value).toBe('window');
+      expect(document.querySelector('input[value="every"]').checked).toBe(true);
+    });
+    expect(updates).toEqual({ updatedAt: expect.any(Number) });
+  });
+
+  test('can be removed', async () => {
+    const { updates } = await edit({ when: WHEN, then: THEN, trigger: TRIGGER, tabLimit: LIMIT }, () => setLimit('#tabLimitOn', { checked: false }));
+    expect(updates).toEqual({ tabLimit: null, updatedAt: expect.any(Number) });
+  });
+
+  test.each(['', '0', '-3', '2.5'])('is not saved with "%s" as number of tabs', async value => {
+    openRuleModal({ id: 'r1', name: 'Rule', enabled: true, when: WHEN, then: THEN, trigger: TRIGGER, tabLimit: LIMIT });
+    setLimit('#tabLimitCount', { value });
+    await saveRule();
+    expect(window.alert).toHaveBeenCalledWith(expect.stringMatching(/number of tabs|limit_enterCount/i));
+    expect(sent.filter(({ action }) => action === 'updateRule')).toEqual([]);
+  });
+
+  test.each(['all', 'any', 'none'])('makes a rule possible that has no conditions (under "%s")', async junction => {
+    const { updates } = await edit({ when: { [junction]: WHEN.all }, then: THEN, trigger: TRIGGER, tabLimit: LIMIT }, () => {
+      document.querySelector('.remove-condition').click();
+      expect(document.querySelectorAll('.condition-row')).toHaveLength(0);
+    });
+    expect(updates).toEqual({ when: { all: [] }, updatedAt: expect.any(Number) });
+  });
+
+  test('has to stay for a rule that has no conditions', async () => {
+    openRuleModal({ id: 'r1', name: 'Rule', enabled: true, when: { all: [] }, then: THEN, trigger: TRIGGER, tabLimit: LIMIT });
+    expect(document.querySelectorAll('.condition-row')).toHaveLength(0);
+    setLimit('#tabLimitOn', { checked: false });
+    await saveRule();
+    expect(window.alert).toHaveBeenCalled();
+    expect(sent.filter(({ action }) => action === 'updateRule')).toEqual([]);
+  });
 });
 
 test('a new rule is added without touching the others', async () => {

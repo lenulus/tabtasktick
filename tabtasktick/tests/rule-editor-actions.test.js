@@ -20,6 +20,7 @@ beforeEach(() => {
       <div id="conditionsContainer"></div>
       <div id="conditionPreview"></div>
       <div id="actionsContainer"></div>
+    <fieldset id="tabLimit"></fieldset>
       <button id="addActionBtn"></button>
       <select id="triggerType"><option value="manual"></option></select>
       <div id="triggerParams"></div>

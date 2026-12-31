@@ -6653,6 +6653,224 @@
       }
     }
   },
+  "dashboard_rules_limit_title": {
+    "message": "タブ数の上限"
+  },
+  "dashboard_rules_limit_sentence": {
+    "message": "$scope$タブが$count$個を超える場合のみ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "scope": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_count": {
+    "message": "タブの数"
+  },
+  "dashboard_rules_limit_scope": {
+    "message": "タブを数える範囲"
+  },
+  "dashboard_rules_limit_scopeAll": {
+    "message": "すべてのウィンドウの合計で"
+  },
+  "dashboard_rules_limit_scopeWindow": {
+    "message": "1つのウィンドウで"
+  },
+  "dashboard_rules_limit_needed": {
+    "message": "必要な数だけ、最も長く使っていないタブから"
+  },
+  "dashboard_rules_limit_every": {
+    "message": "一致するすべてのタブ"
+  },
+  "dashboard_rules_limit_noteOpen": {
+    "message": "開いているタブはすべて数えます。"
+  },
+  "dashboard_rules_limit_noteLoaded": {
+    "message": "すでに休止中のタブは数えません。"
+  },
+  "dashboard_rules_limit_noteSafe": {
+    "message": "ピン留めタブ、アクティブなタブ、音声再生中のタブには何もしません。"
+  },
+  "dashboard_rules_limit_enterCount": {
+    "message": "タブ数の上限を入力してください。"
+  },
+  "dashboard_rules_limit_completeConditions": {
+    "message": "条件を入力するか、すべてのタブが対象なら条件を削除してください。"
+  },
+  "dashboard_rules_limit_nothing": {
+    "message": "今このルールを実行しても何も変わりません。"
+  },
+  "dashboard_rules_limit_tooFew": {
+    "message": "一致するタブが足りないため、上限までは減りません。"
+  },
+  "dashboard_rules_limit_notExceeded": {
+    "message": "このルールのタブ数の上限を超えていないため、何もすることはありません。"
+  },
+  "dashboard_rules_limit_everyTab": {
+    "message": "すべてのタブ"
+  },
+  "dashboard_rules_limit_card": {
+    "message": "タブ数の上限:"
+  },
+  "dashboard_rules_limit_cardNeeded": {
+    "message": "必要な数だけ"
+  },
+  "dashboard_rules_limit_cardEvery": {
+    "message": "一致するすべてのタブ"
+  },
+  "dashboard_rules_limit_cardAll_one": {
+    "message": "すべてのウィンドウの合計で$count$個を超えるとき",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardAll_other": {
+    "message": "すべてのウィンドウの合計で$count$個を超えるとき",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_one": {
+    "message": "1つのウィンドウで$count$個を超えるとき",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_other": {
+    "message": "1つのウィンドウで$count$個を超えるとき",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_one": {
+    "message": "$count$個のタブが開いています。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_other": {
+    "message": "$count$個のタブが開いています。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_one": {
+    "message": "休止していないタブが$count$個あります。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_other": {
+    "message": "休止していないタブが$count$個あります。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_one": {
+    "message": "$total$個のウィンドウのうち$count$個がこの上限を超えています。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_other": {
+    "message": "$total$個のウィンドウのうち$count$個がこの上限を超えています。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_one": {
+    "message": "今このルールを実行すると$count$個のタブが閉じられます。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_other": {
+    "message": "今このルールを実行すると$count$個のタブが閉じられます。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_one": {
+    "message": "今このルールを実行すると$count$個のタブがスヌーズされます。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_other": {
+    "message": "今このルールを実行すると$count$個のタブがスヌーズされます。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_one": {
+    "message": "今このルールを実行すると$count$個のタブが休止します。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_other": {
+    "message": "今このルールを実行すると$count$個のタブが休止します。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_one": {
+    "message": "今このルールを実行すると$count$個のタブが変更されます。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_other": {
+    "message": "今このルールを実行すると$count$個のタブが変更されます。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_testFailed": {
     "message": "ルールのテストに失敗しました: $error$",
     "placeholders": {

@@ -7483,6 +7483,299 @@
       }
     }
   },
+  "dashboard_rules_limit_title": {
+    "message": "Limite d'onglets"
+  },
+  "dashboard_rules_limit_sentence": {
+    "message": "Seulement au-delà de $count$ onglets $scope$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "scope": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_count": {
+    "message": "Nombre d'onglets"
+  },
+  "dashboard_rules_limit_scope": {
+    "message": "Où compter les onglets"
+  },
+  "dashboard_rules_limit_scopeAll": {
+    "message": "dans toutes les fenêtres réunies"
+  },
+  "dashboard_rules_limit_scopeWindow": {
+    "message": "dans une même fenêtre"
+  },
+  "dashboard_rules_limit_needed": {
+    "message": "Seulement autant que nécessaire, en commençant par les onglets inutilisés depuis le plus longtemps"
+  },
+  "dashboard_rules_limit_every": {
+    "message": "Tous les onglets correspondants"
+  },
+  "dashboard_rules_limit_noteOpen": {
+    "message": "Tous les onglets ouverts comptent."
+  },
+  "dashboard_rules_limit_noteLoaded": {
+    "message": "Les onglets déjà suspendus ne comptent pas."
+  },
+  "dashboard_rules_limit_noteSafe": {
+    "message": "Les onglets épinglés, les onglets actifs et ceux qui lisent de l'audio ne sont pas touchés."
+  },
+  "dashboard_rules_limit_enterCount": {
+    "message": "Saisissez un nombre d'onglets pour la limite."
+  },
+  "dashboard_rules_limit_completeConditions": {
+    "message": "Complétez les conditions, ou supprimez-les si la règle concerne tous les onglets."
+  },
+  "dashboard_rules_limit_nothing": {
+    "message": "Cette règle ne ferait rien maintenant."
+  },
+  "dashboard_rules_limit_tooFew": {
+    "message": "Il n'y a pas assez d'onglets correspondants pour revenir à la limite."
+  },
+  "dashboard_rules_limit_notExceeded": {
+    "message": "La limite d'onglets de cette règle n'est pas dépassée : il n'y a rien à faire."
+  },
+  "dashboard_rules_limit_everyTab": {
+    "message": "Tous les onglets"
+  },
+  "dashboard_rules_limit_card": {
+    "message": "Limite d'onglets :"
+  },
+  "dashboard_rules_limit_cardNeeded": {
+    "message": "autant que nécessaire"
+  },
+  "dashboard_rules_limit_cardEvery": {
+    "message": "tous les onglets correspondants"
+  },
+  "dashboard_rules_limit_cardAll_one": {
+    "message": "plus de $count$ onglet dans toutes les fenêtres réunies",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardAll_many": {
+    "message": "plus de $count$ onglets dans toutes les fenêtres réunies",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardAll_other": {
+    "message": "plus de $count$ onglets dans toutes les fenêtres réunies",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_one": {
+    "message": "plus de $count$ onglet dans une même fenêtre",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_many": {
+    "message": "plus de $count$ onglets dans une même fenêtre",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_other": {
+    "message": "plus de $count$ onglets dans une même fenêtre",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_one": {
+    "message": "Vous avez $count$ onglet ouvert.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_many": {
+    "message": "Vous avez $count$ onglets ouverts.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_other": {
+    "message": "Vous avez $count$ onglets ouverts.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_one": {
+    "message": "$count$ de vos onglets n'est pas suspendu.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_many": {
+    "message": "$count$ de vos onglets ne sont pas suspendus.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_other": {
+    "message": "$count$ de vos onglets ne sont pas suspendus.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_one": {
+    "message": "$count$ de vos $total$ fenêtres dépasse cette limite.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_many": {
+    "message": "$count$ de vos $total$ fenêtres dépassent cette limite.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_other": {
+    "message": "$count$ de vos $total$ fenêtres dépassent cette limite.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_one": {
+    "message": "Cette règle fermerait maintenant $count$ onglet.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_many": {
+    "message": "Cette règle fermerait maintenant $count$ onglets.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_other": {
+    "message": "Cette règle fermerait maintenant $count$ onglets.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_one": {
+    "message": "Cette règle reporterait maintenant $count$ onglet.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_many": {
+    "message": "Cette règle reporterait maintenant $count$ onglets.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_other": {
+    "message": "Cette règle reporterait maintenant $count$ onglets.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_one": {
+    "message": "Cette règle suspendrait maintenant $count$ onglet.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_many": {
+    "message": "Cette règle suspendrait maintenant $count$ onglets.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_other": {
+    "message": "Cette règle suspendrait maintenant $count$ onglets.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_one": {
+    "message": "Cette règle modifierait maintenant $count$ onglet.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_many": {
+    "message": "Cette règle modifierait maintenant $count$ onglets.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_other": {
+    "message": "Cette règle modifierait maintenant $count$ onglets.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_testFailed": {
     "message": "Échec du test de la règle : $error$",
     "placeholders": {

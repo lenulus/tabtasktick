@@ -17,12 +17,14 @@ import { getTrigger } from '../../../lib/scheduler.js';
 import { splitDuration } from '../../../lib/utils/time.js';
 import { isGroup, simplifyConditions } from '../../../services/selection/ruleConditions.js';
 import { describeConditions, getSubjectLabel } from '../../../services/utils/conditionFormatter.js';
+import { describeTabLimit } from '../../../services/utils/tabLimitFormatter.js';
 import { formatActionCounts } from '../../../services/utils/activityFormatter.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 import { getChangedFields } from '../../../services/utils/changedFields.js';
+import { isValidTabLimit, readTabLimit, showTabLimit, updateTabLimit } from './rule-tab-limit.js';
 
 /** Show the rules as the background has them */
 async function refreshRules() {
@@ -228,7 +230,7 @@ function getSampleRules() {
         ]
       },
       then: [
-        { type: 'discard' }
+        { type: 'suspend' }
       ],
       trigger: { type: 'repeat', repeat_every: '30m' },
       priority: 8,
@@ -331,11 +333,15 @@ async function createRuleCard(rule) {
     ${rule.switchedOffByUpdate && !rule.enabled ? `<p class="rule-note">${t('dashboard_rules_switchedOffByUpdate')}</p>` : ''}
     <div class="rule-details">
       <div class="rule-condition">
-        <strong>${t('dashboard_rules_cardWhen')}</strong> ${escapeHtml(describeConditions(getConditions(rule)))}
+        <strong>${t('dashboard_rules_cardWhen')}</strong> ${escapeHtml(describeRuleConditions(getConditions(rule), Boolean(rule.tabLimit)))}
       </div>
       <div class="rule-action">
         <strong>${t('dashboard_rules_cardThen')}</strong> ${escapeHtml(getActionDescription(rule))}
       </div>
+      ${rule.tabLimit ? `
+        <div class="rule-limit">
+          <strong>${t('dashboard_rules_limit_card')}</strong> ${escapeHtml(describeTabLimit(rule))}
+        </div>` : ''}
       ${triggerInfoHTML}
     </div>
   `;
@@ -485,6 +491,16 @@ function getConditions(rule) {
   return isGroup(conditions) ? conditions : { all: [conditions] };
 }
 
+/** A rule that has a tab limit can do without conditions */
+function describeRuleConditions(conditions, hasLimit) {
+  return hasLimit && conditions.all?.length === 0 ? t('dashboard_rules_limit_everyTab') : describeConditions(conditions);
+}
+
+/** The conditions in the editor. Without any, they are for every tab, also under "any" and "none" */
+function readConditions(conditions = conditionsBuilder.getConditions()) {
+  return Object.values(conditions).flat().length === 0 ? { all: [] } : conditions;
+}
+
 function getActionLabel(type) {
   const labels = {
     close: t('dashboard_rules_action_close'),
@@ -496,8 +512,7 @@ function getActionLabel(type) {
     unpin: t('dashboard_rules_action_unpin'),
     mute: t('dashboard_rules_action_mute'),
     unmute: t('dashboard_rules_action_unmute'),
-    suspend: t('dashboard_rules_action_suspend'),
-    discard: t('dashboard_rules_action_suspend')
+    suspend: t('dashboard_rules_action_suspend')
   };
   return labels[type] || type;
 }
@@ -634,6 +649,7 @@ export function setupRulesEventListeners() {
         const index = parseInt(e.target.closest('.action-item').dataset.index);
         currentActions.splice(index, 1);
         updateActionsUI();
+        updateEditorTabLimit();
       }
     });
     actionsContainer.hasListener = true;
@@ -724,6 +740,8 @@ export function setupRulesEventListeners() {
       else if (target.classList.contains('action-param-snooze-unit')) {
         updateSnoozeDuration(currentActions[parseInt(target.dataset.actionIndex)], { unit: target.value });
       }
+
+      if (target.dataset.actionIndex !== undefined) updateEditorTabLimit();
     });
     modal.hasActionParamListener = true;
   }
@@ -779,6 +797,7 @@ export async function installSampleRule({ id: originalSampleId, ...sample }) {
 // Store the conditions builder instance
 let conditionsBuilder = null;
 let currentActions = [];
+let editedRule = null; // As it was when the editor was opened. It can have parts that the editor does not show
 let shownFields = null; // What the fields said when the editor was opened
 
 export function openRuleModal(rule = null) {
@@ -787,6 +806,7 @@ export function openRuleModal(rule = null) {
 
   // Edit a copy, so that nothing changes if the user cancels
   rule = structuredClone(rule);
+  editedRule = rule;
 
   // Update modal title
   modalTitle.textContent = rule ? t('dashboard_rules_modalTitleEdit') : t('dashboard_rules_modalTitleCreate');
@@ -801,13 +821,18 @@ export function openRuleModal(rule = null) {
   // Initialize conditions builder
   const conditionsContainer = document.getElementById('conditionsContainer');
   
+  showTabLimit(rule?.tabLimit ?? null, () => {
+    conditionsBuilder.updatePreview();
+    updateEditorTabLimit();
+  });
+
   // Create new conditions builder instance
-  if (conditionsBuilder) {
-    conditionsBuilder = null;
-  }
-  
+  conditionsBuilder?.destroy(); // Its listeners are on the container, which stays
   conditionsBuilder = new ConditionsBuilder(conditionsContainer, getConditions(rule), {
-    previewSelector: '#conditionPreview'
+    previewSelector: '#conditionPreview',
+    canBeEmpty: () => readTabLimit() !== null,
+    describe: conditions => describeRuleConditions(readConditions(conditions), readTabLimit() !== null),
+    onChange: updateEditorTabLimit
   });
   
   // Initialize actions
@@ -832,8 +857,19 @@ export function openRuleModal(rule = null) {
     document.getElementById('onceAt').value = toDateTimeInput(new Date(trigger.at));
   }
   shownFields = readRuleFields();
+  updateEditorTabLimit();
 
   openDialog(modal, closeRuleModal);
+}
+
+/** The tab limit says what the rule would do as it is in the editor now */
+function updateEditorTabLimit() {
+  updateTabLimit({ ...editedRule, ...readRuleFields() }, hasValidConditions());
+}
+
+function hasValidConditions() {
+  const isEmpty = readConditions().all?.length === 0;
+  return isEmpty ? readTabLimit() !== null : conditionsBuilder.validate().valid;
 }
 
 // Update actions UI
@@ -1096,6 +1132,7 @@ function openActionModal() {
     const type = modal.querySelector('#newActionType').value;
     currentActions.push({ type, ...defaults[type] });
     updateActionsUI();
+    updateEditorTabLimit();
     close();
   });
 
@@ -1108,12 +1145,12 @@ export function closeRuleModal() {
   state.set('editingRuleId', null);
   
   // Clean up conditions builder
-  if (conditionsBuilder) {
-    conditionsBuilder = null;
-  }
+  conditionsBuilder?.destroy();
+  conditionsBuilder = null;
   
   // Reset actions
   currentActions = [];
+  editedRule = null;
 }
 
 
@@ -1134,9 +1171,8 @@ export async function saveRule() {
     return;
   }
 
-  const validation = conditionsBuilder.validate();
-  if (!validation.valid) {
-    alert(t('dashboard_rules_invalidConditions', getConditionProblemText(validation)));
+  if (!hasValidConditions()) {
+    alert(t('dashboard_rules_invalidConditions', getConditionProblemText(conditionsBuilder.validate())));
     return;
   }
 
@@ -1154,6 +1190,10 @@ export async function saveRule() {
   }
   
   const fields = readRuleFields();
+  if (!isValidTabLimit(fields.tabLimit)) {
+    alert(t('dashboard_rules_limit_enterCount'));
+    return;
+  }
   if (fields.trigger.problem) {
     alert(t(fields.trigger.problem));
     return;
@@ -1180,8 +1220,9 @@ function readRuleFields() {
   return structuredClone({
     name: document.getElementById('ruleName').value.trim(),
     enabled: document.getElementById('ruleEnabled').checked,
-    when: conditionsBuilder.getConditions(),
+    when: readConditions(),
     then: sortActionsByPriority(currentActions), // For optimal execution
+    tabLimit: readTabLimit(),
     trigger: readTrigger()
   });
 }
@@ -1252,7 +1293,7 @@ export async function runRule(ruleId) {
       const notificationType = result.actionCount > 0 ? 'success' : 'info';
 
       showNotification(
-        t('dashboard_rules_ruleExecuted', actionMessage),
+        result.isBelowLimit ? t('dashboard_rules_limit_notExceeded') : t('dashboard_rules_ruleExecuted', actionMessage),
         notificationType
       );
     } else {
@@ -1288,11 +1329,13 @@ export async function testRule(ruleId) {
     if (result.success) {
       const count = result.affectedCount;
       const notificationType = count > 0 ? 'success' : 'info';
-      const message = count > 0
-        ? tPlural('dashboard_rules_previewAffected', count)
-        : result.unchangedCount > 0
+      const getReason = () => {
+        if (result.tabLimit?.tooMany === 0) return t('dashboard_rules_limit_notExceeded');
+        return result.unchangedCount > 0
           ? tPlural('dashboard_rules_previewUnchanged', result.unchangedCount)
           : t('dashboard_rules_previewNoMatch');
+      };
+      const message = count > 0 ? tPlural('dashboard_rules_previewAffected', count) : getReason();
 
       showNotification(message, notificationType);
 

@@ -681,8 +681,8 @@ function isSameRule(rule, importedRule) {
   if (rule.name !== importedRule.name) return false;
   if (rule.id === importedRule.id) return true;
 
-  const getContent = ({ trigger, when, then, flags, conditions, actions }) => (
-    JSON.stringify([trigger, when, then, flags, conditions, actions])
+  const getContent = ({ trigger, when, then, flags, tabLimit, conditions, actions }) => (
+    JSON.stringify([trigger, when, then, flags, tabLimit, conditions, actions])
   );
   return getContent(rule) === getContent(importedRule);
 }
