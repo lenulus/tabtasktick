@@ -7793,7 +7793,7 @@
     "message": "Fechar páginas de reuniões que sobraram"
   },
   "ruleTemplate_meetings_text": {
-    "message": "Fecha páginas do Google Meet, Zoom e Teams que já abriram o aplicativo. As chamadas no navegador ficam até a aba passar 2 horas em silêncio e sem uso"
+    "message": "Fecha páginas do Google Meet, Zoom e Teams que já abriram o aplicativo. As chamadas no navegador ficam até a aba passar uma hora em silêncio e sem uso"
   },
   "ruleTemplate_oldAiChats_name": {
     "message": "Fechar chats de IA antigos"

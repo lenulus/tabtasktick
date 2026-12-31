@@ -2679,7 +2679,7 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "ruleTemplate_meetings_name": { "message": "Close leftover meeting pages" },
-  "ruleTemplate_meetings_text": { "message": "Close pages of Google Meet, Zoom and Teams that have opened the app. Calls in the browser stay until the tab has been silent and unused for 2 hours" },
+  "ruleTemplate_meetings_text": { "message": "Close pages of Google Meet, Zoom and Teams that have opened the app. Calls in the browser stay until the tab has been silent and unused for an hour" },
   "ruleTemplate_oldAiChats_name": { "message": "Close old AI chats" },
   "ruleTemplate_oldAiChats_text": { "message": "Close chats with AI assistants after a week without use" },
   "ruleTemplate_social_name": { "message": "Close inactive social media tabs" },

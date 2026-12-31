@@ -6857,7 +6857,7 @@
     "message": "会議が終わったページを閉じる"
   },
   "ruleTemplate_meetings_text": {
-    "message": "アプリを開き終えたGoogle Meet、Zoom、Teamsのページを閉じます。ブラウザでの通話は、タブが2時間無音で使われていない状態になるまで残ります"
+    "message": "アプリを開き終えたGoogle Meet、Zoom、Teamsのページを閉じます。ブラウザでの通話は、タブが1時間無音で使われていない状態になるまで残ります"
   },
   "ruleTemplate_oldAiChats_name": {
     "message": "古いAIチャットを閉じる"

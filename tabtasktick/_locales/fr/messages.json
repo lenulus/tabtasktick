@@ -7793,7 +7793,7 @@
     "message": "Fermer les pages de réunion restées ouvertes"
   },
   "ruleTemplate_meetings_text": {
-    "message": "Ferme les pages de Google Meet, Zoom et Teams qui ont ouvert l'application. Les appels dans le navigateur restent jusqu'à ce que l'onglet soit silencieux et inutilisé depuis 2 heures"
+    "message": "Ferme les pages de Google Meet, Zoom et Teams qui ont ouvert l'application. Les appels dans le navigateur restent jusqu'à ce que l'onglet soit silencieux et inutilisé depuis une heure"
   },
   "ruleTemplate_oldAiChats_name": {
     "message": "Fermer les anciens chats d'IA"

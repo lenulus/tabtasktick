@@ -6857,7 +6857,7 @@
     "message": "끝난 회의 페이지 닫기"
   },
   "ruleTemplate_meetings_text": {
-    "message": "앱을 연 Google Meet, Zoom, Teams 페이지를 닫습니다. 브라우저에서 하는 통화는 탭이 2시간 동안 소리가 없고 사용되지 않을 때까지 그대로 둡니다"
+    "message": "앱을 연 Google Meet, Zoom, Teams 페이지를 닫습니다. 브라우저에서 하는 통화는 탭이 1시간 동안 소리가 없고 사용되지 않을 때까지 그대로 둡니다"
   },
   "ruleTemplate_oldAiChats_name": {
     "message": "오래된 AI 채팅 닫기"

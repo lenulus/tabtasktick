@@ -6875,7 +6875,7 @@
     "message": "Übrig gebliebene Meeting-Seiten schließen"
   },
   "ruleTemplate_meetings_text": {
-    "message": "Seiten von Google Meet, Zoom und Teams schließen, die die App geöffnet haben. Anrufe im Browser bleiben, bis der Tab 2 Stunden still und unbenutzt war"
+    "message": "Seiten von Google Meet, Zoom und Teams schließen, die die App geöffnet haben. Anrufe im Browser bleiben, bis der Tab eine Stunde still und unbenutzt war"
   },
   "ruleTemplate_oldAiChats_name": {
     "message": "Alte KI-Chats schließen"

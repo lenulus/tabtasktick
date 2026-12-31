@@ -67,8 +67,9 @@ export function getRuleTemplates({ tabLimit = DEFAULT_TAB_LIMIT } = {}) {
       when: {
         any: [
           { all: [{ subject: 'meeting', operator: 'eq', value: 'app' }, isUnusedFor('10m')] },
-          // Chrome does not say whether a call is going on. Nobody is silent for two hours in one
-          { all: [{ subject: 'meeting', operator: 'eq', value: 'browser' }, isUnusedFor('2h'), { subject: 'last_sound', operator: 'gt', value: '2h' }] }
+          // Chrome does not say whether a call is going on. A tab that was only not used for
+          // an hour can be in one, as the user works in other tabs meanwhile. Few calls are silent that long
+          { all: [{ subject: 'meeting', operator: 'eq', value: 'browser' }, isUnusedFor('1h'), { subject: 'last_sound', operator: 'gt', value: '1h' }] }
         ]
       },
       then: [{ type: 'close' }],

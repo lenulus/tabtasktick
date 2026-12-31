@@ -7147,7 +7147,7 @@
     "message": "Cerrar páginas de reuniones terminadas"
   },
   "ruleTemplate_meetings_text": {
-    "message": "Cierra páginas de Google Meet, Zoom y Teams que ya abrieron la aplicación. Las llamadas en el navegador se quedan hasta que la pestaña lleve 2 horas en silencio y sin usar"
+    "message": "Cierra páginas de Google Meet, Zoom y Teams que ya abrieron la aplicación. Las llamadas en el navegador se quedan hasta que la pestaña lleve una hora en silencio y sin usar"
   },
   "ruleTemplate_oldAiChats_name": {
     "message": "Cerrar chats de IA antiguos"

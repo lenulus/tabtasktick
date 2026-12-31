@@ -55,10 +55,10 @@ describe('the template "Close leftover meeting pages"', () => {
     expect(await matches(APP, { unused: 9, silent: 9 })).toBe(false);
   });
 
-  test('a call in the browser stays until its tab was silent and unused for 2 hours', async () => {
-    expect(await matches(CALL, { unused: 121, silent: 121 })).toBe(true);
-    expect(await matches(CALL, { unused: 121, silent: 119 })).toBe(false); // The user works in other tabs during the call
-    expect(await matches(CALL, { unused: 119, silent: 300 })).toBe(false);
+  test('a call in the browser stays until its tab was silent and unused for an hour', async () => {
+    expect(await matches(CALL, { unused: 61, silent: 61 })).toBe(true);
+    expect(await matches(CALL, { unused: 300, silent: 59 })).toBe(false); // The user works in other tabs during the call
+    expect(await matches(CALL, { unused: 59, silent: 300 })).toBe(false);
     expect(await matches(CALL, { unused: 300, silent: 300, audible: true })).toBe(false);
     expect(await matches(CALL, { unused: 300, silent: 300, active: true })).toBe(false);
   });
