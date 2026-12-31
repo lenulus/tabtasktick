@@ -19,6 +19,7 @@ import { formatDuration } from '../services/utils/duration.js';
 import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 import { groupSnoozedByPeriod } from '../services/utils/snoozedPeriods.js';
 import { sendMessage } from '../services/utils/messages.js';
+import { ignoreWhileRunning } from '../services/utils/serialQueue.js';
 import { undo } from '../services/utils/undo.js';
 import { initializeClosedTabs, loadClosedToday, showClosedDuplicates } from './popup-closed-tabs.js';
 import * as ReviewPromptService from '../services/execution/ReviewPromptService.js';
@@ -38,6 +39,7 @@ const elements = {
   duplicates: document.getElementById('duplicates'),
 
   // Collections & Tasks
+  testModeBanner: document.getElementById('testModeBanner'),
   collectionsBanner: document.getElementById('collectionsBanner'),
   bannerClose: document.getElementById('bannerClose'),
 
@@ -54,12 +56,8 @@ const elements = {
   reviewPromptGithub: document.getElementById('reviewPromptGithub'),
   reviewPromptDecline: document.getElementById('reviewPromptDecline'),
   saveWindowBtn: document.getElementById('saveWindowBtn'),
-  collectionsCard: document.getElementById('collectionsCard'),
-  tasksCard: document.getElementById('tasksCard'),
   collectionsCount: document.getElementById('collectionsCount'),
-  collectionsDetail: document.getElementById('collectionsDetail'),
   tasksCount: document.getElementById('tasksCount'),
-  tasksDetail: document.getElementById('tasksDetail'),
 
   // Action Buttons
   closeDuplicates: document.getElementById('closeDuplicates'),
@@ -71,7 +69,6 @@ const elements = {
   // Sections
   snoozeOptions: document.getElementById('snoozeOptions'),
   rulesList: document.getElementById('rulesList'),
-  domainsList: document.getElementById('domainsList'),
   snoozedList: document.getElementById('snoozedList'),
   snoozedSection: document.getElementById('snoozedSection'),
   snoozedCount: document.getElementById('snoozedCount'),
@@ -104,39 +101,27 @@ const elements = {
 let snoozeModal = null;
 let currentTab = null;
 
-// Review prompt render-once-per-popup-open guards (see implementation plan §6.2).
-// reviewPromptActive: the prompt owns the promo slot for this session (mutex with
-//   the Collections banner — checked before any collectionsBanner show-path).
-// reviewPromptEvaluated: shouldPrompt() has already run this session.
-let reviewPromptActive = false;
-let reviewPromptEvaluated = false;
-
 // ============================================================================
 // Initialization
 // ============================================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
   localizeDocument();
-  // Evaluate/render the review prompt BEFORE any banner show-path so the mutex
-  // guard (updateCollectionsBanner) sees reviewPromptActive
-  // already set — otherwise the Collections banner paints first and flashes
-  // (implementation plan §6.2).
-  await maybeShowReviewPrompt();
-  await loadTestModeStatus();
-  initializeClosedTabs({ showNotification, showAll: () => openDashboard('closed'), onReopened: loadStatistics });
-  await loadClosedToday();
-  await loadCollectionsAndTasks();
-  await loadStatistics();
-  await loadRules();
-  await loadSnoozedTabs();
-  await loadCurrentTab();
-  setupEventListeners();
-  setupStatCardLinks();
-  setupCollectionsLinks();
-  await setupDeveloperFeatures();
+  await showBar().catch(error => console.error('Failed to show the bar at the top:', error));
+  document.body.classList.remove('loading');
 
-  // Initialize snooze modal
   snoozeModal = new SnoozeModal();
+  setupEventListeners();
+  initializeClosedTabs({ showNotification, showAll: () => openDashboard('closed'), onReopened: loadStatistics });
+  await Promise.all([
+    loadCurrentTab(),
+    loadStatistics(),
+    loadCollectionsAndTasks(),
+    loadRules(),
+    loadClosedToday(),
+    loadSnoozedTabs(),
+    setupDeveloperFeatures()
+  ]);
 
   // Refresh data every 5 seconds
   setInterval(async () => {
@@ -148,31 +133,50 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // ============================================================================
-// Data Loading Functions
+// The Bar at the Top
 // ============================================================================
 
+const MAX_WAIT_FOR_TIP_MS = 500;
+
 /**
- * Shows "Try Collections" to users who have no collection. Dismissed, it stays away for a week,
- * and it gives way to the review prompt.
+ * Shows one bar above the buttons at most: the warning that Test Mode is on, or else the review
+ * prompt, or else "Try Collections". Everything below it moves down, so this is decided once, before
+ * the popup is shown. A bar that comes later would move the buttons just as the user clicks one
  */
-async function updateCollectionsBanner(collectionCount) {
-  const { bannerDismissed = 0 } = await chrome.storage.local.get('bannerDismissed');
-  const isDismissed = Date.now() - bannerDismissed < 7 * 24 * 60 * 60 * 1000;
-  const isShown = collectionCount === 0 && !isDismissed && !reviewPromptActive;
-  elements.collectionsBanner.classList.toggle('hidden', !isShown);
-}
-
-async function loadTestModeStatus() {
-  try {
-    const storage = await chrome.storage.local.get(['testModeActive']);
-    const testModeActive = storage.testModeActive;
-
-    const testModeBanner = document.getElementById('testModeBanner');
-    testModeBanner.classList.toggle('hidden', !testModeActive);
-  } catch (error) {
-    console.error('Failed to load test mode status:', error);
+async function showBar() {
+  if (await isTestModeActive()) {
+    elements.testModeBanner.classList.remove('hidden');
+  } else if (await maybeShowReviewPrompt()) {
+    return;
+  } else if (await shouldSuggestCollections()) {
+    elements.collectionsBanner.classList.remove('hidden');
   }
 }
+
+/** "Try Collections" is for users who have no collection. Dismissed, it stays away for a week */
+async function shouldSuggestCollections() {
+  const { bannerDismissed = 0 } = await chrome.storage.local.get('bannerDismissed');
+  if (Date.now() - bannerDismissed < 7 * 24 * 60 * 60 * 1000) return false;
+
+  const hasNone = sendMessage({ action: 'getCollections' })
+    .then(({ collections }) => collections.length === 0)
+    .catch(error => {
+      console.error('Failed to count the collections:', error);
+      return false;
+    });
+  // The background may have to start first. The buttons are more important than a tip
+  const isTooLate = new Promise(resolve => setTimeout(resolve, MAX_WAIT_FOR_TIP_MS, false));
+  return Promise.race([hasNone, isTooLate]);
+}
+
+async function isTestModeActive() {
+  const { testModeActive } = await chrome.storage.local.get('testModeActive');
+  return Boolean(testModeActive);
+}
+
+// ============================================================================
+// Data Loading Functions
+// ============================================================================
 
 /**
  * Setup developer features visibility based on Developer Mode setting
@@ -207,36 +211,27 @@ async function isInstalled(path) {
 
 async function loadCollectionsAndTasks() {
   try {
-    // Load collections count
-    const collectionsResult = await sendMessage({ action: 'getCollections' });
-    const collections = collectionsResult?.collections || [];
+    const [{ collections }, { tasks }] = await Promise.all([
+      sendMessage({ action: 'getCollections' }),
+      sendMessage({ action: 'getTasks' })
+    ]);
 
-    const totalCollections = collections.length;
     const activeCollections = collections.filter(c => c.isActive).length;
-    const savedCollections = collections.filter(c => !c.isActive).length;
+    showNumber(elements.collectionsCount, collections.length,
+      t('popup_collectionsDetail', [String(activeCollections), String(collections.length - activeCollections)]));
 
-    elements.collectionsCount.textContent = totalCollections;
-    elements.collectionsDetail.textContent = t('popup_collectionsDetail', [String(activeCollections), String(savedCollections)]);
-
-    // Load tasks count
-    const tasksResult = await sendMessage({ action: 'getTasks' });
-    const tasks = tasksResult?.tasks || [];
-
-    const totalTasks = tasks.length;
-    const openTasks = tasks.filter(t => t.status === 'open').length;
-    const activeTasks = tasks.filter(t => t.status === 'active').length;
-
-    elements.tasksCount.textContent = totalTasks;
-    elements.tasksDetail.textContent = t('popup_tasksDetail', [String(openTasks), String(activeTasks)]);
-
-    await updateCollectionsBanner(totalCollections);
+    const countTasks = status => String(tasks.filter(task => task.status === status).length);
+    showNumber(elements.tasksCount, tasks.length, t('popup_tasksDetail', [countTasks('open'), countTasks('active')]));
   } catch (error) {
     console.error('Failed to load collections and tasks:', error);
-    elements.collectionsCount.textContent = '0';
-    elements.collectionsDetail.textContent = t('common_errorLoading');
-    elements.tasksCount.textContent = '0';
-    elements.tasksDetail.textContent = t('common_errorLoading');
+    for (const element of [elements.collectionsCount, elements.tasksCount]) showNumber(element, '-', t('common_errorLoading'));
   }
+}
+
+/** Shows one of the numbers, and more about it when the user points at it */
+function showNumber(element, number, details) {
+  element.textContent = number;
+  element.closest('.stat').title = details;
 }
 
 async function loadCurrentTab() {
@@ -265,10 +260,6 @@ async function loadStatistics() {
     } else {
       elements.duplicateBadge.classList.remove('show');
     }
-    
-    // Update top domains
-    updateDomainsList(stats.topDomains);
-    
   } catch (error) {
     console.error('Failed to load statistics:', error);
     showNotification(t('popup_notify_loadStatsFailed'), 'error');
@@ -336,29 +327,6 @@ function updateRulesList(rules) {
     toggleInput.addEventListener('change', () => toggleRule(rule.id));
     
     elements.rulesList.appendChild(ruleEl);
-  });
-}
-
-function updateDomainsList(domains) {
-  elements.domainsList.innerHTML = '';
-  
-  if (!domains || domains.length === 0) {
-    elements.domainsList.innerHTML = `
-      <div class="empty-state">
-        <p>${t('popup_domains_empty')}</p>
-      </div>
-    `;
-    return;
-  }
-  
-  domains.forEach(domain => {
-    const domainEl = document.createElement('div');
-    domainEl.className = 'domain-item';
-    domainEl.innerHTML = `
-      <span class="domain-name" title="${escapeHtml(domain.domain)}">${escapeHtml(domain.domain)}</span>
-      <span class="domain-count">${escapeHtml(domain.count)}</span>
-    `;
-    elements.domainsList.appendChild(domainEl);
   });
 }
 
@@ -538,7 +506,7 @@ function setupEventListeners() {
   elements.groupByDomain.addEventListener('click', handleGroupByDomain);
   elements.snoozeCurrent.addEventListener('click', handleSnoozeCurrentToggle);
   elements.snoozeWindow.addEventListener('click', handleSnoozeWindow);
-  elements.suspendInactive.addEventListener('click', handleSuspendInactive);
+  elements.suspendInactive.addEventListener('click', ignoreWhileRunning(handleSuspendInactive));
 
   // Header Actions
   elements.settingsBtn.addEventListener('click', openSettings);
@@ -550,35 +518,17 @@ function setupEventListeners() {
   // Rules management
   elements.manageRulesBtn?.addEventListener('click', openRulesManager);
 
+  // Numbers: each one opens its page on the dashboard
+  document.querySelectorAll('.stat').forEach(stat => {
+    stat.addEventListener('click', () => openDashboard(stat.dataset.dashboardView, stat.dataset.filter));
+  });
+
   // Footer Actions
   elements.dashboard.addEventListener('click', () => openDashboard());
   elements.export.addEventListener('click', openExportModal);
   elements.import.addEventListener('click', openImportModal);
   elements.testPanel?.addEventListener('click', openTestPanel);
   elements.help.addEventListener('click', openHelp);
-}
-
-function setupStatCardLinks() {
-  // Add click handlers to stat cards for dashboard deep links
-  document.querySelectorAll('.stat-card.clickable').forEach(card => {
-    card.addEventListener('click', () => {
-      const view = card.dataset.dashboardView;
-      const filter = card.dataset.filter;
-      openDashboard(view, filter);
-    });
-  });
-}
-
-function setupCollectionsLinks() {
-  // Collections card deep link to side panel
-  elements.collectionsCard?.addEventListener('click', () => {
-    openSidePanel('collections');
-  });
-
-  // Tasks card deep link to side panel
-  elements.tasksCard?.addEventListener('click', () => {
-    openSidePanel('tasks');
-  });
 }
 
 /**
@@ -614,29 +564,22 @@ async function handleBannerDismiss() {
 // ============================================================================
 
 /**
- * Evaluate eligibility and, if eligible, render Step 1 in the promo slot.
- * Runs at most once per popup open (reviewPromptEvaluated guard) and BEFORE any
- * Collections banner show-path, so reviewPromptActive wins the slot mutex.
+ * Shows Step 1, if it is time to ask for a review.
+ *
+ * @returns {Promise<boolean>} Whether it is shown
  */
 async function maybeShowReviewPrompt() {
-  if (reviewPromptEvaluated) return;
-  reviewPromptEvaluated = true;
-
   try {
     const { eligible, version } = await ReviewPromptService.shouldPrompt();
-    if (!eligible) return;
+    if (!eligible) return false;
 
-    reviewPromptActive = true;
-    // Mutex: the review prompt owns the promo slot — hide the Collections banner.
-    elements.collectionsBanner?.classList.add('hidden');
-
+    await ReviewPromptService.markShown(); // Notes when, and how often
     renderReviewStep1(version);
     elements.reviewPromptBanner.classList.remove('hidden');
-
-    // Persist that the prompt was actually displayed (lastPromptAt + shownCount).
-    await ReviewPromptService.markShown();
+    return true;
   } catch (error) {
     console.error('Failed to evaluate review prompt:', error);
+    return false;
   }
 }
 
@@ -719,7 +662,7 @@ async function handleExitTestMode() {
 
     if (result.success) {
       // Hide banner with fade animation (UI concern only)
-      fadeOutAndHide(document.getElementById('testModeBanner'));
+      fadeOutAndHide(elements.testModeBanner);
 
       console.log('Test mode disabled from popup');
     }
@@ -1004,30 +947,17 @@ async function handleWakeAll() {
 
 async function handleSuspendInactive() {
   try {
-    const button = elements.suspendInactive;
-    button.disabled = true;
-
-    // Get current window ID for scoped suspension
-    const currentWindow = await chrome.windows.getCurrent();
-
-    // Send message to background to suspend via engine
-    const result = await sendMessage({
-      action: 'suspendInactiveTabs',
-      windowId: currentWindow.id
-    });
-
-    if (result.suspended > 0) {
-      showNotification(tPlural('popup_notify_suspended', result.suspended), 'success');
+    const { id: windowId } = await chrome.windows.getCurrent();
+    const { suspended } = await sendMessage({ action: 'suspendInactiveTabs', windowId });
+    if (suspended > 0) {
+      showNotification(tPlural('popup_notify_suspended', suspended), 'success');
     } else {
       showNotification(t('popup_notify_noInactive'), 'info');
     }
-
     await loadStatistics();
   } catch (error) {
     console.error('Failed to suspend tabs:', error);
     showNotification(t('popup_notify_suspendFailed'), 'error');
-  } finally {
-    elements.suspendInactive.disabled = false;
   }
 }
 
@@ -1330,22 +1260,16 @@ async function openDashboard(view = 'overview', filter = null) {
 }
 
 /**
- * Open side panel with optional view or action
+ * Open side panel with an optional action
  * Centralized helper to avoid duplicate side panel opening logic
  *
  * @param {Object} options - Options for opening side panel
- * @param {string} [options.view] - View to open ('collections', 'tasks', etc.)
  * @param {string} [options.action] - Action for panel to execute ('createCollection', etc.)
  * @param {Object} [options.actionData] - Additional data for the action
  * @param {boolean} [options.closePopup=true] - Whether to close popup after opening
  */
 async function openSidePanel(options = {}) {
-  // Support legacy call with just a string view parameter
-  if (typeof options === 'string') {
-    options = { view: options };
-  }
-
-  const { view, action, actionData, closePopup = true } = options;
+  const { action, actionData, closePopup = true } = options;
 
   try {
     const currentWindow = await chrome.windows.getCurrent();
@@ -1354,8 +1278,6 @@ async function openSidePanel(options = {}) {
     // The side panel will consume this after initialization
     if (action) {
       await setPendingAction(action, actionData);
-    } else if (view) {
-      await setPendingAction('switchView', { view });
     }
 
     // Open side panel (popup has user gesture)
@@ -1369,11 +1291,6 @@ async function openSidePanel(options = {}) {
           panelAction: action,
           ...actionData
         }
-      });
-    } else if (view) {
-      chrome.runtime.sendMessage({
-        action: 'openSidePanelView',
-        data: { view }
       });
     }
 

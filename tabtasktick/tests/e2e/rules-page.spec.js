@@ -68,7 +68,7 @@ test('a template says what it would do, is added switched off, and leads to its 
 test('the popup lists what rules have closed today, and opens it again', async ({ testPage, context, extensionId }) => {
   let popup = await openExtensionPage(context, extensionId, 'popup/popup.html');
   await expect(popup.locator('#totalTabs')).not.toHaveText('-');
-  await expect(popup.locator('#closedTodaySection')).toBeHidden();
+  await expect(popup.locator('#closedToday')).toBeHidden();
   await popup.close();
 
   await addRule(testPage, 'r1', 'Close the news', '/news');
@@ -136,34 +136,101 @@ test('"Close Duplicates" in the popup says what it has closed, and "Reopen All" 
   await popup.close();
 });
 
-test('the buttons of the popup are in view, and stay where they are whatever else is shown', async ({ context, testPage, extensionId }) => {
-  for (const path of ['/a', '/a', '/b', '/b']) await openTab(testPage, path);
+test('the popup has the bar, the buttons, the numbers, the rules and the snoozed tabs in this order', async ({ context, testPage, extensionId }) => {
+  for (const path of ['/a', '/a', '/b', '/later']) await openTab(testPage, path);
+  await addRule(testPage, 'r1', 'Close the news', '/news');
+  await testPage.evaluate(async url => {
+    const [{ id }] = await chrome.tabs.query({ url });
+    await chrome.runtime.sendMessage({ action: 'snoozeTabs', tabIds: [id], minutes: 60 });
+  }, `${site.base}/later`);
   const popup = await openExtensionPage(context, extensionId, 'popup/popup.html');
-  await expect(popup.locator('#duplicates')).toHaveText('2');
-  const getPlaces = () => popup.locator('.quick-actions .action-btn').evaluateAll(buttons => buttons.map(button => {
-    const { top, bottom } = button.getBoundingClientRect();
-    return [Math.round(top + window.scrollY), Math.round(bottom + window.scrollY)];
-  }));
+  await expect(popup.locator('#duplicates')).toHaveText('1');
+  await expect(popup.locator('#snoozedSection')).toBeVisible();
+  await expect(popup.locator('#collectionsBanner')).toBeVisible();
 
-  const banners = ['collectionsBanner', 'testModeBanner', 'reviewPromptBanner'];
-  const show = shownId => popup.evaluate(([ids, shownId]) => {
-    for (const id of ids) document.getElementById(id).classList.toggle('hidden', id !== shownId);
-  }, [banners, shownId]);
-  await show(null);
-  const places = await getPlaces();
-  expect(places).toHaveLength(5);
-  expect(Math.max(...places.flat())).toBeLessThan(400); // Chrome shows 600 pixels at most
+  const parts = ['.header', '#collectionsBanner', '.quick-actions', '.stats', '.rules', '#snoozedSection', '.footer'];
+  const places = await popup.evaluate(selectors => selectors.map(selector => {
+    const { top, bottom } = document.querySelector(selector).getBoundingClientRect();
+    return [top, bottom];
+  }), parts);
+  places.slice(1).forEach(([top], i) => expect(top).toBeGreaterThanOrEqual(places[i][1] - 1));
+  expect(places[3][1]).toBeLessThan(420); // Chrome shows 600 pixels at most: the rules begin above the fold
+  expect((await popup.locator('.action-btn').allInnerTexts()).map(text => text.trim().split('\n')[0])).toEqual([
+    'Close Duplicates', 'Group by Domain', 'Snooze Tab', 'Snooze Window', 'Suspend Inactive', 'Save This Window'
+  ]);
+  await popup.close();
+});
 
-  for (const id of banners) {
-    await show(id);
-    await expect(popup.locator(`#${id}`)).toBeVisible();
-    expect(await getPlaces()).toEqual(places);
+test('each number of the popup opens its page on the dashboard', async ({ context, testPage, extensionId }) => {
+  for (const path of ['/a', '/a']) await openTab(testPage, path);
+  await send(testPage, { action: 'createCollection', params: { name: 'Work' } });
+  for (const [id, number, address] of [['duplicates', '1', '?filter=duplicates#tabs'], ['collectionsCount', '1', '#collections'], ['tasksCount', '0', '#tasks']]) {
+    const popup = await openExtensionPage(context, extensionId, 'popup/popup.html');
+    await expect(popup.locator(`#${id}`)).toHaveText(number);
+    const dashboardOpened = context.waitForEvent('page');
+    await popup.locator('.stat', { has: popup.locator(`#${id}`) }).press('Enter');
+    const dashboard = await dashboardOpened;
+    await expect(dashboard).toHaveURL(`chrome-extension://${extensionId}/dashboard/dashboard.html${address}`);
+    await dashboard.close();
+    if (!popup.isClosed()) await popup.close();
   }
+});
+
+test('the bar of the popup is there from the start or not at all, so the buttons never move by themselves', async ({ context, testPage, extensionId }) => {
+  for (const path of ['/a', '/a', '/b', '/b']) await openTab(testPage, path);
+  const allBars = '#collectionsBanner, #testModeBanner, #reviewPromptBanner';
+
+  /** Opens the popup, and notes the places of its buttons in each frame in which they can be seen */
+  async function openPopup() {
+    const popup = await context.newPage();
+    await popup.addInitScript(() => {
+      window.places = new Set();
+      requestAnimationFrame(function note() {
+        const buttons = [...document.querySelectorAll('.action-btn')];
+        if (buttons.length > 0 && window.getComputedStyle(buttons[0]).visibility === 'visible') {
+          window.places.add(buttons.map(button => Math.round(button.getBoundingClientRect().top + window.scrollY)).join(' '));
+        }
+        requestAnimationFrame(note);
+      });
+    });
+    await popup.goto(`chrome-extension://${extensionId}/popup/popup.html`);
+    await expect(popup.locator('#duplicates')).not.toHaveText('-');
+    await expect(popup.locator('#tasksCount')).not.toHaveText('-');
+    await popup.waitForFunction(() => window.places.size > 0);
+    await popup.waitForTimeout(300); // Long enough for a bar that comes too late
+    return popup;
+  }
+  const readPlaces = popup => popup.evaluate(() => [...window.places]);
+  const setStorage = values => testPage.evaluate(items => chrome.storage.local.set(items), values);
+
+  // A new user has no collections
+  let popup = await openPopup();
+  await expect(popup.locator('#collectionsBanner')).toBeVisible();
+  expect(await readPlaces(popup)).toHaveLength(1);
+  await popup.close();
+
+  // The review prompt takes its place, and the warning about Test Mode takes the place of both
+  await setStorage({ reviewPrompt: { devForceShow: true } });
+  popup = await openPopup();
+  await expect(popup.locator(allBars).filter({ visible: true })).toHaveAttribute('id', 'reviewPromptBanner');
+  expect(await readPlaces(popup)).toHaveLength(1);
+  await popup.close();
+  await setStorage({ testModeActive: true });
+  popup = await openPopup();
+  await expect(popup.locator(allBars).filter({ visible: true })).toHaveAttribute('id', 'testModeBanner');
+  expect(await readPlaces(popup)).toHaveLength(1);
+  await popup.close();
+
+  // Without a bar, and with what "Close Duplicates" shows
+  await setStorage({ testModeActive: false, reviewPrompt: { devForceShow: false }, bannerDismissed: Date.now() });
+  popup = await openPopup();
+  await expect(popup.locator(allBars).filter({ visible: true })).toHaveCount(0);
   await popup.click('#closeDuplicates');
   await popup.locator('#closedDuplicates').getByRole('button', { name: 'Show Which' }).click();
   await expect(popup.locator('#closedDuplicatesList .closed-page')).toHaveCount(2);
-  await popup.mouse.move(5, 5); // The button under the mouse is raised a little
-  await expect.poll(getPlaces).toEqual(places);
+  const places = await readPlaces(popup); // A button under the mouse is raised by two pixels
+  const isSamePlace = place => place.split(' ').every((top, i) => Math.abs(top - places[0].split(' ')[i]) <= 2);
+  expect(places.filter(place => !isSamePlace(place))).toEqual([]);
   await popup.close();
 });
 

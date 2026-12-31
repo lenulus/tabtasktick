@@ -271,8 +271,8 @@
   "popup_tasks_label": {
     "message": "작업"
   },
-  "popup_stat_allTabs": {
-    "message": "모든 탭"
+  "popup_stat_tabs": {
+    "message": "탭"
   },
   "popup_stat_groups": {
     "message": "그룹"
@@ -310,17 +310,17 @@
   "popup_action_suspendInactive": {
     "message": "비활성 탭 정지"
   },
-  "popup_activeRules": {
-    "message": "활성 규칙"
+  "popup_action_suspendInactive_title": {
+    "message": "이 창에서 1시간 동안 사용하지 않은 탭의 메모리를 확보합니다. 탭은 탭 표시줄에 남아 있고 열면 다시 로드됩니다. 고정된 탭과 소리를 재생하는 탭은 그대로 둡니다."
+  },
+  "popup_rules": {
+    "message": "규칙"
   },
   "popup_manageRules_title": {
     "message": "규칙 관리"
   },
   "popup_manage": {
     "message": "관리"
-  },
-  "popup_topDomains": {
-    "message": "상위 도메인"
   },
   "popup_snoozedTabs": {
     "message": "미룬 탭"
@@ -369,7 +369,7 @@
     }
   },
   "popup_rules_empty": {
-    "message": "활성 규칙 없음"
+    "message": "아직 규칙이 없습니다"
   },
   "popup_domains_empty": {
     "message": "표시할 도메인 없음"
@@ -650,7 +650,7 @@
     "message": "미룬 탭을 깨우지 못했습니다"
   },
   "popup_notify_suspended_one": {
-    "message": "비활성 탭 $count$개를 정지했습니다",
+    "message": "1시간 동안 사용하지 않은 탭 $count$개를 정지했습니다",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -658,7 +658,7 @@
     }
   },
   "popup_notify_suspended_other": {
-    "message": "비활성 탭 $count$개를 정지했습니다",
+    "message": "1시간 동안 사용하지 않은 탭 $count$개를 정지했습니다",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -666,7 +666,7 @@
     }
   },
   "popup_notify_noInactive": {
-    "message": "정지할 비활성 탭이 없습니다"
+    "message": "정지할 탭이 없습니다. 1시간 동안 사용하지 않은 탭만 정지합니다."
   },
   "popup_notify_suspendFailed": {
     "message": "탭을 정지하지 못했습니다"

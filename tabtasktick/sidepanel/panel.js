@@ -150,12 +150,6 @@ class SidePanelController {
         }, 50);
         break;
 
-      case 'switchView':
-        if (pending.data?.view) {
-          await this.switchView(pending.data.view);
-        }
-        break;
-
       default:
         console.warn('[Panel] Unknown pending action:', pending.action);
       }
@@ -1096,13 +1090,6 @@ class SidePanelController {
     case 'task.deleted':
       // Reload tasks with scroll position maintenance
       this.reloadWithScrollMaintenance('tasks');
-      break;
-
-    case 'openSidePanelView':
-      // Phase 4: Deep link from popup to specific view
-      if (data?.view) {
-        this.switchView(data.view);
-      }
       break;
 
     case 'openSidePanelWithAction':

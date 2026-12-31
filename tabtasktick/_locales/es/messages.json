@@ -334,8 +334,8 @@
   "popup_tasks_label": {
     "message": "Tareas"
   },
-  "popup_stat_allTabs": {
-    "message": "Todas las pestañas"
+  "popup_stat_tabs": {
+    "message": "Pestañas"
   },
   "popup_stat_groups": {
     "message": "Grupos"
@@ -373,17 +373,17 @@
   "popup_action_suspendInactive": {
     "message": "Suspender inactivas"
   },
-  "popup_activeRules": {
-    "message": "Reglas activas"
+  "popup_action_suspendInactive_title": {
+    "message": "Libera la memoria de las pestañas de esta ventana que llevan una hora sin usarse. Siguen en la barra de pestañas y se cargan de nuevo al abrirlas. Las pestañas fijadas y las que reproducen sonido no se tocan."
+  },
+  "popup_rules": {
+    "message": "Reglas"
   },
   "popup_manageRules_title": {
     "message": "Gestionar reglas"
   },
   "popup_manage": {
     "message": "Gestionar"
-  },
-  "popup_topDomains": {
-    "message": "Dominios principales"
   },
   "popup_snoozedTabs": {
     "message": "Pestañas pospuestas"
@@ -432,7 +432,7 @@
     }
   },
   "popup_rules_empty": {
-    "message": "Sin reglas activas"
+    "message": "Todavía no hay reglas"
   },
   "popup_domains_empty": {
     "message": "No hay dominios para mostrar"
@@ -713,7 +713,7 @@
     "message": "No se pudieron reactivar las pestañas pospuestas"
   },
   "popup_notify_suspended_one": {
-    "message": "Se suspendió $count$ pestaña inactiva",
+    "message": "Se suspendió $count$ pestaña que llevaba una hora sin usarse",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -721,7 +721,7 @@
     }
   },
   "popup_notify_suspended_other": {
-    "message": "Se suspendieron $count$ pestañas inactivas",
+    "message": "Se suspendieron $count$ pestañas que llevaban una hora sin usarse",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -729,7 +729,7 @@
     }
   },
   "popup_notify_noInactive": {
-    "message": "No hay pestañas inactivas para suspender"
+    "message": "No hay pestañas que suspender. Solo se suspenden las que llevan una hora sin usarse."
   },
   "popup_notify_suspendFailed": {
     "message": "No se pudieron suspender las pestañas"
@@ -8198,7 +8198,7 @@
     }
   },
   "popup_notify_suspended_many": {
-    "message": "Se suspendieron $count$ pestañas inactivas",
+    "message": "Se suspendieron $count$ pestañas que llevaban una hora sin usarse",
     "placeholders": {
       "count": {
         "content": "$1"

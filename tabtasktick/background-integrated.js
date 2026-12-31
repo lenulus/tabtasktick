@@ -709,6 +709,31 @@ async function getStatistics() {
   return stats;
 }
 
+/**
+ * Frees the memory of tabs that were not used for a while: "Suspend Inactive" in the popup. Active and
+ * playing tabs, and those that are suspended already, are left out by the SuspensionService
+ *
+ * @param {number} windowId - The window of the user
+ * @returns {Promise<number>} How many tabs were suspended
+ */
+async function suspendInactiveTabs(windowId) {
+  const context = await getRuleContext();
+  context.tabs = context.tabs.filter(tab => tab.windowId === windowId);
+  const { totalActions } = await getEngine().runRules([{
+    id: 'temp-suspend-inactive',
+    name: 'Suspend Inactive Tabs',
+    enabled: true,
+    when: {
+      all: [
+        { subject: 'last_access', operator: 'gt', value: '1h' }, // The texts of the popup say "an hour"
+        { subject: 'pinned', operator: 'is', value: false }
+      ]
+    },
+    then: [{ action: 'suspend' }]
+  }], context);
+  return totalActions || 0;
+}
+
 // Get tab info for the current window
 async function getTabInfo() {
   const tabs = await chrome.tabs.query({ currentWindow: true });
@@ -1385,30 +1410,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'suspendInactiveTabs':
-        // Suspend inactive, non-pinned tabs via engine for consistency
-        const engine = getEngine();
-        const tempSuspendRule = {
-          id: 'temp-suspend-inactive',
-          name: 'Suspend Inactive Tabs',
-          enabled: true,
-          when: {
-            all: [
-              { subject: 'active', operator: 'equals', value: false },
-              { subject: 'pinned', operator: 'equals', value: false }
-            ]
-          },
-          then: [{ action: 'suspend' }]
-        };
-        const suspendContext = await buildContextForEngine(await chrome.tabs.query({}), await chrome.windows.getAll());
-        if (request.windowId) {
-          suspendContext.tabs = suspendContext.tabs.filter(t => t.windowId === request.windowId);
-        }
-        // Rule already has pinned: false condition hardcoded
-        const suspendResult = await engine.runRules([tempSuspendRule], suspendContext);
-        sendResponse({
-          success: true,
-          suspended: suspendResult.totalActions || 0
-        });
+        sendResponse({ suspended: await suspendInactiveTabs(request.windowId) });
         break;
 
       case 'moveToWindow':

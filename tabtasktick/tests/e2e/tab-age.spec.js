@@ -85,10 +85,42 @@ test('a suspended tab keeps its age', async ({ testPage }) => {
   const before = await readCreationTimes(testPage);
   await testPage.waitForTimeout(1500);
 
-  await send(testPage, { action: 'suspendInactiveTabs' });
+  await testPage.evaluate(tabId => chrome.tabs.discard(tabId), id);
   await expect.poll(() => testPage.evaluate(async url => (await chrome.tabs.query({})).find(tab => tab.url === url)?.discarded, `${website.base}/suspended`)).toBe(true);
 
   expect(await readCreationTimes(testPage)).toEqual(before);
+});
+
+test('"Suspend Inactive" leaves tabs alone that were used in the last hour', async ({ context, testPage, extensionId }) => {
+  const isLoaded = async () => (await chrome.tabs.query({})).every(tab => tab.status !== 'loading');
+  await testPage.evaluate(async base => {
+    const tabs = await chrome.tabs.query({});
+    await chrome.tabs.remove(tabs.filter(tab => tab.url.startsWith(base)).map(tab => tab.id));
+    for (const path of ['/unused/1', '/unused/2']) await chrome.tabs.create({ url: base + path, active: false });
+    await chrome.tabs.create({ url: `${base}/pinned`, active: false, pinned: true });
+    await chrome.windows.create({ url: [`${base}/other-window/1`, `${base}/other-window/2`], focused: false });
+  }, website.base);
+  await expect.poll(() => testPage.evaluate(isLoaded)).toBe(true);
+
+  const popup = await openExtensionPage(context, extensionId, 'popup/popup.html');
+  const button = popup.getByRole('button', { name: 'Suspend Inactive' });
+  const readSuspended = () => popup.evaluate(async base => (await chrome.tabs.query({}))
+    .filter(tab => tab.discarded && tab.url.startsWith(base)).map(tab => tab.url.slice(base.length)).sort(), website.base);
+  await button.click();
+  await expect(popup.locator('.notification')).toHaveText('No tabs to suspend. Only tabs that were not used for an hour are suspended.');
+  expect(await readSuspended()).toEqual([]);
+
+  // Two hours later. The test page is suspended as well
+  const worker = context.serviceWorkers().at(-1);
+  await worker.evaluate(() => {
+    globalThis.realNow = Date.now;
+    Date.now = () => globalThis.realNow() + 2 * 60 * 60 * 1000;
+  });
+  await button.click();
+  await expect(popup.locator('.notification')).toHaveText(/^Suspended \d+ tabs that were not used for an hour$/);
+  expect(await readSuspended()).toEqual(['/unused/1', '/unused/2']);
+  await worker.evaluate(() => { Date.now = globalThis.realNow; });
+  await popup.close();
 });
 
 test('how long a tab has played is known, also if the service worker was stopped meanwhile', async ({ context, testPage }) => {

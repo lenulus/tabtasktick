@@ -34,8 +34,7 @@ test.describe('Popup', () => {
     const banner = popup.locator('#collectionsBanner');
     const load = async () => {
       await popup.reload();
-      await expect(popup.locator('#tasksDetail')).toContainText('0 open'); // The collections are counted before the tasks
-      await popup.waitForTimeout(300);
+      await expect(popup.locator('#collectionsCount')).not.toHaveText('-'); // It is decided before that whether there is a bar
     };
     await expect(banner).toBeVisible();
 

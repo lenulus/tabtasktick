@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../components/snooze-modal.css">
   <link rel="stylesheet" href="../lib/preview.css">
 </head>
-<body>
+<body class="loading">
   <div class="container">
     <!-- Header -->
     <header class="header">
@@ -35,67 +35,8 @@
       </button>
     </header>
 
-    <!-- Quick Actions. They come first, so that they are always in the same place: whatever comes and goes is below them -->
-    <section class="quick-actions">
-      <h2 data-i18n="popup_quickActions">Quick Actions</h2>
-      <div class="action-buttons">
-        <button class="action-btn primary" id="closeDuplicates">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-          <span data-i18n="popup_action_closeDuplicates">Close Duplicates</span>
-          <span class="badge" id="duplicateBadge"></span>
-        </button>
-
-        <button class="action-btn" id="groupByDomain">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <rect x="3" y="3" width="7" height="7"></rect>
-            <rect x="14" y="3" width="7" height="7"></rect>
-            <rect x="14" y="14" width="7" height="7"></rect>
-            <rect x="3" y="14" width="7" height="7"></rect>
-          </svg>
-          <span data-i18n="popup_action_groupByDomain">Group by Domain</span>
-        </button>
-
-        <button class="action-btn" id="snoozeCurrent">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M12 2v10l4 2"></path>
-            <circle cx="12" cy="12" r="10"></circle>
-          </svg>
-          <span data-i18n="menu_snoozeTab">Snooze Tab</span>
-        </button>
-
-        <button class="action-btn" id="snoozeWindow">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <path d="M12 8v6l3 2"></path>
-          </svg>
-          <span data-i18n="popup_action_snoozeWindow">Snooze Window</span>
-        </button>
-
-        <button class="action-btn" id="suspendInactive">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <circle cx="12" cy="12" r="10"></circle>
-            <path d="M10 9v6m4-6v6"></path>
-          </svg>
-          <span data-i18n="popup_action_suspendInactive">Suspend Inactive</span>
-        </button>
-      </div>
-      <!-- What "Close Duplicates" has closed -->
-      <div class="closed-duplicates" id="closedDuplicates" hidden>
-        <div class="closed-duplicates-header">
-          <p id="closedDuplicatesText" role="status"></p>
-          <button class="manage-link" id="showClosedDuplicates" aria-expanded="false" aria-controls="closedDuplicatesList"></button>
-          <button class="manage-link" id="reopenDuplicates" data-i18n="dashboard_closed_reopenAll">Reopen All</button>
-        </div>
-        <ul class="closed-pages" id="closedDuplicatesList" hidden>
-          <!-- Closed tabs will be populated here -->
-        </ul>
-      </div>
-    </section>
-
-    <!-- Test Mode Warning Banner -->
+    <!-- The bar at the top: one of these at most. showBar() decides before anything is shown, so that the buttons below never move by themselves -->
+    <!-- Test Mode warning -->
     <div class="popup-banner test-mode-banner hidden" id="testModeBanner">
       <div class="banner-content">
         <div class="banner-icon">⚠️</div>
@@ -107,7 +48,7 @@
       <button class="banner-action" id="exitTestModeBtn" data-i18n="popup_testMode_exit">Exit Test Mode</button>
     </div>
 
-    <!-- Collections Banner (Discovery) -->
+    <!-- Try Collections -->
     <div class="popup-banner collections-banner hidden" id="collectionsBanner">
       <div class="banner-content">
         <div class="banner-icon">💡</div>
@@ -119,7 +60,7 @@
       <button class="banner-close" id="bannerClose" data-i18n-label="popup_banner_dismiss" aria-label="Dismiss banner">×</button>
     </div>
 
-    <!-- Review Prompt Banner (occupies the same promo slot as Collections) -->
+    <!-- Review prompt -->
     <div class="popup-banner review-prompt-banner hidden" id="reviewPromptBanner" role="dialog" aria-labelledby="reviewPromptQuestion">
       <!-- Step 1: initial ask -->
       <div class="review-prompt-step" id="reviewPromptStep1">
@@ -165,66 +106,107 @@
       </div>
     </div>
 
-    <!-- Collections & Tasks Counts -->
-    <section class="collections-section">
-      <button class="save-window-btn" id="saveWindowBtn">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"></path>
-          <polyline points="17 21 17 13 7 13 7 21"></polyline>
-          <polyline points="7 3 7 8 15 8"></polyline>
-        </svg>
-        <span data-i18n="popup_saveWindow">Save This Window</span>
+    <!-- Quick Actions -->
+    <section class="quick-actions">
+      <h2 data-i18n="popup_quickActions">Quick Actions</h2>
+      <div class="action-buttons">
+        <button class="action-btn primary" id="closeDuplicates">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span data-i18n="popup_action_closeDuplicates">Close Duplicates</span>
+          <span class="badge" id="duplicateBadge"></span>
+        </button>
+
+        <button class="action-btn" id="groupByDomain">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          <span data-i18n="popup_action_groupByDomain">Group by Domain</span>
+        </button>
+
+        <button class="action-btn" id="snoozeCurrent">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M12 2v10l4 2"></path>
+            <circle cx="12" cy="12" r="10"></circle>
+          </svg>
+          <span data-i18n="menu_snoozeTab">Snooze Tab</span>
+        </button>
+
+        <button class="action-btn" id="snoozeWindow">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <path d="M12 8v6l3 2"></path>
+          </svg>
+          <span data-i18n="popup_action_snoozeWindow">Snooze Window</span>
+        </button>
+
+        <button class="action-btn" id="suspendInactive" data-i18n-title="popup_action_suspendInactive_title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M10 9v6m4-6v6"></path>
+          </svg>
+          <span data-i18n="popup_action_suspendInactive">Suspend Inactive</span>
+        </button>
+
+        <button class="action-btn" id="saveWindowBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          <span data-i18n="popup_saveWindow">Save This Window</span>
+        </button>
+      </div>
+      <!-- What "Close Duplicates" has closed -->
+      <div class="closed-duplicates" id="closedDuplicates" hidden>
+        <div class="closed-duplicates-header">
+          <p id="closedDuplicatesText" role="status"></p>
+          <button class="manage-link" id="showClosedDuplicates" aria-expanded="false" aria-controls="closedDuplicatesList"></button>
+          <button class="manage-link" id="reopenDuplicates" data-i18n="dashboard_closed_reopenAll">Reopen All</button>
+        </div>
+        <ul class="closed-pages" id="closedDuplicatesList" hidden>
+          <!-- Closed tabs will be populated here -->
+        </ul>
+      </div>
+    </section>
+
+    <!-- Numbers. Each one opens its page on the dashboard -->
+    <section class="stats">
+      <button class="stat" data-dashboard-view="tabs">
+        <span class="stat-label" data-i18n="popup_stat_tabs">Tabs</span>
+        <span class="stat-value" id="totalTabs">-</span>
       </button>
-
-      <div class="counts-grid">
-        <div class="count-card collections-card" id="collectionsCard">
-          <div class="count-value" id="collectionsCount">-</div>
-          <div class="count-label" data-i18n="popup_collections_label">Collections</div>
-          <div class="count-detail" id="collectionsDetail">-</div>
-        </div>
-        <div class="count-card tasks-card" id="tasksCard">
-          <div class="count-value" id="tasksCount">-</div>
-          <div class="count-label" data-i18n="popup_tasks_label">Tasks</div>
-          <div class="count-detail" id="tasksDetail">-</div>
-        </div>
-      </div>
+      <button class="stat" data-dashboard-view="groups">
+        <span class="stat-label" data-i18n="popup_stat_groups">Groups</span>
+        <span class="stat-value" id="groupedTabs">-</span>
+      </button>
+      <button class="stat" data-dashboard-view="tabs" data-filter="duplicates">
+        <span class="stat-label" data-i18n="popup_stat_duplicates">Duplicates</span>
+        <span class="stat-value" id="duplicates">-</span>
+      </button>
+      <button class="stat" data-dashboard-view="snoozed">
+        <span class="stat-label" data-i18n="popup_stat_snoozed">Snoozed</span>
+        <span class="stat-value" id="snoozedTabs">-</span>
+      </button>
+      <button class="stat" data-dashboard-view="collections">
+        <span class="stat-label" data-i18n="popup_collections_label">Collections</span>
+        <span class="stat-value" id="collectionsCount">-</span>
+      </button>
+      <button class="stat" data-dashboard-view="tasks">
+        <span class="stat-label" data-i18n="popup_tasks_label">Tasks</span>
+        <span class="stat-value" id="tasksCount">-</span>
+      </button>
     </section>
 
-    <!-- Statistics Overview -->
-    <div class="stats-grid">
-      <div class="stat-card clickable" data-dashboard-view="tabs">
-        <div class="stat-value" id="totalTabs">-</div>
-        <div class="stat-label" data-i18n="popup_stat_allTabs">All Tabs</div>
-      </div>
-      <div class="stat-card clickable" data-dashboard-view="groups">
-        <div class="stat-value" id="groupedTabs">-</div>
-        <div class="stat-label" data-i18n="popup_stat_groups">Groups</div>
-      </div>
-      <div class="stat-card clickable" data-dashboard-view="snoozed">
-        <div class="stat-value" id="snoozedTabs">-</div>
-        <div class="stat-label" data-i18n="popup_stat_snoozed">Snoozed</div>
-      </div>
-      <div class="stat-card clickable" data-dashboard-view="tabs" data-filter="duplicates">
-        <div class="stat-value" id="duplicates">-</div>
-        <div class="stat-label" data-i18n="popup_stat_duplicates">Duplicates</div>
-      </div>
-    </div>
-
-    <!-- What rules closed today -->
-    <section id="closedTodaySection" hidden>
+    <!-- Rules -->
+    <section class="rules">
       <div class="section-header">
-        <h2 data-i18n="popup_closedToday">Closed by your rules today</h2>
-        <button class="manage-link" id="showAllClosed" data-i18n="popup_closedToday_seeAll">See All</button>
-      </div>
-      <ul class="closed-pages" id="closedTodayList">
-        <!-- Closed tabs will be populated here -->
-      </ul>
-    </section>
-
-    <!-- Active Rules -->
-    <section class="active-rules">
-      <div class="section-header">
-        <h2 data-i18n="popup_activeRules">Active Rules</h2>
+        <h2 data-i18n="popup_rules">Rules</h2>
         <button class="manage-link" id="manageRulesBtn" data-i18n-title="popup_manageRules_title" title="Manage rules">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"></circle>
@@ -233,16 +215,18 @@
           <span data-i18n="popup_manage">Manage</span>
         </button>
       </div>
+      <!-- What they have closed today -->
+      <div class="closed-today" id="closedToday" hidden>
+        <div class="section-header">
+          <h3 data-i18n="popup_closedToday">Closed by your rules today</h3>
+          <button class="manage-link" id="showAllClosed" data-i18n="popup_closedToday_seeAll">See All</button>
+        </div>
+        <ul class="closed-pages" id="closedTodayList">
+          <!-- Closed tabs will be populated here -->
+        </ul>
+      </div>
       <div class="rules-list" id="rulesList">
         <!-- Rules will be populated here -->
-      </div>
-    </section>
-
-    <!-- Top Domains -->
-    <section class="top-domains">
-      <h2 data-i18n="popup_topDomains">Top Domains</h2>
-      <div class="domains-list" id="domainsList">
-        <!-- Domains will be populated here -->
       </div>
     </section>
 

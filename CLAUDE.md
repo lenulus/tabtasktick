@@ -433,6 +433,8 @@ await WindowService.deduplicateWindow(123, 'oldest');
 - Tab stays visible in strip, reloads on click
 - Batch suspension with skip/error tracking
 - `canSuspend(tab, options)` says whether a tab would be suspended, for previews and counts
+- "Suspend Inactive" in the popup (`suspendInactiveTabs` in `background-integrated.js`) is for tabs of the window that were not used for an hour. The texts say so: change them together
+- A suspended page loads again. Chrome keeps what was typed into its fields, except for the last seconds, but not what was typed into editors of websites, such as a mail that the website has not saved. That is why tabs that were just used are left alone
 
 **When to Use**: To free memory by suspending unused tabs
 
@@ -894,7 +896,8 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 - `dashboard.css` and `lib/conditions-builder.css` style the same page, and both have groups with a header and actions. Start a selector with its container (`.group-card`, `.condition-group >`), and in the rule editor with `#ruleModal` where `dashboard.css` has a rule for all of its fields
 - Everything has one name: duplicates are closed, tabs are suspended, rules are deleted. IDs of windows and other internal details are not shown. Entries of the history are texts in the language of the user (`activityFormatter.js`)
 - Register shortcuts in `keyboard-shortcuts.js` with a translated description. The help dialog lists what is registered
-- In the popup, "Quick Actions" come first and are always in the same place. Whatever comes and goes (tips, warnings, results, lists) is below them. Chrome shows 600 pixels of a popup at most
+- The popup has this order: the bar at the top, Quick Actions, the numbers, rules, snoozed tabs. Chrome shows 600 pixels of a popup at most, so the buttons and the numbers have to stay small enough for the rules to begin above that
+- The bar at the top is for everything that asks or warns the user, one at a time (`showBar` in `popup.js`): Test Mode, or else the review prompt, or else "Try Collections". It is decided before the popup is shown and never comes later: it would move the buttons just as the user clicks one. Whatever else comes and goes is below the buttons
 
 ---
 

@@ -96,7 +96,7 @@ function getRows(closedTabs, belongs) {
 
 function render() {
   const today = getRows(closedToday, ({ closedBy }) => closedBy.type === 'rule').slice(0, ROWS_SHOWN);
-  document.getElementById('closedTodaySection').hidden = today.length === 0;
+  document.getElementById('closedToday').hidden = today.length === 0;
   showRows('closedTodayList', today, ({ closedBy }) => closedBy.ruleName);
 
   const duplicates = getRows(closedDuplicates, ({ closedAt }) => closedAt === duplicatesClosedAt);

@@ -343,8 +343,8 @@
   "popup_tasks_label": {
     "message": "Tarefas"
   },
-  "popup_stat_allTabs": {
-    "message": "Todas as abas"
+  "popup_stat_tabs": {
+    "message": "Abas"
   },
   "popup_stat_groups": {
     "message": "Grupos"
@@ -382,17 +382,17 @@
   "popup_action_suspendInactive": {
     "message": "Suspender inativas"
   },
-  "popup_activeRules": {
-    "message": "Regras ativas"
+  "popup_action_suspendInactive_title": {
+    "message": "Libera a memória das abas desta janela que estão sem uso há uma hora. Elas continuam na barra de abas e carregam de novo quando você as abre. Abas fixadas e abas com som não são alteradas."
+  },
+  "popup_rules": {
+    "message": "Regras"
   },
   "popup_manageRules_title": {
     "message": "Gerenciar regras"
   },
   "popup_manage": {
     "message": "Gerenciar"
-  },
-  "popup_topDomains": {
-    "message": "Principais domínios"
   },
   "popup_snoozedTabs": {
     "message": "Abas adiadas"
@@ -441,7 +441,7 @@
     }
   },
   "popup_rules_empty": {
-    "message": "Nenhuma regra ativa"
+    "message": "Nenhuma regra ainda"
   },
   "popup_domains_empty": {
     "message": "Nenhum domínio para exibir"
@@ -827,7 +827,7 @@
     "message": "Falha ao despertar abas adiadas"
   },
   "popup_notify_suspended_one": {
-    "message": "$count$ aba inativa suspensa",
+    "message": "$count$ aba suspensa, sem uso há uma hora",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -835,7 +835,7 @@
     }
   },
   "popup_notify_suspended_other": {
-    "message": "$count$ abas inativas suspensas",
+    "message": "$count$ abas suspensas, sem uso há uma hora",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -843,7 +843,7 @@
     }
   },
   "popup_notify_suspended_many": {
-    "message": "$count$ abas inativas suspensas",
+    "message": "$count$ abas suspensas, sem uso há uma hora",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -851,7 +851,7 @@
     }
   },
   "popup_notify_noInactive": {
-    "message": "Nenhuma aba inativa para suspender"
+    "message": "Nenhuma aba para suspender. Só são suspensas as que estão sem uso há uma hora."
   },
   "popup_notify_suspendFailed": {
     "message": "Falha ao suspender abas"

@@ -271,8 +271,8 @@
   "popup_tasks_label": {
     "message": "タスク"
   },
-  "popup_stat_allTabs": {
-    "message": "すべてのタブ"
+  "popup_stat_tabs": {
+    "message": "タブ"
   },
   "popup_stat_groups": {
     "message": "グループ"
@@ -310,17 +310,17 @@
   "popup_action_suspendInactive": {
     "message": "非アクティブを休止"
   },
-  "popup_activeRules": {
-    "message": "有効なルール"
+  "popup_action_suspendInactive_title": {
+    "message": "このウィンドウで1時間使っていないタブのメモリを空けます。タブはタブバーに残り、開くと再び読み込まれます。ピン留めタブと音声を再生中のタブはそのままです。"
+  },
+  "popup_rules": {
+    "message": "ルール"
   },
   "popup_manageRules_title": {
     "message": "ルールを管理"
   },
   "popup_manage": {
     "message": "管理"
-  },
-  "popup_topDomains": {
-    "message": "上位ドメイン"
   },
   "popup_snoozedTabs": {
     "message": "スヌーズ中のタブ"
@@ -369,7 +369,7 @@
     }
   },
   "popup_rules_empty": {
-    "message": "有効なルールがありません"
+    "message": "ルールはまだありません"
   },
   "popup_domains_empty": {
     "message": "表示するドメインがありません"
@@ -650,7 +650,7 @@
     "message": "スヌーズ中のタブの復帰に失敗しました"
   },
   "popup_notify_suspended_one": {
-    "message": "$count$個の非アクティブなタブを休止しました",
+    "message": "1時間使っていない$count$個のタブを休止しました",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -658,7 +658,7 @@
     }
   },
   "popup_notify_suspended_other": {
-    "message": "$count$個の非アクティブなタブを休止しました",
+    "message": "1時間使っていない$count$個のタブを休止しました",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -666,7 +666,7 @@
     }
   },
   "popup_notify_noInactive": {
-    "message": "休止する非アクティブなタブがありません"
+    "message": "休止するタブはありません。休止するのは1時間使っていないタブだけです。"
   },
   "popup_notify_suspendFailed": {
     "message": "タブの休止に失敗しました"

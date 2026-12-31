@@ -142,7 +142,7 @@
   "popup_saveWindow": { "message": "Save This Window" },
   "popup_collections_label": { "message": "Collections" },
   "popup_tasks_label": { "message": "Tasks" },
-  "popup_stat_allTabs": { "message": "All Tabs" },
+  "popup_stat_tabs": { "message": "Tabs" },
   "popup_stat_groups": { "message": "Groups" },
   "popup_stat_snoozed": { "message": "Snoozed" },
   "popup_stat_duplicates": { "message": "Duplicates" },
@@ -155,10 +155,10 @@
   "popup_action_groupByDomain": { "message": "Group by Domain" },
   "popup_action_snoozeWindow": { "message": "Snooze Window" },
   "popup_action_suspendInactive": { "message": "Suspend Inactive" },
-  "popup_activeRules": { "message": "Active Rules" },
+  "popup_action_suspendInactive_title": { "message": "Frees the memory of tabs in this window that were not used for an hour. They stay in the tab strip and load again when you open them. Pinned tabs and tabs that play sound are left alone." },
+  "popup_rules": { "message": "Rules" },
   "popup_manageRules_title": { "message": "Manage rules" },
   "popup_manage": { "message": "Manage" },
-  "popup_topDomains": { "message": "Top Domains" },
   "popup_snoozedTabs": { "message": "Snoozed Tabs" },
   "popup_wakeAll_title": { "message": "Wake all snoozed tabs" },
   "popup_wakeAll": { "message": "Wake All" },
@@ -178,7 +178,7 @@
       "active": { "content": "$2", "example": "1" }
     }
   },
-  "popup_rules_empty": { "message": "No active rules" },
+  "popup_rules_empty": { "message": "No rules yet" },
   "popup_domains_empty": { "message": "No domains to display" },
   "popup_snoozed_windowLabel_one": {
     "message": "Window ($count$ tab)",
@@ -301,14 +301,14 @@
   "popup_notify_noSnoozedToRestore": { "message": "No snoozed tabs to restore" },
   "popup_notify_wakeAllFailed": { "message": "Failed to wake snoozed tabs" },
   "popup_notify_suspended_one": {
-    "message": "Suspended $count$ inactive tab",
+    "message": "Suspended $count$ tab that was not used for an hour",
     "placeholders": { "count": { "content": "$1" } }
   },
   "popup_notify_suspended_other": {
-    "message": "Suspended $count$ inactive tabs",
+    "message": "Suspended $count$ tabs that were not used for an hour",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "popup_notify_noInactive": { "message": "No inactive tabs to suspend" },
+  "popup_notify_noInactive": { "message": "No tabs to suspend. Only tabs that were not used for an hour are suspended." },
   "popup_notify_suspendFailed": { "message": "Failed to suspend tabs" },
   "popup_notify_toggleRuleFailed": { "message": "Failed to update rule" },
   "popup_notify_tabRestored": { "message": "Tab restored" },

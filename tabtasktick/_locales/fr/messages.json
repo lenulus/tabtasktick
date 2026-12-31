@@ -343,8 +343,8 @@
   "popup_tasks_label": {
     "message": "Tâches"
   },
-  "popup_stat_allTabs": {
-    "message": "Tous les onglets"
+  "popup_stat_tabs": {
+    "message": "Onglets"
   },
   "popup_stat_groups": {
     "message": "Groupes"
@@ -382,17 +382,17 @@
   "popup_action_suspendInactive": {
     "message": "Suspendre les inactifs"
   },
-  "popup_activeRules": {
-    "message": "Règles actives"
+  "popup_action_suspendInactive_title": {
+    "message": "Libère la mémoire des onglets de cette fenêtre inutilisés depuis une heure. Ils restent dans la barre d’onglets et se rechargent quand vous les ouvrez. Les onglets épinglés et ceux qui diffusent du son ne sont pas touchés."
+  },
+  "popup_rules": {
+    "message": "Règles"
   },
   "popup_manageRules_title": {
     "message": "Gérer les règles"
   },
   "popup_manage": {
     "message": "Gérer"
-  },
-  "popup_topDomains": {
-    "message": "Principaux domaines"
   },
   "popup_snoozedTabs": {
     "message": "Onglets reportés"
@@ -441,7 +441,7 @@
     }
   },
   "popup_rules_empty": {
-    "message": "Aucune règle active"
+    "message": "Aucune règle pour l’instant"
   },
   "popup_domains_empty": {
     "message": "Aucun domaine à afficher"
@@ -827,7 +827,7 @@
     "message": "Échec du réveil des onglets reportés"
   },
   "popup_notify_suspended_one": {
-    "message": "$count$ onglet inactif suspendu",
+    "message": "$count$ onglet suspendu, inutilisé depuis une heure",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -835,7 +835,7 @@
     }
   },
   "popup_notify_suspended_other": {
-    "message": "$count$ onglets inactifs suspendus",
+    "message": "$count$ onglets suspendus, inutilisés depuis une heure",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -843,7 +843,7 @@
     }
   },
   "popup_notify_suspended_many": {
-    "message": "$count$ onglets inactifs suspendus",
+    "message": "$count$ onglets suspendus, inutilisés depuis une heure",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -851,7 +851,7 @@
     }
   },
   "popup_notify_noInactive": {
-    "message": "Aucun onglet inactif à suspendre"
+    "message": "Aucun onglet à suspendre. Seuls les onglets inutilisés depuis une heure sont suspendus."
   },
   "popup_notify_suspendFailed": {
     "message": "Échec de la suspension des onglets"
