@@ -5,6 +5,8 @@ import { initConsoleCapture, getEffectiveLevel } from '../services/utils/console
 import { t, localizeDocument } from '../services/utils/i18n.js';
 import { safeAsyncListener } from '../services/utils/listeners.js';
 import { sendMessage } from '../services/utils/messages.js';
+import { PROTECTIONS } from '../services/selection/ruleProtection.js';
+import { askToUpdateRules } from './update-rules-dialog.js';
 import * as ReviewPromptService from '../services/execution/ReviewPromptService.js';
 initConsoleCapture();
 
@@ -78,9 +80,8 @@ async function loadSettings() {
     // Apply valid settings to UI
     document.getElementById('theme').value = settings.theme || 'system';
 
-    const skipPinnedCheckbox = document.getElementById('skipPinnedByDefault');
-    if (skipPinnedCheckbox) {
-      skipPinnedCheckbox.checked = settings.skipPinnedByDefault ?? true;
+    for (const { setting } of PROTECTIONS) {
+      document.getElementById(setting).checked = settings[setting];
     }
 
     const restorationMode = document.getElementById('tabRestorationMode');
@@ -195,13 +196,26 @@ async function renderReviewPromptState() {
   container.appendChild(pre);
 }
 
+/** @returns {Promise<boolean>} Whether it worked. If not, the user has been told */
 async function saveSetting(key, value) {
   try {
     await sendMessage({ action: 'updateSettings', settings: { [key]: value } });
     showSaveNotification();
+    return true;
   } catch (error) {
     console.error('Failed to save setting:', error);
     showNotification(t('options_notify_saveFailed'), 'error');
+    return false;
+  }
+}
+
+/** A setting about pinned tabs or groups does not change the rules that exist, unless the user wants it to */
+async function updateRulesToo(flag, value) {
+  try {
+    if (await askToUpdateRules(flag, value)) showNotification(t('options_updateRules_done'));
+  } catch (error) {
+    console.error('Failed to update the rules:', error);
+    showNotification(t('options_updateRules_failed'), 'error');
   }
 }
 
@@ -260,6 +274,8 @@ async function resetToDefaults() {
     return;
   }
 
+  const readProtections = () => PROTECTIONS.map(({ setting }) => document.getElementById(setting).checked);
+  const before = readProtections();
   try {
     await sendMessage({ action: 'resetToDefaults' });
     await loadSettings();
@@ -267,6 +283,11 @@ async function resetToDefaults() {
   } catch (error) {
     console.error('Failed to reset settings:', error);
     showNotification(t('options_notify_resetFailed'), 'error');
+    return;
+  }
+
+  for (const [index, value] of readProtections().entries()) {
+    if (value !== before[index]) await updateRulesToo(PROTECTIONS[index].flag, value);
   }
 }
 
@@ -285,10 +306,9 @@ function setupEventListeners() {
   });
 
   // Tab Behavior settings
-  const skipPinnedCheckbox = document.getElementById('skipPinnedByDefault');
-  if (skipPinnedCheckbox) {
-    skipPinnedCheckbox.addEventListener('change', (e) => {
-      saveSetting('skipPinnedByDefault', e.target.checked);
+  for (const { flag, setting } of PROTECTIONS) {
+    document.getElementById(setting).addEventListener('change', async (e) => {
+      if (await saveSetting(setting, e.target.checked)) await updateRulesToo(flag, e.target.checked);
     });
   }
 

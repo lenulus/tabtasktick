@@ -455,6 +455,22 @@
   "popup_notify_noTabsToGroup": {
     "message": "グループ化するタブがありません"
   },
+  "group_keptInGroups_one": {
+    "message": "タブグループが設定で保護されているため、$count$個のタブは今のグループに残ります。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "group_keptInGroups_other": {
+    "message": "タブグループが設定で保護されているため、$count$個のタブは今のグループに残ります。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_groupTabsFailed": {
     "message": "タブのグループ化に失敗しました"
   },
@@ -1079,7 +1095,105 @@
     "message": "ピン留めタブを保護"
   },
   "options_protectPinned_desc": {
-    "message": "ルール実行時にピン留めタブを自動的にスキップします（誤って閉じるのを防ぎます）"
+    "message": "「重複を閉じる」は、ピン留めタブを閉じません。新しいルールもこの設定で始まり、ルールごとに変更できます。"
+  },
+  "options_protectGroups_label": {
+    "message": "タブグループを保護"
+  },
+  "options_protectGroups_desc": {
+    "message": "「ドメインでグループ化」は、グループ内のタブを今のグループに残します。新しいルールもこの設定で始まり、ルールごとに変更できます。"
+  },
+  "options_updateRules_title": {
+    "message": "ルールも更新しますか？"
+  },
+  "options_updateRules_pinnedOn_one": {
+    "message": "$count$件のルールがピン留めタブに作用します。今後は何もしないようにしますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOn_other": {
+    "message": "$count$件のルールがピン留めタブに作用します。今後は何もしないようにしますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_one": {
+    "message": "$count$件のルールはピン留めタブには何もしません。今後はピン留めタブにも作用させますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_other": {
+    "message": "$count$件のルールはピン留めタブには何もしません。今後はピン留めタブにも作用させますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_one": {
+    "message": "$count$件のルールがタブを今のグループから取り出します。今後はグループに残しますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_other": {
+    "message": "$count$件のルールがタブを今のグループから取り出します。今後はグループに残しますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_one": {
+    "message": "$count$件のルールはタブを今のグループに残します。今後は取り出してもよいですか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_other": {
+    "message": "$count$件のルールはタブを今のグループに残します。今後は取り出してもよいですか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_one": {
+    "message": "$count$件のルールを更新",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_other": {
+    "message": "$count$件のルールを更新",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_keep": {
+    "message": "ルールはそのままにする"
+  },
+  "options_updateRules_done": {
+    "message": "ルールを更新しました"
+  },
+  "options_updateRules_failed": {
+    "message": "ルールを更新できませんでした"
   },
   "options_section_snooze": {
     "message": "スヌーズの動作"
@@ -6694,6 +6808,9 @@
   "dashboard_rules_limit_noteSafe": {
     "message": "ピン留めタブ、アクティブなタブ、音声再生中のタブには何もしません。"
   },
+  "dashboard_rules_limit_noteInUse": {
+    "message": "アクティブなタブと音声再生中のタブには何もしません。"
+  },
   "dashboard_rules_limit_enterCount": {
     "message": "タブ数の上限を入力してください。"
   },
@@ -6870,6 +6987,45 @@
         "content": "$1"
       }
     }
+  },
+  "dashboard_rules_protect_title": {
+    "message": "保護"
+  },
+  "dashboard_rules_protect_pinned": {
+    "message": "ピン留めタブを保護"
+  },
+  "dashboard_rules_protect_pinnedHelp": {
+    "message": "このルールはピン留めタブには何もしません。"
+  },
+  "dashboard_rules_protect_pinnedCondition": {
+    "message": "このルールにはピン留めタブに関する条件があるため、その条件に従います。"
+  },
+  "dashboard_rules_protect_pinnedUnpins": {
+    "message": "このルールはタブのピン留めを解除するため、ピン留めタブに作用します。"
+  },
+  "dashboard_rules_protect_pinnedOnlyGroups": {
+    "message": "ピン留めタブはグループに入れられないため、このルールは常に何もしません。"
+  },
+  "dashboard_rules_protect_groups": {
+    "message": "タブグループを保護"
+  },
+  "dashboard_rules_protect_groupsHelp": {
+    "message": "タブは今のグループに残ります。Chromeは元のページのグループでリンクを開くため、リンクから開いたタブも残ります。"
+  },
+  "dashboard_rules_protect_groupsCondition": {
+    "message": "このルールにはグループに関する条件があるため、その条件に従います。"
+  },
+  "dashboard_rules_protect_fromSettings": {
+    "message": "新しいルールは設定の内容で始まります。"
+  },
+  "dashboard_rules_protect_card": {
+    "message": "保護:"
+  },
+  "dashboard_rules_protect_cardPinned": {
+    "message": "ピン留めタブ"
+  },
+  "dashboard_rules_protect_cardGroups": {
+    "message": "タブグループ"
   },
   "dashboard_rules_testFailed": {
     "message": "ルールのテストに失敗しました: $error$",

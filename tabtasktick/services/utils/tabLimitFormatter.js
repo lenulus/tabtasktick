@@ -5,10 +5,11 @@
  *
  * @architecture
  * - Layer: Utility (pure functions)
- * - Dependencies: i18n, tabLimit, action-validator
+ * - Dependencies: i18n, tabLimit, ruleProtection, action-validator
  * - Used By: dashboard (list of rules and rule editor)
  */
 
+import { isProtecting } from '../selection/ruleProtection.js';
 import { getLimitEffect } from '../selection/tabLimit.js';
 import { closesTabs, getActionTypes } from '../../lib/action-validator.js';
 import { t, tPlural } from './i18n.js';
@@ -35,7 +36,8 @@ export function describeTabLimit(rule) {
 export function describeCountedTabs(rule) {
   const effect = getLimitEffect(rule);
   const counted = t(effect === 'suspends' ? 'dashboard_rules_limit_noteLoaded' : 'dashboard_rules_limit_noteOpen');
-  return effect ? `${counted} ${t('dashboard_rules_limit_noteSafe')}` : counted;
+  if (!effect) return counted;
+  return `${counted} ${t(isProtecting(rule, 'skipPinned') ? 'dashboard_rules_limit_noteSafe' : 'dashboard_rules_limit_noteInUse')}`;
 }
 
 /**

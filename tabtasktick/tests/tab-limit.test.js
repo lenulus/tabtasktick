@@ -1,6 +1,6 @@
 /**
  * Rules with a tab limit: they act only while more tabs than the limit are open, on no more tabs than
- * needed, and never on tabs that are pinned, active or playing audio.
+ * needed, and never on tabs that are active or playing audio.
  */
 
 import { runRules, previewRule } from '../lib/engine.v2.services.js';
@@ -85,15 +85,26 @@ test('each window: only windows with too many tabs lose some', async () => {
   expect(await previewAndRun(createRule('close', { count: 3, scope: 'window' }))).toEqual(['a/9', 'a/8', 'c/7']);
 });
 
-test('pinned and active tabs and tabs that play audio count, but stay', async () => {
+test('protected pinned tabs, active tabs and tabs that play audio count, but stay', async () => {
   const [active, pinned, audible] = await openWindow('a', [50, 40, 30, 1, 2]);
   await chrome.tabs.update(pinned, { pinned: true });
   await chrome.tabs.update(audible, { audible: true });
 
   for (const [action, limit] of [['close', { count: 4 }], ['suspend', { count: 3 }], ['snooze', { count: 1, onlyAsNeeded: false }]]) {
-    await previewAndRun(createRule(action, limit));
+    await previewAndRun({ ...createRule(action, limit), flags: { skipPinned: true } });
   }
   expect((await chrome.tabs.query({})).map(tab => [tab.id, Boolean(tab.discarded)])).toEqual([active, pinned, audible].map(id => [id, false]));
+});
+
+test('pinned tabs are closed like the others if the rule does not protect them', async () => {
+  const [, pinned] = await openWindow('a', [1, 9, 2, 8]);
+  await chrome.tabs.update(pinned, { pinned: true });
+  expect(await previewAndRun(createRule('close', { count: 3 }))).toEqual(['a/9']);
+
+  const isPinned = { all: [{ subject: 'pinned', operator: 'is', value: true }] };
+  const [first] = await openWindow('b', [7, 1]);
+  await chrome.tabs.update(first, { pinned: true, active: false });
+  expect(await previewAndRun({ ...createRule('close', { count: 4 }, isPinned), flags: { skipPinned: true } })).toEqual(['b/7']);
 });
 
 test('tabs of which the last use is not known are the last ones to be closed', async () => {
@@ -206,8 +217,10 @@ describe('in words', () => {
     expect(describeTabLimit(createRule('close'))).toBe('more than 5 tabs in all windows together · as many as needed');
     expect(describeTabLimit(createRule('snooze', { scope: 'window', onlyAsNeeded: false }))).toBe('more than 5 tabs in one window · every tab that matches');
     expect(describeTabLimit(createRule('group'))).toBe('more than 5 tabs in all windows together');
-    expect(describeCountedTabs(createRule('close'))).toMatch(/^Every open tab counts. Pinned tabs/);
-    expect(describeCountedTabs(createRule('suspend'))).toMatch(/^Tabs that are suspended already do not count. Pinned tabs/);
+    const protecting = action => ({ ...createRule(action), flags: { skipPinned: true } });
+    expect(describeCountedTabs(protecting('close'))).toMatch(/^Every open tab counts. Pinned tabs/);
+    expect(describeCountedTabs(protecting('suspend'))).toMatch(/^Tabs that are suspended already do not count. Pinned tabs/);
+    expect(describeCountedTabs(createRule('close'))).toMatch(/^Every open tab counts. Active tabs/);
     expect(describeCountedTabs(createRule('group'))).toBe('Every open tab counts.');
   });
 });

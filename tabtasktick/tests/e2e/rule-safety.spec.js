@@ -49,8 +49,8 @@ async function openTabs(page, paths, pinned = []) {
 
 const site = { subject: 'domain', operator: 'eq', value: '127.0.0.1' };
 
-async function runCloseRule(page, conditions) {
-  const rule = { id: 'safety', name: 'Safety', enabled: false, when: { all: [site, ...conditions] }, then: [{ type: 'close' }], trigger: { type: 'manual' } };
+async function runCloseRule(page, conditions, flags) {
+  const rule = { id: 'safety', flags, name: 'Safety', enabled: false, when: { all: [site, ...conditions] }, then: [{ type: 'close' }], trigger: { type: 'manual' } };
   await send(page, { action: 'updateRules', rules: [rule] });
   await send(page, { action: 'executeRule', ruleId: rule.id });
   return openPaths(page);
@@ -73,24 +73,25 @@ test.describe('Rule safety', () => {
     expect(await openPaths(testPage)).toEqual(['/page', '/slow1', '/slow2', '/slow3']);
   });
 
-  test('pinned tabs are kept while they are protected, also by a freshly started worker', async ({ testPage }) => {
+  test('pinned tabs are kept by a rule that protects them, whatever the settings say, also if the worker has just started', async ({ testPage }) => {
     for (const isProtected of [true, false]) {
-      await send(testPage, { action: 'updateSettings', settings: { skipPinnedByDefault: isProtected } });
+      await send(testPage, { action: 'updateSettings', settings: { skipPinnedByDefault: !isProtected } });
       await openTabs(testPage, ['/pinned', '/normal'], ['/pinned']);
       const session = await testPage.context().newCDPSession(testPage);
       await session.send('ServiceWorker.enable');
       await session.send('ServiceWorker.stopAllWorkers');
       await session.detach();
-      expect(await runCloseRule(testPage, [])).toEqual(isProtected ? ['/pinned'] : []);
+      expect(await runCloseRule(testPage, [], { skipPinned: isProtected })).toEqual(isProtected ? ['/pinned'] : []);
     }
   });
 
-  test('the Options page shows and saves the protection setting', async ({ page, extensionId }) => {
+  test('the Options page shows and saves the protection setting', async ({ page, testPage, extensionId }) => {
     const open = () => page.goto(`chrome-extension://${extensionId}/options/options.html`);
     const readSettings = () => page.evaluate(async () => (await chrome.storage.local.get('settings')).settings);
     const checkbox = page.locator('#skipPinnedByDefault');
 
-    await open(); // The test before this one has switched it off
+    await send(testPage, { action: 'updateSettings', settings: { skipPinnedByDefault: false } });
+    await open();
     await expect(checkbox).not.toBeChecked();
     await checkbox.evaluate(element => element.click());
     await expect.poll(async () => (await readSettings()).skipPinnedByDefault).toBe(true);

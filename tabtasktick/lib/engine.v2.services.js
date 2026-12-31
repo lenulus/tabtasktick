@@ -6,7 +6,9 @@
 // Rules Engine - Thin orchestrator for rule evaluation and action execution
 // Delegates selection to SelectionService, only handles orchestration
 
-import { selectLastCopies, selectTabsMatchingRule, selectTabsToKeepGrouped } from '../services/selection/selectTabs.js';
+import { selectLastCopies, selectTabsMatchingRule } from '../services/selection/selectTabs.js';
+import { isGrouped } from '../services/selection/ruleConditions.js';
+import { isProtecting } from '../services/selection/ruleProtection.js';
 import { selectTabsOverLimit } from '../services/selection/tabLimit.js';
 import * as SnoozeService from '../services/execution/SnoozeService.js';
 import * as SuspensionService from '../services/execution/SuspensionService.js';
@@ -25,7 +27,6 @@ import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
  * @param {object} options - Run options
  * @param {boolean} [options.dryRun=false] - Simulate without executing
  * @param {boolean} [options.forceExecution=false] - Also run disabled rules
- * @param {boolean} [options.skipPinned=false] - Leave pinned tabs alone in rules that are not about them
  * @param {object} [options.closedBy] - What the list of closed tabs says about tabs that the rules close
  *   (see ClosedTabsService.expectClosing)
  * @returns {object} Execution results and statistics
@@ -47,9 +48,7 @@ export async function runRules(rules, context, options = {}) {
     try {
       // 1. Select matching tabs using SelectionService
       // Pass context.tabs if available for better performance
-      const matches = await selectTabsMatchingRule(rule, context.tabs, context.windows, {
-        skipPinned: options.skipPinned
-      });
+      const matches = await selectTabsMatchingRule(rule, context.tabs, context.windows);
 
       if (matches.length > 0) {
         // Get actions from rule (handle both old and new formats)
@@ -70,9 +69,11 @@ export async function runRules(rules, context, options = {}) {
         const lastCopies = isClosing ? await selectLastCopies(rule, matches, context.tabs, context.windows) : [];
         context.keepOpen = new Set(lastCopies.map(tab => tab.id));
 
-        // And one that groups tabs leaves the groups of the user and of other rules alone
-        const settled = actionTypes.includes('group') ? await selectTabsToKeepGrouped(rule, matches) : [];
-        context.keepGrouped = new Set(settled.map(tab => tab.id));
+        // Whether it acts on pinned tabs is decided: those that it leaves alone are not in the matches
+        context.includePinned = true;
+
+        // If it groups tabs, it can be set to leave those alone that are in a group already
+        context.keepGroups = isProtecting(rule, 'keepGroups');
 
         // A rule with a tab limit may act on some of them only, or on none
         context.actOn = null;
@@ -121,8 +122,9 @@ export async function runRules(rules, context, options = {}) {
  * @param {Array} actions - Array of action definitions
  * @param {Array} matches - The tabs that match the rule
  * @param {object} context - Execution context with chrome API, and optionally `keepOpen` (Set of IDs
- *   of tabs that must not be closed), `keepGrouped` (of tabs that stay in their groups), `actOn` (of
- *   the only tabs that may be changed), `ruleName` and `closedBy` (as for ClosedTabsService.expectClosing)
+ *   of tabs that must not be closed), `keepGroups` (whether tabs stay in the groups that they are in),
+ *   `actOn` (Set of the only tabs that may be changed), `includePinned` (whether pinned tabs are
+ *   suspended as well), `ruleName` and `closedBy` (as for ClosedTabsService.expectClosing)
  * @param {boolean} dryRun - Whether to simulate without executing
  * @returns {Array} Array of execution results
  */
@@ -187,7 +189,7 @@ export async function executeActions(actions, matches, context, dryRun = false) 
         minTabsPerGroup: action.minTabsPerGroup
       };
 
-      const tabIds = tabs.map(tab => tab.id).filter(id => !context.keepGrouped?.has(id));
+      const tabIds = tabs.filter(tab => !(context.keepGroups && isGrouped(tab))).map(tab => tab.id);
       const { plan, results: steps, error, summary } = await groupTabs(tabIds, options);
 
       // Tabs that are in a group already, or alone with their domain, are not in the plan
@@ -253,11 +255,12 @@ export async function executeActions(actions, matches, context, dryRun = false) 
  */
 async function executeAction(action, tab, context, dryRun) {
   const actionType = action.type;
+  const suspendOptions = { includePinned: context.includePinned, ...action.params };
 
   // Handle dry-run mode at engine level (services don't know about dry-run)
   if (dryRun) {
     const canAct = {
-      suspend: () => SuspensionService.canSuspend(tab, action.params),
+      suspend: () => SuspensionService.canSuspend(tab, suspendOptions),
       snooze: async () => !await SnoozeService.getReasonToStayOpen(tab)
     };
     return {
@@ -284,7 +287,7 @@ async function executeAction(action, tab, context, dryRun) {
     return await unmuteTabs([tab.id]);
 
   case 'suspend':
-    const result = await SuspensionService.suspendTabs([tab.id], action.params);
+    const result = await SuspensionService.suspendTabs([tab.id], suspendOptions);
     if (result.errors.length > 0) {
       return { success: false, error: result.errors[0].error };
     }
@@ -376,15 +379,12 @@ export function evaluateRule(rule, context, options = {}) {
  * Preview what a rule would do without executing actions
  * @param {object} rule - Rule to preview
  * @param {object} context - Context with tabs and windows
- * @param {object} options - Preview options
- * @param {boolean} [options.skipPinned=false] - Same as for runRules
  * @returns {object} Preview results
  */
-export async function previewRule(rule, context, options = {}) {
+export async function previewRule(rule, context) {
   const { rules: [result], errors: [failure] } = await runRules([rule], context, {
     dryRun: true,
-    forceExecution: true,
-    skipPinned: options.skipPinned
+    forceExecution: true
   });
   if (failure) throw new Error(failure.error);
 

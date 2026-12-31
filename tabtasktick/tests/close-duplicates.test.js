@@ -123,11 +123,11 @@ describe('"Close Duplicates"', () => {
 describe('a rule with "Is Duplicate" and "Close"', () => {
   const isDuplicate = { subject: 'duplicate', operator: 'is', value: true };
 
-  async function run(when, { then = [{ type: 'close' }], ...options } = {}) {
+  async function run(when, { then = [{ type: 'close' }], flags, ...options } = {}) {
     const creationTimes = await TabTimes.getCreationTimes();
     const tabs = (await chrome.tabs.query({})).map(tab => ({ ...tab, createdAt: creationTimes.get(tab.id) }));
     const windows = await chrome.windows.getAll();
-    const rule = { id: 'r', name: 'r', enabled: true, when, then };
+    const rule = { id: 'r', name: 'r', enabled: true, when, then, flags };
     const { rules: [result] } = await Engine.runRules([rule], { tabs, windows, chrome }, options);
     return result?.actions.filter(action => action.success).map(action => action.tabId) ?? [];
   }
@@ -164,7 +164,7 @@ describe('a rule with "Is Duplicate" and "Close"', () => {
 
     const [fourth] = await openCopies(1);
     await update(third, { pinned: true });
-    await run({ all: [isDuplicate] }, { skipPinned: true });
+    await run({ all: [isDuplicate] }, { flags: { skipPinned: true } });
     expect(await openTabs()).toEqual([third]);
     expect([first, second, fourth]).not.toContain(third);
   });

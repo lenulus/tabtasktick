@@ -106,10 +106,17 @@ describe('"Group tabs"', () => {
     expect(browser.view()[0].groups).toMatchObject([{ title: 'Both', size: 2 }]);
   });
 
-  describe('leaves tabs in the groups that they are in', () => {
-    const byDomain = createRule({ type: 'group', group_by: 'domain' });
+  test('takes tabs out of any group if the rule does not protect groups', async () => {
+    browser.openWindow(['https://a.test/1', 'https://b.test/1', 'https://a.test/2'], { group: { title: 'Research', color: 'red' }, grouped: 2 });
+    expect(await previewAndRun(createRule({ type: 'group', group_by: 'domain' }))).toHaveLength(2);
+    expect(browser.view()[0].groups.filter(({ size }) => size > 0)).toMatchObject([{ title: 'Research', size: 1 }, { title: 'a.test', size: 2 }]);
+  });
+
+  describe('leaves tabs in the groups that they are in, if the rule protects groups,', () => {
+    const createProtectingRule = (...args) => ({ ...createRule(...args), flags: { keepGroups: true } });
+    const byDomain = createProtectingRule({ type: 'group', group_by: 'domain' });
     const isShop = { all: [{ subject: 'category', operator: 'in', value: ['shopping'] }] };
-    const shopping = { ...createRule({ type: 'group', name: 'Shopping' }, isShop), id: 's' };
+    const shopping = { ...createProtectingRule({ type: 'group', name: 'Shopping' }, isShop), id: 's' };
     const groups = () => browser.view().flatMap(window => window.groups.filter(({ size }) => size > 0).map(({ title, size }) => `${title}: ${size}`));
 
     test('that the user has made', async () => {
@@ -134,17 +141,20 @@ describe('"Group tabs"', () => {
       expect(browser.view()).toEqual(before);
     });
 
-    test('but not in the group of another domain, where links open', async () => {
-      browser.openWindow(['https://a.test/1', 'https://a.test/2', 'https://b.test/1', 'https://b.test/2'],
-        { group: { title: 'a.test', color: 'red' }, grouped: 4 });
-      expect(await previewAndRun(byDomain)).toHaveLength(2);
-      expect(groups().sort()).toEqual(['a.test: 2', 'b.test: 2']);
+    test('also in the group of another domain: the user may want them there', async () => {
+      browser.openWindow(['https://a.test/1', 'https://b.test/1', 'https://b.test/2', 'https://a.test/2', 'https://b.test/3', 'https://b.test/4'],
+        { group: { title: 'a.test', color: 'red' }, grouped: 3 });
+      expect(await previewAndRun(byDomain)).toHaveLength(3);
+      expect(groups().sort()).toEqual(['a.test: 4', 'b.test: 2']);
+
+      expect(await previewAndRun({ ...byDomain, flags: {} })).toHaveLength(2);
+      expect(groups().sort()).toEqual(['a.test: 2', 'b.test: 4']);
     });
 
     test('unless the rule asks about groups', async () => {
       browser.openWindow(['https://a.test/1', 'https://a.test/2', 'https://b.test/1'], { group: { title: 'Later', color: 'red' }, grouped: 3 });
       const isLater = { all: [{ subject: 'group_name', operator: 'eq', value: 'Later' }] };
-      expect(await previewAndRun(createRule({ type: 'group', name: 'Now' }, isLater))).toHaveLength(3);
+      expect(await previewAndRun(createProtectingRule({ type: 'group', name: 'Now' }, isLater))).toHaveLength(3);
       expect(groups()).toEqual(['Now: 3']);
     });
   });
@@ -161,9 +171,10 @@ describe('"Group tabs"', () => {
 test('a preview of suspending leaves out the tabs that stay as they are', async () => {
   const { tabIds } = browser.openWindow(['https://a.test/1', 'https://a.test/2', 'https://a.test/3']);
   await chrome.tabs.update(tabIds[0], { active: true });
-  await chrome.tabs.update(tabIds[1], { pinned: true });
+  await chrome.tabs.update(tabIds[1], { pinned: true, active: false });
   await chrome.tabs.update(tabIds[2], { active: false });
-  expect(await previewAndRun(createRule({ type: 'suspend' }))).toEqual([tabIds[2]]);
+  expect(await previewAndRun({ ...createRule({ type: 'suspend' }), flags: { skipPinned: true } })).toEqual([tabIds[2]]);
+  expect(await previewAndRun(createRule({ type: 'suspend' }))).toEqual([tabIds[1]]);
 });
 
 test('actions under older names are understood', () => {
@@ -201,6 +212,12 @@ describe('Quick Organize', () => {
       unusedTabs: 3
     });
     expect(browser.view()).toEqual(before);
+  });
+
+  test.each(['Research', 'b.test'])('counts tabs in the group "%s" only if groups are not protected', async title => {
+    browser.openWindow(['https://a.test/1', 'https://a.test/2', 'https://c.test/1', 'https://c.test/2'], { group: { title, color: 'red' }, grouped: 2 });
+    expect((await getQuickOrganizePreview({ protectGroups: true })).domainGroups).toBe(1);
+    expect((await getQuickOrganizePreview({ protectGroups: false })).domainGroups).toBe(2);
   });
 
   test('selectTabs tells active tabs from others', async () => {

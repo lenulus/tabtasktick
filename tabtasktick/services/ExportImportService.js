@@ -73,6 +73,7 @@ import { getAllCollections } from './utils/storage-queries.js';
 import * as CollectionImportService from './execution/CollectionImportService.js';
 import { buildMultipleCollectionExports, buildUncategorizedTasksExport } from './utils/collectionExportBuilder.js';
 import { RULES_VERSION, updateOldRules } from '../lib/migrate-rules.js';
+import { getDefaultFlags } from './selection/ruleProtection.js';
 import { formatSnoozeReason } from './utils/snoozeFormatters.js';
 import {
   getWindowNames,
@@ -711,7 +712,7 @@ async function closeExistingTabs(existingTabIds) {
   }
 }
 
-async function importRules({ rules: importedRules, rulesVersion }, changeRules) {
+async function importRules({ rules: importedRules, rulesVersion }, settings, changeRules) {
   const result = { imported: 0, switchedOff: 0, errors: [] };
   try {
     await changeRules(currentRules => {
@@ -719,7 +720,7 @@ async function importRules({ rules: importedRules, rulesVersion }, changeRules) 
       const importedIds = new Set(); // Every rule of the backup needs one of its own
       for (const importedRule of importedRules) {
         try {
-          const [ruleData] = updateOldRules([importedRule], rulesVersion);
+          const [ruleData] = updateOldRules([importedRule], rulesVersion, getDefaultFlags(settings));
           if (ruleData.switchedOffByUpdate && importedRule.enabled) result.switchedOff++;
           const index = rules.findIndex(rule => !importedIds.has(rule.id) && isSameRule(rule, ruleData));
           let id;
@@ -928,7 +929,9 @@ export async function importData(data, options = {}, state, changeRules) {
     }
 
     if (shouldImportRules && data.extensionData && data.extensionData.rules) {
-      const rulesResult = await importRules(data.extensionData, changeRules);
+      // Rules of an older version did what the settings said
+      const settings = { ...state.settings, ...(importSettings && data.extensionData.settings) };
+      const rulesResult = await importRules(data.extensionData, settings, changeRules);
       result.imported.rules = rulesResult.imported;
       result.rulesSwitchedOff = rulesResult.switchedOff;
       if (rulesResult.errors.length > 0) result.errors.push(...rulesResult.errors);

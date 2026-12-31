@@ -64,7 +64,8 @@ import { groupCopies, pickCopyToKeep, selectCopiesToClose } from './selectDuplic
 import { extractDomain, extractDomainForGrouping } from '../utils/domainUtils.js';
 import { getLastUse } from '../utils/lastUse.js';
 import { addTabTimes } from '../execution/TabTimeService.js';
-import { matchesConditions, usesSubject } from './ruleConditions.js';
+import { getRuleConditions, matchesConditions, usesSubject } from './ruleConditions.js';
+import { isProtecting } from './ruleProtection.js';
 
 /**
  * Selects tabs based on flexible filter criteria.
@@ -574,17 +575,15 @@ export function matchesFilter(tab, filters = {}) {
  * Select tabs that match a rule's conditions
  *
  * Conditions are evaluated by ruleConditions.js. A condition that cannot be checked (blank value,
- * unknown subject, page not loaded yet) never matches.
+ * unknown subject, page not loaded yet) never matches. Pinned tabs are left out if the rule says so
+ * (see ruleProtection.js).
  *
  * @param {Object} rule - The rule object with conditions
  * @param {Array} tabs - Optional tab array, from addTabTimes() (queries all if not provided)
  * @param {Array} windows - Optional window array for context
- * @param {Object} [options]
- * @param {boolean} [options.skipPinned=false] - Leave pinned tabs alone, unless the rule is itself
- *   about pinned tabs (see isAboutPinnedTabs). The `skipPinned` flag of a rule overrides this.
  * @returns {Promise<Array>} Tabs that match the rule with all their properties
  */
-export async function selectTabsMatchingRule(rule, tabs = null, windows = null, { skipPinned = false } = {}) {
+export async function selectTabsMatchingRule(rule, tabs = null, windows = null) {
   if (!tabs) {
     tabs = await addTabTimes(await chrome.tabs.query({}));
   }
@@ -596,11 +595,8 @@ export async function selectTabsMatchingRule(rule, tabs = null, windows = null, 
   const conditions = getRuleConditions(rule);
   const context = await getConditionContext(conditions, tabs, windows);
 
-  const protectPinned = (rule.flags?.skipPinned ?? skipPinned) && !isAboutPinnedTabs(rule);
-  return tabs.filter(tab => {
-    if (protectPinned && tab.pinned) return false;
-    return matchesConditions(tab, conditions, context);
-  });
+  const protectPinned = isProtecting(rule, 'skipPinned');
+  return tabs.filter(tab => !(protectPinned && tab.pinned) && matchesConditions(tab, conditions, context));
 }
 
 /**
@@ -634,33 +630,6 @@ export async function selectLastCopies(rule, matches, tabs = null, windows = nul
 }
 
 /**
- * Selects the tabs that a rule should leave in their groups although it groups them. Otherwise rules
- * would empty the groups that the user has made, and two rules that group the same tabs would take
- * them from each other with every page that loads.
- *
- * A tab only changes its group if it is in that of another domain: a tab that is opened from a link
- * starts out in the group of the page with the link. Rules that ask about groups decide themselves.
- *
- * @param {Object} rule - Rule object with conditions
- * @param {Object[]} matches - The tabs that it matches (from selectTabsMatchingRule)
- * @returns {Promise<Object[]>} The tabs that stay where they are
- */
-export async function selectTabsToKeepGrouped(rule, matches) {
-  const conditions = getRuleConditions(rule);
-  if (usesSubject(conditions, 'group') || usesSubject(conditions, 'group_name')) return [];
-
-  const grouped = matches.filter(tab => tab.groupId && tab.groupId !== -1);
-  if (grouped.length === 0) return [];
-
-  const titles = await getGroupTitles();
-  return grouped.filter(tab => {
-    const title = titles.get(tab.groupId) ?? '';
-    const isDomain = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(title);
-    return !isDomain || title === extractDomainForGrouping(tab.url);
-  });
-}
-
-/**
  * Get the window that the user is looking at. While the popup is open, no window is `focused`.
  *
  * @param {Object} [chromeApi=chrome] - Chrome API object (dependency injection for tests)
@@ -690,29 +659,6 @@ async function getConditionContext(conditions, tabs, windows) {
 async function getGroupTitles() {
   const groups = await chrome.tabGroups.query({});
   return new Map(groups.map(group => [group.id, group.title || '']));
-}
-
-/**
- * Get the conditions of a rule: `when`, or `conditions` in older rules
- * @private
- */
-function getRuleConditions(rule) {
-  if (rule.when) return rule.when;
-
-  // In older rules an empty object means every tab
-  const isEmptyObject = rule.conditions && Object.keys(rule.conditions).length === 0;
-  return isEmptyObject ? { all: [] } : rule.conditions;
-}
-
-/**
- * Whether a rule decides about pinned tabs itself, so that the general protection of pinned tabs
- * must not get in its way: it has a condition about them, or it unpins tabs.
- * @private
- */
-function isAboutPinnedTabs(rule) {
-  const actions = [rule.then || rule.actions || []].flat();
-  return usesSubject(getRuleConditions(rule), 'pinned') ||
-    actions.some(action => (action.action || action.type) === 'unpin');
 }
 
 /**

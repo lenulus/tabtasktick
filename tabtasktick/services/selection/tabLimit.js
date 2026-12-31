@@ -69,8 +69,9 @@ export function measureTabLimit(rule, openTabs) {
 /**
  * Selects the tabs on which a rule with a limit acts now.
  *
- * If it closes, snoozes or suspends tabs, it leaves those alone that are pinned, active or playing
- * audio: they count, but nobody wants to lose them because of a number.
+ * If it closes, snoozes or suspends tabs, it leaves those alone that are active or playing audio: they
+ * count, but nobody wants to lose them because of a number. Whether it acts on pinned tabs is decided
+ * by the rule, as without a limit (see ruleProtection.js).
  *
  * @param {Object} rule - Rule with a `tabLimit`
  * @param {Object[]} matches - The tabs that it matches, with the times from addTabTimes()
@@ -90,7 +91,7 @@ export function selectTabsOverLimit(rule, matches, plan, openTabs) {
 
   const effective = effect === 'suspends' ? ['suspend'] : CLOSING_ACTIONS;
   const changed = new Set(plan.filter(step => step.success && effective.includes(step.action)).map(step => step.tabId));
-  const candidates = overLimit.filter(tab => changed.has(tab.id) && !tab.pinned && !tab.active && !tab.audible);
+  const candidates = overLimit.filter(tab => changed.has(tab.id) && !tab.active && !tab.audible);
   if (!rule.tabLimit.onlyAsNeeded) return candidates;
 
   const needed = new Map(excess);

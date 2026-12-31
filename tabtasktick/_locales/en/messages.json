@@ -220,6 +220,14 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "popup_notify_noTabsToGroup": { "message": "No tabs to group" },
+  "group_keptInGroups_one": {
+    "message": "$count$ tab stays in its group, because tab groups are protected in the settings.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "group_keptInGroups_other": {
+    "message": "$count$ tabs stay in their groups, because tab groups are protected in the settings.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
   "popup_notify_groupTabsFailed": { "message": "Failed to group tabs" },
   "popup_notify_tabsSnoozed_one": {
     "message": "Tab snoozed for $duration$",
@@ -480,7 +488,53 @@
   "options_theme_dark": { "message": "Dark" },
   "options_section_tabBehavior": { "message": "Tab Behavior" },
   "options_protectPinned_label": { "message": "Protect Pinned Tabs" },
-  "options_protectPinned_desc": { "message": "Automatically skip pinned tabs when running rules (prevents accidental closure)" },
+  "options_protectPinned_desc": { "message": "\"Close Duplicates\" leaves pinned tabs open. New rules start with this setting too, and you can change it in each rule." },
+  "options_protectGroups_label": { "message": "Protect Tab Groups" },
+  "options_protectGroups_desc": { "message": "\"Group by Domain\" leaves tabs in the groups that they are in. New rules start with this setting too, and you can change it in each rule." },
+  "options_updateRules_title": { "message": "Update your rules too?" },
+  "options_updateRules_pinnedOn_one": {
+    "message": "$count$ rule acts on pinned tabs. Should it leave them alone from now on?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "options_updateRules_pinnedOn_other": {
+    "message": "$count$ rules act on pinned tabs. Should they leave them alone from now on?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "options_updateRules_pinnedOff_one": {
+    "message": "$count$ rule leaves pinned tabs alone. Should it act on them too from now on?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "options_updateRules_pinnedOff_other": {
+    "message": "$count$ rules leave pinned tabs alone. Should they act on them too from now on?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "options_updateRules_groupsOn_one": {
+    "message": "$count$ rule takes tabs out of the groups that they are in. Should it leave them there from now on?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "options_updateRules_groupsOn_other": {
+    "message": "$count$ rules take tabs out of the groups that they are in. Should they leave them there from now on?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "options_updateRules_groupsOff_one": {
+    "message": "$count$ rule leaves tabs in the groups that they are in. May it take them out from now on?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "options_updateRules_groupsOff_other": {
+    "message": "$count$ rules leave tabs in the groups that they are in. May they take them out from now on?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "options_updateRules_update_one": {
+    "message": "Update $count$ rule",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "options_updateRules_update_other": {
+    "message": "Update $count$ rules",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "options_updateRules_keep": { "message": "Leave rules as they are" },
+  "options_updateRules_done": { "message": "Rules updated" },
+  "options_updateRules_failed": { "message": "Failed to update the rules" },
   "options_section_snooze": { "message": "Snooze Behavior" },
   "options_restoration_label": { "message": "Tab Restoration Location" },
   "options_restoration_desc": { "message": "Where individual snoozed tabs should open when they wake up" },
@@ -2606,6 +2660,7 @@
   "dashboard_rules_limit_noteOpen": { "message": "Every open tab counts." },
   "dashboard_rules_limit_noteLoaded": { "message": "Tabs that are suspended already do not count." },
   "dashboard_rules_limit_noteSafe": { "message": "Pinned tabs, active tabs and tabs that play audio are left alone." },
+  "dashboard_rules_limit_noteInUse": { "message": "Active tabs and tabs that play audio are left alone." },
   "dashboard_rules_limit_enterCount": { "message": "Enter a number of tabs for the tab limit." },
   "dashboard_rules_limit_completeConditions": { "message": "Complete the conditions, or remove them if the rule is for every tab." },
   "dashboard_rules_limit_nothing": { "message": "This rule would do nothing now." },
@@ -2687,6 +2742,19 @@
     "message": "This rule would change $count$ tabs now.",
     "placeholders": { "count": { "content": "$1" } }
   },
+  "dashboard_rules_protect_title": { "message": "Protection" },
+  "dashboard_rules_protect_pinned": { "message": "Protect pinned tabs" },
+  "dashboard_rules_protect_pinnedHelp": { "message": "This rule leaves pinned tabs alone." },
+  "dashboard_rules_protect_pinnedCondition": { "message": "This rule has a condition about pinned tabs, so the condition decides." },
+  "dashboard_rules_protect_pinnedUnpins": { "message": "This rule unpins tabs, so it acts on pinned tabs." },
+  "dashboard_rules_protect_pinnedOnlyGroups": { "message": "Pinned tabs cannot be in a group, so this rule leaves them alone anyway." },
+  "dashboard_rules_protect_groups": { "message": "Protect tab groups" },
+  "dashboard_rules_protect_groupsHelp": { "message": "Tabs stay in the groups that they are in. That includes links, which Chrome opens in the group of their page." },
+  "dashboard_rules_protect_groupsCondition": { "message": "This rule has a condition about groups, so the condition decides." },
+  "dashboard_rules_protect_fromSettings": { "message": "New rules start with your settings." },
+  "dashboard_rules_protect_card": { "message": "Protects:" },
+  "dashboard_rules_protect_cardPinned": { "message": "pinned tabs" },
+  "dashboard_rules_protect_cardGroups": { "message": "tab groups" },
   "dashboard_rules_testFailed": {
     "message": "Rule test failed: $error$",
     "placeholders": { "error": { "content": "$1" } }

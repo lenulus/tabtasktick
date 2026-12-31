@@ -14,6 +14,7 @@ import { setPendingAction } from '../services/execution/SidePanelNavigationServi
 import { t, tPlural, localizeDocument } from '../services/utils/i18n.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { getFaviconUrl } from '../services/utils/favicon.js';
+import { formatNothingToGroup } from '../services/utils/activityFormatter.js';
 import { formatDuration } from '../services/utils/duration.js';
 import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 import { groupSnoozedByPeriod } from '../services/utils/snoozedPeriods.js';
@@ -772,14 +773,14 @@ async function handleGroupByDomain() {
     // Get current window to only group tabs in this window
     const currentWindow = await chrome.windows.getCurrent();
 
-    const { summary } = await sendMessage({ action: 'groupByDomain', windowId: currentWindow.id });
+    const { summary, keptInGroups } = await sendMessage({ action: 'groupByDomain', windowId: currentWindow.id });
 
     if (summary?.groupsCreated > 0) {
       showNotification(tPlural('popup_notify_createdGroups', summary.groupsCreated), 'success');
     } else if (summary?.groupsReused > 0) {
       showNotification(tPlural('popup_notify_extendedGroups', summary.groupsReused), 'success');
     } else {
-      showNotification(t('popup_notify_noTabsToGroup'), 'info');
+      showNotification(formatNothingToGroup(t('popup_notify_noTabsToGroup'), keptInGroups), 'info');
     }
 
     await loadStatistics();

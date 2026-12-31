@@ -76,10 +76,21 @@
           <div class="setting-item">
             <div class="setting-info">
               <label for="skipPinnedByDefault" data-i18n="options_protectPinned_label">Protect Pinned Tabs</label>
-              <p class="setting-description" data-i18n="options_protectPinned_desc">Automatically skip pinned tabs when running rules (prevents accidental closure)</p>
+              <p class="setting-description" data-i18n="options_protectPinned_desc">"Close Duplicates" leaves pinned tabs open. New rules start with this setting too, and you can change it in each rule.</p>
             </div>
             <label class="switch">
               <input type="checkbox" id="skipPinnedByDefault" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-info">
+              <label for="keepGroupsByDefault" data-i18n="options_protectGroups_label">Protect Tab Groups</label>
+              <p class="setting-description" data-i18n="options_protectGroups_desc">"Group by Domain" leaves tabs in the groups that they are in. New rules start with this setting too, and you can change it in each rule.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="keepGroupsByDefault" checked>
               <span class="slider"></span>
             </label>
           </div>
@@ -306,6 +317,19 @@
         </section>
       </div>
     </div>
+
+    <!-- See update-rules-dialog.js -->
+    <dialog class="update-rules" id="updateRulesDialog" aria-labelledby="updateRulesTitle">
+      <form method="dialog">
+        <h2 id="updateRulesTitle" data-i18n="options_updateRules_title">Update your rules too?</h2>
+        <p class="dialog-question"></p>
+        <ul class="dialog-rules"></ul>
+        <div class="dialog-buttons">
+          <button class="btn btn-secondary" value="keep" data-i18n="options_updateRules_keep">Leave rules as they are</button>
+          <button class="btn btn-primary" value="update"></button>
+        </div>
+      </form>
+    </dialog>
 
     <!-- Save Notification -->
     <div class="save-notification" id="saveNotification" data-i18n="options_saved">

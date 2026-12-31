@@ -49,7 +49,7 @@ const TRIGGERS = new Set([
  * Flag names
  */
 const FLAGS = new Set([
-  'skipPinned', 'log', 'immediate'
+  'skipPinned', 'keepGroups', 'log', 'immediate'
 ]);
 
 /**

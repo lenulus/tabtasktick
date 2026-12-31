@@ -51,6 +51,11 @@ describe('groupTabs', () => {
       expect(result.plan[0].tabIds).toEqual([2, 3]);
     });
 
+    test('has nothing to do if there are only pinned tabs', async () => {
+      chrome.tabs.get.mockResolvedValue({ id: 1, url: 'https://github.com/test', windowId: 1, pinned: true, groupId: -1 });
+      expect(await groupTabs([1], { byDomain: true })).toEqual({ success: true, results: [], plan: [] });
+    });
+
     test('includes pinned tabs when explicitly enabled', async () => {
       const tabs = [
         { id: 1, url: 'https://github.com/test', windowId: 1, pinned: true, groupId: -1 },

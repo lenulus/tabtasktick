@@ -196,11 +196,6 @@ export async function groupTabs(tabIds, options = {}) {
     // Filter out nulls (tabs that don't exist)
     let validTabs = tabs.filter(tab => tab !== null);
 
-    // Filter out pinned tabs if not included
-    if (!includePinned) {
-      validTabs = validTabs.filter(tab => !tab.pinned);
-    }
-
     if (validTabs.length === 0) {
       return {
         success: false,
@@ -208,6 +203,14 @@ export async function groupTabs(tabIds, options = {}) {
         results: [],
         plan: []
       };
+    }
+
+    // Pinned tabs cannot be in a group. If there are no others, there is nothing to do
+    if (!includePinned) {
+      validTabs = validTabs.filter(tab => !tab.pinned);
+      if (validTabs.length === 0) {
+        return { success: true, results: [], plan: [] };
+      }
     }
 
     // Handle scope: 'global' - pull all tabs to target window first

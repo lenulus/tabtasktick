@@ -559,6 +559,30 @@
   "popup_notify_noTabsToGroup": {
     "message": "Nenhuma aba para agrupar"
   },
+  "group_keptInGroups_one": {
+    "message": "$count$ aba permanece em seu grupo, porque os grupos de abas estão protegidos nas configurações.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "group_keptInGroups_many": {
+    "message": "$count$ abas permanecem em seus grupos, porque os grupos de abas estão protegidos nas configurações.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "group_keptInGroups_other": {
+    "message": "$count$ abas permanecem em seus grupos, porque os grupos de abas estão protegidos nas configurações.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_groupTabsFailed": {
     "message": "Falha ao agrupar abas"
   },
@@ -1288,7 +1312,145 @@
     "message": "Proteger abas fixadas"
   },
   "options_protectPinned_desc": {
-    "message": "Ignorar automaticamente as abas fixadas ao executar regras (evita fechamento acidental)"
+    "message": "\"Fechar duplicadas\" mantém abertas as abas fixadas. Novas regras também começam com essa configuração, e você pode alterá-la em cada regra."
+  },
+  "options_protectGroups_label": {
+    "message": "Proteger grupos de abas"
+  },
+  "options_protectGroups_desc": {
+    "message": "\"Agrupar por domínio\" deixa as abas nos grupos em que estão. Novas regras também começam com essa configuração, e você pode alterá-la em cada regra."
+  },
+  "options_updateRules_title": {
+    "message": "Atualizar também suas regras?"
+  },
+  "options_updateRules_pinnedOn_one": {
+    "message": "$count$ regra age sobre abas fixadas. Ela deve deixá-las como estão a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOn_many": {
+    "message": "$count$ regras agem sobre abas fixadas. Elas devem deixá-las como estão a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOn_other": {
+    "message": "$count$ regras agem sobre abas fixadas. Elas devem deixá-las como estão a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_one": {
+    "message": "$count$ regra não altera abas fixadas. Ela deve agir também sobre elas a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_many": {
+    "message": "$count$ regras não alteram abas fixadas. Elas devem agir também sobre elas a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_other": {
+    "message": "$count$ regras não alteram abas fixadas. Elas devem agir também sobre elas a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_one": {
+    "message": "$count$ regra tira abas dos grupos em que estão. Ela deve deixá-las lá a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_many": {
+    "message": "$count$ regras tiram abas dos grupos em que estão. Elas devem deixá-las lá a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_other": {
+    "message": "$count$ regras tiram abas dos grupos em que estão. Elas devem deixá-las lá a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_one": {
+    "message": "$count$ regra deixa as abas nos grupos em que estão. Ela pode tirá-las a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_many": {
+    "message": "$count$ regras deixam as abas nos grupos em que estão. Elas podem tirá-las a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_other": {
+    "message": "$count$ regras deixam as abas nos grupos em que estão. Elas podem tirá-las a partir de agora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_one": {
+    "message": "Atualizar $count$ regra",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_many": {
+    "message": "Atualizar $count$ regras",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_other": {
+    "message": "Atualizar $count$ regras",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_keep": {
+    "message": "Deixar as regras como estão"
+  },
+  "options_updateRules_done": {
+    "message": "Regras atualizadas"
+  },
+  "options_updateRules_failed": {
+    "message": "Falha ao atualizar as regras"
   },
   "options_section_snooze": {
     "message": "Comportamento de adiamento"
@@ -7524,6 +7686,9 @@
   "dashboard_rules_limit_noteSafe": {
     "message": "Abas fixadas, abas ativas e abas que reproduzem áudio não são alteradas."
   },
+  "dashboard_rules_limit_noteInUse": {
+    "message": "Abas ativas e abas que reproduzem áudio não são alteradas."
+  },
   "dashboard_rules_limit_enterCount": {
     "message": "Insira um número de abas para o limite."
   },
@@ -7775,6 +7940,45 @@
         "content": "$1"
       }
     }
+  },
+  "dashboard_rules_protect_title": {
+    "message": "Proteção"
+  },
+  "dashboard_rules_protect_pinned": {
+    "message": "Proteger abas fixadas"
+  },
+  "dashboard_rules_protect_pinnedHelp": {
+    "message": "Esta regra não altera abas fixadas."
+  },
+  "dashboard_rules_protect_pinnedCondition": {
+    "message": "Esta regra tem uma condição sobre abas fixadas, então a condição decide."
+  },
+  "dashboard_rules_protect_pinnedUnpins": {
+    "message": "Esta regra desafixa abas, então age sobre abas fixadas."
+  },
+  "dashboard_rules_protect_pinnedOnlyGroups": {
+    "message": "Abas fixadas não podem estar em um grupo, então esta regra nunca as altera."
+  },
+  "dashboard_rules_protect_groups": {
+    "message": "Proteger grupos de abas"
+  },
+  "dashboard_rules_protect_groupsHelp": {
+    "message": "As abas permanecem em seus grupos. Isso inclui os links, que o Chrome abre no grupo da página de origem."
+  },
+  "dashboard_rules_protect_groupsCondition": {
+    "message": "Esta regra tem uma condição sobre grupos, então a condição decide."
+  },
+  "dashboard_rules_protect_fromSettings": {
+    "message": "Novas regras começam com suas configurações."
+  },
+  "dashboard_rules_protect_card": {
+    "message": "Protege:"
+  },
+  "dashboard_rules_protect_cardPinned": {
+    "message": "abas fixadas"
+  },
+  "dashboard_rules_protect_cardGroups": {
+    "message": "grupos de abas"
   },
   "dashboard_rules_testFailed": {
     "message": "Falha no teste da regra: $error$",

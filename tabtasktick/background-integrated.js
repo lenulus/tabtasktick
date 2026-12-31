@@ -10,6 +10,8 @@ import * as WindowService from './services/execution/WindowService.js';
 import * as ExportImportService from './services/ExportImportService.js';
 import { groupTabs } from './services/execution/groupTabs.js';
 import { getTabStatistics, extractDomain, getDuplicateKey } from './services/selection/selectTabs.js';
+import { isGrouped } from './services/selection/ruleConditions.js';
+import { getDefaultFlags } from './services/selection/ruleProtection.js';
 import { measureTabLimit } from './services/selection/tabLimit.js';
 import { getCategoriesForDomain } from './lib/domain-categories.js';
 import { RULES_VERSION, updateOldRules } from './lib/migrate-rules.js';
@@ -144,7 +146,9 @@ function createInitialState() {
     testEngine: 'v1', // Track which engine to use for tests
     settings: {
       theme: 'system', // Or 'light' or 'dark' (see lib/theme.js)
-      skipPinnedByDefault: true, // Safe default: protect pinned tabs
+      // Safe defaults for the buttons, and for new rules (see ruleProtection.js)
+      skipPinnedByDefault: true,
+      keepGroupsByDefault: true,
       autoCloseEnabled: true,
       autoGroupEnabled: true,
       duplicateDetection: true,
@@ -395,8 +399,8 @@ async function initializeExtension() {
  * onInstalled, because the alarm of a rule may start the service worker first after an update.
  */
 async function loadRules() {
-  const { rules = [], rulesVersion } = await chrome.storage.local.get(['rules', 'rulesVersion']);
-  state.rules = updateOldRules(rules, rulesVersion);
+  const { rules = [], rulesVersion, settings = {} } = await chrome.storage.local.get(['rules', 'rulesVersion', 'settings']);
+  state.rules = updateOldRules(rules, rulesVersion, getDefaultFlags(settings));
   if (state.rules === rules) return;
 
   const switchedOff = state.rules.filter(rule => rule.switchedOffByUpdate).length;
@@ -546,7 +550,6 @@ async function runRuleNow(rule, triggerType, testMode) {
     // The checks whether it may run have been made: disabled rules can be run by hand
     const results = await runRules([rule], context, {
       dryRun: false,
-      skipPinned: state.settings.skipPinnedByDefault,
       closedBy: await getClosedBy('rule', rule),
       forceExecution: true
     });
@@ -638,9 +641,7 @@ async function previewRule(rule) {
     const context = await getRuleContext();
 
     // Use engine's preview function
-    const preview = await previewRuleEngine(rule, context, {
-      skipPinned: state.settings.skipPinnedByDefault
-    });
+    const preview = await previewRuleEngine(rule, context);
     
     // Transform to match frontend expectations
     const result = {
@@ -718,7 +719,6 @@ async function executeAllRules() {
       for (const rule of enabledRules) {
         const results = await runRules([rule], await getRuleContext(), {
           dryRun: false,
-          skipPinned: state.settings.skipPinnedByDefault,
           closedBy: await getClosedBy('rule', rule)
         });
         totals.matches += results.totalMatches;
@@ -838,9 +838,17 @@ async function checkImmediateTriggers() {
 // Rule Management API
 // ============================================================================
 
+/**
+ * Adds a rule. What it does not say about pinned tabs and groups is taken from the settings and stored
+ * with the rule: later changes of the settings do not change what it does.
+ */
 async function addRule(rule) {
-  // Ensure rule has required fields
-  const newRule = { ...rule, id: rule.id || generateRuleId() };
+  await ensureStateLoaded();
+  const newRule = {
+    ...rule,
+    id: rule.id || generateRuleId(),
+    flags: { ...getDefaultFlags(state.settings), ...rule.flags }
+  };
   const used = await changeRules(rules => [
     ...rules,
     { ...newRule, priority: newRule.priority ?? Math.max(0, ...rules.map(r => r.priority || 0)) + 1 }
@@ -868,6 +876,19 @@ async function patchRules(updates) {
   const used = await changeRules(rules => rules.map(r => (updatesById.has(r.id) ? { ...r, ...updatesById.get(r.id) } : r)));
 
   return { success: true, timePassed: used.some(id => updatesById.has(id)) };
+}
+
+/**
+ * Changes what some rules leave alone
+ * @param {string[]} ruleIds
+ * @param {'skipPinned'|'keepGroups'} flag - See ruleProtection.js
+ * @param {boolean} value
+ */
+async function setRuleProtection(ruleIds, flag, value) {
+  await changeRules(rules => rules.map(rule => (
+    ruleIds.includes(rule.id) ? { ...rule, flags: { ...rule.flags, [flag]: value } } : rule
+  )));
+  return { success: true };
 }
 
 async function toggleRule(ruleId) {
@@ -1003,6 +1024,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       case 'patchRules':
         sendResponse(await patchRules(request.updates));
+        break;
+
+      case 'setRuleProtection':
+        sendResponse(await setRuleProtection(request.ruleIds, request.flag, request.value));
         break;
 
       case 'updateRules':
@@ -1177,7 +1202,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       case 'getQuickOrganizePreview':
         await ensureStateLoaded();
-        sendResponse(await getQuickOrganizePreview({ protectPinned: state.settings.skipPinnedByDefault }));
+        sendResponse(await getQuickOrganizePreview({
+          protectPinned: state.settings.skipPinnedByDefault,
+          protectGroups: state.settings.keepGroupsByDefault
+        }));
         break;
 
       case 'suspendInactiveTabs':
@@ -1973,21 +2001,26 @@ async function quickSnoozeCurrent(minutes = 120) {
 }
 
 /**
- * Groups tabs by domain for the user, and notes it in the history
+ * Groups tabs by domain for the user, and notes it in the history. If tab groups are protected in the
+ * settings, only tabs that are in no group yet.
  *
  * @param {Object} options
  * @param {'targeted'|'per_window'|'global'} [options.scope] - See groupTabs
  * @param {number} [options.windowId] - The window to group, or to group all tabs in
+ * @returns {Promise<Object>} As for groupTabs, and `keptInGroups`: how many tabs were left in their
+ *   groups because of the setting
  */
 async function groupTabsByDomain({ scope = 'targeted', windowId }) {
+  await ensureStateLoaded();
   const tabs = await chrome.tabs.query(scope === 'targeted' ? { windowId } : {});
-  const result = await groupTabs(tabs.map(tab => tab.id), { byDomain: true, scope, targetWindowId: windowId });
+  const tabsToGroup = state.settings.keepGroupsByDefault ? tabs.filter(tab => !isGrouped(tab)) : tabs;
+  const result = await groupTabs(tabsToGroup.map(tab => tab.id), { byDomain: true, scope, targetWindowId: windowId });
 
   const changedGroups = result.results.filter(step => step.success).length; // New ones, and those that got more tabs
   if (changedGroups > 0) {
     logActivity('group', tPlural('activity_groupedByDomain', changedGroups), 'manual');
   }
-  return result;
+  return { ...result, keptInGroups: tabs.length - tabsToGroup.length };
 }
 
 // ============================================================================
@@ -2085,14 +2118,13 @@ async function createRuleForTab(tab, mode = 'domain') {
       ]
       : [domain, { subject: 'domain', operator: 'eq', value: domain }];
 
-    // The actions are left for the user to choose
+    // The actions are left for the user to choose. What it leaves alone comes from the settings
     const ruleTemplate = {
       name: t('menu_ruleName', target),
       enabled: false,
       when: { all: [condition] },
       then: [],
-      trigger: { type: 'immediate' }, // As for any new rule in the editor
-      flags: { createdFrom: 'contextMenu', mode, sourceDomain: hostname, sourceUrl: tab.url }
+      trigger: { type: 'immediate' } // As for any new rule in the editor
     };
 
     // Open dashboard to rules view with the template

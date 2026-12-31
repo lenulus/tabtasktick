@@ -100,6 +100,7 @@ Optional behavior modifiers:
 
 ```dsl
 flags skipPinned    # Don't affect pinned tabs
+flags keepGroups    # Don't take tabs out of their groups when grouping
 flags log          # Enable detailed logging
 flags immediate    # Process immediately (no delay)
 ```

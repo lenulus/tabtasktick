@@ -317,6 +317,7 @@ describe('Default Rules', () => {
 });
 
 describe('updateOldRules', () => {
+  const flags = { skipPinned: true, keepGroups: true }; // What rules left alone until version 1.4.17
   const updateTemplate = rule => updateOldRules([rule])[0];
   const HOUR = 60 * 60 * 1000;
   const isX = { subject: 'domain', operator: 'eq', value: 'x.com' };
@@ -343,7 +344,7 @@ describe('updateOldRules', () => {
     const video = { ...installed, originalSampleId: 'sample_8', when: { all: [
       isX, { subject: 'active', operator: 'is', value: false }, { subject: 'age', operator: 'gt', value: HOUR / 2 }
     ] } };
-    expect(updateTemplate(video)).toEqual({ ...video, when: { all: [
+    expect(updateTemplate(video)).toEqual({ ...video, flags, when: { all: [
       isX, { subject: 'last_access', operator: 'gt', value: '30m' }, { subject: 'active', operator: 'is', value: false }
     ] } });
   });
@@ -352,7 +353,7 @@ describe('updateOldRules', () => {
     const own = { ...installed, originalSampleId: undefined };
     const other = { ...installed, originalSampleId: 'sample_1' };
     const updated = updateTemplate(installed);
-    for (const rule of [own, other, updated]) expect(updateTemplate(rule)).toBe(rule);
+    for (const rule of [own, other, updated]) expect(updateTemplate(rule)).toEqual({ ...rule, flags });
   });
 
   test.each([['7d', '7d'], ['90m', '90m'], [String(HOUR), '60m'], [HOUR / 4, '15m']])(
@@ -392,7 +393,7 @@ describe('updateOldRules', () => {
       ['a group within another', { any: [isX, { all: [isX, c('muted', 'is', true)] }] }],
       ['a list', [isX]]
     ])('%s', (_, when) => {
-      expect(update(when)).toEqual({ id: 'r', name: 'R', enabled: false, switchedOffByUpdate: true, when, then: [{ type: 'close' }] });
+      expect(update(when)).toEqual({ id: 'r', name: 'R', enabled: false, switchedOffByUpdate: true, when, then: [{ type: 'close' }], flags });
     });
 
     test.each([
@@ -408,7 +409,7 @@ describe('updateOldRules', () => {
 
     test('but does not mark rules that are off anyway', () => {
       const rule = { id: 'r', enabled: false, when: { none: [isX] } };
-      expect(updateOldRules([rule])).toEqual([rule]);
+      expect(updateOldRules([rule])).toEqual([{ ...rule, flags }]);
     });
 
     test('and never fails on rules that cannot be read', () => {
@@ -460,7 +461,7 @@ describe('updateOldRules', () => {
       for (const rule of rules) {
         expect(await getMatches(rule)).toEqual([]); // Nobody could tell what it would do
         const [converted] = updateOldRules([rule]);
-        expect(await getMatches(converted)).toEqual(expected);
+        expect(await getMatches({ ...converted, flags: {} })).toEqual(expected);
         expect(converted).toMatchObject({ enabled: false, switchedOffByUpdate: true, trigger: { immediate: true } });
         expect(converted).not.toHaveProperty('conditions');
         expect(updateOldRules([converted])[0].when).toEqual(converted.when); // Once is enough
@@ -488,9 +489,35 @@ describe('updateOldRules', () => {
       const none = { id: 'n', enabled: true, when: { none: [isX] } };
       const old = { id: 'o', enabled: true, when: { eq: ['tab.domain', 'x.com'] } };
       const updated = updateOldRules([template, none, old], 2);
-      expect(updated[0]).toBe(template);
-      expect(updated[1]).toBe(none);
+      expect(updated[0]).toEqual({ ...template, flags });
+      expect(updated[1]).toEqual({ ...none, flags });
       expect(updated[2]).toMatchObject({ enabled: false, when: isX });
+    });
+  });
+
+  describe('writes into each rule what it has left alone so far', () => {
+    const update = (rule, settings) => updateOldRules([{ id: 'r', enabled: true, when: { all: [isX] }, then: [{ type: 'close' }], ...rule }], 3, settings)[0];
+
+    test('pinned tabs if they were protected in the settings', () => {
+      expect(update({}, { skipPinned: true })).toEqual({
+        id: 'r', enabled: true, when: { all: [isX] }, then: [{ type: 'close' }], flags: { skipPinned: true, keepGroups: true }
+      });
+      expect(update({}, { skipPinned: false }).flags).toEqual({ skipPinned: false, keepGroups: true });
+    });
+
+    test('what the rule itself said comes first, and other flags stay', () => {
+      expect(update({ flags: { skipPinned: false, log: true } }, { skipPinned: true }).flags).toEqual({ skipPinned: false, keepGroups: true, log: true });
+      expect(update({ flags: { skipPinned: true } }, { skipPinned: false }).flags.skipPinned).toBe(true);
+    });
+
+    test('suspending has never touched pinned tabs', () => {
+      expect(update({ then: [{ type: 'suspend' }] }, { skipPinned: false }).flags.skipPinned).toBe(true);
+      expect(update({ then: [{ action: 'discard' }] }, { skipPinned: false }).flags.skipPinned).toBe(true);
+    });
+
+    test('once: later changes of a rule stay', () => {
+      const rule = { ...update({}), flags: { skipPinned: false, keepGroups: false } };
+      expect(updateOldRules([rule], RULES_VERSION)).toEqual([rule]);
     });
   });
 });

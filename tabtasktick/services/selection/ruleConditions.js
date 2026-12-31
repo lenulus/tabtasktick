@@ -107,7 +107,8 @@ const BOOLEAN_OPERATORS = ['is', 'isNot'];
 
 const GROUPS = ['all', 'any', 'none'];
 
-function isGrouped(tab) {
+/** Whether a tab is in a group */
+export function isGrouped(tab) {
   return Boolean(tab.groupId) && tab.groupId !== -1;
 }
 
@@ -130,6 +131,20 @@ function getOperatorName(operator) {
  */
 export function matchesConditions(tab, conditions, context) {
   return evaluate(tab, conditions, context) === true;
+}
+
+/**
+ * The conditions of a rule: `when`, or `conditions` in older rules
+ *
+ * @param {Object} rule
+ * @returns {Object|Array|undefined} Conditions as for matchesConditions
+ */
+export function getRuleConditions(rule) {
+  if (rule.when) return rule.when;
+
+  // In older rules an empty object means every tab
+  const isEmptyObject = rule.conditions && Object.keys(rule.conditions).length === 0;
+  return isEmptyObject ? { all: [] } : rule.conditions;
 }
 
 /**
