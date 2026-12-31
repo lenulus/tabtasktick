@@ -198,12 +198,44 @@ test.describe('Dashboard', () => {
 
   test('the numbers on the overview are never three in a row and one below', async ({ context, extensionId }) => {
     const dashboard = await openDashboard(context, extensionId, 'overview');
-    for (const [width, cardsPerRow] of [[1920, [4]], [1360, [4]], [1160, [4]], [1100, [2, 2]], [800, [2, 2]]]) {
+    for (const [width, cardsPerRow] of [[1920, [4]], [1360, [4]], [1160, [4]], [1100, [4]], [850, [2, 2]], [780, [2, 2]]]) {
       await dashboard.setViewportSize({ width, height: 850 });
       const tops = await dashboard.locator('.stat-card').evaluateAll(cards => cards.map(card => card.offsetTop));
       expect([...new Set(tops)].map(top => tops.filter(value => value === top).length)).toEqual(cardsPerRow);
     }
     await dashboard.close();
+  });
+
+  test('the numbers are at the top of the overview, and what the rules did is next to the recent activity', async ({ testPage, context, extensionId }) => {
+    await testPage.evaluate(() => {
+      const [day, time] = [new Date(), Date.now()];
+      const key = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+      return chrome.storage.local.set({ ruleResults: { [key]: { [`rule-${time}`]: { name: 'Close old tabs', counts: { close: 4 } } } } });
+    });
+    const { windowId } = await openTabs(testPage, ['/same', '/same', '/one', '/two']);
+    const dashboard = await openDashboard(context, extensionId, 'overview');
+    await expect(dashboard.locator('#rulesWeek')).toContainText('closed 4 tabs');
+    await expect(dashboard.locator('.health-card')).toHaveCount(2);
+    // All at once: the page slides in when it is opened
+    const measure = () => dashboard.evaluate(() => {
+      const [numbers, charts, activity, week, ...cards] = ['.stats-container', '.charts-container', '#recentActivity', '#rulesWeek', '.health-card']
+        .flatMap(selector => [...document.querySelectorAll(selector)])
+        .map(element => (element.closest('.activity-section') ?? element).getBoundingClientRect().toJSON());
+      return { numbers, charts, activity, week, cards };
+    });
+
+    for (const [width, height, cardsPerRow] of [[2560, 1300, 2], [1280, 720, 1]]) {
+      await dashboard.setViewportSize({ width, height });
+      const { numbers, charts, activity, week, cards } = await measure();
+      expect(numbers.bottom).toBeLessThan(200);
+      expect(cards[0].top).toBeGreaterThan(numbers.bottom);
+      expect(cards.filter(({ top }) => top === cards[0].top)).toHaveLength(cardsPerRow);
+      expect(activity.top).toBeGreaterThan(charts.bottom);
+      expect(week.top).toBe(activity.top);
+      expect(week.left).toBeGreaterThan(activity.right);
+    }
+    await dashboard.close();
+    await testPage.evaluate(id => chrome.windows.remove(id), windowId);
   });
 
   test('every view starts at the top, also when it is opened by its address or with Back', async ({ testPage, context, extensionId }) => {

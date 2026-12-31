@@ -150,13 +150,17 @@ export async function getTemplatePreviews({ settings, preview }) {
   return previews;
 }
 
-/** There is one group for each website and window */
+/** Groups never span windows: each website gets one in every window. `windows` is how many that are */
 function countGroups(tabs) {
-  const groups = new Map();
-  for (const tab of tabs) {
-    const name = extractDomainForGrouping(tab.url);
-    const key = `${tab.windowId} ${name}`;
-    groups.set(key, { name, tabs: (groups.get(key)?.tabs ?? 0) + 1 });
+  const websites = new Map();
+  for (const { url, windowId } of tabs) {
+    const name = extractDomainForGrouping(url);
+    if (!websites.has(name)) websites.set(name, { name, url, tabs: 0, windowIds: new Set() });
+    const website = websites.get(name);
+    website.tabs++;
+    website.windowIds.add(windowId);
   }
-  return [...groups.values()].sort((a, b) => b.tabs - a.tabs);
+  return [...websites.values()]
+    .map(({ windowIds, ...website }) => ({ ...website, windows: windowIds.size }))
+    .sort((a, b) => b.tabs - a.tabs);
 }

@@ -5891,7 +5891,7 @@
     }
   },
   "dashboard_health_groupsNow_one": {
-    "message": "지금 탭 $count$개를 웹사이트별로 그룹화합니다. 아무것도 닫지 않습니다.",
+    "message": "지금 탭 $count$개를 웹사이트별로 그룹화합니다. 탭은 지금 창에 그대로 있습니다. 아무것도 닫지 않습니다.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -5899,7 +5899,7 @@
     }
   },
   "dashboard_health_groupsNow_other": {
-    "message": "지금 탭 $count$개를 웹사이트별로 그룹화합니다. 아무것도 닫지 않습니다.",
+    "message": "지금 탭 $count$개를 웹사이트별로 그룹화합니다. 탭은 지금 창에 그대로 있습니다. 아무것도 닫지 않습니다.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6044,9 +6044,6 @@
   },
   "dashboard_health_reopen": {
     "message": "다시 열기…"
-  },
-  "dashboard_health_numbers": {
-    "message": "숫자로 보는 탭"
   },
   "dashboard_health_privacy": {
     "message": "모든 것이 이 컴퓨터에만 있습니다. 계정도 추적도 없습니다."

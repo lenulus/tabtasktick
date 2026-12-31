@@ -1,6 +1,6 @@
 // Health Report Module
-// The top of the overview: what there is to tidy up, with a rule for each kind of it, and what the rules
-// did this week. What is found and what is done is up to the background (see healthReport.js)
+// On the overview: what there is to tidy up, with a rule for each kind of it, and what the rules did
+// this week. What is found and what is done is up to the background (see healthReport.js)
 
 import { getTimeAgo } from '../core/utils.js';
 import { showNotification } from '../core/shared-utils.js';
@@ -40,6 +40,7 @@ let onTabsChanged = () => {}; // Updates the rest of the page
 let isBusy = false; // One thing at a time: the numbers of the others change with it
 const openLists = new Set(); // IDs of suggestions
 let shownHtml = null;
+let shownResultsHtml = null;
 let listenersAttached = false;
 
 /**
@@ -103,8 +104,8 @@ function render() {
         ${isShowingHidden ? t('dashboard_health_hideHidden') : escapeHtml(tPlural('dashboard_health_showHidden', hiddenCount))}
       </button>
     ` : ''}
-    ${results.length > 0 ? renderResults(results) : ''}
   `;
+  renderResults(results);
   if (html === shownHtml) return;
   shownHtml = html;
 
@@ -137,8 +138,10 @@ function restoreFocus(container, { id, row, action }) {
 function renderSuggestion(suggestion) {
   const { id, tabs, groups = [], isHidden, isStored } = suggestion;
   const result = done.get(id);
-  const heading = tPlural(`dashboard_health_${id}`, tabs.length, tPlural('dashboard_health_groupCount', groups.length));
+  const groupCount = groups.reduce((sum, { windows }) => sum + windows, 0);
+  const heading = tPlural(`dashboard_health_${id}`, tabs.length, tPlural('dashboard_health_groupCount', groupCount));
   const isOpen = openLists.has(id);
+  const notes = result ? [] : [...EFFECTS[id](suggestion), ...(isStored ? [t('dashboard_health_storedOff')] : [])];
 
   return `
     <section class="health-card${result ? ' done' : ''}" data-id="${escapeHtml(id)}">
@@ -146,9 +149,7 @@ function renderSuggestion(suggestion) {
         <h2><span class="health-count">${tabs.length}</span> <span>${escapeHtml(heading)}</span></h2>
         <div class="health-text">
           <p class="health-rule"><strong>${t('dashboard_health_rule')}</strong> ${renderRule(suggestion, result)}</p>
-          ${result ? '' : `<p class="health-note">${escapeHtml(EFFECTS[id](suggestion).join(' '))}</p>`}
-          ${isStored && !result ? `<p class="health-note">${t('dashboard_health_storedOff')}</p>` : ''}
-          ${renderListButton(suggestion, result, isOpen)}
+          <p class="health-note">${escapeHtml(notes.join(' '))} ${renderListButton(suggestion, result, isOpen)}</p>
         </div>
         ${result ? renderDone(result) : `
           <div class="health-actions">
@@ -194,8 +195,11 @@ function renderList({ id, tabs, groups }, result) {
   let rows;
   if (groups) {
     rows = groups.map(group => `
-      <li class="closed-tab"><span class="closed-tab-page"><span class="closed-tab-title">${escapeHtml(group.name)}</span></span>
-        <span class="closed-tab-note">${escapeHtml(tPlural('dashboard_count_tabs', group.tabs))}</span></li>
+      <li class="closed-tab">
+        <img src="${escapeHtml(getFaviconUrl(group.url))}" class="tab-favicon" alt="">
+        <span class="closed-tab-page"><span class="closed-tab-title">${escapeHtml(group.name)}</span></span>
+        <span class="closed-tab-note">${escapeHtml(describeGroup(group))}</span>
+      </li>
     `);
   } else if (result?.closedTabs.length > 0) {
     rows = result.closedTabs.map(tab => renderTab(tab, tab.id, tab.isOpen
@@ -205,6 +209,13 @@ function renderList({ id, tabs, groups }, result) {
     rows = tabs.map(tab => renderTab(tab, String(tab.id), `<span class="closed-tab-note">${escapeHtml(getNote(tab))}</span>`));
   }
   return `<ul class="closed-tabs health-list" id="health-list-${escapeHtml(id)}">${rows.join('')}</ul>`;
+}
+
+/** Such as "40 tabs · 4 windows": Chrome has groups in each window, so there are several with the same name */
+function describeGroup({ tabs, windows }) {
+  const counts = [tPlural('dashboard_count_tabs', tabs)];
+  if (windows > 1) counts.push(tPlural('dashboard_count_windows', windows));
+  return counts.join(' · ');
 }
 
 function renderTab({ title, url }, key, endHtml) {
@@ -263,25 +274,22 @@ function renderNext(result) {
   `;
 }
 
+/** What the rules did this week, next to the recent activity */
 function renderResults(results) {
+  const section = document.getElementById('rulesWeek');
+  section.hidden = results.length === 0;
+
   const canReopen = ({ counts }) => counts.close || counts['close-duplicates'];
-  return `
-    <section class="health-card health-week">
-      <div class="health-week-header">
-        <h2>${t('dashboard_health_week')}</h2>
-        <a href="#rules" class="link-btn">${t('dashboard_health_manageRules')}</a>
-      </div>
-      <ul>
-        ${results.map(result => `
-          <li>
-            <span class="health-week-rule">${escapeHtml(result.name)}</span>
-            <span class="closed-tab-note">${escapeHtml(formatActionCounts(result.counts))}</span>
-            ${canReopen(result) ? `<a href="#closed" class="link-btn">${t('dashboard_health_reopen')}</a>` : ''}
-          </li>
-        `).join('')}
-      </ul>
-    </section>
-  `;
+  const html = results.map(result => `
+    <li>
+      <span class="health-week-rule">${escapeHtml(result.name)}</span>
+      <span class="closed-tab-note">${escapeHtml(formatActionCounts(result.counts))}</span>
+      ${canReopen(result) ? `<a href="#closed" class="link-btn">${t('dashboard_health_reopen')}</a>` : ''}
+    </li>
+  `).join('');
+  if (html === shownResultsHtml) return;
+  shownResultsHtml = html;
+  section.querySelector('ul').innerHTML = html;
 }
 
 /** Runs something that changes tabs or rules, tells the user if it fails, and shows how things are then */

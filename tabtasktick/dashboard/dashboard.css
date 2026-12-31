@@ -270,18 +270,17 @@ input[type="time"] {
 
 /* Tab health: suggestions at the top of the overview */
 .health-intro {
-  max-width: 760px;
-  margin: -18px 0 24px;
+  margin-bottom: 16px;
   font-size: 15px;
   line-height: 1.5;
   color: var(--text-secondary);
 }
 
 .health-report {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); /* Side by side on large screens */
   gap: 16px;
-  margin-bottom: 36px;
+  margin-bottom: 20px;
 }
 
 .health-report[aria-busy="true"] {
@@ -290,15 +289,18 @@ input[type="time"] {
 }
 
 .health-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   background: var(--bg-primary);
   border-radius: 12px;
-  padding: 20px 24px;
+  padding: 16px 20px;
   box-shadow: 0 2px 8px var(--shadow-soft);
 }
 
 .health-card-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template: auto 1fr / minmax(0, 1fr) auto;
   gap: 6px 32px;
   align-items: start;
 }
@@ -343,11 +345,8 @@ input[type="time"] {
   color: var(--text-secondary);
 }
 
-.health-text .link-btn {
-  margin-top: 6px;
-}
-
-.health-report .link-btn {
+.health-report .link-btn,
+.health-week .link-btn {
   font-size: 13px;
 }
 
@@ -393,7 +392,6 @@ input[type="time"] {
 
 .health-list {
   max-height: 320px;
-  margin-top: 12px;
   overflow-y: auto;
 }
 
@@ -407,8 +405,8 @@ input[type="time"] {
   align-items: center;
   justify-content: space-between;
   gap: 8px 24px;
-  margin: 14px -24px -20px;
-  padding: 12px 24px;
+  margin: auto -20px -16px; /* At the bottom, also if the card next to it is taller */
+  padding: 12px 20px;
   border-radius: 0 0 12px 12px;
   background: var(--success-bg);
   font-size: 14px;
@@ -422,7 +420,8 @@ input[type="time"] {
 }
 
 .health-hidden {
-  align-self: flex-start;
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .health-week-header {
@@ -453,13 +452,6 @@ input[type="time"] {
   color: var(--text-primary);
 }
 
-.overview-heading {
-  margin-bottom: 16px;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
 .health-privacy {
   margin-top: 24px;
   text-align: center;
@@ -469,7 +461,7 @@ input[type="time"] {
 
 @media (max-width: 900px) {
   .health-card-main {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template: none / minmax(0, 1fr);
   }
 
   .health-actions {
@@ -480,16 +472,16 @@ input[type="time"] {
   }
 }
 
-/* Stats Container */
+/* The numbers: one low row, so that the rest of the page is not far down */
 .stats-container {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-bottom: 30px;
+  gap: 16px;
+  margin-bottom: 20px;
 }
 
 /* Never three cards and one below them */
-@media (max-width: 1150px) {
+@media (max-width: 860px) {
   .stats-container {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -498,10 +490,10 @@ input[type="time"] {
 .stat-card {
   background: var(--bg-primary);
   border-radius: 12px;
-  padding: 24px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
   box-shadow: 0 2px 8px var(--shadow-soft);
   transition: all 0.3s ease;
 }
@@ -522,34 +514,45 @@ input[type="time"] {
 }
 
 .stat-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
+@media (max-width: 1150px) {
+  .stat-icon {
+    display: none;
+  }
+}
+
 .stat-content {
   flex: 1;
+  align-self: flex-start; /* The numbers are on one line, also if a label takes two */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
 }
 
 .stat-value {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
   color: var(--text-primary);
-  line-height: 1;
-  margin-bottom: 4px;
+  line-height: 1.1;
 }
 
 .stat-label {
   font-size: 14px;
   color: var(--text-secondary);
-  margin-bottom: 4px;
 }
 
 .stat-change {
+  flex-basis: 100%;
   font-size: 12px;
   color: var(--success-text);
 }
@@ -583,9 +586,9 @@ input[type="time"] {
 /* Charts Container */
 .charts-container {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
   gap: 20px;
-  margin-bottom: 30px;
+  margin-bottom: 20px;
 }
 
 .chart-card {
@@ -630,7 +633,14 @@ input[type="time"] {
 }
 
 
-/* Activity Section */
+/* Recent activity, and what the rules did */
+.activity-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
 .activity-section {
   background: var(--bg-primary);
   border-radius: 12px;
@@ -641,7 +651,7 @@ input[type="time"] {
 .activity-section h3 {
   font-size: 16px;
   font-weight: 600;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   color: var(--text-body);
 }
 
@@ -1929,7 +1939,8 @@ input[type="time"] {
     grid-template-columns: 1fr;
   }
   
-  .charts-container {
+  .charts-container,
+  .activity-container {
     grid-template-columns: 1fr;
   }
 }

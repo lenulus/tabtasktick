@@ -97,14 +97,16 @@ describe('suggestions', () => {
     expect((await getReport()).suggestions).toMatchObject([{ id: 'unused', tabs: { length: 10 } }]);
   });
 
-  test('groups: for each window what the tabs would be sorted into', async () => {
+  test('groups: each website once, and in how many windows it gets a group', async () => {
     await openWindow([['https://a.test/1'], ['https://a.test/2'], ['https://a.test/3'], ['https://b.test/1']]);
-    await openWindow([['https://b.test/2'], ['https://b.test/3'], ['https://b.test/4']]);
+    await openWindow([['https://b.test/2'], ['https://b.test/3'], ['https://b.test/4'], ['https://a.test/4'], ['https://a.test/5']]);
     const [{ id, groups, tabs }] = (await getReport()).suggestions;
     expect(id).toBe('groups');
-    expect(tabs.length).toBe(groups.reduce((sum, group) => sum + group.tabs, 0));
-    expect(groups).toContainEqual({ name: 'a.test', tabs: 3 });
-    expect(groups).toContainEqual({ name: 'b.test', tabs: 3 });
+    expect(tabs).toHaveLength(8);
+    expect(groups).toEqual([ // One tab of b.test is alone in its window
+      { name: 'a.test', url: 'https://a.test/1', tabs: 5, windows: 2 },
+      { name: 'b.test', url: 'https://b.test/2', tabs: 3, windows: 1 }
+    ]);
   });
 
   test('pinned tabs and tabs in groups are left out as long as the settings protect them', async () => {

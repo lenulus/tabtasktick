@@ -13,7 +13,7 @@ TabTaskTick is a Chrome extension that finds what has piled up in your windows: 
 ## Features
 
 ### Tab health: what can go right now
-The dashboard opens with a list of what there is to tidy up, and the rule for each of it. Look at the tabs it means, clean up **just this once**, or **turn on the rule**. You can undo both right away. Nothing changes until you click.
+The Overview page of the dashboard shows what there is to tidy up, and the rule for each of it. Look at the tabs it means, clean up **just this once**, or **turn on the rule**. You can undo both right away. Nothing changes until you click.
 
 ### Rules: tidying up that happens by itself
 Start with one of 15 templates, which say what they would do with your tabs now, or build your own rule.

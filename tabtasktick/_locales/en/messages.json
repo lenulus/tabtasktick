@@ -2326,11 +2326,11 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "dashboard_health_groupsNow_one": {
-    "message": "Groups $count$ tab now, by website. Closes nothing.",
+    "message": "Groups $count$ tab now, by website. It stays in its window. Closes nothing.",
     "placeholders": { "count": { "content": "$1" } }
   },
   "dashboard_health_groupsNow_other": {
-    "message": "Groups $count$ tabs now, by website. Closes nothing.",
+    "message": "Groups $count$ tabs now, by website. They stay in their windows. Closes nothing.",
     "placeholders": { "count": { "content": "$1" } }
   },
   "dashboard_health_belowLimit": { "message": "Closes nothing now. You are below this limit." },
@@ -2386,7 +2386,6 @@
   "dashboard_health_week": { "message": "What your rules did this week" },
   "dashboard_health_manageRules": { "message": "Manage rules" },
   "dashboard_health_reopen": { "message": "Reopen…" },
-  "dashboard_health_numbers": { "message": "Your tabs in numbers" },
   "dashboard_health_privacy": { "message": "Everything stays on this computer. No account, no tracking." },
 
   "dashboard_history_today": { "message": "Today" },

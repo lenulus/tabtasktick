@@ -87,7 +87,7 @@ test('"Just this once" adds no rule, and it can be turned on afterwards', async 
   await expect(card.locator('.health-next')).toContainText('Want it to stay this way? The rule is still off.');
   expect(await readWindow(testPage, windowId)).toEqual(['/a', '/last']);
   expect(await readRules(testPage)).toEqual([]);
-  await expect(dashboard.locator('.health-week')).toHaveCount(0); // It was no rule of the user
+  await expect(dashboard.locator('.health-week')).toBeHidden(); // It was no rule of the user
 
   await card.getByRole('button', { name: 'Turn on rule' }).click();
   await expect(card.locator('.health-status')).toHaveText('✓ Rule is on');
@@ -155,6 +155,22 @@ test('groups: "Undo" puts every tab back where it was', async ({ context, extens
   await expect(dashboard.locator('.rule-card')).toHaveCount(1);
   await dashboard.close();
   await closeWindow(testPage, windowId);
+});
+
+test('groups: a website that is open in two windows is one row, and gets a group in each', async ({ context, extensionId, testPage }) => {
+  const windowIds = [await openWindow(testPage, ['/a', '/b', '/c']), await openWindow(testPage, ['/d', '/e'])];
+  const dashboard = await openDashboard(context, extensionId, 'overview');
+  const card = getCard(dashboard, 'groups');
+  await expect(card.locator('h2')).toHaveText('5 tabs can be sorted into 2 groups');
+  await card.getByRole('button', { name: 'Show which' }).click();
+  await expect(card.locator('.closed-tab')).toHaveText(/^\s*127\.0\.0\.1\s+5 tabs · 2 windows\s*$/);
+
+  await card.getByRole('button', { name: 'Just this once' }).click();
+  await expect(card.locator('.health-status')).toHaveText('✓ Grouped 5 tabs');
+  const groups = await testPage.evaluate(async () => (await chrome.tabGroups.query({})).map(({ title, windowId }) => [title, windowId]));
+  expect(groups.sort(([, a], [, b]) => a - b)).toEqual(windowIds.map(id => ['127.0.0.1', id]));
+  await dashboard.close();
+  for (const id of windowIds) await closeWindow(testPage, id);
 });
 
 test('the number of the tab limit can be chosen, and suggestions can be hidden', async ({ context, extensionId, testPage }) => {

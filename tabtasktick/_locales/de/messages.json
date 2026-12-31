@@ -5272,7 +5272,7 @@
     }
   },
   "dashboard_backup_previewTabsInWindows": {
-    "message": "$tabs$ in $windows$",
+    "message": "$tabs$, $windows$",
     "placeholders": {
       "tabs": {
         "content": "$1"
@@ -5771,7 +5771,7 @@
     "message": "Tab-Check"
   },
   "dashboard_health_intro": {
-    "message": "Sie haben $tabs$ in $windows$. Jede Regel unten bringt eine Sache jetzt in Ordnung und hält sie in Ordnung. Nichts ändert sich, bis Sie eine aktivieren, und Sie können es sofort rückgängig machen.",
+    "message": "Geöffnet: $tabs$, $windows$. Jede Regel unten bringt eine Sache jetzt in Ordnung und hält sie in Ordnung. Nichts ändert sich, bis Sie eine aktivieren, und Sie können es sofort rückgängig machen.",
     "placeholders": {
       "tabs": {
         "content": "$1"
@@ -5782,7 +5782,7 @@
     }
   },
   "dashboard_health_introTidy": {
-    "message": "Sie haben $tabs$ in $windows$, und im Moment gibt es nichts aufzuräumen.",
+    "message": "Geöffnet: $tabs$, $windows$. Im Moment gibt es nichts aufzuräumen.",
     "placeholders": {
       "tabs": {
         "content": "$1"
@@ -5909,7 +5909,7 @@
     }
   },
   "dashboard_health_groupsNow_one": {
-    "message": "Gruppiert jetzt $count$ Tab nach Website. Schließt nichts.",
+    "message": "Gruppiert jetzt $count$ Tab nach Website. Er bleibt in seinem Fenster. Schließt nichts.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -5917,7 +5917,7 @@
     }
   },
   "dashboard_health_groupsNow_other": {
-    "message": "Gruppiert jetzt $count$ Tabs nach Website. Schließt nichts.",
+    "message": "Gruppiert jetzt $count$ Tabs nach Website. Sie bleiben in ihren Fenstern. Schließt nichts.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6062,9 +6062,6 @@
   },
   "dashboard_health_reopen": {
     "message": "Wieder öffnen …"
-  },
-  "dashboard_health_numbers": {
-    "message": "Ihre Tabs in Zahlen"
   },
   "dashboard_health_privacy": {
     "message": "Alles bleibt auf diesem Computer. Kein Konto, kein Tracking."
