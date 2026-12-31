@@ -48,7 +48,8 @@ import {
 import { loadOverviewData, cleanupCharts } from './modules/views/overview.js';
 import {
   loadRulesView,
-  openRuleModal
+  openRuleModal,
+  refreshRulesView
 } from './modules/views/rules.js';
 import { loadGroupsView, groupTabsByDomain, ungroupAllTabs } from './modules/views/groups.js';
 import { loadSnoozedView } from './modules/views/snoozed.js';
@@ -674,7 +675,7 @@ async function refreshData() {
     await loadHistoryView();
     break;
   case 'rules':
-    await loadRulesView();
+    await refreshRulesView();
     break;
   }
 }

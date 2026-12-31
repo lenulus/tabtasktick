@@ -33,7 +33,9 @@ export async function askToUpdateRules(flag, value) {
 
   dialog.returnValue = ''; // Stays as it is when the dialog is closed with Escape
   dialog.showModal();
-  await new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+  do {
+    await new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+  } while (dialog.open); // Chrome reports late that a dialog was closed: this was the question before
   if (dialog.returnValue !== 'update') return false;
 
   await sendMessage({ action: 'setRuleProtection', ruleIds: rules.map(rule => rule.id), flag, value });

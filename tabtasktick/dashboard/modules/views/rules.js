@@ -26,15 +26,28 @@ import { formatActionCounts } from '../../../services/utils/activityFormatter.js
 import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
+import { safeAsyncListener } from '../../../services/utils/listeners.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 import { getChangedFields } from '../../../services/utils/changedFields.js';
 import { readProtection, showProtection, updateProtection } from './rule-protection.js';
 import { isValidTabLimit, readTabLimit, showTabLimit, updateTabLimit } from './rule-tab-limit.js';
 
+let weekResults = new Map(); // ID of a rule -> what it did in the last seven days, as action -> number of tabs
+
 /** Show the rules as the background has them */
 async function refreshRules() {
-  state.set('currentRules', await sendMessage({ action: 'getRules' }) || []);
+  const [rules] = await Promise.all([sendMessage({ action: 'getRules' }), loadWeekResults()]);
+  state.set('currentRules', rules || []);
   updateRulesUI();
+}
+
+async function loadWeekResults() {
+  try {
+    const results = await sendMessage({ action: 'getRuleResults' });
+    weekResults = new Map(results.map(({ ruleId, counts }) => [ruleId, counts]));
+  } catch (error) {
+    console.error('Failed to load what the rules did:', error); // The rules are shown all the same
+  }
 }
 
 /**
@@ -61,28 +74,45 @@ async function changeRules(message, doneText) {
 
 let isWatchingRules = false;
 
-/** Keep the list up to date: the background switches a "once" rule off when it has run */
+/** Keep the page up to date: rules run while it is open, and a "once" rule is switched off when it has run */
 function watchRules() {
   if (isWatchingRules) return;
   isWatchingRules = true;
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local' || !changes.rules) return;
-    state.set('currentRules', changes.rules.newValue || []);
-    updateRulesUI();
-  });
+  chrome.storage.onChanged.addListener(safeAsyncListener(async (changes, area) => {
+    if (area !== 'local') return;
+    if (changes.rules) {
+      state.set('currentRules', changes.rules.newValue || []);
+      updateRulesUI();
+    }
+    if (changes.ruleResults) {
+      // Only the texts: the user may be dragging a card
+      await loadWeekResults();
+      updateWeekTexts();
+      await loadTemplatePreviews();
+    }
+  }));
 }
 
+/** When the user comes to the page */
 export async function loadRulesView() {
   console.log('Loading rules view...');
   watchRules();
 
   try {
-    // Initialize sample rules
-    state.set('sampleRules', getRuleTemplates());
-
+    toggleAddRulePanel(false);
     await refreshRules();
     setupRulesEventListeners();
+  } catch (error) {
+    console.error('Failed to load rules:', error);
+  }
+}
 
+/** Brings the page up to date while the user is on it */
+export async function refreshRulesView() {
+  if (document.querySelector('#rulesList .dragging')) return;
+  try {
+    await refreshRules();
+    await loadTemplatePreviews();
   } catch (error) {
     console.error('Failed to load rules:', error);
   }
@@ -96,8 +126,9 @@ export async function updateRulesUI() {
 
   // Show/hide empty state
   const rules = state.get('currentRules') || [];
+  document.querySelector('#rules .rules-header').hidden = rules.length === 0;
   if (rules.length === 0) {
-    emptyState.style.display = 'flex';
+    emptyState.style.display = document.getElementById('addRulePanel').hidden ? 'flex' : 'none';
     rulesList.style.display = 'none';
   } else {
     emptyState.style.display = 'none';
@@ -119,11 +150,15 @@ export async function updateRulesUI() {
     const update = ++latestUpdate;
     const ruleCards = await Promise.all(sortedRules.map(createRuleCard));
     if (update !== latestUpdate) return;
+    const focused = rulesList.contains(document.activeElement) ? document.activeElement : null;
+    const focusedRuleId = focused?.closest('.rule-card').dataset.ruleId;
     rulesList.replaceChildren(...ruleCards);
+    if (focused) { // The user goes on from there with the keyboard
+      getRuleCard(focusedRuleId)?.querySelector(`[data-action="${focused.dataset.action}"]`)?.focus({ preventScroll: true });
+    }
   }
 
-  // Update sample rules in dropdown
-  updateSampleRulesDropdown();
+  renderTemplates();
 }
 
 async function createRuleCard(rule) {
@@ -150,35 +185,17 @@ async function createRuleCard(rule) {
       </div>
       <div class="rule-info">
         <h3>${escapeHtml(rule.name)}</h3>
+        <p class="rule-week">${escapeHtml(describeWeek(rule))}</p>
       </div>
       <div class="rule-actions">
         <label class="switch rule-switch" title="${rule.enabled ? t('dashboard_rules_disableRule') : t('dashboard_rules_enableRule')}">
           <input type="checkbox" class="rule-toggle" data-action="toggle" data-rule-id="${escapeHtml(rule.id)}" ${rule.enabled ? 'checked' : ''}>
           <span class="slider"></span>
         </label>
-        <button class="btn-icon" data-action="test" title="${t('dashboard_rules_testRuleTitle')}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-        </button>
-        <button class="btn-icon" data-action="run" title="${t('dashboard_rules_runRuleTitle')}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-          </svg>
-        </button>
-        <button class="btn-icon" data-action="edit" title="${t('common_edit')}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-          </svg>
-        </button>
-        <button class="btn-icon" data-action="delete" title="${t('common_delete')}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-          </svg>
-        </button>
+        <button class="btn-small" data-action="test" title="${t('dashboard_rules_testRuleTitle')}">${t('dashboard_rules_testRule')}</button>
+        <button class="btn-small" data-action="run" title="${t('dashboard_rules_runRuleTitle')}">${t('dashboard_rules_runRule')}</button>
+        <button class="btn-small" data-action="edit">${t('common_edit')}</button>
+        <button class="btn-small" data-action="delete">${t('common_delete')}</button>
       </div>
     </div>
     ${rule.switchedOffByUpdate && !rule.enabled ? `<p class="rule-note">${t('dashboard_rules_switchedOffByUpdate')}</p>` : ''}
@@ -203,6 +220,21 @@ async function createRuleCard(rule) {
 
   return card;
 }
+
+/** What a rule did in the last seven days, in words */
+function describeWeek({ id, enabled }) {
+  if (weekResults.has(id)) return t('dashboard_rules_thisWeek', formatActionCounts(weekResults.get(id)));
+  return enabled ? t('dashboard_rules_nothingThisWeek') : t('dashboard_rules_switchedOff');
+}
+
+function updateWeekTexts() {
+  for (const rule of state.get('currentRules')) {
+    const card = getRuleCard(rule.id);
+    if (card) card.querySelector('.rule-week').textContent = describeWeek(rule);
+  }
+}
+
+const getRuleCard = ruleId => [...document.querySelectorAll('#rulesList .rule-card')].find(card => card.dataset.ruleId === ruleId);
 
 /**
  * Get trigger information HTML for a rule
@@ -298,32 +330,88 @@ async function getNextRunTime(ruleId) {
   }
 }
 
-function updateSampleRulesDropdown() {
-  const sampleRuleItems = document.getElementById('sampleRuleItems');
-  if (!sampleRuleItems) return;
+/** What a template would do now. By the type of its action */
+const WOULD_DO = {
+  close: 'dashboard_rules_wouldClose',
+  'close-duplicates': 'dashboard_rules_wouldClose',
+  group: 'dashboard_rules_wouldGroup',
+  snooze: 'dashboard_rules_wouldSnooze',
+  suspend: 'dashboard_rules_wouldSuspend'
+};
 
-  sampleRuleItems.innerHTML = '';
+let templatePreviews = new Map(); // ID of a template -> what it would do now
+let addedTemplateIds = new Set(); // Added since the panel was opened: they stay there until it is closed
 
-  // Filter out already installed samples
-  const installedSampleIds = state.get('currentRules').map(r => r.originalSampleId).filter(Boolean);
-  const availableSamples = state.get('sampleRules').filter(s => !installedSampleIds.includes(s.id));
+/** Opens or closes the list of templates */
+function toggleAddRulePanel(isOpen) {
+  const addRuleBtn = document.getElementById('addRuleBtn');
+  document.getElementById('addRulePanel').hidden = !isOpen;
+  addRuleBtn.setAttribute('aria-expanded', String(isOpen));
+  addRuleBtn.textContent = isOpen ? t('dashboard_rules_addRuleDone') : t('dashboard_rules_addRule');
+  if (!isOpen) return;
 
-  if (availableSamples.length === 0) {
-    sampleRuleItems.innerHTML = `<div class="dropdown-item-text">${t('dashboard_rules_allTemplatesInstalled')}</div>`;
-  } else {
-    availableSamples.forEach(sample => {
-      const item = document.createElement('button');
-      item.className = 'dropdown-item sample-rule-item';
-      item.dataset.sampleId = sample.id;
-      item.innerHTML = `
-        <div class="dropdown-item-content">
-          <strong>${escapeHtml(sample.name)}</strong>
-          <small>${escapeHtml(sample.description)}</small>
-        </div>
-      `;
-      sampleRuleItems.appendChild(item);
-    });
+  addedTemplateIds = new Set();
+  templatePreviews = new Map();
+  renderTemplates();
+  loadTemplatePreviews();
+}
+
+/** Finds out what the templates would do now. Until then, the list says nothing about it */
+async function loadTemplatePreviews() {
+  if (document.getElementById('addRulePanel').hidden) return;
+  try {
+    const previews = await sendMessage({ action: 'getTemplatePreviews' });
+    templatePreviews = new Map(previews.map(preview => [preview.id, preview]));
+    renderTemplates();
+  } catch (error) {
+    console.error('Failed to find out what the templates would do:', error);
   }
+}
+
+function renderTemplates() {
+  if (document.getElementById('addRulePanel').hidden) return;
+  const list = document.getElementById('ruleTemplates');
+  const installedIds = new Set(state.get('currentRules').map(rule => rule.originalSampleId));
+  const isAdded = ({ id }) => installedIds.has(id) && addedTemplateIds.has(id);
+  const templates = getRuleTemplates().filter(template => !installedIds.has(template.id) || isAdded(template));
+
+  const focusedId = list.contains(document.activeElement) && document.activeElement.closest('.rule-template').dataset.templateId;
+  list.innerHTML = templates.length > 0
+    ? templates.map(template => renderTemplate(template, isAdded(template))).join('')
+    : `<li class="rule-template">${t('dashboard_rules_allTemplatesInstalled')}</li>`;
+  if (focusedId) { // The user goes on from there with the keyboard
+    [...list.children].find(item => item.dataset.templateId === focusedId)?.querySelector('button').focus();
+  }
+}
+
+function renderTemplate({ id, name, description }, isAdded) {
+  const preview = templatePreviews.get(id);
+  const wouldDo = preview?.tabs > 0 ? tPlural(WOULD_DO[preview.action], preview.tabs) : t('dashboard_rules_wouldDoNothing');
+  return `
+    <li class="rule-template" data-template-id="${escapeHtml(id)}">
+      <div class="rule-template-text">
+        <strong>${escapeHtml(name)}</strong>
+        <span>${escapeHtml(description)}</span>
+      </div>
+      ${isAdded ? `
+        <span class="rule-template-added">${t('dashboard_rules_added')}</span>
+        <button class="btn-small" data-action="show">${t('dashboard_rules_showRule')}</button>
+      ` : `
+        <span class="rule-template-now ${preview?.tabs > 0 ? 'has-tabs' : ''}">${preview ? escapeHtml(wouldDo) : ''}</span>
+        <button class="btn-small" data-action="add">${t('dashboard_rules_addTemplate')}</button>
+      `}
+    </li>
+  `;
+}
+
+/** Shows the user where the rule is that they have just added */
+function showRuleOfTemplate(templateId) {
+  const rule = state.get('currentRules').find(({ originalSampleId }) => originalSampleId === templateId);
+  const card = getRuleCard(rule.id);
+  card.scrollIntoView({ block: 'center' });
+  card.querySelector('.rule-toggle').focus({ preventScroll: true });
+  card.classList.add('shown');
+  card.addEventListener('animationend', () => card.classList.remove('shown'), { once: true });
 }
 
 // Explain why the conditions builder rejected the conditions
@@ -372,6 +460,19 @@ function getActionLabel(type) {
   return labels[type] || type;
 }
 
+/** Which copy "Close duplicates" leaves open. Rules that were not written with the editor can have others */
+const KEEPS = {
+  oldest: 'dashboard_rules_actionKeepOldest',
+  newest: 'dashboard_rules_actionKeepNewest',
+  none: 'dashboard_rules_actionKeepNone'
+};
+
+const GROUPS_BY = {
+  domain: 'dashboard_rules_actionByDomain',
+  category: 'dashboard_rules_actionByCategory',
+  window: 'dashboard_rules_actionByWindow'
+};
+
 function getActionDescription(rule) {
   const actions = [rule.then ?? rule.actions ?? []].flat().map(normalizeAction);
   if (actions.length === 0) return t('dashboard_rules_actionNoActions');
@@ -380,9 +481,10 @@ function getActionDescription(rule) {
     let desc = getActionLabel(action.type);
 
     // Add parameters
-    if (action.keep) desc += ` ${t('dashboard_rules_actionKeep', String(action.keep))}`;
-    if (action.scope && action.scope !== 'global') desc += ` ${t('dashboard_rules_actionScope', String(action.scope))}`;
-    if (action.group_by) desc += ` ${t('dashboard_rules_actionBy', String(action.group_by))}`;
+    if (action.scope === 'per-window') desc += ` ${t('dashboard_rules_actionInEachWindow')}`;
+    if (action.keep) desc += ` ${KEEPS[action.keep] ? t(KEEPS[action.keep]) : t('dashboard_rules_actionKeep', String(action.keep))}`;
+    if (action.name) desc += ` ${t('dashboard_rules_actionGroupName', action.name)}`; // It decides, as in the rules engine
+    else if (GROUPS_BY[action.group_by]) desc += ` ${t(GROUPS_BY[action.group_by])}`;
     if (action.type === 'snooze') {
       desc += ` ${isUntilWeekend(action) ? t('dashboard_rules_actionUntilWeekend') : t('dashboard_rules_actionFor', String(getSnoozeDuration(action)))}`;
     }
@@ -392,27 +494,16 @@ function getActionDescription(rule) {
 }
 
 export function setupRulesEventListeners() {
-  // Dropdown toggle
-  const dropdownBtn = document.getElementById('addRuleDropdown');
-  const dropdownMenu = document.getElementById('addRuleMenu');
-
-  if (dropdownBtn && !dropdownBtn.hasListener) {
-    dropdownBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      dropdownMenu.classList.toggle('show');
+  // Opens and closes the list of templates
+  const addRuleBtn = document.getElementById('addRuleBtn');
+  if (!addRuleBtn.hasListener) {
+    addRuleBtn.addEventListener('click', () => {
+      toggleAddRulePanel(document.getElementById('addRulePanel').hidden);
+      updateRulesUI(); // The panel takes the place of the empty state
     });
-    dropdownBtn.hasListener = true;
-
-    // Close dropdown when clicking outside
-    document.addEventListener('click', () => {
-      dropdownMenu.classList.remove('show');
-    });
-
-    dropdownMenu.addEventListener('click', (e) => {
-      e.stopPropagation();
-    });
+    addRuleBtn.hasListener = true;
   }
-  
+
   // Purge All Rules button
   const purgeBtn = document.getElementById('purgeAllRulesBtn');
   if (purgeBtn && !purgeBtn.hasListener) {
@@ -425,7 +516,8 @@ export function setupRulesEventListeners() {
   if (addCustomBtn && !addCustomBtn.hasListener) {
     addCustomBtn.addEventListener('click', () => {
       openRuleModal();
-      dropdownMenu.classList.remove('show');
+      toggleAddRulePanel(false);
+      updateRulesUI();
     });
     addCustomBtn.hasListener = true;
   }
@@ -437,35 +529,10 @@ export function setupRulesEventListeners() {
     testAllBtn.hasListener = true;
   }
 
-  // Create first rule button (in empty state) - triggers dropdown
+  // Create first rule button (in empty state)
   const createFirstBtn = document.getElementById('createFirstRuleBtn');
   if (createFirstBtn && !createFirstBtn.hasListener) {
-    createFirstBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      // Position dropdown near the button for better UX in empty state
-      const dropdownMenu = document.getElementById('addRuleMenu');
-      const btnRect = createFirstBtn.getBoundingClientRect();
-      dropdownMenu.style.position = 'fixed';
-      dropdownMenu.style.top = `${btnRect.bottom + 8}px`;
-      dropdownMenu.style.left = `${btnRect.left}px`;
-      dropdownMenu.style.right = 'auto';
-      dropdownMenu.classList.toggle('show');
-
-      // Reset position when closed
-      const resetPosition = () => {
-        if (!dropdownMenu.classList.contains('show')) {
-          dropdownMenu.style.position = '';
-          dropdownMenu.style.top = '';
-          dropdownMenu.style.left = '';
-          dropdownMenu.style.right = '';
-          document.removeEventListener('click', resetPosition);
-        }
-      };
-
-      setTimeout(() => {
-        document.addEventListener('click', resetPosition);
-      }, 0);
-    });
+    createFirstBtn.addEventListener('click', () => addRuleBtn.click());
     createFirstBtn.hasListener = true;
   }
 
@@ -526,22 +593,20 @@ export function setupRulesEventListeners() {
     rulesList.hasListener = true;
   }
 
-  // Sample rule installations from dropdown
-  const sampleRuleItems = document.getElementById('sampleRuleItems');
-  if (sampleRuleItems && !sampleRuleItems.hasListener) {
-    sampleRuleItems.addEventListener('click', async (e) => {
-      const sampleItem = e.target.closest('.sample-rule-item');
-      if (!sampleItem) return;
-
-      const sampleId = sampleItem.dataset.sampleId;
-      const sample = state.get('sampleRules').find(s => s.id === sampleId);
-
-      if (sample) {
-        await installSampleRule(sample);
-        dropdownMenu.classList.remove('show');
+  const ruleTemplates = document.getElementById('ruleTemplates');
+  if (!ruleTemplates.hasListener) {
+    ruleTemplates.addEventListener('click', async (e) => {
+      const button = e.target.closest('button[data-action]');
+      if (!button) return;
+      const { templateId } = button.closest('.rule-template').dataset;
+      if (button.dataset.action === 'show') {
+        showRuleOfTemplate(templateId);
+        return;
       }
+      if (addedTemplateIds.has(templateId)) return; // Second click. A disabled button would lose the focus
+      await installTemplate(getRuleTemplates().find(({ id }) => id === templateId));
     });
-    sampleRuleItems.hasListener = true;
+    ruleTemplates.hasListener = true;
   }
 
   // Quick actions
@@ -643,14 +708,16 @@ export async function handleRuleAction(e) {
   }
 }
 
-export async function installSampleRule({ id: originalSampleId, ...sample }) {
+async function installTemplate({ id: originalSampleId, ...template }) {
   const rule = {
-    ...sample,
+    ...template,
     originalSampleId,
     enabled: false, // Some close tabs, so the user looks at the rule before it runs
     createdAt: Date.now()
   };
-  await changeRules({ action: 'addRule', rule }, t('dashboard_rules_templateAdded'));
+  addedTemplateIds.add(originalSampleId);
+  const isDone = await changeRules({ action: 'addRule', rule }, t('dashboard_rules_templateAdded'));
+  if (!isDone) addedTemplateIds.delete(originalSampleId);
 }
 
 // Store the conditions builder instance
@@ -1170,11 +1237,8 @@ export async function runRule(ruleId) {
   const rule = state.get('currentRules').find(r => r.id === ruleId);
   if (!rule) return;
 
-  const btn = document.querySelector(`[data-rule-id="${ruleId}"] button[data-action="run"]`);
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = '<svg class="spinner" width="16" height="16" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="currentColor" stroke-width="5"></circle></svg>';
-  }
+  const btn = getRuleCard(ruleId)?.querySelector('button[data-action="run"]');
+  if (btn) btn.disabled = true;
 
   try {
     const result = await sendMessage({
@@ -1197,11 +1261,7 @@ export async function runRule(ruleId) {
   } catch (error) {
     showNotification(t('dashboard_rules_ruleExecutionError', error.message), 'error');
   } finally {
-    // Always restore button state
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
-    }
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -1209,11 +1269,8 @@ export async function testRule(ruleId) {
   const rule = state.get('currentRules').find(r => r.id === ruleId);
   if (!rule) return;
   
-  const btn = document.querySelector(`[data-rule-id="${ruleId}"] button[data-action="test"]`);
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = '<svg class="spinner" width="16" height="16" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="currentColor" stroke-width="5"></circle></svg>';
-  }
+  const btn = getRuleCard(ruleId)?.querySelector('button[data-action="test"]');
+  if (btn) btn.disabled = true;
   
   try {
     const result = await sendMessage({
@@ -1248,11 +1305,7 @@ export async function testRule(ruleId) {
     showNotification(t('dashboard_rules_testError', error.message), 'error');
   }
 
-  // Restore button to preview/eye icon
-  if (btn) {
-    btn.disabled = false;
-    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
-  }
+  if (btn) btn.disabled = false;
 }
 
 export async function testAllRules() {
@@ -1263,10 +1316,8 @@ export async function testAllRules() {
   }
 
   const btn = document.getElementById('testAllRulesBtn');
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = `<svg class="spinner" width="16" height="16" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="currentColor" stroke-width="5"></circle></svg> ${t('dashboard_rules_testing')}`;
-  }
+  btn.disabled = true;
+  btn.textContent = t('dashboard_rules_testing');
   
   let totalAffected = 0;
   let failure = null;
@@ -1294,11 +1345,8 @@ export async function testAllRules() {
     showNotification(t('dashboard_rules_testNoneAffected'), 'info');
   }
   
-  // Restore button
-  if (btn) {
-    btn.disabled = false;
-    btn.innerHTML = t('dashboard_rules_testAll');
-  }
+  btn.disabled = false;
+  btn.textContent = t('dashboard_rules_testAll');
 }
 
 export function setupRuleDragAndDrop() {

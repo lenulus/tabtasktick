@@ -34,8 +34,7 @@ test.describe('Popup', () => {
     const banner = popup.locator('#collectionsBanner');
     const load = async () => {
       await popup.reload();
-      await expect(popup.locator('#tasksDetail')).toContainText('0 open'); // The collections are counted before the tasks
-      await popup.waitForTimeout(300);
+      await expect(popup.locator('#collectionsCount')).not.toHaveText('-'); // It is decided before that whether there is a bar
     };
     await expect(banner).toBeVisible();
 
@@ -172,7 +171,7 @@ test.describe('Dashboard', () => {
 
   test('conditions fit into the rule editor, also in nested groups', async ({ context, extensionId }) => {
     const dashboard = await openDashboard(context, extensionId, 'rules');
-    await dashboard.click('#addRuleDropdown');
+    await dashboard.click('#addRuleBtn');
     await dashboard.click('#addCustomRuleBtn');
     const editor = dashboard.locator('#ruleModal');
     await editor.locator('.add-group').click();

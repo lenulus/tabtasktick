@@ -44,17 +44,13 @@ const PENDING_ACTION_TTL_MS = 5000; // Actions expire after 5 seconds
  * when the panel initializes. The action will expire after 5 seconds to
  * prevent stale actions from executing unexpectedly.
  *
- * @param {string} action - Action name ('createCollection', 'createTask', 'switchView')
+ * @param {string} action - Action name ('createCollection', 'createTask')
  * @param {Object} [data={}] - Additional data for the action
  * @returns {Promise<void>}
  *
  * @example
  * // Set action to create a collection
  * await setPendingAction('createCollection', { windowId: 123 });
- *
- * @example
- * // Set action to switch to tasks view
- * await setPendingAction('switchView', { view: 'tasks' });
  */
 export async function setPendingAction(action, data = {}) {
   await chrome.storage.local.set({
@@ -82,9 +78,6 @@ export async function setPendingAction(action, data = {}) {
  *     case 'createCollection':
  *       await this.switchView('collections');
  *       this.handleSaveWindow();
- *       break;
- *     case 'switchView':
- *       await this.switchView(pending.data.view);
  *       break;
  *   }
  * }

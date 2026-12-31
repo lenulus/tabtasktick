@@ -35,7 +35,6 @@ const state = {
   // Rules engine
   currentRules: [],
   editingRule: null,
-  sampleRules: [],
   
   // Settings
   settings: {
@@ -226,7 +225,6 @@ export function resetState(paths = null) {
     domainsChart: null,
     currentRules: [],
     editingRule: null,
-    sampleRules: [],
     settings: {
       autoSuspend: false,
       suspendAfter: 30,

@@ -148,7 +148,9 @@ export function createFakeBrowser() {
       },
       async update(id, changes) {
         await later();
-        return clone(Object.assign(getOr(windows, id, 'window'), changes));
+        const win = Object.assign(getOr(windows, id, 'window'), changes);
+        if (changes.focused) windows.forEach(other => { other.focused = other === win; });
+        return clone(win);
       },
       async get(id) {
         await later();

@@ -42,7 +42,7 @@ test('a rule from the editor closes the tabs that were not used for longest, and
   }, `${website.base.replace(/:\d+$/, '')}/a2`);
 
   const dashboard = await openDashboard(context, extensionId, 'rules');
-  await dashboard.click('#addRuleDropdown');
+  await dashboard.click('#addRuleBtn');
   await dashboard.click('#addCustomRuleBtn');
   await dashboard.fill('#ruleName', 'Not too many');
   await expect(dashboard.locator('.tab-limit-details')).toBeHidden();

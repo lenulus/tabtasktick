@@ -18,7 +18,7 @@
  * - Used By: background, which gives it the open tabs and the preview of the rules engine
  */
 
-import { getDefaultFlags } from './ruleProtection.js';
+import { withDefaultFlags } from './ruleProtection.js';
 import { extractDomainForGrouping } from '../utils/domainUtils.js';
 import { getLastUse } from '../utils/lastUse.js';
 import { getMeetingPage } from '../utils/meetingPages.js';
@@ -59,8 +59,7 @@ export function getSuggestedRule(id, { rules, settings, tabLimit }) {
 
   const { id: originalSampleId, description, ...template } = getTemplate(tabLimit ?? stored?.tabLimit?.count ?? DEFAULT_TAB_LIMIT);
   if (!stored) {
-    const flags = { ...getDefaultFlags(settings), ...template.flags };
-    return { rule: { ...template, originalSampleId, flags, enabled: true }, description, isStored: false };
+    return { rule: withDefaultFlags({ ...template, originalSampleId, enabled: true }, settings), description, isStored: false };
   }
 
   const rule = { ...stored, enabled: true };
@@ -131,6 +130,24 @@ export async function getHealthReport({ tabs, rules, settings, hidden = [], tabL
   }
 
   return { tabs: tabs.length, windows: new Set(tabs.map(tab => tab.windowId)).size, suggestions };
+}
+
+/**
+ * Says what each rule template would do now, and changes nothing.
+ *
+ * @param {Object} options
+ * @param {Object} options.settings - Settings of the user, for what a new rule leaves alone
+ * @param {function(Object): Promise<{matches: Object[]}>} options.preview - As for getHealthReport
+ * @returns {Promise<{id: string, action: string, tabs: number}[]>} ID of each template, what it does,
+ *   such as 'close', and with how many tabs
+ */
+export async function getTemplatePreviews({ settings, preview }) {
+  const previews = [];
+  for (const { id, ...template } of getRuleTemplates()) {
+    const { matches } = await preview(withDefaultFlags(template, settings));
+    previews.push({ id, action: template.then[0].type, tabs: matches.length });
+  }
+  return previews;
 }
 
 /** There is one group for each website and window */

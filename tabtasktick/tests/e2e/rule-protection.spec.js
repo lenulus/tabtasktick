@@ -100,7 +100,7 @@ test('a new rule starts with the settings, and keeps what was chosen', async ({ 
   await setSettings(testPage, false, true);
   const dashboard = await openDashboard(context, extensionId, 'rules');
   const openEditor = async () => {
-    await dashboard.click('#addRuleDropdown');
+    await dashboard.click('#addRuleBtn');
     await dashboard.click('#addCustomRuleBtn');
   };
   const pinned = dashboard.getByLabel('Protect pinned tabs');
@@ -134,8 +134,8 @@ test('a new rule starts with the settings, and keeps what was chosen', async ({ 
   await expect(dashboard.locator('.rule-protection')).toHaveText('Protects: tab groups');
 
   // So do templates
-  await dashboard.click('#addRuleDropdown');
-  await dashboard.locator('.dropdown-item', { hasText: 'Close duplicate tabs' }).click();
+  await dashboard.click('#addRuleBtn');
+  await dashboard.locator('.rule-template', { hasText: 'Close duplicate tabs' }).getByRole('button', { name: 'Add' }).click();
   await expect(dashboard.locator('.rule-protection')).toHaveText(['Protects: tab groups', 'Protects: pinned tabs']);
   await dashboard.close();
 });

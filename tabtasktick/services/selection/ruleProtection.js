@@ -43,6 +43,17 @@ export function getDefaultFlags(settings) {
 }
 
 /**
+ * A new rule as it is stored: what it does not say about protections comes from the settings
+ *
+ * @param {Object} rule
+ * @param {Object} settings - As for getDefaultFlags
+ * @returns {Object} A copy of the rule, with `flags`
+ */
+export function withDefaultFlags(rule, settings) {
+  return { ...rule, flags: { ...getDefaultFlags(settings), ...rule.flags } };
+}
+
+/**
  * Why a protection makes no difference for a rule
  *
  * @param {Object} rule - Rule, also of an older version

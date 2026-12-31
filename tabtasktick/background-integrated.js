@@ -11,7 +11,7 @@ import * as ExportImportService from './services/ExportImportService.js';
 import { groupTabs } from './services/execution/groupTabs.js';
 import { getTabStatistics, extractDomain, getDuplicateKey } from './services/selection/selectTabs.js';
 import { isGrouped } from './services/selection/ruleConditions.js';
-import { getDefaultFlags } from './services/selection/ruleProtection.js';
+import { getDefaultFlags, withDefaultFlags } from './services/selection/ruleProtection.js';
 import { measureTabLimit } from './services/selection/tabLimit.js';
 import { getCategoriesForDomain } from './lib/domain-categories.js';
 import { RULES_VERSION, updateOldRules } from './lib/migrate-rules.js';
@@ -31,7 +31,7 @@ import * as RuleResultsService from './services/execution/RuleResultsService.js'
 
 // Import activity formatter for detailed rule execution messages
 import { t, tPlural } from './services/utils/i18n.js';
-import { getHealthReport, getSuggestedRule } from './services/selection/healthReport.js';
+import { getHealthReport, getSuggestedRule, getTemplatePreviews } from './services/selection/healthReport.js';
 import { getSavableUrl } from './services/utils/collectionWindow.js';
 import { formatActionCounts, formatRuleActivityMessage } from './services/utils/activityFormatter.js';
 
@@ -709,6 +709,31 @@ async function getStatistics() {
   return stats;
 }
 
+/**
+ * Frees the memory of tabs that were not used for a while: "Suspend Inactive" in the popup. Active and
+ * playing tabs, and those that are suspended already, are left out by the SuspensionService
+ *
+ * @param {number} windowId - The window of the user
+ * @returns {Promise<number>} How many tabs were suspended
+ */
+async function suspendInactiveTabs(windowId) {
+  const context = await getRuleContext();
+  context.tabs = context.tabs.filter(tab => tab.windowId === windowId);
+  const { totalActions } = await getEngine().runRules([{
+    id: 'temp-suspend-inactive',
+    name: 'Suspend Inactive Tabs',
+    enabled: true,
+    when: {
+      all: [
+        { subject: 'last_access', operator: 'gt', value: '1h' }, // The texts of the popup say "an hour"
+        { subject: 'pinned', operator: 'is', value: false }
+      ]
+    },
+    then: [{ action: 'suspend' }]
+  }], context);
+  return totalActions || 0;
+}
+
 // Get tab info for the current window
 async function getTabInfo() {
   const tabs = await chrome.tabs.query({ currentWindow: true });
@@ -875,11 +900,7 @@ async function checkImmediateTriggers() {
  */
 async function addRule(rule, options) {
   await ensureStateLoaded();
-  const newRule = {
-    ...rule,
-    id: rule.id || generateRuleId(),
-    flags: { ...getDefaultFlags(state.settings), ...rule.flags }
-  };
+  const newRule = withDefaultFlags({ ...rule, id: rule.id || generateRuleId() }, state.settings);
   const used = await changeRules(rules => [
     ...rules,
     { ...newRule, priority: newRule.priority ?? Math.max(0, ...rules.map(r => r.priority || 0)) + 1 }
@@ -980,6 +1001,13 @@ async function createHealthReport({ tabLimit }) {
     preview: rule => getEngine().previewRule(rule, context)
   });
   return { ...report, results, activeRuleIds: state.rules.filter(rule => rule.enabled).map(rule => rule.id) };
+}
+
+/** What each rule template would do now, for the page "Rules Engine" */
+async function previewTemplates() {
+  await ensureStateLoaded();
+  const context = await getRuleContext();
+  return getTemplatePreviews({ settings: state.settings, preview: rule => getEngine().previewRule(rule, context) });
 }
 
 /** Hides a suggestion, or shows it again */
@@ -1203,6 +1231,15 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse(await previewRule(request.rule ?? state.rules.find(r => r.id === String(request.ruleId))));
         break;
           
+      case 'getTemplatePreviews':
+        sendResponse(await previewTemplates());
+        break;
+
+      case 'getRuleResults':
+        await ensureStateLoaded();
+        sendResponse(await RuleResultsService.getResults(state.rules));
+        break;
+
       case 'executeRule':
         const execResult = await executeRule(request.ruleId, 'manual', request.testMode);
         sendResponse(execResult);
@@ -1373,30 +1410,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'suspendInactiveTabs':
-        // Suspend inactive, non-pinned tabs via engine for consistency
-        const engine = getEngine();
-        const tempSuspendRule = {
-          id: 'temp-suspend-inactive',
-          name: 'Suspend Inactive Tabs',
-          enabled: true,
-          when: {
-            all: [
-              { subject: 'active', operator: 'equals', value: false },
-              { subject: 'pinned', operator: 'equals', value: false }
-            ]
-          },
-          then: [{ action: 'suspend' }]
-        };
-        const suspendContext = await buildContextForEngine(await chrome.tabs.query({}), await chrome.windows.getAll());
-        if (request.windowId) {
-          suspendContext.tabs = suspendContext.tabs.filter(t => t.windowId === request.windowId);
-        }
-        // Rule already has pinned: false condition hardcoded
-        const suspendResult = await engine.runRules([tempSuspendRule], suspendContext);
-        sendResponse({
-          success: true,
-          suspended: suspendResult.totalActions || 0
-        });
+        sendResponse({ suspended: await suspendInactiveTabs(request.windowId) });
         break;
 
       case 'moveToWindow':
@@ -1415,8 +1429,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'closeDuplicates':
-        const closedCount = await findAndCloseDuplicates();
-        sendResponse(closedCount);
+        sendResponse(await findAndCloseDuplicates());
         break;
           
       case 'groupByDomain':
@@ -1442,7 +1455,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         break;
 
       case 'getClosedTabs':
-        sendResponse(await ClosedTabsService.getClosedTabs());
+        sendResponse(await ClosedTabsService.getClosedTabs({ since: request.since }));
         break;
 
       case 'reopenClosedTabs': {
@@ -2101,7 +2114,8 @@ async function captureWindow(options) {
  * the oldest.
  *
  * @param {number|null} [windowId] - Only look at the tabs of this window. Default: all windows
- * @returns {Promise<number>} How many tabs were closed
+ * @returns {Promise<{closedCount: number, closedAt: number|undefined}>} How many tabs were closed, and
+ *   the `closedAt` with which they are on the list of closed tabs
  */
 async function findAndCloseDuplicates(windowId = null) {
   await ensureStateLoaded();
@@ -2121,7 +2135,7 @@ async function findAndCloseDuplicates(windowId = null) {
     logActivity('close', formatActionCounts({ 'close-duplicates': closedCount }), 'manual');
   }
 
-  return closedCount;
+  return { closedCount, closedAt: closedBy?.time };
 }
 
 /** Where a snoozed tab comes back, as set on the options page */

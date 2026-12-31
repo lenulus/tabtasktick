@@ -25,8 +25,13 @@ const EDITOR = `
     <input type="checkbox" id="ruleEnabled">
     <button id="saveRuleBtn"></button>
   </div>
-  <div id="rulesList"></div>
-  <div id="rulesEmptyState"></div>`;
+  <div id="rules">
+    <button id="addRuleBtn"></button>
+    <div id="addRulePanel" hidden><ul id="ruleTemplates"></ul></div>
+    <div class="rules-header"></div>
+    <div id="rulesList"></div>
+    <div id="rulesEmptyState"></div>
+  </div>`;
 
 let sent, settings;
 
@@ -36,7 +41,7 @@ beforeEach(() => {
   sent = [];
   settings = { skipPinnedByDefault: true, keepGroupsByDefault: true };
   chrome.runtime.sendMessage = jest.fn(async message => {
-    if (message.action === 'getRules') return [];
+    if (['getRules', 'getRuleResults'].includes(message.action)) return [];
     if (message.action === 'getSettings') return { settings };
     sent.push(JSON.parse(JSON.stringify(message)));
     return { success: true };
@@ -148,11 +153,13 @@ test('conditions about sound say how they count', () => {
   openRuleModal({ id: 'r1', name: 'Rule', enabled: true, when, then: THEN, trigger: TRIGGER });
   const hint = document.querySelector('.condition-hint');
   expect(hint.textContent).toContain('do not count');
-  expect(document.querySelector('.operator-select').selectedOptions[0].textContent).toBe('greater than'); // Not "older than", as for the age
+  expect(document.querySelector('.operator-select').selectedOptions[0].textContent).toBe('more than');
+  expect(document.querySelector('.value-duration-unit').selectedOptions[0].textContent).toBe('minutes');
 
   choose('.subject-select', 'last_sound');
   expect(hint.textContent).toContain('from when it was opened');
-  expect(document.querySelector('.operator-select').selectedOptions[0].textContent).toBe('older than');
+  expect(document.querySelector('.operator-select').selectedOptions[0].textContent).toBe('more than');
+  expect(document.querySelector('.value-duration-unit').selectedOptions[0].textContent).toBe('hours ago');
   choose('.subject-select', 'url');
   expect(hint.textContent).toBe('');
 });

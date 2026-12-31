@@ -191,6 +191,83 @@ describe('a rule with "Is Duplicate" and "Close"', () => {
   });
 });
 
+describe('when the copy in front of the user is closed', () => {
+  const run = options => Dedup.deduplicate({ scope: 'global', strategy: 'oldest', ...options });
+  const inFront = async () => {
+    const { id, focused } = await chrome.windows.getLastFocused();
+    const [active] = await chrome.tabs.query({ windowId: id, active: true });
+    return { windowId: focused ? id : null, tabId: active?.id };
+  };
+
+  /** The oldest copy is in the background window, the user is looking at the other one */
+  async function openInTwoWindows() {
+    const before = openWindow();
+    const [stays] = await openCopies(1, { windowId: before });
+    const current = openWindow();
+    const [closes] = await openCopies(1, { windowId: current });
+    await update(closes, { active: true });
+    return { before, stays, current, closes };
+  }
+
+  test('the one that stays in the same window is shown, and not the tab beside it', async () => {
+    const windowId = openWindow();
+    const [stays] = await openCopies(1, { windowId });
+    await chrome.tabs.create({ windowId, url: 'https://between.test/' });
+    const [closes] = await openCopies(1, { windowId });
+    await openInTwoWindows();
+    await chrome.windows.update(windowId, { focused: true });
+    await update(closes, { active: true });
+
+    await run({ scope: 'per-window' });
+    expect(await inFront()).toEqual({ windowId, tabId: stays });
+  });
+
+  test('the one that stays in another window is shown there', async () => {
+    const { before, stays, closes } = await openInTwoWindows();
+    await run({ dryRun: true });
+    expect((await inFront()).tabId).toBe(closes);
+
+    await run();
+    expect(await inFront()).toEqual({ windowId: before, tabId: stays });
+  });
+
+  test('no window comes to the front while the user works in another program', async () => {
+    const { before, stays } = await openInTwoWindows();
+    for (const { id } of await chrome.windows.getAll()) await chrome.windows.update(id, { focused: false });
+
+    await run();
+    expect((await inFront()).windowId).toBe(null);
+    expect(await chrome.tabs.query({ windowId: before, active: true })).not.toContainEqual(expect.objectContaining({ id: stays }));
+  });
+
+  test('nothing is shown for a copy that is open in a window in the background', async () => {
+    const { closes } = await openInTwoWindows();
+    const reading = openWindow();
+    const [{ id }] = await chrome.tabs.query({ windowId: reading });
+    await update(id, { active: true });
+
+    await run();
+    expect(await openTabs()).not.toContain(closes);
+    expect(await inFront()).toEqual({ windowId: reading, tabId: id });
+  });
+
+  test('the copies are closed even if the other window cannot be shown', async () => {
+    const { stays } = await openInTwoWindows();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    chrome.windows.update = async () => { throw new Error('No window'); };
+
+    await run();
+    expect(await openTabs()).toEqual([stays]);
+  });
+
+  test('nothing is shown if no copy stays', async () => {
+    const { current } = await openInTwoWindows();
+    await run({ strategy: 'none' });
+    expect(await openTabs()).toEqual([]);
+    expect((await inFront()).windowId).toBe(current);
+  });
+});
+
 test('a tab that is only waiting for an answer to "Leave site?" does not count as a copy', async () => {
   const [first, second] = await openCopies(2);
   const openIds = async () => (await chrome.tabs.query({})).filter(tab => tab.url === PAGE).map(tab => tab.id);

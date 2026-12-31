@@ -401,13 +401,7 @@
         <div class="view-header">
           <h1 data-i18n="dashboard_rules_title">Rules Engine</h1>
           <div class="header-actions">
-            <button class="btn btn-secondary" id="testAllRulesBtn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="16 12 12 8 12 16 16 12"></polyline>
-              </svg>
-              <span data-i18n="dashboard_rules_runNow">Run Rules Now</span>
-            </button>
+            <button class="btn btn-secondary" id="testAllRulesBtn" data-i18n="dashboard_rules_testAll">Test All Rules</button>
             <button class="btn btn-danger" id="purgeAllRulesBtn" title="Delete all rules" data-i18n-title="dashboard_rules_purgeAllTitle">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <polyline points="3 6 5 6 21 6"></polyline>
@@ -417,50 +411,30 @@
               </svg>
               <span data-i18n="dashboard_rules_purgeAll">Delete All</span>
             </button>
-            <div class="dropdown">
-              <button class="btn btn-primary dropdown-toggle" id="addRuleDropdown">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <line x1="12" y1="5" x2="12" y2="19"></line>
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>
-                <span data-i18n="dashboard_rules_addRule">Add Rule</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="margin-left: 4px;">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </button>
-              <div class="dropdown-menu" id="addRuleMenu">
-                <button class="dropdown-item" id="addCustomRuleBtn">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                  </svg>
-                  <span data-i18n="dashboard_rules_createCustom">Create Custom Rule</span>
-                </button>
-                <div class="dropdown-divider"></div>
-                <div class="dropdown-header" data-i18n="dashboard_rules_startFromTemplate">Start from template:</div>
-                <!-- Sample rule items will be added here dynamically -->
-                <div id="sampleRuleItems"></div>
-              </div>
-            </div>
+            <button class="btn btn-primary" id="addRuleBtn" aria-expanded="false" aria-controls="addRulePanel" data-i18n="dashboard_rules_addRule">Add Rule</button>
           </div>
         </div>
 
         <div class="rules-container">
+          <!-- Add a rule: a template, or one of the user's own -->
+          <section class="add-rule-panel" id="addRulePanel" aria-labelledby="addRuleTitle" hidden>
+            <div class="add-rule-header">
+              <div>
+                <h2 id="addRuleTitle" data-i18n="dashboard_rules_startFromTemplate">Start from a template</h2>
+                <p data-i18n="dashboard_rules_templatesStartOff">It is added switched off, so that you can look at it first.</p>
+              </div>
+              <button class="btn btn-secondary" id="addCustomRuleBtn" data-i18n="dashboard_rules_createCustom">Write your own rule</button>
+            </div>
+            <ul class="rule-templates" id="ruleTemplates">
+              <!-- Templates will be populated here -->
+            </ul>
+          </section>
+
           <!-- Rules Header with quick actions -->
           <div class="rules-header">
-            <div class="rules-info">
-              <p class="rules-description" data-i18n="dashboard_rules_description">
-                Create automated rules to manage your tabs. Rules execute in order from top to bottom. Drag to reorder.
-              </p>
-              <div class="rules-warning">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                  <line x1="12" y1="9" x2="12" y2="13"></line>
-                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                </svg>
-                <span data-i18n="dashboard_rules_warning">Rules can automatically close or modify tabs. Test rules carefully before enabling them.</span>
-              </div>
-            </div>
+            <p class="rules-description" data-i18n="dashboard_rules_description">
+              Rules run in order from top to bottom. Drag them to change the order.
+            </p>
             <div class="rules-quick-actions">
               <button class="btn btn-sm" id="disableAllRules" data-i18n="dashboard_rules_disableAll">Disable All</button>
               <button class="btn btn-sm" id="enableAllRules" data-i18n="dashboard_rules_enableAll">Enable All</button>
@@ -485,6 +459,13 @@
             <p data-i18n="dashboard_rules_emptyText">Create your first rule to automate tab management, or start from a template.</p>
             <button class="btn btn-primary" id="createFirstRuleBtn" data-i18n="dashboard_rules_addFirst">Add Your First Rule</button>
           </div>
+
+          <p class="rules-more">
+            <span data-i18n="dashboard_rules_moreSuggestions">Not sure what to add? The overview suggests rules for the tabs that you have open.</span>
+            <a href="#overview" class="link-btn" data-i18n="dashboard_nav_overview">Overview</a><br>
+            <span data-i18n="dashboard_rules_moreClosed">Everything that a rule closes stays on the list of closed tabs for 30 days.</span>
+            <a href="#closed" class="link-btn" data-i18n="dashboard_closed_title">Closed Tabs</a>
+          </p>
         </div>
       </div>
 

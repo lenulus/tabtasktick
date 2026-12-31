@@ -54,9 +54,12 @@ export function getSubjectHint(subject) {
   return hints[subject] ?? '';
 }
 
+/** Whether a subject says how long ago something was. Other durations say how long something is or took */
+export const isTimeAgo = subject => subject === 'last_access' || subject === 'last_sound';
+
 /**
  * @param {string} operator - Main name of an operator, such as 'gt'
- * @param {string} [subject] - Subject of the condition: "greater than" is "older than" for the age of a tab
+ * @param {string} [subject] - Subject of the condition: "greater than" is "more than … ago" for the last use
  * @returns {string} The name of an operator. One that is not known stays as it is
  */
 export function getOperatorLabel(operator, subject) {
@@ -78,8 +81,15 @@ export function getOperatorLabel(operator, subject) {
     is: t('dashboard_rules_op_is'),
     isNot: t('dashboard_rules_op_isNot')
   };
-  if (type === 'duration' && subject !== 'time_playing') { // Those say how long ago something was
-    Object.assign(labels, { gt: t('dashboard_rules_op_olderThan'), lt: t('dashboard_rules_op_newerThan') });
+  if (isTimeAgo(subject)) {
+    Object.assign(labels, {
+      gt: t('dashboard_rules_op_moreThanAgo'),
+      gte: t('dashboard_rules_op_atLeastAgo'),
+      lt: t('dashboard_rules_op_lessThanAgo'),
+      lte: t('dashboard_rules_op_atMostAgo')
+    });
+  } else if (type === 'duration') {
+    Object.assign(labels, { gt: t('dashboard_rules_op_moreThan'), lt: t('dashboard_rules_op_lessThan') });
   } else if (type === 'origin' || type === 'meeting') {
     Object.assign(labels, { eq: labels.is, neq: labels.isNot });
   }
@@ -167,9 +177,8 @@ export function describeCondition(condition) {
 
   const { subject, operator, value, not } = condition;
   const type = CONDITION_SUBJECTS[subject]?.type;
-  const description = t('dashboard_rules_condTriple', [
-    getSubjectLabel(subject), getOperatorLabel(operator, subject), describeValue(value, type)
-  ]);
+  const parts = [getSubjectLabel(subject), getOperatorLabel(operator, subject), describeValue(value, type)];
+  const description = isTimeAgo(subject) ? t('dashboard_rules_condAgo', parts) : t('dashboard_rules_condTriple', parts);
   return not ? t('dashboard_rules_condNot', description) : description;
 }
 

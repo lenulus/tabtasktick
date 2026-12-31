@@ -142,19 +142,23 @@
   "popup_saveWindow": { "message": "Save This Window" },
   "popup_collections_label": { "message": "Collections" },
   "popup_tasks_label": { "message": "Tasks" },
-  "popup_stat_allTabs": { "message": "All Tabs" },
+  "popup_stat_tabs": { "message": "Tabs" },
   "popup_stat_groups": { "message": "Groups" },
   "popup_stat_snoozed": { "message": "Snoozed" },
   "popup_stat_duplicates": { "message": "Duplicates" },
   "popup_quickActions": { "message": "Quick Actions" },
+  "popup_closedToday": { "message": "Closed by your rules today" },
+  "popup_closedToday_seeAll": { "message": "See All" },
+  "popup_closedDuplicates_show": { "message": "Show Which" },
+  "popup_closedDuplicates_hide": { "message": "Hide List" },
   "popup_action_closeDuplicates": { "message": "Close Duplicates" },
   "popup_action_groupByDomain": { "message": "Group by Domain" },
   "popup_action_snoozeWindow": { "message": "Snooze Window" },
   "popup_action_suspendInactive": { "message": "Suspend Inactive" },
-  "popup_activeRules": { "message": "Active Rules" },
+  "popup_action_suspendInactive_title": { "message": "Frees the memory of tabs in this window that were not used for an hour. They stay in the tab strip and load again when you open them. Pinned tabs and tabs that play sound are left alone." },
+  "popup_rules": { "message": "Rules" },
   "popup_manageRules_title": { "message": "Manage rules" },
   "popup_manage": { "message": "Manage" },
-  "popup_topDomains": { "message": "Top Domains" },
   "popup_snoozedTabs": { "message": "Snoozed Tabs" },
   "popup_wakeAll_title": { "message": "Wake all snoozed tabs" },
   "popup_wakeAll": { "message": "Wake All" },
@@ -174,7 +178,7 @@
       "active": { "content": "$2", "example": "1" }
     }
   },
-  "popup_rules_empty": { "message": "No active rules" },
+  "popup_rules_empty": { "message": "No rules yet" },
   "popup_domains_empty": { "message": "No domains to display" },
   "popup_snoozed_windowLabel_one": {
     "message": "Window ($count$ tab)",
@@ -297,14 +301,14 @@
   "popup_notify_noSnoozedToRestore": { "message": "No snoozed tabs to restore" },
   "popup_notify_wakeAllFailed": { "message": "Failed to wake snoozed tabs" },
   "popup_notify_suspended_one": {
-    "message": "Suspended $count$ inactive tab",
+    "message": "Suspended $count$ tab that was not used for an hour",
     "placeholders": { "count": { "content": "$1" } }
   },
   "popup_notify_suspended_other": {
-    "message": "Suspended $count$ inactive tabs",
+    "message": "Suspended $count$ tabs that were not used for an hour",
     "placeholders": { "count": { "content": "$1" } }
   },
-  "popup_notify_noInactive": { "message": "No inactive tabs to suspend" },
+  "popup_notify_noInactive": { "message": "No tabs to suspend. Only tabs that were not used for an hour are suspended." },
   "popup_notify_suspendFailed": { "message": "Failed to suspend tabs" },
   "popup_notify_toggleRuleFailed": { "message": "Failed to update rule" },
   "popup_notify_tabRestored": { "message": "Tab restored" },
@@ -1355,14 +1359,60 @@
   "dashboard_history_clear": { "message": "Clear History" },
 
   "dashboard_rules_title": { "message": "Rules Engine" },
-  "dashboard_rules_runNow": { "message": "Run Rules Now" },
   "dashboard_rules_purgeAll": { "message": "Delete All" },
   "dashboard_rules_purgeAllTitle": { "message": "Delete all rules" },
   "dashboard_rules_addRule": { "message": "Add Rule" },
-  "dashboard_rules_createCustom": { "message": "Create Custom Rule" },
-  "dashboard_rules_startFromTemplate": { "message": "Start from template:" },
-  "dashboard_rules_description": { "message": "Create automated rules to manage your tabs. Rules execute in order from top to bottom. Drag to reorder." },
-  "dashboard_rules_warning": { "message": "Rules can automatically close or modify tabs. Test rules carefully before enabling them." },
+  "dashboard_rules_createCustom": { "message": "Write Your Own Rule" },
+  "dashboard_rules_startFromTemplate": { "message": "Start from a template" },
+  "dashboard_rules_templatesStartOff": { "message": "It is added switched off, so that you can look at it first." },
+  "dashboard_rules_addRuleDone": { "message": "Done" },
+  "dashboard_rules_addTemplate": { "message": "Add" },
+  "dashboard_rules_wouldClose_one": {
+    "message": "Would close $count$ tab now",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_wouldClose_other": {
+    "message": "Would close $count$ tabs now",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_wouldGroup_one": {
+    "message": "Would group $count$ tab now",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_wouldGroup_other": {
+    "message": "Would group $count$ tabs now",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_wouldSnooze_one": {
+    "message": "Would snooze $count$ tab now",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_wouldSnooze_other": {
+    "message": "Would snooze $count$ tabs now",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_wouldSuspend_one": {
+    "message": "Would suspend $count$ tab now",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_wouldSuspend_other": {
+    "message": "Would suspend $count$ tabs now",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_rules_added": { "message": "Added" },
+  "dashboard_rules_showRule": { "message": "Show Rule" },
+  "dashboard_rules_wouldDoNothing": { "message": "Nothing to do now" },
+  "dashboard_rules_testRule": { "message": "Test" },
+  "dashboard_rules_runRule": { "message": "Run" },
+  "dashboard_rules_nothingThisWeek": { "message": "Nothing this week yet" },
+  "dashboard_rules_switchedOff": { "message": "Switched off" },
+  "dashboard_rules_thisWeek": {
+    "message": "This week: $results$",
+    "placeholders": { "results": { "content": "$1" } }
+  },
+  "dashboard_rules_moreSuggestions": { "message": "Not sure what to add? The overview suggests rules for the tabs that you have open." },
+  "dashboard_rules_moreClosed": { "message": "Everything that a rule closes stays on the list of closed tabs for 30 days." },
+  "dashboard_rules_description": { "message": "Rules run in order from top to bottom. Drag them to change the order." },
   "dashboard_rules_disableAll": { "message": "Disable All" },
   "dashboard_rules_enableAll": { "message": "Enable All" },
   "dashboard_rules_emptyTitle": { "message": "No Rules Created" },
@@ -2548,6 +2598,10 @@
     "message": "$subject$ $operator$ $value$",
     "placeholders": { "subject": { "content": "$1" }, "operator": { "content": "$2" }, "value": { "content": "$3" } }
   },
+  "dashboard_rules_condAgo": {
+    "message": "$subject$ $operator$ $value$ ago",
+    "placeholders": { "subject": { "content": "$1" }, "operator": { "content": "$2" }, "value": { "content": "$3" } }
+  },
   "dashboard_rules_junctionAll": { "message": "ALL" },
   "dashboard_rules_junctionAny": { "message": "ANY" },
   "dashboard_rules_junctionNone": { "message": "NONE" },
@@ -2592,8 +2646,12 @@
   "dashboard_rules_op_nin": { "message": "not in" },
   "dashboard_rules_op_is": { "message": "is" },
   "dashboard_rules_op_isNot": { "message": "is not" },
-  "dashboard_rules_op_olderThan": { "message": "older than" },
-  "dashboard_rules_op_newerThan": { "message": "newer than" },
+  "dashboard_rules_op_moreThan": { "message": "more than" },
+  "dashboard_rules_op_lessThan": { "message": "less than" },
+  "dashboard_rules_op_moreThanAgo": { "message": "more than" },
+  "dashboard_rules_op_lessThanAgo": { "message": "less than" },
+  "dashboard_rules_op_atLeastAgo": { "message": "at least" },
+  "dashboard_rules_op_atMostAgo": { "message": "at most" },
   "dashboard_rules_builder_ofConditions": { "message": "of the following conditions:" },
   "dashboard_rules_builder_not": { "message": "NOT" },
   "dashboard_rules_builder_notTitle": { "message": "Negate this condition" },
@@ -2608,6 +2666,9 @@
   "dashboard_rules_builder_minutes": { "message": "minutes" },
   "dashboard_rules_builder_hours": { "message": "hours" },
   "dashboard_rules_builder_days": { "message": "days" },
+  "dashboard_rules_builder_minutesAgo": { "message": "minutes ago" },
+  "dashboard_rules_builder_hoursAgo": { "message": "hours ago" },
+  "dashboard_rules_builder_daysAgo": { "message": "days ago" },
   "dashboard_rules_origin_user": { "message": "Opened by user" },
   "dashboard_rules_origin_link": { "message": "Opened from link" },
   "dashboard_rules_origin_redirect": { "message": "Redirect" },
@@ -2655,13 +2716,16 @@
     "message": "(keep $keep$)",
     "placeholders": { "keep": { "content": "$1" } }
   },
-  "dashboard_rules_actionScope": {
-    "message": "[$scope$]",
-    "placeholders": { "scope": { "content": "$1" } }
-  },
-  "dashboard_rules_actionBy": {
-    "message": "by $by$",
-    "placeholders": { "by": { "content": "$1" } }
+  "dashboard_rules_actionKeepOldest": { "message": "(keep the oldest)" },
+  "dashboard_rules_actionKeepNewest": { "message": "(keep the newest)" },
+  "dashboard_rules_actionKeepNone": { "message": "(keep none)" },
+  "dashboard_rules_actionInEachWindow": { "message": "in each window separately" },
+  "dashboard_rules_actionByDomain": { "message": "by domain" },
+  "dashboard_rules_actionByCategory": { "message": "by category" },
+  "dashboard_rules_actionByWindow": { "message": "by window" },
+  "dashboard_rules_actionGroupName": {
+    "message": "as “$name$”",
+    "placeholders": { "name": { "content": "$1" } }
   },
   "dashboard_rules_actionFor": {
     "message": "for $duration$",

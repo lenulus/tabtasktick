@@ -672,10 +672,14 @@ export async function deleteTask(id) {
 /**
  * Get what the extension has closed
  *
+ * @param {Object} [options]
+ * @param {number} [options.since] - Timestamp: only what was closed then or later
  * @returns {Promise<Array>} Closed tabs, the oldest first
  */
-export async function getAllClosedTabs() {
-  return withTransaction(['closedTabs'], 'readonly', tx => getAllFromStore(tx.objectStore('closedTabs')));
+export async function getAllClosedTabs({ since = 0 } = {}) {
+  // The IDs start with the time, so the others are not read
+  const keys = IDBKeyRange.lowerBound(String(since));
+  return withTransaction(['closedTabs'], 'readonly', tx => getAllFromStore(tx.objectStore('closedTabs'), keys));
 }
 
 /**

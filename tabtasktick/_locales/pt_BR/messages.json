@@ -343,8 +343,8 @@
   "popup_tasks_label": {
     "message": "Tarefas"
   },
-  "popup_stat_allTabs": {
-    "message": "Todas as abas"
+  "popup_stat_tabs": {
+    "message": "Abas"
   },
   "popup_stat_groups": {
     "message": "Grupos"
@@ -358,6 +358,18 @@
   "popup_quickActions": {
     "message": "Ações rápidas"
   },
+  "popup_closedToday": {
+    "message": "Fechadas hoje pelas suas regras"
+  },
+  "popup_closedToday_seeAll": {
+    "message": "Ver todas"
+  },
+  "popup_closedDuplicates_show": {
+    "message": "Ver quais"
+  },
+  "popup_closedDuplicates_hide": {
+    "message": "Ocultar lista"
+  },
   "popup_action_closeDuplicates": {
     "message": "Fechar duplicadas"
   },
@@ -370,17 +382,17 @@
   "popup_action_suspendInactive": {
     "message": "Suspender inativas"
   },
-  "popup_activeRules": {
-    "message": "Regras ativas"
+  "popup_action_suspendInactive_title": {
+    "message": "Libera a memória das abas desta janela que estão sem uso há uma hora. Elas continuam na barra de abas e carregam de novo quando você as abre. Abas fixadas e abas com som não são alteradas."
+  },
+  "popup_rules": {
+    "message": "Regras"
   },
   "popup_manageRules_title": {
     "message": "Gerenciar regras"
   },
   "popup_manage": {
     "message": "Gerenciar"
-  },
-  "popup_topDomains": {
-    "message": "Principais domínios"
   },
   "popup_snoozedTabs": {
     "message": "Abas adiadas"
@@ -429,7 +441,7 @@
     }
   },
   "popup_rules_empty": {
-    "message": "Nenhuma regra ativa"
+    "message": "Nenhuma regra ainda"
   },
   "popup_domains_empty": {
     "message": "Nenhum domínio para exibir"
@@ -815,7 +827,7 @@
     "message": "Falha ao despertar abas adiadas"
   },
   "popup_notify_suspended_one": {
-    "message": "$count$ aba inativa suspensa",
+    "message": "$count$ aba suspensa, sem uso há uma hora",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -823,7 +835,7 @@
     }
   },
   "popup_notify_suspended_other": {
-    "message": "$count$ abas inativas suspensas",
+    "message": "$count$ abas suspensas, sem uso há uma hora",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -831,7 +843,7 @@
     }
   },
   "popup_notify_suspended_many": {
-    "message": "$count$ abas inativas suspensas",
+    "message": "$count$ abas suspensas, sem uso há uma hora",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -839,7 +851,7 @@
     }
   },
   "popup_notify_noInactive": {
-    "message": "Nenhuma aba inativa para suspender"
+    "message": "Nenhuma aba para suspender. Só são suspensas as que estão sem uso há uma hora."
   },
   "popup_notify_suspendFailed": {
     "message": "Falha ao suspender abas"
@@ -3903,9 +3915,6 @@
   "dashboard_rules_title": {
     "message": "Motor de regras"
   },
-  "dashboard_rules_runNow": {
-    "message": "Executar regras agora"
-  },
   "dashboard_rules_purgeAll": {
     "message": "Excluir todas"
   },
@@ -3916,16 +3925,153 @@
     "message": "Adicionar regra"
   },
   "dashboard_rules_createCustom": {
-    "message": "Criar regra personalizada"
+    "message": "Escrever sua própria regra"
   },
   "dashboard_rules_startFromTemplate": {
-    "message": "Começar a partir de um modelo:"
+    "message": "Começar com um modelo"
+  },
+  "dashboard_rules_templatesStartOff": {
+    "message": "Ele é adicionado desativado, para que você possa vê-lo primeiro."
+  },
+  "dashboard_rules_addRuleDone": {
+    "message": "Concluir"
+  },
+  "dashboard_rules_addTemplate": {
+    "message": "Adicionar"
+  },
+  "dashboard_rules_wouldClose_one": {
+    "message": "Fecharia $count$ aba agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldClose_many": {
+    "message": "Fecharia $count$ abas agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldClose_other": {
+    "message": "Fecharia $count$ abas agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_one": {
+    "message": "Agruparia $count$ aba agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_many": {
+    "message": "Agruparia $count$ abas agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldGroup_other": {
+    "message": "Agruparia $count$ abas agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_one": {
+    "message": "Adiaria $count$ aba agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_many": {
+    "message": "Adiaria $count$ abas agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSnooze_other": {
+    "message": "Adiaria $count$ abas agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_one": {
+    "message": "Suspenderia $count$ aba agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_many": {
+    "message": "Suspenderia $count$ abas agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_wouldSuspend_other": {
+    "message": "Suspenderia $count$ abas agora",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_added": {
+    "message": "Adicionada"
+  },
+  "dashboard_rules_showRule": {
+    "message": "Ver regra"
+  },
+  "dashboard_rules_wouldDoNothing": {
+    "message": "Nada a fazer agora"
+  },
+  "dashboard_rules_testRule": {
+    "message": "Testar"
+  },
+  "dashboard_rules_runRule": {
+    "message": "Executar"
+  },
+  "dashboard_rules_nothingThisWeek": {
+    "message": "Nada nesta semana ainda"
+  },
+  "dashboard_rules_switchedOff": {
+    "message": "Desativada"
+  },
+  "dashboard_rules_thisWeek": {
+    "message": "Nesta semana: $results$",
+    "placeholders": {
+      "results": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_moreSuggestions": {
+    "message": "Não sabe o que adicionar? A visão geral sugere regras para as abas que você tem abertas."
+  },
+  "dashboard_rules_moreClosed": {
+    "message": "Tudo o que uma regra fecha fica 30 dias na lista de abas fechadas."
   },
   "dashboard_rules_description": {
-    "message": "Crie regras automatizadas para gerenciar suas abas. As regras são executadas em ordem, de cima para baixo. Arraste para reordenar."
-  },
-  "dashboard_rules_warning": {
-    "message": "As regras podem fechar ou modificar abas automaticamente. Teste as regras com cuidado antes de ativá-las."
+    "message": "As regras são executadas em ordem, de cima para baixo. Arraste para mudar a ordem."
   },
   "dashboard_rules_disableAll": {
     "message": "Desativar todas"
@@ -7441,6 +7587,20 @@
       }
     }
   },
+  "dashboard_rules_condAgo": {
+    "message": "$subject$ $operator$ $value$",
+    "placeholders": {
+      "subject": {
+        "content": "$1"
+      },
+      "operator": {
+        "content": "$2"
+      },
+      "value": {
+        "content": "$3"
+      }
+    }
+  },
   "dashboard_rules_junctionAll": {
     "message": "TODAS"
   },
@@ -7567,11 +7727,23 @@
   "dashboard_rules_op_isNot": {
     "message": "não é"
   },
-  "dashboard_rules_op_olderThan": {
+  "dashboard_rules_op_moreThan": {
+    "message": "mais de"
+  },
+  "dashboard_rules_op_lessThan": {
+    "message": "menos de"
+  },
+  "dashboard_rules_op_moreThanAgo": {
     "message": "há mais de"
   },
-  "dashboard_rules_op_newerThan": {
+  "dashboard_rules_op_lessThanAgo": {
     "message": "há menos de"
+  },
+  "dashboard_rules_op_atLeastAgo": {
+    "message": "há pelo menos"
+  },
+  "dashboard_rules_op_atMostAgo": {
+    "message": "há no máximo"
   },
   "dashboard_rules_builder_ofConditions": {
     "message": "das seguintes condições:"
@@ -7613,6 +7785,15 @@
     "message": "horas"
   },
   "dashboard_rules_builder_days": {
+    "message": "dias"
+  },
+  "dashboard_rules_builder_minutesAgo": {
+    "message": "minutos"
+  },
+  "dashboard_rules_builder_hoursAgo": {
+    "message": "horas"
+  },
+  "dashboard_rules_builder_daysAgo": {
     "message": "dias"
   },
   "dashboard_rules_origin_user": {
@@ -7746,18 +7927,31 @@
       }
     }
   },
-  "dashboard_rules_actionScope": {
-    "message": "[$scope$]",
-    "placeholders": {
-      "scope": {
-        "content": "$1"
-      }
-    }
+  "dashboard_rules_actionKeepOldest": {
+    "message": "(manter a mais antiga)"
   },
-  "dashboard_rules_actionBy": {
-    "message": "por $by$",
+  "dashboard_rules_actionKeepNewest": {
+    "message": "(manter a mais recente)"
+  },
+  "dashboard_rules_actionKeepNone": {
+    "message": "(não manter nenhuma)"
+  },
+  "dashboard_rules_actionInEachWindow": {
+    "message": "em cada janela separadamente"
+  },
+  "dashboard_rules_actionByDomain": {
+    "message": "por domínio"
+  },
+  "dashboard_rules_actionByCategory": {
+    "message": "por categoria"
+  },
+  "dashboard_rules_actionByWindow": {
+    "message": "por janela"
+  },
+  "dashboard_rules_actionGroupName": {
+    "message": "como “$name$”",
     "placeholders": {
-      "by": {
+      "name": {
         "content": "$1"
       }
     }
