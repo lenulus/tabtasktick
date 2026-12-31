@@ -306,6 +306,28 @@ test.describe('Dashboard', () => {
     await dashboard.close();
   });
 
+  test('the charts show their numbers when the mouse is on them', async ({ testPage, context, extensionId }) => {
+    const { windowId } = await openTabs(testPage, ['/one']);
+    const dashboard = await openDashboard(context, extensionId, 'overview');
+    const errors = [];
+    dashboard.on('pageerror', error => errors.push(error.message));
+
+    for (const id of ['activityChart', 'domainsChart']) {
+      await expect(async () => { // The charts move down while the page is loading
+        const position = await dashboard.evaluate(id => {
+          const { x, y } = window.Chart.getChart(id).getDatasetMeta(0).data[0].tooltipPosition(true);
+          return { x, y };
+        }, id);
+        await dashboard.hover('h1:visible');
+        await dashboard.hover(`#${id}`, { position });
+        await expect.poll(() => dashboard.evaluate(id => window.Chart.getChart(id).tooltip.opacity, id), { timeout: 1000 }).toBe(1);
+      }).toPass({ timeout: 10000 });
+    }
+    expect(errors).toEqual([]);
+    await dashboard.close();
+    await testPage.evaluate(id => chrome.windows.remove(id), windowId);
+  });
+
   test('Top Domains says so if there is no website to show', async ({ testPage, context, extensionId }) => {
     const dashboard = await openDashboard(context, extensionId, 'overview');
     await expect(dashboard.locator('#domainsEmpty')).toBeVisible();

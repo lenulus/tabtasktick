@@ -5,7 +5,7 @@ export default [
     ignores: [
       'node_modules/**',
       'coverage/**',
-      '*.min.js',
+      '**/*.min.js', // Not ours: "--fix" has broken one before
       'vendor/**',
       'dist/**',
       'build/**',
@@ -171,15 +171,6 @@ export default [
           message: '🚨 FORBIDDEN: require() is not allowed in ES modules. Use static imports.'
         }
       ]
-    }
-  },
-  // Chart.js is minified vendor code - disable all rules
-  {
-    files: ['lib/chart.min.js'],
-    rules: {
-      'no-var': 'off',
-      'no-undef': 'off',
-      'no-restricted-syntax': 'off'
     }
   },
   // i18n guardrail - flag hardcoded user-facing strings in UI surfaces.
