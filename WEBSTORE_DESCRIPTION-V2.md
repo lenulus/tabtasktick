@@ -2,7 +2,7 @@
 
 The store shows plain text, without headings, bold text or tables. The blocks below can be pasted as they are.
 
-The translations ([de](./WEBSTORE_DESCRIPTION-V2-de.md), [es](./WEBSTORE_DESCRIPTION-V2-es.md), [fr](./WEBSTORE_DESCRIPTION-V2-fr.md), [ja](./WEBSTORE_DESCRIPTION-V2-ja.md), [ko](./WEBSTORE_DESCRIPTION-V2-ko.md), [pt_BR](./WEBSTORE_DESCRIPTION-V2-pt_BR.md)) still have the text for 1.4.13.
+The translations have the same text: [de](./WEBSTORE_DESCRIPTION-V2-de.md), [es](./WEBSTORE_DESCRIPTION-V2-es.md), [fr](./WEBSTORE_DESCRIPTION-V2-fr.md), [ja](./WEBSTORE_DESCRIPTION-V2-ja.md), [ko](./WEBSTORE_DESCRIPTION-V2-ko.md), [pt_BR](./WEBSTORE_DESCRIPTION-V2-pt_BR.md). The headlines of the pictures are in `tabtasktick/scripts/screenshots/fixtures.mjs`.
 
 ## Title
 
@@ -97,7 +97,7 @@ Read the code, report a problem or suggest something: https://github.com/lenulus
 
 ## Pictures
 
-`npm run screenshots -- --locale=en` in `tabtasktick/` makes them in `tabtasktick/screenshots/en/`, 1280 x 800 pixels. The store shows five at most. See [the README of the script](./tabtasktick/scripts/screenshots/README.md).
+`npm run screenshots` in `tabtasktick/` makes them in `tabtasktick/screenshots/<locale>/`, 1280 x 800 pixels, in all languages. The store shows five at most. See [the README of the script](./tabtasktick/scripts/screenshots/README.md).
 
 | File | Headline |
 |---|---|

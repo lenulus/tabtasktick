@@ -1,105 +1,90 @@
-# TabTaskTick — Chrome Web Store Listing (V2, Deutsch)
+# Chrome Web Store: German
 
-> AI-übersetzt aus [`WEBSTORE_DESCRIPTION-V2.md`](./WEBSTORE_DESCRIPTION-V2.md).
-> **Vor Veröffentlichung im Chrome Web Store von einem Muttersprachler prüfen lassen.**
+Translated from [`WEBSTORE_DESCRIPTION-V2.md`](./WEBSTORE_DESCRIPTION-V2.md) by a model. Have a native speaker read it before it goes to the store.
 
----
+## Title
 
-## Listing-Metadaten
-
-**Titel:**
-```
+```text
 TabTaskTick: Tab- & Aufgabenmanager
 ```
 
-**Kurzbeschreibung** (≤ 132 Zeichen):
+## Short description
+
+```text
+Tab-Manager mit Regeln: Duplikate und vergessene Tabs schließen, den Rest gruppieren oder schlummern. Nur lokal, ohne Konto.
 ```
-Tab-Manager mit integrierten Aufgaben, Kanban, automatischer Gruppierung und Schlummerfunktion. Nur lokal, kein Konto, kein Tracking. Für GTD entwickelt.
+
+## Long description
+
+```text
+Zu viele Tabs? TabTaskTick zeigt Ihnen, was wegkann, und seine Regeln sorgen dafür, dass es so bleibt.
+
+Öffnen Sie es und sehen Sie, was sich angesammelt hat: dreimal dieselbe Seite, übrig gebliebene Meeting-Seiten, KI-Chats von letzter Woche, Artikel, zu denen Sie nie gekommen sind. Zu jedem Punkt können Sie sich ansehen, um welche Tabs es geht. Räumen Sie dann nur dieses Mal auf, oder aktivieren Sie die Regel, und es passiert von selbst. Doch anders überlegt? „Rückgängig“ bringt die Tabs zurück.
+
+Alles bleibt auf Ihrem Computer. Kein Konto, kein Tracking, kostenlos und Open Source.
+
+
+REGELN, DIE FÜR SIE AUFRÄUMEN
+
+• Duplikate schließen, in jedem Fenster für sich oder überall. Dieselbe Seite kann in zwei Fenstern offen bleiben, wenn Sie das möchten.
+• Höchstens 100 Tabs behalten, oder eine andere Zahl. Sind es mehr, werden nur so viele geschlossen wie nötig, und zwar zuerst die, die Sie am längsten nicht benutzt haben.
+• Die Seiten schließen, die Google Meet, Zoom und Teams nach einem Anruf zurücklassen.
+• KI-Chats schließen, die Sie eine Woche lang nicht geöffnet haben. Die Chats selbst bleiben in Ihrem Konto.
+• Videos und andere Medien schließen, wenn Sie sie einen Tag lang nicht mehr benutzt haben.
+• Tabs nach Website gruppieren.
+• Ungelesene Artikel bis zum Wochenende schlummern lassen.
+• Tabs aussetzen, die Sie einen Tag lang nicht benutzt haben, um Speicher freizugeben.
+
+Beginnen Sie mit einer von 15 fertigen Regeln, oder bauen Sie eine eigene aus 20 Bedingungen: Website, Kategorie, Alter, letzte Benutzung, letzter Ton, Tab-Gruppe und mehr. Testen Sie eine Regel, bevor Sie sie aktivieren, und sehen Sie, welche Tabs sie ändern würde.
+
+
+SIE BEHALTEN DIE KONTROLLE
+
+• Keine Regel läuft, bevor Sie sie aktivieren.
+• Neue Regeln lassen Ihre angehefteten Tabs und Tab-Gruppen in Ruhe. Das können Sie für jede Regel ändern.
+• Jeder Tab, den eine Regel schließt, steht 30 Tage lang in einer Liste, mit dem Grund. Ein Klick öffnet ihn wieder, in seinem alten Fenster und seiner Tab-Gruppe.
+• Jede Regel sagt Ihnen, was sie diese Woche getan hat.
+
+
+EIN KLICK IM POPUP
+
+Duplikate schließen, Tabs nach Website gruppieren, einen Tab oder ein ganzes Fenster schlummern lassen, aussetzen, was Sie eine Stunde lang nicht benutzt haben, oder das Fenster für später speichern.
+
+
+NICHT JETZT? SCHLUMMERN LASSEN
+
+Schicken Sie einen Tab oder ein ganzes Fenster weg. Es kommt morgen früh zurück, am Montag, oder wann immer Sie wollen.
+
+
+SICHERUNGEN
+
+Sichern Sie jede Stunde, jeden Tag oder jede Woche in Ihren Download-Ordner. Stellen Sie alles wieder her, nur die fehlenden Tabs, oder nur Ihre Regeln und Einstellungen, zum Beispiel auf einem anderen Computer.
+
+
+AUSSERDEM DABEI
+
+• Sammlungen: ein Fenster mit seinen Tabs, Gruppen und Notizen speichern und später wieder öffnen.
+• Aufgaben: eine To-do-Liste und ein Board, verknüpft mit den Tabs, die Sie dafür brauchen.
+• Ein Dashboard, um Tabs in allen Fenstern auf einmal zu durchsuchen, zu sortieren, zu verschieben und zu schließen.
+• Helles und dunkles Design, und sieben Sprachen.
+
+
+PRIVAT VON ANFANG AN
+
+• Ihre Daten werden in Ihrem Browser gespeichert und nie irgendwohin gesendet.
+• TabTaskTick sieht die Titel und Adressen Ihrer Tabs, nicht den Inhalt der Seiten.
+• Tabs, die Sie im Inkognitomodus öffnen, kommen nie auf die Liste der geschlossenen Tabs.
+
+
+TASTENKOMBINATIONEN
+
+Strg+Umschalt+S (Mac: Cmd+Umschalt+S): aktuellen Tab schlummern lassen
+Alt+Umschalt+G: Tabs nach Website gruppieren
+Alt+Umschalt+D: Duplikate schließen
+Ändern können Sie sie unter chrome://extensions/shortcuts
+
+
+OPEN SOURCE
+
+Code lesen, ein Problem melden oder etwas vorschlagen: https://github.com/lenulus/tabtasktick
 ```
-
----
-
-## Lange Beschreibung
-
-**Schluss mit Tab-Hortung. Arbeite mit Zuversicht.**
-
-TabTaskTick ist ein Tab-Manager mit integrierter To-do-Liste. Speichere ganze Fenster, hänge Aufgaben und Notizen an die Tabs, an denen du tatsächlich arbeitest, schlummere, was du gerade nicht brauchst, und lass Regeln das Aufräumen übernehmen — alles wird lokal in deinem Browser gespeichert. Kein Konto. Keine Cloud. Kein Tracking.
-
-### Für wen ist das?
-
-*   **Forschende**, die mit über 100 Tabs jonglieren und sich keine verlorene Quelle leisten können.
-*   **Entwickler**, die den ganzen Tag zwischen Projekten wechseln.
-*   **GTD-Anwender**, die einen echten wöchentlichen Review pflegen.
-
----
-
-### 📁 Ein Fenster zu schließen sollte nicht bedeuten, die Arbeit darin zu verlieren.
-**Sammlungen** speichern ein ganzes Fenster — URLs, Notizen und Aufgaben — als einen benannten Arbeitsbereich.
-*   **Ein-Klick-Wiederherstellung** bringt ein ganzes Projekt genau so zurück, wie du es verlassen hast.
-*   **Kontext bleibt erhalten**, nicht nur Lesezeichen: Notizen und Aufgaben kommen mit zurück.
-*   **Teilbar** — exportiere eine Sammlung, um einer Kollegin dein Recherche-Paket zu übergeben.
-*   Schließe Fenster bedenkenlos. Alles liegt sicher in deiner lokalen Datenbank.
-
-### ✓ Du benutzt Tabs als To-do-Liste. Sie sind dafür ungeeignet.
-**Aufgaben und Notizen** lassen dich echte To-dos und Kontext an einen Tab oder eine ganze Sammlung hängen — damit du auch drei Wochen später noch weißt, *warum* du ihn behalten hast.
-*   **Kanban-Board** im Dashboard, um alles im Blick zu behalten.
-*   Deine To-dos leben dort, wo die Arbeit lebt — mit der URL noch dran.
-
-### 🤖 Dein Browser sollte nicht ständig betreut werden müssen.
-Die **Regel-Engine** hält automatisch Ordnung.
-*   **Automatisches Gruppieren** nach Domain oder eigenen Kriterien.
-*   **Deduplizierung** — finde und schließe doppelte Tabs, global oder pro Fenster.
-*   **Intelligentes Schlummern** — lass einen Tab oder ein ganzes Fenster jetzt verschwinden und später zurückkehren („bis morgen früh schlummern").
-*   **Speicher-Auslagerung** inaktiver Tabs, damit Chrome schnell bleibt.
-
-### 📊 200 Tabs in 5 Fenstern? Sieh alles auf einen Blick.
-Das **Dashboard** gibt dir die Vogelperspektive.
-*   Übersichtsstatistiken, Top-Domains und ein Protokoll der letzten Aktionen – deiner eigenen und der deiner Regeln.
-*   Massenaktionen — auswählen, verschieben, schließen oder gruppieren über alle Fenster hinweg.
-
-### 💾 Verliere nie wieder eine Session.
-*   Exportiere deine vollständige Session oder ein einzelnes Fenster als **JSON, CSV oder Markdown**.
-*   **Geplante Sicherungen** mit Aufbewahrungsrichtlinie.
-*   Stelle ein Fenster oder alles aus einer beliebigen Sicherungsdatei wieder her.
-
----
-
-### 🛡️ Warum „nur lokal" wichtig ist
-
-Die häufigste Beschwerde über Cloud-Tab-Manager lautet: „Sie haben mich gezwungen, ein Konto anzulegen, und jetzt sind meine Daten Geiseln." TabTaskTick ist genau umgekehrt gebaut.
-
-| | **TabTaskTick** | Toby / Workona |
-|---|---|---|
-| Wo deine Daten liegen | Dein Browser (lokal) | Deren Cloud |
-| Konto erforderlich | Nein | Ja |
-| Funktioniert offline | Ja | Eingeschränkt |
-| Tracking | Keines | Analytics |
-| Open Source | Ja (MIT) | Nein |
-| Preis | Kostenlos | Freemium / Bezahlschranke |
-
-Alle Daten — Sammlungen, Aufgaben, Regeln, Historie — werden lokal in deinem Browser (IndexedDB) gespeichert. Wir senden sie nirgendwohin.
-
----
-
-### ⌨️ Tastenkürzel
-
-Hier leben die Power-User:
-*   **Strg/Cmd + Umschalt + S** — aktuellen Tab schnell zurückstellen
-*   **Alt + Umschalt + G** — alle Tabs nach Domain gruppieren
-*   **Alt + Umschalt + D** — doppelte Tabs schließen
-
-Belege sie unter `chrome://extensions/shortcuts` neu.
-
----
-
-### 🔓 Open Source auf GitHub
-
-TabTaskTick ist MIT-lizenziert und vollständig offen. Lies den Code, melde ein Issue oder trage bei:
-**https://github.com/lenulus/tabtasktick**
-
----
-
-**Übernimm heute wieder die Kontrolle über deinen Browser.**
-
-*Version 1.4.13*
-*Open Source (MIT) | Lokale Speicherung | Datenschutz im Fokus*

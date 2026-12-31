@@ -209,6 +209,16 @@ export const CONTENT = {
         notes: 'Dieses Quartal aus dem Umfang gestrichen — für den Q4-Push erneut prüfen.',
       },
     ],
+    headlines: {
+      health: 'Sehen, was wegkann. Den Rest macht eine Regel',
+      rules: 'Regeln räumen auf und sagen, was sie getan haben',
+      tabLimit: 'Zu viele Tabs? Die vergessenen gehen zuerst',
+      closed: 'Aus Versehen zu? 30 Tage lang wieder öffnen',
+      popup: 'Aufräumen mit einem Klick',
+      tasks: 'Aus Tabs werden Aufgaben',
+      collections: 'Fenster speichern, später wieder öffnen',
+      snooze: 'Nicht jetzt? Bis morgen schlummern lassen',
+    },
   },
 
   es: {
@@ -299,6 +309,16 @@ export const CONTENT = {
         notes: 'Fuera del alcance este trimestre — retomar para el impulso de Q4.',
       },
     ],
+    headlines: {
+      health: 'Mira qué sobra y deja el resto a una regla',
+      rules: 'Las reglas ordenan por ti y dicen qué hicieron',
+      tabLimit: '¿Demasiadas pestañas? Cierra las olvidadas',
+      closed: '¿Cerrada por error? Reábrela durante 30 días',
+      popup: 'Toda la limpieza, a un clic',
+      tasks: 'Convierte pestañas en tareas',
+      collections: 'Guarda una ventana y ábrela más tarde',
+      snooze: '¿Ahora no? Posponla hasta mañana',
+    },
   },
 
   fr: {
@@ -389,6 +409,16 @@ export const CONTENT = {
         notes: 'Retiré du périmètre ce trimestre — à revoir pour la poussée du T4.',
       },
     ],
+    headlines: {
+      health: 'Voyez ce qui est de trop, une règle s’en charge',
+      rules: 'Les règles rangent et disent ce qu’elles ont fait',
+      tabLimit: 'Trop d’onglets ? Fermez ceux que vous oubliez',
+      closed: 'Fermé par erreur ? Rouvrez-le pendant 30 jours',
+      popup: 'Tout le rangement en un clic',
+      tasks: 'Transformez vos onglets en tâches',
+      collections: 'Enregistrez une fenêtre, rouvrez-la plus tard',
+      snooze: 'Pas maintenant ? Reportez-le à demain',
+    },
   },
 
   ja: {
@@ -479,6 +509,16 @@ export const CONTENT = {
         notes: '今四半期はスコープ外に — Q4 の施策で再検討。',
       },
     ],
+    headlines: {
+      health: '不要なタブがわかる。あとはルールにおまかせ',
+      rules: 'ルールが片付け、何をしたかも教えます',
+      tabLimit: 'タブが多すぎる？ 忘れたタブから閉じます',
+      closed: '間違って閉じた？ 30日以内なら開き直せます',
+      popup: '片付けはワンクリックで',
+      tasks: 'タブをタスクに',
+      collections: 'ウィンドウを保存して、あとでまた開く',
+      snooze: '今じゃない？ 明日までスヌーズ',
+    },
   },
 
   ko: {
@@ -569,6 +609,16 @@ export const CONTENT = {
         notes: '이번 분기 범위에서 제외 — Q4 푸시 때 재검토.',
       },
     ],
+    headlines: {
+      health: '정리할 탭을 확인하고, 나머지는 규칙에 맡기세요',
+      rules: '규칙이 대신 정리하고, 한 일을 알려 줍니다',
+      tabLimit: '탭이 너무 많나요? 잊은 탭부터 닫습니다',
+      closed: '실수로 닫았나요? 30일 안에 다시 여세요',
+      popup: '클릭 한 번으로 정리 끝',
+      tasks: '탭을 작업으로',
+      collections: '창을 저장하고 나중에 다시 열기',
+      snooze: '지금은 아닌가요? 내일까지 미루세요',
+    },
   },
 
   pt_BR: {
@@ -659,6 +709,16 @@ export const CONTENT = {
         notes: 'Fora do escopo neste trimestre — revisitar no push do Q4.',
       },
     ],
+    headlines: {
+      health: 'Veja o que sobra e deixe o resto com uma regra',
+      rules: 'As regras arrumam por você e dizem o que fizeram',
+      tabLimit: 'Abas demais? Feche as esquecidas',
+      closed: 'Fechou sem querer? Reabra em até 30 dias',
+      popup: 'Toda a limpeza a um clique',
+      tasks: 'Transforme abas em tarefas',
+      collections: 'Salve uma janela e abra de novo depois',
+      snooze: 'Agora não? Adie até amanhã',
+    },
   },
 };
 

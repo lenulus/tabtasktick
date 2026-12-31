@@ -111,6 +111,26 @@ async function pngSize(file) {
 // The pictures
 // ---------------------------------------------------------------------------
 
+class MissingTextsError extends Error {}
+
+/**
+ * Rarely, Chrome gives a page of the extension none of its texts, and the page shows their names, such as
+ * "dashboard_nav_overview". It was seen in 4 of 140 runs, and the cause is not known.
+ */
+async function checkTexts(page) {
+  const found = await page.evaluate(() => {
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const text = texts.currentNode.data.trim();
+      if (/^[a-z][A-Za-z]*(_[A-Za-z0-9]+)+$/.test(text)) {
+        return { text, locale: chrome.i18n.getMessage('@@ui_locale'), now: chrome.i18n.getMessage(text) };
+      }
+    }
+    return null;
+  });
+  if (found) throw new MissingTextsError(`Chrome did not give the page its texts: ${JSON.stringify(found)}`);
+}
+
 /** Opens a page of the dashboard */
 async function openDashboard({ ctx, extId }, view, { colorScheme = 'light', size = DASHBOARD, ready }) {
   const page = await ctx.newPage();
@@ -118,6 +138,7 @@ async function openDashboard({ ctx, extId }, view, { colorScheme = 'light', size
   await page.emulateMedia({ colorScheme });
   await page.goto(`chrome-extension://${extId}/dashboard/dashboard.html#${view}`);
   await page.locator(ready).first().waitFor({ timeout: 15000 });
+  await checkTexts(page);
   return page;
 }
 
@@ -125,6 +146,7 @@ async function openDashboard({ ctx, extId }, view, { colorScheme = 'light', size
 async function shoot(page) {
   await page.mouse.move(0, 0); // Nothing is under the mouse
   await sleep(SETTLE_MS);
+  await checkTexts(page);
   const image = await page.screenshot();
   await page.close();
   return image;
@@ -279,10 +301,11 @@ async function runLocale(locale, composer) {
         `--load-extension=${build}`,
         '--no-sandbox',
         '--disable-dev-shm-usage',
-        `--lang=${locale}`, // no-op on mac/win, helps chrome.i18n on Linux
+        `--lang=${locale.replace('_', '-')}`,
         '--window-size=1320,920', // larger than viewport so headful can't clamp
         ...websites.args,
       ],
+      env: { ...process.env, LANGUAGE: locale }, // On Linux, Chrome then writes dates in this language
       serviceWorkers: 'allow',
       viewport: DASHBOARD,
       deviceScaleFactor: 2,
@@ -332,7 +355,13 @@ async function main() {
   try {
     const composer = await browser.newPage({ viewport: PICTURE });
     for (const loc of locales) {
-      summary[loc] = await runLocale(loc, composer);
+      try {
+        summary[loc] = await runLocale(loc, composer);
+      } catch (error) {
+        if (!(error instanceof MissingTextsError)) throw error;
+        console.log(`  ✗ ${error.message}. Starting this language again.`);
+        summary[loc] = await runLocale(loc, composer);
+      }
     }
   } finally {
     await browser.close();

@@ -3,7 +3,7 @@
     "message": "TabTaskTick: Gestor de pestañas y tareas"
   },
   "appDesc": {
-    "message": "Gestor de pestañas con reglas: cierra duplicados y olvidadas, agrupa y pospone el resto. Todo en tu equipo, sin cuenta."
+    "message": "Gestor de pestañas con reglas: cierra las duplicadas y olvidadas, agrupa y pospone el resto. Todo en tu ordenador, sin cuenta."
   },
   "cmd_quickSnooze": {
     "message": "Posponer rápido la pestaña actual"

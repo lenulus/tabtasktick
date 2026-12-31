@@ -1,105 +1,90 @@
-# TabTaskTick — Chrome Web Store Listing (V2, Français)
+# Chrome Web Store: French
 
-> Traduit par IA depuis [`WEBSTORE_DESCRIPTION-V2.md`](./WEBSTORE_DESCRIPTION-V2.md).
-> **À faire relire par un locuteur natif avant publication sur le Chrome Web Store.**
+Translated from [`WEBSTORE_DESCRIPTION-V2.md`](./WEBSTORE_DESCRIPTION-V2.md) by a model. Have a native speaker read it before it goes to the store.
 
----
+## Title
 
-## Métadonnées de la fiche
-
-**Titre :**
-```
+```text
 TabTaskTick : Gestionnaire d'onglets et de tâches
 ```
 
-**Description courte** (≤ 132 caractères) :
+## Short description
+
+```text
+Gestionnaire d'onglets à règles : ferme les doublons et les oubliés, groupe et reporte le reste. Tout reste en local, sans compte.
 ```
-Gestionnaire d'onglets avec tâches intégrées, Kanban, regroupement automatique et report. Local uniquement, sans compte, sans suivi. Conçu pour GTD.
+
+## Long description
+
+```text
+Trop d'onglets ? TabTaskTick vous montre ceux qui sont de trop, et ses règles font en sorte que ça dure.
+
+Ouvrez-le et voyez ce qui s'est accumulé : la même page trois fois, des pages de réunion restées ouvertes, des chats d'IA de la semaine dernière, des articles que vous n'avez jamais lus. Pour chaque point, vous pouvez voir de quels onglets il s'agit. Ensuite, rangez juste cette fois, ou activez la règle et laissez-la faire. Vous changez d'avis ? « Annuler » ramène les onglets.
+
+Tout reste sur votre ordinateur. Sans compte, sans suivi, gratuit et open source.
+
+
+DES RÈGLES QUI RANGENT POUR VOUS
+
+• Fermez les doublons, dans chaque fenêtre ou partout. La même page peut rester ouverte dans deux fenêtres si vous le souhaitez.
+• Gardez au plus 100 onglets, ou un autre nombre. S'il y en a plus, seuls ceux qui sont en trop sont fermés, en commençant par ceux que vous n'avez pas utilisés depuis le plus longtemps.
+• Fermez les pages que Google Meet, Zoom et Teams laissent derrière eux après un appel.
+• Fermez les chats d'IA que vous n'avez pas ouverts depuis une semaine. Les chats eux-mêmes restent dans votre compte.
+• Fermez les vidéos et autres médias un jour après avoir cessé de les utiliser.
+• Regroupez les onglets par site web.
+• Reportez les articles non lus au week-end.
+• Suspendez les onglets que vous n'avez pas utilisés depuis un jour, pour libérer de la mémoire.
+
+Commencez avec l'une des 15 règles prêtes à l'emploi, ou créez la vôtre à partir de 20 conditions : site web, catégorie, âge, dernière utilisation, dernier son, groupe d'onglets, etc. Testez une règle avant de l'activer et voyez quels onglets elle modifierait.
+
+
+VOUS GARDEZ LE CONTRÔLE
+
+• Aucune règle ne s'exécute avant que vous ne l'activiez.
+• Les nouvelles règles ne touchent ni à vos onglets épinglés ni à vos groupes d'onglets. Vous pouvez le changer pour chaque règle.
+• Chaque onglet fermé par une règle figure dans une liste pendant 30 jours, avec la raison. Rouvrez-le en un clic, dans son ancienne fenêtre et son ancien groupe.
+• Chaque règle vous dit ce qu'elle a fait cette semaine.
+
+
+UN CLIC DANS LE POPUP
+
+Fermez les doublons, regroupez les onglets par site web, reportez un onglet ou une fenêtre entière, suspendez ce que vous n'avez pas utilisé depuis une heure, ou enregistrez la fenêtre pour plus tard.
+
+
+PAS MAINTENANT ? REPORTEZ
+
+Mettez de côté un onglet ou une fenêtre entière : il revient demain matin, lundi, ou quand vous le décidez.
+
+
+SAUVEGARDES
+
+Sauvegardez chaque heure, chaque jour ou chaque semaine dans votre dossier Téléchargements. Restaurez tout, seulement les onglets manquants, ou seulement vos règles et paramètres, par exemple sur un autre ordinateur.
+
+
+ÉGALEMENT INCLUS
+
+• Collections : enregistrez une fenêtre avec ses onglets, groupes et notes, et rouvrez-la plus tard.
+• Tâches : une liste et un tableau, liés aux onglets dont vous avez besoin.
+• Un tableau de bord pour chercher, trier, déplacer et fermer les onglets de toutes les fenêtres à la fois.
+• Mode clair et mode sombre, et sept langues.
+
+
+PRIVÉ DÈS LE DÉPART
+
+• Vos données sont enregistrées dans votre navigateur et ne sont jamais envoyées ailleurs.
+• TabTaskTick voit les titres et les adresses de vos onglets, pas le contenu des pages.
+• Les onglets ouverts en navigation privée n'apparaissent jamais dans la liste des onglets fermés.
+
+
+RACCOURCIS CLAVIER
+
+Ctrl+Maj+S (Mac : Cmd+Maj+S) : reporter l'onglet actuel
+Alt+Maj+G : regrouper les onglets par site web
+Alt+Maj+D : fermer les doublons
+Vous pouvez les changer dans chrome://extensions/shortcuts
+
+
+OPEN SOURCE
+
+Lisez le code, signalez un problème ou proposez une idée : https://github.com/lenulus/tabtasktick
 ```
-
----
-
-## Description longue
-
-**Arrêtez d'accumuler les onglets. Travaillez en confiance.**
-
-TabTaskTick est un gestionnaire d'onglets avec une liste de tâches intégrée. Enregistrez des fenêtres entières, attachez des tâches et des notes aux onglets sur lesquels vous travaillez vraiment, reportez ce dont vous n'avez pas besoin pour l'instant, et laissez les règles maintenir l'ordre — tout est stocké localement dans votre navigateur. Pas de compte. Pas de cloud. Pas de suivi.
-
-### Pour qui
-
-*   **Chercheurs** qui jonglent avec plus de 100 onglets et ne peuvent se permettre de perdre une source.
-*   **Développeurs** qui changent de contexte entre projets toute la journée.
-*   **Praticiens de GTD** qui font de vraies revues hebdomadaires.
-
----
-
-### 📁 Fermer une fenêtre ne devrait pas signifier perdre le travail qu'elle contient.
-Les **Collections** enregistrent une fenêtre entière — URLs, notes et tâches — comme un espace de travail nommé.
-*   **Restauration en un clic** : un projet entier revient exactement comme vous l'avez laissé.
-*   **Contexte préservé**, pas seulement les favoris : les notes et tâches reviennent aussi.
-*   **Partageable** — exportez une Collection pour transmettre votre dossier de recherche à un collègue.
-*   Fermez les fenêtres librement. Tout est en sécurité dans votre base de données locale.
-
-### ✓ Vous utilisez les onglets comme liste de choses à faire. Ils sont mauvais pour ça.
-Les **Tâches et Notes** vous permettent d'attacher de vraies tâches et du contexte à un onglet ou à toute une Collection — pour que trois semaines plus tard, vous sachiez encore *pourquoi* vous l'aviez gardé.
-*   **Tableau Kanban** dans le tableau de bord pour voir tout ce qui est en cours.
-*   Vos tâches vivent là où le travail vit, avec l'URL toujours attachée.
-
-### 🤖 Votre navigateur ne devrait pas avoir besoin d'être surveillé.
-Le **moteur de règles** maintient tout en ordre automatiquement.
-*   **Regroupement automatique** par domaine ou critères personnalisés.
-*   **Déduplication** — trouvez et fermez les onglets dupliqués, globalement ou par fenêtre.
-*   **Report intelligent** — faites disparaître un onglet ou une fenêtre entière maintenant pour qu'ils reviennent plus tard (« reporter à demain matin »).
-*   **Mise en veille mémoire** des onglets inactifs pour garder Chrome rapide.
-
-### 📊 200 onglets dans 5 fenêtres ? Voyez tout d'un coup.
-Le **tableau de bord** vous donne la vue d'ensemble.
-*   Statistiques générales, principaux domaines et journal de vos dernières actions et de celles de vos règles.
-*   Actions en masse — sélectionnez, déplacez, fermez ou groupez des onglets sur toutes les fenêtres à la fois.
-
-### 💾 Ne perdez plus jamais une session.
-*   Exportez votre session complète ou une seule fenêtre en **JSON, CSV ou Markdown**.
-*   **Sauvegardes planifiées** avec politique de rétention.
-*   Restaurez une fenêtre ou tout depuis n'importe quel fichier de sauvegarde.
-
----
-
-### 🛡️ Pourquoi le « local uniquement » est important
-
-La plainte la plus courante concernant les gestionnaires d'onglets cloud est : « Ils m'ont forcé à créer un compte, et maintenant mes données sont prises en otage. » TabTaskTick est construit à l'inverse.
-
-| | **TabTaskTick** | Toby / Workona |
-|---|---|---|
-| Où vivent vos données | Votre navigateur (local) | Leur cloud |
-| Compte requis | Non | Oui |
-| Fonctionne hors ligne | Oui | Limité |
-| Suivi | Aucun | Analytics |
-| Open source | Oui (MIT) | Non |
-| Prix | Gratuit | Freemium / paywall |
-
-Toutes les données — Collections, Tâches, Règles, historique — sont stockées localement dans votre navigateur (IndexedDB). Nous ne les envoyons nulle part.
-
----
-
-### ⌨️ Raccourcis clavier
-
-Les utilisateurs avancés vivent ici :
-*   **Ctrl/Cmd + Maj + S** — reporter rapidement l'onglet actuel
-*   **Alt + Maj + G** — grouper tous les onglets par domaine
-*   **Alt + Maj + D** — fermer les onglets dupliqués
-
-Réassignez-les sur `chrome://extensions/shortcuts`.
-
----
-
-### 🔓 Open source sur GitHub
-
-TabTaskTick est sous licence MIT et entièrement ouvert. Lisez le code, ouvrez une issue ou contribuez :
-**https://github.com/lenulus/tabtasktick**
-
----
-
-**Reprenez le contrôle de votre navigateur aujourd'hui.**
-
-*Version 1.4.13*
-*Open Source (MIT) | Stockage local | Axé sur la confidentialité*

@@ -2587,6 +2587,7 @@ input[type="time"] {
 .rule-action strong,
 .rule-protection strong,
 .rule-limit strong {
+  flex: none; /* A long text beside it must not make it narrower */
   color: var(--text-neutral);
   min-width: 50px;
 }

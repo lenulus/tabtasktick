@@ -21,6 +21,8 @@ npm run screenshots -- --locale=en   # just one (fast iteration)
 - **Needs a screen**: a window appears for each language. On Linux without one, wrap it:
   `xvfb-run -a -s "-screen 0 1600x1100x24" npm run screenshots`.
 - Needs `openssl`, which macOS and Linux have.
+- **Japanese and Korean on Linux** need the fonts of `fonts-noto-cjk`. With another font that has these
+  characters, such as WenQuanYi or Droid Sans Fallback, the headlines look wrong.
 - Output goes to `screenshots/<locale>/`, which is **git-ignored**. Each run overwrites it.
 - Takes about 20 seconds per language.
 
@@ -65,13 +67,10 @@ The store shows five at most, in the order of their numbers. 06 to 08 are there 
 
 ## Known cosmetic caveats (screenshots only)
 
-- The snooze dialog's **date preview** ("Mon, Jun 8…") and the **native
-  date/time input placeholders** render in `en-US` in the screenshots, because
-  the build runs as `en-US`. They localize correctly for real non-English users
-  (browser-native formatting) — not controllable from extension i18n.
-- Plural categories use English rules under the `_locales/en` overwrite; visible
-  counts here are large (→ `other`), so no practical effect. Running on Linux
-  with `--lang` gives native plural rules if ever needed.
+- Chrome writes dates and the fields for them in its own language. On Linux the tool starts it in the language
+  of the pictures; on macOS and Windows it stays in the language of the computer. For users, it is always theirs.
+- Rarely, Chrome gives a page of the extension none of its texts. The tool notices this, says what it found,
+  and starts that language again.
 
 ## Troubleshooting
 

@@ -1,105 +1,90 @@
-# TabTaskTick — Chrome Web Store Listing (V2, Español)
+# Chrome Web Store: Spanish
 
-> Traducido por IA desde [`WEBSTORE_DESCRIPTION-V2.md`](./WEBSTORE_DESCRIPTION-V2.md).
-> **Revisar con un hablante nativo antes de publicar en el Chrome Web Store.**
+Translated from [`WEBSTORE_DESCRIPTION-V2.md`](./WEBSTORE_DESCRIPTION-V2.md) by a model. Have a native speaker read it before it goes to the store.
 
----
+## Title
 
-## Metadatos del listado
-
-**Título:**
-```
+```text
 TabTaskTick: Gestor de pestañas y tareas
 ```
 
-**Descripción corta** (≤ 132 caracteres):
+## Short description
+
+```text
+Gestor de pestañas con reglas: cierra las duplicadas y olvidadas, agrupa y pospone el resto. Todo en tu ordenador, sin cuenta.
 ```
-Gestor de pestañas con tareas integradas, Kanban, agrupación automática y posposición. Solo local, sin cuenta, sin seguimiento. Diseñado para GTD.
+
+## Long description
+
+```text
+¿Demasiadas pestañas? TabTaskTick te muestra cuáles sobran, y sus reglas lo mantienen así.
+
+Ábrelo y mira lo que se ha acumulado: la misma página tres veces, páginas de reuniones terminadas, chats de IA de la semana pasada, artículos que nunca llegaste a leer. En cada caso puedes ver de qué pestañas se trata. Después, limpia solo esta vez, o activa la regla y deja que ocurra sola. ¿Has cambiado de idea? «Deshacer» recupera las pestañas.
+
+Todo se queda en tu ordenador. Sin cuenta, sin seguimiento, gratis y de código abierto.
+
+
+REGLAS QUE ORDENAN POR TI
+
+• Cierra duplicados, en cada ventana o en todas. La misma página puede seguir abierta en dos ventanas si así lo quieres.
+• Conserva como máximo 100 pestañas, o el número que prefieras. Si hay más, solo se cierran las necesarias, empezando por las que llevas más tiempo sin usar.
+• Cierra las páginas que Google Meet, Zoom y Teams dejan abiertas después de una llamada.
+• Cierra los chats de IA que no has abierto en una semana. Los chats siguen en tu cuenta.
+• Cierra vídeos y otros contenidos multimedia un día después de que dejes de usarlos.
+• Agrupa las pestañas por sitio web.
+• Pospón los artículos sin leer hasta el fin de semana.
+• Suspende las pestañas que no has usado en un día, para liberar memoria.
+
+Empieza con una de las 15 reglas ya preparadas, o crea la tuya con 20 condiciones: sitio web, categoría, antigüedad, último uso, último sonido, grupo de pestañas y más. Prueba una regla antes de activarla y mira qué pestañas cambiaría.
+
+
+TÚ TIENES EL CONTROL
+
+• Ninguna regla se ejecuta hasta que la activas.
+• Las reglas nuevas no tocan tus pestañas fijadas ni tus grupos de pestañas. Puedes cambiarlo en cada regla.
+• Cada pestaña que cierra una regla queda en una lista durante 30 días, con el motivo. Reábrela con un clic, en su ventana y su grupo de antes.
+• Cada regla te dice lo que ha hecho esta semana.
+
+
+UN CLIC EN LA VENTANA EMERGENTE
+
+Cierra duplicados, agrupa pestañas por sitio web, pospón una pestaña o una ventana entera, suspende lo que no has usado en una hora, o guarda la ventana para más tarde.
+
+
+¿AHORA NO? POSPONLO
+
+Aparta una pestaña o una ventana entera, y volverá mañana por la mañana, el lunes o cuando tú digas.
+
+
+RESPALDOS
+
+Haz un respaldo cada hora, cada día o cada semana, en tu carpeta de descargas. Restaura todo, solo las pestañas que faltan, o solo tus reglas y tu configuración, por ejemplo en otro ordenador.
+
+
+TAMBIÉN INCLUYE
+
+• Colecciones: guarda una ventana con sus pestañas, grupos y notas, y ábrela de nuevo más tarde.
+• Tareas: una lista y un tablero, enlazados con las pestañas que necesitas para ellas.
+• Un panel para buscar, ordenar, mover y cerrar pestañas de todas las ventanas a la vez.
+• Modo claro y oscuro, y siete idiomas.
+
+
+PRIVADO DESDE EL PRINCIPIO
+
+• Tus datos se guardan en tu navegador y nunca se envían a ninguna parte.
+• TabTaskTick ve los títulos y las direcciones de tus pestañas, no el contenido de las páginas.
+• Las pestañas que abres en modo incógnito nunca aparecen en la lista de pestañas cerradas.
+
+
+ATAJOS DE TECLADO
+
+Ctrl+Mayús+S (Mac: Cmd+Mayús+S): posponer la pestaña actual
+Alt+Mayús+G: agrupar las pestañas por sitio web
+Alt+Mayús+D: cerrar duplicados
+Puedes cambiarlos en chrome://extensions/shortcuts
+
+
+CÓDIGO ABIERTO
+
+Lee el código, informa de un problema o propón algo: https://github.com/lenulus/tabtasktick
 ```
-
----
-
-## Descripción larga
-
-**Deja de acumular pestañas. Empieza a trabajar con confianza.**
-
-TabTaskTick es un gestor de pestañas con una lista de tareas integrada. Guarda ventanas enteras, adjunta tareas y notas a las pestañas en las que realmente estás trabajando, pospón lo que no necesitas ahora y deja que las reglas mantengan el orden — todo se almacena localmente en tu navegador. Sin cuenta. Sin nube. Sin seguimiento.
-
-### Para quién es
-
-*   **Investigadores** que manejan más de 100 pestañas y no pueden permitirse perder una fuente.
-*   **Desarrolladores** que cambian de contexto entre proyectos todo el día.
-*   **Practicantes de GTD** que mantienen una revisión semanal real.
-
----
-
-### 📁 Cerrar una ventana no debería significar perder el trabajo que hay dentro.
-Las **Colecciones** guardan una ventana entera — URLs, notas y tareas — como un espacio de trabajo con nombre.
-*   **Restauración con un clic** trae de vuelta un proyecto completo exactamente como lo dejaste.
-*   **Contexto preservado**, no solo marcadores: las notas y tareas también vuelven.
-*   **Compartible** — exporta una Colección para entregar a un colega tu paquete de investigación.
-*   Cierra ventanas con tranquilidad. Todo está seguro en tu base de datos local.
-
-### ✓ Has estado usando las pestañas como lista de tareas. Son terribles para eso.
-Las **Tareas y Notas** te permiten adjuntar to-dos reales y contexto a una pestaña o a toda una Colección — para que tres semanas después aún sepas *por qué* la guardaste.
-*   **Tablero Kanban** en el panel de control para ver todo lo que está en marcha.
-*   Tus to-dos viven donde vive el trabajo, con la URL todavía adjunta.
-
-### 🤖 Tu navegador no debería necesitar una niñera.
-El **motor de reglas** mantiene el orden automáticamente.
-*   **Agrupación automática** por dominio o criterios personalizados.
-*   **Eliminación de duplicados** — encuentra y cierra pestañas duplicadas, de forma global o por ventana.
-*   **Posponer de forma inteligente** — haz desaparecer una pestaña o una ventana entera ahora y que vuelva más tarde ("posponer hasta mañana por la mañana").
-*   **Suspensión de memoria** de pestañas inactivas para mantener Chrome rápido.
-
-### 📊 ¿200 pestañas en 5 ventanas? Velo todo a la vez.
-El **panel** te da una vista de pájaro.
-*   Estadísticas generales, dominios principales y un registro de lo último que hicisteis tú y tus reglas.
-*   Acciones masivas — selecciona, mueve, cierra o agrupa pestañas en todas las ventanas a la vez.
-
-### 💾 Nunca vuelvas a perder una sesión.
-*   Exporta tu sesión completa o una sola ventana a **JSON, CSV o Markdown**.
-*   **Copias de seguridad programadas** con política de retención.
-*   Restaura una ventana o todo desde cualquier archivo de copia de seguridad.
-
----
-
-### 🛡️ Por qué importa que sea solo local
-
-La queja más común sobre los gestores de pestañas en la nube es: "Me obligaron a crear una cuenta, y ahora mis datos son rehenes." TabTaskTick está construido al revés.
-
-| | **TabTaskTick** | Toby / Workona |
-|---|---|---|
-| Dónde viven tus datos | Tu navegador (local) | Su nube |
-| Cuenta obligatoria | No | Sí |
-| Funciona sin conexión | Sí | Limitado |
-| Seguimiento | Ninguno | Analytics |
-| Código abierto | Sí (MIT) | No |
-| Precio | Gratis | Freemium / muro de pago |
-
-Todos los datos — Colecciones, Tareas, Reglas, historial — se almacenan localmente en tu navegador (IndexedDB). Nunca los enviamos a ningún sitio.
-
----
-
-### ⌨️ Atajos de teclado
-
-Aquí viven los power users:
-*   **Ctrl/Cmd + Mayús + S** — posponer rápido la pestaña actual
-*   **Alt + Mayús + G** — agrupar todas las pestañas por dominio
-*   **Alt + Mayús + D** — cerrar pestañas duplicadas
-
-Reasígnalos en `chrome://extensions/shortcuts`.
-
----
-
-### 🔓 Código abierto en GitHub
-
-TabTaskTick tiene licencia MIT y es totalmente abierto. Lee el código, abre una issue o contribuye:
-**https://github.com/lenulus/tabtasktick**
-
----
-
-**Recupera hoy el control de tu navegador.**
-
-*Versión 1.4.13*
-*Código abierto (MIT) | Almacenamiento local | Enfocado en la privacidad*
