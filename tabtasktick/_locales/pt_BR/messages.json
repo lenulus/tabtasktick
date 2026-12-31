@@ -3,7 +3,7 @@
     "message": "TabTaskTick: Gerenciador de abas e tarefas"
   },
   "appDesc": {
-    "message": "Gerenciador de abas com tarefas integradas, Kanban, agrupamento automático e adiamento. Apenas local, sem conta, sem rastreamento. Feito para GTD."
+    "message": "Gerenciador de abas com regras: fecha duplicadas e esquecidas, agrupa e adia o resto. Tudo no seu computador, sem conta."
   },
   "cmd_quickSnooze": {
     "message": "Adiar aba atual rapidamente"
@@ -5547,19 +5547,19 @@
     "message": "Mover para cima (com Shift: também selecionar)"
   },
   "dashboard_shortcut_nextTab": {
-    "message": "Próxima guia"
+    "message": "Próxima aba"
   },
   "dashboard_shortcut_previousTab": {
-    "message": "Guia anterior"
+    "message": "Aba anterior"
   },
   "dashboard_shortcut_goToTab": {
-    "message": "Ir para a guia, ou abrir e fechar uma janela ou um grupo"
+    "message": "Ir para a aba, ou abrir e fechar uma janela ou um grupo"
   },
   "dashboard_shortcut_selectTab": {
-    "message": "Selecionar a guia, a janela ou o grupo"
+    "message": "Selecionar a aba, a janela ou o grupo"
   },
   "dashboard_shortcut_selectAllTabs": {
-    "message": "Selecionar todas as guias"
+    "message": "Selecionar todas as abas"
   },
   "dashboard_shortcut_newTask": {
     "message": "Criar uma tarefa"
@@ -5574,7 +5574,7 @@
     "message": "Excluir a tarefa"
   },
   "dashboard_shortcut_openTaskTabs": {
-    "message": "Abrir as guias da tarefa"
+    "message": "Abrir as abas da tarefa"
   },
   "dashboard_shortcut_setPriority": {
     "message": "Definir a prioridade: $priority$",
@@ -7223,7 +7223,7 @@
     "message": "Grupo sem título"
   },
   "dashboard_groups_showTabs": {
-    "message": "Mostrar ou ocultar as guias deste grupo"
+    "message": "Mostrar ou ocultar as abas deste grupo"
   },
   "dashboard_groups_tabCount_one": {
     "message": "$count$ aba",
@@ -8006,7 +8006,7 @@
     "message": "Reativar som das abas"
   },
   "dashboard_rules_action_suspend": {
-    "message": "Suspender guias"
+    "message": "Suspender abas"
   },
   "dashboard_rules_actionNoActions": {
     "message": "Sem ações"

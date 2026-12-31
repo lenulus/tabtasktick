@@ -1,6 +1,6 @@
 {
   "appName": { "message": "TabTaskTick: Tab & Task Manager" },
-  "appDesc": { "message": "Tab manager with built-in to-dos, Kanban, auto-grouping, and snooze. Local-only, no account, no tracking. Built for GTD." },
+  "appDesc": { "message": "Tab manager with rules: close duplicates and forgotten tabs, group and snooze the rest, reopen what you miss. Local, no account." },
 
   "cmd_quickSnooze": { "message": "Quick snooze current tab" },
   "cmd_groupByDomain": { "message": "Group all tabs by domain" },

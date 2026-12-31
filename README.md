@@ -1,56 +1,60 @@
 # TabTaskTick
 
-**Stop tab hoarding. Start working with confidence.**
+**Too many tabs? See what can go, and let rules keep it that way.**
 
-TabTaskTick is a Chrome extension that fuses **tab management** with **task management** — the only local-first, open-source tool that lets you save, organize, snooze, and attach to-dos to the tabs and windows you already work in. No account, no cloud sync, no tracking.
+TabTaskTick is a Chrome extension that finds what has piled up in your windows: duplicates, leftover meeting pages, old AI chats, articles you never got to. Clean up once, or turn on a rule that does it from now on. What it closes can be reopened for 30 days. Everything stays on your computer: no account, no cloud, no tracking.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-success.svg)](tabtasktick/manifest.json)
-[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-v1.4.16-orange.svg)](https://chromewebstore.google.com/detail/kninondobdcahcnbfknfeijdljkkbbgc)
-
-> **Built for** researchers juggling 100+ tabs, developers context-switching across projects, and GTD practitioners who keep a weekly review.
-
----
-
-## Why TabTaskTick
-
-Most tools make you choose. Tab managers (OneTab, Session Buddy, Toby) organize tabs but don't know about your work. To-do apps (Todoist, TickTick) track tasks but don't know about your tabs. TabTaskTick treats **a tab as an open task** — with context, notes, a lifecycle, and the URL still attached.
-
-Three things make it different:
-
-- **Local-first.** Everything lives in your browser (IndexedDB + `chrome.storage`). No login, no server, works offline.
-- **Open source (MIT).** The full source is here. Inspect it, fork it, contribute to it.
-- **Hybrid depth.** Collections, a rules engine, smart snoozing, and a Kanban task board — in one extension.
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-v1.4.17-orange.svg)](https://chromewebstore.google.com/detail/kninondobdcahcnbfknfeijdljkkbbgc)
 
 ---
 
 ## Features
 
-### Collections — save entire windows for later
-Save a whole window (URLs, notes, and tasks) as a named Collection, then restore it exactly as you left it with one click. Close windows freely, knowing the work inside is safely stored locally. Export a Collection to share a research pack with a colleague.
+### Tab health: what can go right now
+The dashboard opens with a list of what there is to tidy up, and the rule for each of it. Look at the tabs it means, clean up **just this once**, or **turn on the rule**. You can undo both right away. Nothing changes until you click.
 
-### Tasks & Notes — contextual to-dos
-Attach tasks and notes directly to individual tabs or to entire collections, so three weeks later you still know *why* you kept that tab. Visualize everything in a **Kanban board** in the dashboard, and work through your tasks in the side panel next to your tabs.
+### Rules: tidying up that happens by itself
+Start with one of 15 templates, which say what they would do with your tabs now, or build your own rule.
 
-### Rules Engine — automated housekeeping
-Define rules that keep the browser tidy on their own:
-- **Auto-grouping** by domain or custom criteria
-- **De-duplication** globally or per-window
-- **Smart snoozing** of tabs and entire windows ("snooze until tomorrow morning")
-- **Memory suspension** of inactive tabs to keep Chrome fast
-- **Tab limits**: a rule can wait until you have, say, more than 100 tabs, in all windows together or in one, and then close, snooze, or suspend only as many as needed, starting with those you have not used for longest
+- **Close duplicates** in each window or everywhere
+- **Keep at most 100 tabs**, or any other number, in all windows together or in each one. Only as many tabs as needed are closed, starting with those you have not used for longest
+- **Close leftover meeting pages** of Google Meet, Zoom, and Teams
+- **Close old AI chats**, and **videos and other media** that you stopped using
+- **Group** tabs by domain or category, or under a name
+- **Snooze** unread articles until the weekend
+- **Suspend** unused tabs, to free memory
+- **Move, pin, or mute** tabs
 
-### Closed Tabs — nothing is gone for good
+There are 20 conditions, such as website, category, age, last use, last sound, and tab group, and they can be combined with ALL, ANY, and NONE. Rules run when tabs change, at an interval, once at a set time, or only when you say so.
+
+A rule does what it says, and nothing else:
+
+- No rule runs until you turn it on, and you can test it first to see which tabs it would change
+- Pinned tabs and tabs in groups are protected by an option that you see in each rule. New rules start with your settings, which protect both
+- The list of rules says what each one did this week
+
+### Closed Tabs: nothing is gone for good
 Every tab that TabTaskTick closes, by a rule or by hand, is kept for 30 days on the dashboard, together with the reason. Reopen one tab or all of them: each goes back to its old place, window, and tab group. The page is loaded again, so its back history and anything typed into it are gone. Tabs in private windows are not kept.
 
-### Dashboard & Analytics
-A bird's-eye view of your browsing: overview stats, top domains, a log of the last 50 things that you and your rules did, and bulk actions (select / move / close / group) across every window.
+### Popup: one click from any page
+Close duplicates, group by domain, snooze a tab or a whole window, suspend inactive tabs, or save the window. Below that, you see what your rules closed today, with a button to reopen it.
+
+### Snooze
+Send tabs or whole windows away. They come back at the time you choose, such as tomorrow morning or on Monday.
+
+### Dashboard
+All tabs of all windows in one place: search, sort, and filter them, and close, group, snooze, or move many at once. There are also charts of your tabs and websites, and a log of the last 50 things that you and your rules did.
 
 ### Backup & Recovery
 Export your full session — or a single window — to JSON, CSV, or Markdown, or leave the tabs out and take only your rules and settings along to another computer. Schedule automatic backups with a retention policy, and restore from any backup file: everything, or only the tabs that are missing, each in the window and tab group where it was.
 
-### Light & Dark
-Every screen comes in light and dark. TabTaskTick follows your computer, or you choose one in the settings.
+### Collections, Notes & Tasks
+Save a window as a collection, with its tabs, groups, and notes, and open it again later. Link tasks to the tabs you need for them, and work through them on a board in the dashboard or in the side panel next to your tabs.
+
+### Light & Dark, in seven languages
+Every screen comes in light and dark. TabTaskTick follows your computer, or you choose one in the settings. It speaks English, German, Spanish, French, Japanese, Korean, and Brazilian Portuguese.
 
 ---
 

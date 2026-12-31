@@ -62,7 +62,7 @@ for (const [place, form] of Object.entries(collectionForms)) {
     });
     const change = updates => send(testPage, { action: 'updateCollection', id, updates });
     const page = await form.open(context, extensionId);
-    await page.getByText('Trip').first().waitFor();
+    await page.getByText('Trip').filter({ visible: true }).first().waitFor(); // The list is hidden behind the details
 
     // Before the form is opened: it shows the new text
     await change({ description: 'new text' });

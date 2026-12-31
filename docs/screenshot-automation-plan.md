@@ -4,8 +4,8 @@
 > in all **7 locales** (de, en, es, fr, ja, ko, pt_BR) → **35 PNGs**, deterministic
 > and repeatable. Built on the existing Playwright E2E harness.
 >
-> **Status:** Proposed. Grounded in code investigation (file:line cited). A few
-> decisions (§7) need sign-off before implementation.
+> **Status:** Implemented. Since 1.5.0 the pictures are others than the five planned here, and the tabs
+> are served locally: see [the README of the script](../tabtasktick/scripts/screenshots/README.md).
 
 ---
 

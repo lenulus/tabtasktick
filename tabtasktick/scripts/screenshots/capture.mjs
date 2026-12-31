@@ -1,20 +1,19 @@
 #!/usr/bin/env node
 /**
- * Store-screenshot generator for TabTaskTick.
+ * Makes the pictures for the Chrome Web Store: real screens of the extension with example tabs, and a
+ * headline above each. 1280 x 800 pixels, as the store wants them.
  *
- * Produces the 5 required store screenshots at exactly 1280×800 per locale.
- * For each locale it builds a temp copy of the extension with
- * _locales/en/messages.json overwritten by the target locale (Chrome resolves
- * UI locale en-US → _locales/en, so whatever is in that dir renders), launches
- * a fresh persistent context, seeds realistic data, and captures all 5 shots.
+ * For each language it builds a temp copy of the extension with _locales/en/messages.json overwritten
+ * by that language (Chrome resolves UI locale en-US → _locales/en, so whatever is in that dir renders),
+ * launches a fresh persistent context, adds the example data, and takes all pictures.
  *
  * Usage:
- *   node scripts/screenshots/capture.mjs              # all locales
- *   node scripts/screenshots/capture.mjs --locale=en  # one locale
+ *   node scripts/screenshots/capture.mjs              # all languages
+ *   node scripts/screenshots/capture.mjs --locale=en  # one language
  *
  * Output: screenshots/<locale>/0N-*.png
  *
- * NOTE: headful only (extensions require it). On CI use xvfb-run.
+ * NOTE: headful only (extensions require it). On Linux use xvfb-run.
  */
 
 import { chromium } from '@playwright/test';
@@ -24,7 +23,8 @@ import fs from 'fs/promises';
 import os from 'os';
 
 import { LOCALES, getContent } from './fixtures.mjs';
-import { seedIndexedDB, seedRule, openDataTabs, ensureTabCount } from './seed.mjs';
+import { seedIndexedDB, openTabs, addTemplateRules, runRules } from './seed.mjs';
+import { getDemoTabs, serveWebsites } from './websites.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,8 +33,11 @@ const __dirname = path.dirname(__filename);
 const EXT_ROOT = path.resolve(__dirname, '../../');
 const OUT_ROOT = path.join(EXT_ROOT, 'screenshots');
 
-const VIEWPORT = { width: 1280, height: 800 };
-const TARGET_TAB_COUNT = 200; // total open tabs for the overview shot (#5)
+const PICTURE = { width: 1280, height: 800 }; // What the store wants
+const HEADLINE_HEIGHT = 112;
+const DASHBOARD = { width: 1120, height: 602 }; // Shown larger than it is, so that its texts can be read in the store
+const POPUP = { width: 426, height: 600 }; // Chrome shows no more of it than this
+const TAB_COUNT = 120; // Without the pages of the extension. More than the 100 that the example rule allows
 const SETTLE_MS = 700; // settle for fonts/animation before each screenshot
 
 // Dirs to exclude when copying the extension into a temp build.
@@ -105,137 +108,189 @@ async function pngSize(file) {
 }
 
 // ---------------------------------------------------------------------------
-// The 5 shots
+// The pictures
 // ---------------------------------------------------------------------------
 
+class MissingTextsError extends Error {}
+
+/**
+ * Rarely, Chrome gives a page of the extension none of its texts, and the page shows their names, such as
+ * "dashboard_nav_overview". It was seen in 4 of 140 runs, and the cause is not known.
+ */
+async function checkTexts(page) {
+  const found = await page.evaluate(() => {
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const text = texts.currentNode.data.trim();
+      if (/^[a-z][A-Za-z]*(_[A-Za-z0-9]+)+$/.test(text)) {
+        return { text, locale: chrome.i18n.getMessage('@@ui_locale'), now: chrome.i18n.getMessage(text) };
+      }
+    }
+    return null;
+  });
+  if (found) throw new MissingTextsError(`Chrome did not give the page its texts: ${JSON.stringify(found)}`);
+}
+
+/** Opens a page of the dashboard */
+async function openDashboard({ ctx, extId }, view, { colorScheme = 'light', size = DASHBOARD, ready }) {
+  const page = await ctx.newPage();
+  await page.setViewportSize(size);
+  await page.emulateMedia({ colorScheme });
+  await page.goto(`chrome-extension://${extId}/dashboard/dashboard.html#${view}`);
+  await page.locator(ready).first().waitFor({ timeout: 15000 });
+  await checkTexts(page);
+  return page;
+}
+
+/** Closes the page after taking the picture. @returns {Promise<Buffer>} */
+async function shoot(page) {
+  await page.mouse.move(0, 0); // Nothing is under the mouse
+  await sleep(SETTLE_MS);
+  await checkTexts(page);
+  const image = await page.screenshot();
+  await page.close();
+  return image;
+}
+
+/**
+ * In the order in which they are taken: each one changes what the next one finds. The store shows five,
+ * in the order of their numbers. The others are there to choose from.
+ */
 const SHOTS = [
   {
-    file: '01-kanban.png',
-    async capture(ctx, extId) {
-      const page = await ctx.newPage();
-      await page.goto(`chrome-extension://${extId}/dashboard/dashboard.html#tasks`);
-      await page.locator('#tasksViewKanban').click();
-      await page.locator('#tasksKanbanContainer .kanban-board').first().waitFor({ timeout: 15000 });
-      // Confirm columns actually rendered cards
-      await page.locator('#tasksKanbanContainer .kanban-board').first().waitFor();
-      return page;
+    file: '01-tab-health.png',
+    headline: 'health',
+    async capture(run) {
+      const page = await openDashboard(run, 'overview', { ready: '.health-card' });
+      return [await shoot(page)];
     },
   },
   {
-    file: '02-collection.png',
-    async capture(ctx, extId) {
-      const page = await ctx.newPage();
-      await page.goto(`chrome-extension://${extId}/dashboard/dashboard.html#collections`);
-      await page.locator('.collection-card').first().waitFor({ timeout: 15000 });
+    file: '03-tab-limit.png',
+    headline: 'tabLimit',
+    async capture(run) {
+      await addTemplateRules(run.seedPage, ['sample_2', 'close_meetings', 'limit_tabs', 'sample_3']);
+      const page = await openDashboard(run, 'rules', { colorScheme: 'dark', ready: '.rule-card' });
+      await page.locator('.rule-card').nth(2).locator('[data-action="edit"]').click();
+      await page.locator('.tab-limit-result').filter({ hasText: /\d/ }).waitFor({ timeout: 15000 });
+      await page.locator('#tabLimit').evaluate(element => element.scrollIntoView({ block: 'center' }));
+      return [await shoot(page)];
+    },
+  },
+  {
+    file: '02-rules.png',
+    headline: 'rules',
+    async capture(run) {
+      await runRules(run.seedPage, run.content);
+      const page = await openDashboard(run, 'rules', { size: { width: 1280, height: 688 }, ready: '.rule-card' });
+      return [await shoot(page)];
+    },
+  },
+  {
+    file: '04-closed-tabs.png',
+    headline: 'closed',
+    async capture(run) {
+      const page = await openDashboard(run, 'closed', { ready: '.closed-group' });
+      return [await shoot(page)];
+    },
+  },
+  {
+    file: '05-popup.png',
+    headline: 'popup',
+    async capture({ ctx, extId }) {
+      const images = [];
+      for (const colorScheme of ['light', 'dark']) {
+        const page = await ctx.newPage();
+        await page.setViewportSize(POPUP);
+        await page.emulateMedia({ colorScheme });
+        await page.goto(`chrome-extension://${extId}/popup/popup.html`);
+        images.push(await shoot(page));
+      }
+      return images;
+    },
+  },
+  {
+    file: '06-tasks.png',
+    headline: 'tasks',
+    async capture(run) {
+      const page = await openDashboard(run, 'tasks', { ready: '#tasksViewKanban' });
+      await page.locator('#tasksViewKanban').click();
+      await page.locator('#tasksKanbanContainer .kanban-board').first().waitFor({ timeout: 15000 });
+      return [await shoot(page)];
+    },
+  },
+  {
+    file: '07-collection.png',
+    headline: 'collections',
+    async capture(run) {
+      const page = await openDashboard(run, 'collections', { ready: '.collection-card' });
       await page.locator('.collection-card [data-action="view-details"]').first().click();
-      await page.locator('#collectionDetailsModal .collection-details').first().waitFor({ timeout: 15000 });
       // Notes only render when folders+tabs+non-empty notes exist.
       await page.locator('#collectionDetailsModal .detail-list-note').first().waitFor({ timeout: 15000 });
       // Wait for the transient "Loading collection details…" toast to clear.
       await page.locator('.notification').waitFor({ state: 'detached', timeout: 6000 }).catch(() => {});
-      return page;
+      return [await shoot(page)];
     },
   },
   {
-    file: '03-rules.png',
-    async capture(ctx, extId) {
-      const page = await ctx.newPage();
-      await page.goto(`chrome-extension://${extId}/dashboard/dashboard.html#rules`);
-      await page.locator('.rule-card').first().waitFor({ timeout: 15000 });
-      return page;
-    },
-  },
-  {
-    file: '04-snooze.png',
-    async capture(ctx, extId, serviceWorker) {
-      // Open a handful of real (data:) tabs so the snooze modal shows realistic
-      // tabs (and reads "Snooze Tabs", not the stray about:blank/dashboard).
-      // These persist into shot 5, where ensureTabCount tops up to 200.
-      await openDataTabs(serviceWorker, 6);
-
-      const page = await ctx.newPage();
-      await page.goto(`chrome-extension://${extId}/dashboard/dashboard.html#tabs`);
-      // Default view is grid: .tab-checkbox[data-tab-id]. Select the data: tabs
-      // we just opened (titled "Docs 1", "Inbox 1", "Calendar 1", …) so the
-      // modal shows realistic tabs rather than about:blank / the dashboard.
-      await page.locator('.tab-checkbox').first().waitFor({ timeout: 15000 });
-      const wantTitles = ['Docs 1', 'Inbox 1', 'Calendar 1'];
-      let selected = 0;
-      for (const title of wantTitles) {
-        const card = page.locator('.tab-card', { has: page.locator(`.tab-title:text-is("${title}")`) }).first();
-        if (await card.count()) {
-          await card.locator('.tab-checkbox').check();
-          selected++;
-        }
+    file: '08-snooze.png',
+    headline: 'snooze',
+    async capture(run) {
+      const page = await openDashboard(run, 'tabs', { ready: '.tab-checkbox' });
+      for (const title of ['Launch plan', 'Budget', 'Press release, draft 2']) {
+        await page.locator('.tab-card', { has: page.locator(`.tab-title:text-is("${title}")`) }).first().locator('.tab-checkbox').check();
       }
-      // Fallback: if titles weren't found, select the first few checkboxes.
-      if (selected === 0) {
-        const checkboxes = page.locator('.tab-checkbox');
-        const n = Math.min(3, await checkboxes.count());
-        for (let i = 0; i < n; i++) await checkboxes.nth(i).check();
-      }
-      // Bulk toolbar appears with the selection.
-      await page.locator('#bulkToolbar:not([hidden])').waitFor({ timeout: 15000 });
-      await page.locator('#bulkToolbar [data-action="snooze"]').click();
-      // Snooze modal opens; first preset (tomorrow / 9 AM) auto-selects.
-      await page.locator('.snooze-modal.show').waitFor({ timeout: 15000 });
+      await page.locator('#bulkToolbar:not([hidden]) [data-action="snooze"]').click();
+      // The first choice (tomorrow, 9 AM) is selected
       await page.locator('.snooze-modal.show [data-preset-id="tomorrow"].selected').waitFor({ timeout: 15000 });
-      return page;
-    },
-  },
-  {
-    file: '05-dashboard.png',
-    async capture(ctx, extId, serviceWorker) {
-      // Open overview first (it counts as one of the open tabs), then top up
-      // to exactly TARGET_TAB_COUNT, then reload so the live stat refreshes.
-      const page = await ctx.newPage();
-      await page.goto(`chrome-extension://${extId}/dashboard/dashboard.html#overview`);
-
-      const total = await ensureTabCount(serviceWorker, TARGET_TAB_COUNT);
-      if (total !== TARGET_TAB_COUNT) {
-        throw new Error(`Expected ${TARGET_TAB_COUNT} tabs, have ${total}`);
-      }
-
-      // Reload to re-run loadOverviewData() against the live count, then poll.
-      const statLocator = page.locator('#statTotalTabs');
-      let ok = false;
-      for (let attempt = 0; attempt < 10 && !ok; attempt++) {
-        await page.reload();
-        await statLocator.waitFor({ timeout: 15000 });
-        try {
-          await page.waitForFunction(
-            (expected) => {
-              const el = document.getElementById('statTotalTabs');
-              return el && el.textContent.trim() === String(expected);
-            },
-            TARGET_TAB_COUNT,
-            { timeout: 6000 }
-          );
-          ok = true;
-        } catch {
-          await sleep(1000);
-        }
-      }
-      if (!ok) {
-        const shown = await statLocator.textContent();
-        throw new Error(`#statTotalTabs never reached ${TARGET_TAB_COUNT} (showed "${shown}")`);
-      }
-      return page;
+      return [await shoot(page)];
     },
   },
 ];
+
+/** Puts the headline above one screen, or above the light and the dark popup */
+async function compose(composer, headline, images) {
+  const toUrl = image => `data:image/png;base64,${image.toString('base64')}`;
+  await composer.setContent(`
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      body { width: ${PICTURE.width}px; height: ${PICTURE.height}px; overflow: hidden; background: #e6e9f8;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      h1 { height: ${HEADLINE_HEIGHT}px; display: flex; align-items: center; justify-content: center; padding: 0 40px;
+        background: linear-gradient(135deg, #5a67d8 0%, #764ba2 100%); color: #fff; font-size: 40px; font-weight: 700; text-align: center; }
+      .screen { display: block; width: 100%; }
+      .popups { display: flex; justify-content: center; gap: 72px; padding-top: ${(PICTURE.height - HEADLINE_HEIGHT - POPUP.height) / 2}px; }
+      .popups img { width: ${POPUP.width}px; border-radius: 12px; box-shadow: 0 12px 40px rgb(40 40 90 / 30%); }
+    </style>
+    <h1></h1>
+    ${images.length === 1
+    ? `<img class="screen" src="${toUrl(images[0])}">`
+    : `<div class="popups">${images.map(image => `<img src="${toUrl(image)}">`).join('')}</div>`}
+  `);
+  await composer.locator('h1').evaluate((element, text) => {
+    element.textContent = text;
+    // Some languages need more space
+    for (let size = 40; element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight; size--) {
+      element.style.fontSize = `${size}px`;
+    }
+  }, headline);
+  await composer.waitForFunction(() => [...document.images].every(image => image.complete));
+  return composer.screenshot();
+}
 
 // ---------------------------------------------------------------------------
 // Per-locale run
 // ---------------------------------------------------------------------------
 
-async function runLocale(locale) {
+async function runLocale(locale, composer) {
   console.log(`\n=== Locale: ${locale} ===`);
   const build = await buildLocalizedCopy(locale);
   const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), `ttt-profile-${locale}-`));
   const outDir = path.join(OUT_ROOT, locale);
   await fs.mkdir(outDir, { recursive: true });
 
+  const tabs = getDemoTabs(TAB_COUNT);
+  const websites = await serveWebsites(tabs);
   let ctx;
   const results = [];
   try {
@@ -246,38 +301,32 @@ async function runLocale(locale) {
         `--load-extension=${build}`,
         '--no-sandbox',
         '--disable-dev-shm-usage',
-        `--lang=${locale}`, // no-op on mac/win, helps chrome.i18n on Linux
+        `--lang=${locale.replace('_', '-')}`,
         '--window-size=1320,920', // larger than viewport so headful can't clamp
+        ...websites.args,
       ],
+      env: { ...process.env, LANGUAGE: locale }, // On Linux, Chrome then writes dates in this language
       serviceWorkers: 'allow',
-      viewport: VIEWPORT,
+      viewport: DASHBOARD,
+      deviceScaleFactor: 2,
     });
 
     const sw = await getServiceWorker(ctx);
     const extId = sw.url().split('/')[2];
-    console.log(`  extension id: ${extId}`);
-
     const content = getContent(locale);
 
-    // Seed IndexedDB + rule via the extension's test page.
     const seedPage = await ctx.newPage();
     await seedPage.goto(`chrome-extension://${extId}/test-page.html`, { waitUntil: 'domcontentloaded' });
-    const seedInfo = await seedIndexedDB(seedPage, content);
-    console.log(`  seeded: ${seedInfo.tabCount} tabs, ${seedInfo.taskCount} tasks`);
-    await seedRule(seedPage, content.rule);
-    console.log('  seeded: 1 rule');
-    await seedPage.close();
+    await seedIndexedDB(seedPage, content);
+    console.log(`  tabs: ${await openTabs({ page: seedPage, serviceWorker: sw, extId, tabs })}`);
 
-    // Capture each shot.
     for (const shot of SHOTS) {
-      const page = await shot.capture(ctx, extId, sw);
-      await sleep(SETTLE_MS);
+      const images = await shot.capture({ ctx, extId, seedPage, content });
       const outPath = path.join(outDir, shot.file);
-      await page.screenshot({ path: outPath }); // fullPage:false → exact viewport
-      await page.close();
+      await fs.writeFile(outPath, await compose(composer, content.headlines[shot.headline], images));
 
       const size = await pngSize(outPath);
-      const exact = size.width === VIEWPORT.width && size.height === VIEWPORT.height;
+      const exact = size.width === PICTURE.width && size.height === PICTURE.height;
       console.log(
         `  ${exact ? '✓' : '✗'} ${shot.file}  ${size.width}×${size.height}  (${size.bytes} bytes)`
       );
@@ -285,6 +334,7 @@ async function runLocale(locale) {
     }
   } finally {
     if (ctx) await ctx.close();
+    websites.stop();
     await fs.rm(userDataDir, { recursive: true, force: true }).catch(() => {});
     await fs.rm(build, { recursive: true, force: true }).catch(() => {});
   }
@@ -301,8 +351,20 @@ async function main() {
   await fs.mkdir(OUT_ROOT, { recursive: true });
 
   const summary = {};
-  for (const loc of locales) {
-    summary[loc] = await runLocale(loc);
+  const browser = await chromium.launch();
+  try {
+    const composer = await browser.newPage({ viewport: PICTURE });
+    for (const loc of locales) {
+      try {
+        summary[loc] = await runLocale(loc, composer);
+      } catch (error) {
+        if (!(error instanceof MissingTextsError)) throw error;
+        console.log(`  ✗ ${error.message}. Starting this language again.`);
+        summary[loc] = await runLocale(loc, composer);
+      }
+    }
+  } finally {
+    await browser.close();
   }
 
   // Final report
@@ -318,7 +380,7 @@ async function main() {
     console.error('\nOne or more screenshots are wrong size or empty.');
     process.exit(1);
   }
-  console.log('\nAll screenshots generated at exactly 1280×800.');
+  console.log('\nAll pictures are 1280×800.');
 }
 
 main().catch((err) => {

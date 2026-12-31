@@ -2454,6 +2454,7 @@ input[type="time"] {
 .rule-info {
   flex: 1 1 240px; /* With less room, the switch and the buttons move below it */
   min-width: 0;
+  margin-right: 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -2586,6 +2587,7 @@ input[type="time"] {
 .rule-action strong,
 .rule-protection strong,
 .rule-limit strong {
+  flex: none; /* A long text beside it must not make it narrower */
   color: var(--text-neutral);
   min-width: 50px;
 }
