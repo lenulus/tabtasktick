@@ -47,7 +47,7 @@ Every tab that TabTaskTick closes, by a rule or by hand, is kept for 30 days on 
 A bird's-eye view of your browsing: overview stats, top domains, a log of the last 50 things that you and your rules did, and bulk actions (select / move / close / group) across every window.
 
 ### Backup & Recovery
-Export your full session — or a single window — to JSON, CSV, or Markdown. Schedule automatic backups with a retention policy, and restore from any backup file.
+Export your full session — or a single window — to JSON, CSV, or Markdown, or leave the tabs out and take only your rules and settings along to another computer. Schedule automatic backups with a retention policy, and restore from any backup file: everything, or only the tabs that are missing, each in the window and tab group where it was.
 
 ### Light & Dark
 Every screen comes in light and dark. TabTaskTick follows your computer, or you choose one in the settings.

@@ -4103,8 +4103,11 @@
   "dashboard_backup_include": {
     "message": "Incluir"
   },
+  "dashboard_backup_includeTabs": {
+    "message": "Abas abertas"
+  },
   "dashboard_backup_includeGroups": {
-    "message": "Grupos de abas e organização"
+    "message": "Grupos de abas"
   },
   "dashboard_backup_includeRules": {
     "message": "Regras e automação"
@@ -4125,16 +4128,16 @@
     "message": "Formato"
   },
   "dashboard_backup_formatJSON": {
-    "message": "Backup completo (.json)"
+    "message": "Backup (.json)"
   },
   "dashboard_backup_formatJSONHint": {
-    "message": "Backup completo - pode ser restaurado"
+    "message": "Pode ser restaurado"
   },
   "dashboard_backup_formatCSV": {
     "message": "Planilha (.csv)"
   },
   "dashboard_backup_formatCSVHint": {
-    "message": "Para análise no Excel/Google Sheets"
+    "message": "Somente abas abertas, para Excel/Google Sheets"
   },
   "dashboard_backup_formatMarkdown": {
     "message": "Documento (.md)"
@@ -4193,8 +4196,17 @@
   "dashboard_backup_importReplaceAllHint": {
     "message": "⚠️ Fecha todas as janelas existentes"
   },
+  "dashboard_backup_importMissing": {
+    "message": "Somente as abas que faltam"
+  },
+  "dashboard_backup_importMissingHint": {
+    "message": "Abre o que não está aberto agora, nas janelas onde estava"
+  },
   "dashboard_backup_options": {
-    "message": "Opções"
+    "message": "O que restaurar"
+  },
+  "dashboard_backup_importTabs": {
+    "message": "Importar abas"
   },
   "dashboard_backup_importGroups": {
     "message": "Importar grupos de abas"
@@ -5842,6 +5854,9 @@
       }
     }
   },
+  "dashboard_backup_summarySettings": {
+    "message": "configurações"
+  },
   "dashboard_backup_selectJsonFile": {
     "message": "Selecione um arquivo JSON"
   },
@@ -6076,6 +6091,77 @@
       }
     }
   },
+  "dashboard_backup_missingCount_one": {
+    "message": "Falta $count$ de $total$ abas:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_missingCount_many": {
+    "message": "Faltam $count$ de $total$ abas:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_missingCount_other": {
+    "message": "Faltam $count$ de $total$ abas:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_nothingMissing": {
+    "message": "Nenhuma aba está faltando."
+  },
+  "dashboard_backup_missingInNewWindow": {
+    "message": "Abre em uma nova janela"
+  },
+  "dashboard_backup_missingInOpenWindow": {
+    "message": "Abre na janela “$name$”",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_one": {
+    "message": "$count$ aba está adiada. Não está faltando: ela volta sozinha.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_many": {
+    "message": "$count$ abas estão adiadas. Não estão faltando: elas voltam sozinhas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_other": {
+    "message": "$count$ abas estão adiadas. Não estão faltando: elas voltam sozinhas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_fileReadFailed": {
     "message": "Falha ao ler o arquivo: $error$",
     "placeholders": {
@@ -6086,6 +6172,12 @@
   },
   "dashboard_backup_noFileSelected": {
     "message": "Nenhum arquivo selecionado"
+  },
+  "dashboard_backup_nothingSelected": {
+    "message": "Selecione primeiro pelo menos um item"
+  },
+  "dashboard_backup_nothingToRestore": {
+    "message": "Não há nada neste arquivo que possa ser restaurado"
   },
   "dashboard_backup_importing": {
     "message": "Importando dados..."

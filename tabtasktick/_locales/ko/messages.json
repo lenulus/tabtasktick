@@ -3618,8 +3618,11 @@
   "dashboard_backup_include": {
     "message": "포함"
   },
+  "dashboard_backup_includeTabs": {
+    "message": "열린 탭"
+  },
   "dashboard_backup_includeGroups": {
-    "message": "탭 그룹 및 구성"
+    "message": "탭 그룹"
   },
   "dashboard_backup_includeRules": {
     "message": "규칙 및 자동화"
@@ -3640,16 +3643,16 @@
     "message": "형식"
   },
   "dashboard_backup_formatJSON": {
-    "message": "전체 백업 (.json)"
+    "message": "백업 (.json)"
   },
   "dashboard_backup_formatJSONHint": {
-    "message": "완전한 백업 - 복원 가능"
+    "message": "복원할 수 있음"
   },
   "dashboard_backup_formatCSV": {
     "message": "스프레드시트 (.csv)"
   },
   "dashboard_backup_formatCSVHint": {
-    "message": "Excel/Google 스프레드시트 분석용"
+    "message": "열린 탭만, Excel/Google 스프레드시트용"
   },
   "dashboard_backup_formatMarkdown": {
     "message": "문서 (.md)"
@@ -3708,8 +3711,17 @@
   "dashboard_backup_importReplaceAllHint": {
     "message": "⚠️ 기존의 모든 창을 닫습니다"
   },
+  "dashboard_backup_importMissing": {
+    "message": "없어진 탭만"
+  },
+  "dashboard_backup_importMissingHint": {
+    "message": "지금 열려 있지 않은 탭을 원래 있던 창에서 엽니다"
+  },
   "dashboard_backup_options": {
-    "message": "옵션"
+    "message": "복원할 항목"
+  },
+  "dashboard_backup_importTabs": {
+    "message": "탭 가져오기"
   },
   "dashboard_backup_importGroups": {
     "message": "탭 그룹 가져오기"
@@ -5202,6 +5214,9 @@
       }
     }
   },
+  "dashboard_backup_summarySettings": {
+    "message": "설정"
+  },
   "dashboard_backup_selectJsonFile": {
     "message": "JSON 파일을 선택하세요"
   },
@@ -5372,6 +5387,58 @@
       }
     }
   },
+  "dashboard_backup_missingCount_one": {
+    "message": "탭 $total$개 중 $count$개가 없어졌습니다:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_missingCount_other": {
+    "message": "탭 $total$개 중 $count$개가 없어졌습니다:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_nothingMissing": {
+    "message": "없어진 탭이 없습니다."
+  },
+  "dashboard_backup_missingInNewWindow": {
+    "message": "새 창에서 열림"
+  },
+  "dashboard_backup_missingInOpenWindow": {
+    "message": "“$name$” 창에서 열림",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_one": {
+    "message": "미룬 탭이 $count$개 있습니다. 저절로 다시 열리므로 없어진 탭이 아닙니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_other": {
+    "message": "미룬 탭이 $count$개 있습니다. 저절로 다시 열리므로 없어진 탭이 아닙니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_fileReadFailed": {
     "message": "파일을 읽지 못했습니다: $error$",
     "placeholders": {
@@ -5382,6 +5449,12 @@
   },
   "dashboard_backup_noFileSelected": {
     "message": "선택된 파일이 없습니다"
+  },
+  "dashboard_backup_nothingSelected": {
+    "message": "먼저 하나 이상 선택하세요"
+  },
+  "dashboard_backup_nothingToRestore": {
+    "message": "이 파일에는 복원할 수 있는 항목이 없습니다"
   },
   "dashboard_backup_importing": {
     "message": "데이터 가져오는 중..."

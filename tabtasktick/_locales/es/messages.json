@@ -3785,8 +3785,11 @@
   "dashboard_backup_include": {
     "message": "Incluir"
   },
+  "dashboard_backup_includeTabs": {
+    "message": "Pestañas abiertas"
+  },
   "dashboard_backup_includeGroups": {
-    "message": "Grupos de pestañas y organización"
+    "message": "Grupos de pestañas"
   },
   "dashboard_backup_includeRules": {
     "message": "Reglas y automatización"
@@ -3807,16 +3810,16 @@
     "message": "Formato"
   },
   "dashboard_backup_formatJSON": {
-    "message": "Respaldo completo (.json)"
+    "message": "Respaldo (.json)"
   },
   "dashboard_backup_formatJSONHint": {
-    "message": "Respaldo completo: se puede restaurar"
+    "message": "Se puede restaurar"
   },
   "dashboard_backup_formatCSV": {
     "message": "Hoja de cálculo (.csv)"
   },
   "dashboard_backup_formatCSVHint": {
-    "message": "Para análisis en Excel/Google Sheets"
+    "message": "Solo pestañas abiertas, para Excel/Google Sheets"
   },
   "dashboard_backup_formatMarkdown": {
     "message": "Documento (.md)"
@@ -3875,8 +3878,17 @@
   "dashboard_backup_importReplaceAllHint": {
     "message": "⚠️ Cierra todas las ventanas existentes"
   },
+  "dashboard_backup_importMissing": {
+    "message": "Solo las pestañas que faltan"
+  },
+  "dashboard_backup_importMissingHint": {
+    "message": "Abre lo que ahora no está abierto, en las ventanas donde estaba"
+  },
   "dashboard_backup_options": {
-    "message": "Opciones"
+    "message": "Qué restaurar"
+  },
+  "dashboard_backup_importTabs": {
+    "message": "Importar pestañas"
   },
   "dashboard_backup_importGroups": {
     "message": "Importar grupos de pestañas"
@@ -5552,6 +5564,12 @@
   },
   "dashboard_backup_noFileSelected": {
     "message": "No se seleccionó ningún archivo"
+  },
+  "dashboard_backup_nothingSelected": {
+    "message": "Selecciona primero al menos un elemento"
+  },
+  "dashboard_backup_nothingToRestore": {
+    "message": "Este archivo no contiene nada que se pueda restaurar"
   },
   "dashboard_backup_importing": {
     "message": "Importando datos..."
@@ -8553,6 +8571,9 @@
       }
     }
   },
+  "dashboard_backup_summarySettings": {
+    "message": "ajustes"
+  },
   "dashboard_backup_previewTabs_many": {
     "message": "$count$ pestañas",
     "placeholders": {
@@ -8611,6 +8632,77 @@
   },
   "dashboard_backup_warnAllRestricted_many": {
     "message": "⚠️ Las $count$ pestañas tienen URL restringidas y no se pueden importar.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingCount_one": {
+    "message": "Falta $count$ de $total$ pestañas:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_missingCount_many": {
+    "message": "Faltan $count$ de $total$ pestañas:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_missingCount_other": {
+    "message": "Faltan $count$ de $total$ pestañas:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_nothingMissing": {
+    "message": "No falta ninguna pestaña."
+  },
+  "dashboard_backup_missingInNewWindow": {
+    "message": "Se abre en una ventana nueva"
+  },
+  "dashboard_backup_missingInOpenWindow": {
+    "message": "Se abre en la ventana “$name$”",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_one": {
+    "message": "$count$ pestaña está pospuesta. No falta: volverá por sí sola.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_many": {
+    "message": "$count$ pestañas están pospuestas. No faltan: volverán por sí solas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_other": {
+    "message": "$count$ pestañas están pospuestas. No faltan: volverán por sí solas.",
     "placeholders": {
       "count": {
         "content": "$1"

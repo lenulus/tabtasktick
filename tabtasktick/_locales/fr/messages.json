@@ -4103,8 +4103,11 @@
   "dashboard_backup_include": {
     "message": "Inclure"
   },
+  "dashboard_backup_includeTabs": {
+    "message": "Onglets ouverts"
+  },
   "dashboard_backup_includeGroups": {
-    "message": "Groupes d'onglets et organisation"
+    "message": "Groupes d'onglets"
   },
   "dashboard_backup_includeRules": {
     "message": "Règles et automatisation"
@@ -4125,16 +4128,16 @@
     "message": "Format"
   },
   "dashboard_backup_formatJSON": {
-    "message": "Sauvegarde complète (.json)"
+    "message": "Sauvegarde (.json)"
   },
   "dashboard_backup_formatJSONHint": {
-    "message": "Sauvegarde complète - restaurable"
+    "message": "Peut être restaurée"
   },
   "dashboard_backup_formatCSV": {
     "message": "Feuille de calcul (.csv)"
   },
   "dashboard_backup_formatCSVHint": {
-    "message": "Pour analyse dans Excel/Google Sheets"
+    "message": "Uniquement les onglets ouverts, pour Excel/Google Sheets"
   },
   "dashboard_backup_formatMarkdown": {
     "message": "Document (.md)"
@@ -4193,8 +4196,17 @@
   "dashboard_backup_importReplaceAllHint": {
     "message": "⚠️ Ferme toutes les fenêtres existantes"
   },
+  "dashboard_backup_importMissing": {
+    "message": "Uniquement les onglets manquants"
+  },
+  "dashboard_backup_importMissingHint": {
+    "message": "Ouvre ce qui n'est pas ouvert, dans les fenêtres d'origine"
+  },
   "dashboard_backup_options": {
-    "message": "Options"
+    "message": "Éléments à restaurer"
+  },
+  "dashboard_backup_importTabs": {
+    "message": "Importer les onglets"
   },
   "dashboard_backup_importGroups": {
     "message": "Importer les groupes d'onglets"
@@ -5842,6 +5854,9 @@
       }
     }
   },
+  "dashboard_backup_summarySettings": {
+    "message": "paramètres"
+  },
   "dashboard_backup_selectJsonFile": {
     "message": "Veuillez sélectionner un fichier JSON"
   },
@@ -6076,6 +6091,77 @@
       }
     }
   },
+  "dashboard_backup_missingCount_one": {
+    "message": "$count$ onglet sur $total$ est manquant :",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_missingCount_many": {
+    "message": "$count$ onglets sur $total$ sont manquants :",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_missingCount_other": {
+    "message": "$count$ onglets sur $total$ sont manquants :",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_backup_nothingMissing": {
+    "message": "Aucun onglet ne manque."
+  },
+  "dashboard_backup_missingInNewWindow": {
+    "message": "S'ouvre dans une nouvelle fenêtre"
+  },
+  "dashboard_backup_missingInOpenWindow": {
+    "message": "S'ouvre dans la fenêtre « $name$ »",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_one": {
+    "message": "$count$ onglet est reporté. Il ne manque pas : il reviendra tout seul.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_many": {
+    "message": "$count$ onglets sont reportés. Ils ne manquent pas : ils reviendront tout seuls.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_backup_missingSnoozed_other": {
+    "message": "$count$ onglets sont reportés. Ils ne manquent pas : ils reviendront tout seuls.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_backup_fileReadFailed": {
     "message": "Échec de la lecture du fichier : $error$",
     "placeholders": {
@@ -6086,6 +6172,12 @@
   },
   "dashboard_backup_noFileSelected": {
     "message": "Aucun fichier sélectionné"
+  },
+  "dashboard_backup_nothingSelected": {
+    "message": "Sélectionnez d'abord au moins un élément"
+  },
+  "dashboard_backup_nothingToRestore": {
+    "message": "Ce fichier ne contient rien qui puisse être restauré"
   },
   "dashboard_backup_importing": {
     "message": "Importation des données..."
