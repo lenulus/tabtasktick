@@ -504,7 +504,7 @@ section h3 {
 }
 
 .closed-duplicates {
-  margin-bottom: 12px;
+  margin-top: 12px;
   padding: 10px 12px;
   background: var(--success-bg);
   border-radius: 6px;

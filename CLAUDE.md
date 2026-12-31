@@ -894,6 +894,7 @@ await sendMessage({ action: 'updateTask', id, updates: getChangedFields(shown, r
 - `dashboard.css` and `lib/conditions-builder.css` style the same page, and both have groups with a header and actions. Start a selector with its container (`.group-card`, `.condition-group >`), and in the rule editor with `#ruleModal` where `dashboard.css` has a rule for all of its fields
 - Everything has one name: duplicates are closed, tabs are suspended, rules are deleted. IDs of windows and other internal details are not shown. Entries of the history are texts in the language of the user (`activityFormatter.js`)
 - Register shortcuts in `keyboard-shortcuts.js` with a translated description. The help dialog lists what is registered
+- In the popup, "Quick Actions" come first and are always in the same place. Whatever comes and goes (tips, warnings, results, lists) is below them. Chrome shows 600 pixels of a popup at most
 
 ---
 

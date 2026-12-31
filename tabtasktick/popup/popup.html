@@ -35,6 +35,66 @@
       </button>
     </header>
 
+    <!-- Quick Actions. They come first, so that they are always in the same place: whatever comes and goes is below them -->
+    <section class="quick-actions">
+      <h2 data-i18n="popup_quickActions">Quick Actions</h2>
+      <div class="action-buttons">
+        <button class="action-btn primary" id="closeDuplicates">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span data-i18n="popup_action_closeDuplicates">Close Duplicates</span>
+          <span class="badge" id="duplicateBadge"></span>
+        </button>
+
+        <button class="action-btn" id="groupByDomain">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          <span data-i18n="popup_action_groupByDomain">Group by Domain</span>
+        </button>
+
+        <button class="action-btn" id="snoozeCurrent">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M12 2v10l4 2"></path>
+            <circle cx="12" cy="12" r="10"></circle>
+          </svg>
+          <span data-i18n="menu_snoozeTab">Snooze Tab</span>
+        </button>
+
+        <button class="action-btn" id="snoozeWindow">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <path d="M12 8v6l3 2"></path>
+          </svg>
+          <span data-i18n="popup_action_snoozeWindow">Snooze Window</span>
+        </button>
+
+        <button class="action-btn" id="suspendInactive">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M10 9v6m4-6v6"></path>
+          </svg>
+          <span data-i18n="popup_action_suspendInactive">Suspend Inactive</span>
+        </button>
+      </div>
+      <!-- What "Close Duplicates" has closed -->
+      <div class="closed-duplicates" id="closedDuplicates" hidden>
+        <div class="closed-duplicates-header">
+          <p id="closedDuplicatesText" role="status"></p>
+          <button class="manage-link" id="showClosedDuplicates" aria-expanded="false" aria-controls="closedDuplicatesList"></button>
+          <button class="manage-link" id="reopenDuplicates" data-i18n="dashboard_closed_reopenAll">Reopen All</button>
+        </div>
+        <ul class="closed-pages" id="closedDuplicatesList" hidden>
+          <!-- Closed tabs will be populated here -->
+        </ul>
+      </div>
+    </section>
+
     <!-- Test Mode Warning Banner -->
     <div class="popup-banner test-mode-banner hidden" id="testModeBanner">
       <div class="banner-content">
@@ -150,67 +210,7 @@
       </div>
     </div>
 
-    <!-- Quick Actions -->
-    <section class="quick-actions">
-      <h2 data-i18n="popup_quickActions">Quick Actions</h2>
-      <!-- What "Close Duplicates" has closed -->
-      <div class="closed-duplicates" id="closedDuplicates" hidden>
-        <div class="closed-duplicates-header">
-          <p id="closedDuplicatesText" role="status"></p>
-          <button class="manage-link" id="showClosedDuplicates" aria-expanded="false" aria-controls="closedDuplicatesList"></button>
-          <button class="manage-link" id="reopenDuplicates" data-i18n="dashboard_closed_reopenAll">Reopen All</button>
-        </div>
-        <ul class="closed-pages" id="closedDuplicatesList" hidden>
-          <!-- Closed tabs will be populated here -->
-        </ul>
-      </div>
-      <div class="action-buttons">
-        <button class="action-btn primary" id="closeDuplicates">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-          <span data-i18n="popup_action_closeDuplicates">Close Duplicates</span>
-          <span class="badge" id="duplicateBadge"></span>
-        </button>
-
-        <button class="action-btn" id="groupByDomain">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <rect x="3" y="3" width="7" height="7"></rect>
-            <rect x="14" y="3" width="7" height="7"></rect>
-            <rect x="14" y="14" width="7" height="7"></rect>
-            <rect x="3" y="14" width="7" height="7"></rect>
-          </svg>
-          <span data-i18n="popup_action_groupByDomain">Group by Domain</span>
-        </button>
-
-        <button class="action-btn" id="snoozeCurrent">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M12 2v10l4 2"></path>
-            <circle cx="12" cy="12" r="10"></circle>
-          </svg>
-          <span data-i18n="menu_snoozeTab">Snooze Tab</span>
-        </button>
-
-        <button class="action-btn" id="snoozeWindow">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <path d="M12 8v6l3 2"></path>
-          </svg>
-          <span data-i18n="popup_action_snoozeWindow">Snooze Window</span>
-        </button>
-
-        <button class="action-btn" id="suspendInactive">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <circle cx="12" cy="12" r="10"></circle>
-            <path d="M10 9v6m4-6v6"></path>
-          </svg>
-          <span data-i18n="popup_action_suspendInactive">Suspend Inactive</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- What rules closed today. Below the buttons, because it comes and goes -->
+    <!-- What rules closed today -->
     <section id="closedTodaySection" hidden>
       <div class="section-header">
         <h2 data-i18n="popup_closedToday">Closed by your rules today</h2>

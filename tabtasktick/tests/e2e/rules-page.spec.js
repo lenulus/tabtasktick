@@ -136,6 +136,37 @@ test('"Close Duplicates" in the popup says what it has closed, and "Reopen All" 
   await popup.close();
 });
 
+test('the buttons of the popup are in view, and stay where they are whatever else is shown', async ({ context, testPage, extensionId }) => {
+  for (const path of ['/a', '/a', '/b', '/b']) await openTab(testPage, path);
+  const popup = await openExtensionPage(context, extensionId, 'popup/popup.html');
+  await expect(popup.locator('#duplicates')).toHaveText('2');
+  const getPlaces = () => popup.locator('.quick-actions .action-btn').evaluateAll(buttons => buttons.map(button => {
+    const { top, bottom } = button.getBoundingClientRect();
+    return [Math.round(top + window.scrollY), Math.round(bottom + window.scrollY)];
+  }));
+
+  const banners = ['collectionsBanner', 'testModeBanner', 'reviewPromptBanner'];
+  const show = shownId => popup.evaluate(([ids, shownId]) => {
+    for (const id of ids) document.getElementById(id).classList.toggle('hidden', id !== shownId);
+  }, [banners, shownId]);
+  await show(null);
+  const places = await getPlaces();
+  expect(places).toHaveLength(5);
+  expect(Math.max(...places.flat())).toBeLessThan(400); // Chrome shows 600 pixels at most
+
+  for (const id of banners) {
+    await show(id);
+    await expect(popup.locator(`#${id}`)).toBeVisible();
+    expect(await getPlaces()).toEqual(places);
+  }
+  await popup.click('#closeDuplicates');
+  await popup.locator('#closedDuplicates').getByRole('button', { name: 'Show Which' }).click();
+  await expect(popup.locator('#closedDuplicatesList .closed-page')).toHaveCount(2);
+  await popup.mouse.move(5, 5); // The button under the mouse is raised a little
+  await expect.poll(getPlaces).toEqual(places);
+  await popup.close();
+});
+
 test('a rule that closes the tab in front of the user takes them to the copy in the other window', async ({ testPage }) => {
   await addRule(testPage, 'r1', 'No copies', '/doc', [{ action: 'close-duplicates', keep: 'oldest', scope: 'global' }]);
   const stays = await openTab(testPage, '/doc');
