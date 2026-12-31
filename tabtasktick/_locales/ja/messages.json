@@ -5891,7 +5891,7 @@
     }
   },
   "dashboard_health_groupsNow_one": {
-    "message": "今は$count$個のタブをウェブサイト別にグループ化します。何も閉じません。",
+    "message": "今は$count$個のタブをウェブサイト別にグループ化します。タブは今のウィンドウに残ります。何も閉じません。",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -5899,7 +5899,7 @@
     }
   },
   "dashboard_health_groupsNow_other": {
-    "message": "今は$count$個のタブをウェブサイト別にグループ化します。何も閉じません。",
+    "message": "今は$count$個のタブをウェブサイト別にグループ化します。タブは今のウィンドウに残ります。何も閉じません。",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6044,9 +6044,6 @@
   },
   "dashboard_health_reopen": {
     "message": "開き直す…"
-  },
-  "dashboard_health_numbers": {
-    "message": "数字で見るタブ"
   },
   "dashboard_health_privacy": {
     "message": "すべてこのコンピューターに保存されます。アカウントも追跡もありません。"

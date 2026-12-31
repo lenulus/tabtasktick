@@ -6731,7 +6731,7 @@
     }
   },
   "dashboard_health_groupsNow_one": {
-    "message": "Agrupa $count$ aba agora, por site. Não fecha nada.",
+    "message": "Agrupa $count$ aba agora, por site. Ela fica na janela dela. Não fecha nada.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6739,7 +6739,7 @@
     }
   },
   "dashboard_health_groupsNow_many": {
-    "message": "Agrupa $count$ abas agora, por site. Não fecha nada.",
+    "message": "Agrupa $count$ abas agora, por site. Elas ficam nas suas janelas. Não fecha nada.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6747,7 +6747,7 @@
     }
   },
   "dashboard_health_groupsNow_other": {
-    "message": "Agrupa $count$ abas agora, por site. Não fecha nada.",
+    "message": "Agrupa $count$ abas agora, por site. Elas ficam nas suas janelas. Não fecha nada.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6903,9 +6903,6 @@
   },
   "dashboard_health_reopen": {
     "message": "Reabrir…"
-  },
-  "dashboard_health_numbers": {
-    "message": "Suas abas em números"
   },
   "dashboard_health_privacy": {
     "message": "Tudo fica neste computador. Sem conta, sem rastreamento."

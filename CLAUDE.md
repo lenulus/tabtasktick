@@ -281,6 +281,8 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 - Messages: `getHealthReport`, `runSuggestion { id, tabLimit, keep }` (`keep: true` turns the rule on, `false` runs it once), `hideSuggestion`, `undo { undoIds }`. "Undo" also takes back the rule: a new one is deleted, one that the user had is as before. If the user has changed it since, it is only switched off
 - "Just this once" is `closedBy.type: 'report'` on the list of closed tabs, and does not count as something that a rule did
 - The dashboard opens by itself once, after the installation, and never after an update. Chrome also reports `install` for an unpacked extension each time it starts: `seedInstall()` knows whether the user is new
+- The overview has this order: the numbers in one low row, the suggestions (side by side on large screens), the charts, and at the end the recent activity with what the rules did this week next to it. With many suggestions the numbers still have to be visible without scrolling
+- Chrome has groups in each window, so a website that is open in four windows gets four groups with the same name. Lists show such a website once, with the number of windows
 - Rules are managed on the page "Rules Engine". The report links to it. The list of templates there says what each would do now (`getTemplatePreviews`), found out in the same way
 - Media tabs (`close_media`) are those that have played for more than a minute, not those of certain websites. Whether a tab has played is only known since the extension was installed, so this suggestion appears later than the others
 

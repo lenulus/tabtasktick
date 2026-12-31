@@ -6099,7 +6099,7 @@
     }
   },
   "dashboard_health_groupsNow_one": {
-    "message": "Agrupa $count$ pestaña ahora, por sitio web. No cierra nada.",
+    "message": "Agrupa $count$ pestaña ahora, por sitio web. Se queda en su ventana. No cierra nada.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6107,7 +6107,7 @@
     }
   },
   "dashboard_health_groupsNow_many": {
-    "message": "Agrupa $count$ pestañas ahora, por sitio web. No cierra nada.",
+    "message": "Agrupa $count$ pestañas ahora, por sitio web. Se quedan en sus ventanas. No cierra nada.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6115,7 +6115,7 @@
     }
   },
   "dashboard_health_groupsNow_other": {
-    "message": "Agrupa $count$ pestañas ahora, por sitio web. No cierra nada.",
+    "message": "Agrupa $count$ pestañas ahora, por sitio web. Se quedan en sus ventanas. No cierra nada.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -6271,9 +6271,6 @@
   },
   "dashboard_health_reopen": {
     "message": "Reabrir…"
-  },
-  "dashboard_health_numbers": {
-    "message": "Tus pestañas en cifras"
   },
   "dashboard_health_privacy": {
     "message": "Todo se queda en este ordenador. Sin cuenta y sin seguimiento."

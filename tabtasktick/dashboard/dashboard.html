@@ -144,12 +144,7 @@
           </div>
         </div>
 
-        <!-- Health report: suggestions, and what the rules did -->
-        <p class="health-intro" id="healthIntro"></p>
-        <div class="health-report" id="healthReport"></div>
-
         <!-- Stats Cards -->
-        <h2 class="overview-heading" data-i18n="dashboard_health_numbers">Your tabs in numbers</h2>
         <div class="stats-container">
           <a class="stat-card stat-card-link" href="#tabs" data-navigate="tabs" title="View all tabs" data-i18n-title="dashboard_overview_statTotalTabsTitle">
             <div class="stat-icon" style="background: var(--primary-gradient);">
@@ -207,6 +202,10 @@
           </a>
         </div>
 
+        <!-- Health report: what there is to tidy up -->
+        <p class="health-intro" id="healthIntro"></p>
+        <div class="health-report" id="healthReport"></div>
+
         <!-- Charts -->
         <div class="charts-container">
           <div class="chart-card">
@@ -225,11 +224,20 @@
           </div>
         </div>
 
-        <!-- Recent Activity -->
-        <div class="activity-section">
-          <h3 data-i18n="dashboard_overview_recentActivity">Recent Activity</h3>
-          <div class="activity-list" id="recentActivity">
-            <!-- Activity items will be populated here -->
+        <!-- Recent Activity, and what the rules did -->
+        <div class="activity-container">
+          <div class="activity-section">
+            <h3 data-i18n="dashboard_overview_recentActivity">Recent Activity</h3>
+            <div class="activity-list" id="recentActivity">
+              <!-- Activity items will be populated here -->
+            </div>
+          </div>
+          <div class="activity-section health-week" id="rulesWeek" hidden>
+            <div class="health-week-header">
+              <h3 data-i18n="dashboard_health_week">What your rules did this week</h3>
+              <a href="#rules" class="link-btn" data-i18n="dashboard_health_manageRules">Manage rules</a>
+            </div>
+            <ul></ul>
           </div>
         </div>
         <p class="health-privacy" data-i18n="dashboard_health_privacy">Everything stays on this computer. No account, no tracking.</p>
