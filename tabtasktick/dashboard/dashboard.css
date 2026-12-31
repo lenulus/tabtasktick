@@ -531,6 +531,7 @@ input[type="time"] {
 
 .stat-content {
   flex: 1;
+  align-self: flex-start; /* The numbers are on one line, also if a label takes two */
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
