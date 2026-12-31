@@ -42,6 +42,7 @@ export default [
         localStorage: 'readonly',
         sessionStorage: 'readonly',
         indexedDB: 'readonly',
+        IDBKeyRange: 'readonly',
         crypto: 'readonly',
         performance: 'readonly',
         alert: 'readonly',

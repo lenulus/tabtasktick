@@ -60,7 +60,7 @@
 
 import { cleanupOrphanedWindowMetadata, restoreWindow } from './WindowService.js';
 import { removeTabs } from '../utils/closingTabs.js';
-import { createBrowserWindow } from '../utils/windowCreation.js';
+import { createBrowserWindow, findOpenWindow } from '../utils/windowCreation.js';
 
 // Service state
 let snoozedTabs = [];
@@ -684,24 +684,7 @@ async function findRestoreWindowId(tab) {
   // Tabs snoozed before restorationMode existed behave like 'original'
   const mode = tab.restorationMode || 'original';
   if (mode === 'new') return null;
-
-  if (mode === 'original' && tab.sourceWindowId) {
-    try {
-      await chrome.windows.get(tab.sourceWindowId);
-      return tab.sourceWindowId;
-    } catch {
-      // Original window is gone, fall back to the last focused one
-    }
-  }
-
-  try {
-    // Service workers can't use getCurrent. Skip popups and app windows, which can't hold tabs.
-    const lastFocused = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
-    return lastFocused?.id ?? null;
-  } catch {
-    // Chrome is running without a window (common on macOS)
-    return null;
-  }
+  return findOpenWindow(mode === 'original' ? tab.sourceWindowId : null);
 }
 
 /**

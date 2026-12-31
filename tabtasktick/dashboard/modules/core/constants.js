@@ -8,6 +8,7 @@ export const VIEWS = {
   TABS: 'tabs',
   GROUPS: 'groups',
   SNOOZED: 'snoozed',
+  CLOSED: 'closed',
   HISTORY: 'history',
   RULES: 'rules'
 };

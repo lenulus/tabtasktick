@@ -12,6 +12,7 @@ import { groupTabs } from './services/execution/groupTabs.js';
 import { getTabStatistics, extractDomain, getDuplicateKey } from './services/selection/selectTabs.js';
 import { getCategoriesForDomain } from './lib/domain-categories.js';
 import { RULES_VERSION, updateOldRules } from './lib/migrate-rules.js';
+import { closesTabs } from './lib/action-validator.js';
 
 // Phase 8.3: Import snooze operation services for proper message routing
 import { detectSnoozeOperations } from './services/selection/detectSnoozeOperations.js';
@@ -21,6 +22,7 @@ import { formatLeftOpen } from './services/utils/snoozeFormatters.js';
 // Phase 8.4: Import ScheduledExportService for automatic backups
 import * as ScheduledExportService from './services/execution/ScheduledExportService.js';
 import * as ClearDataService from './services/execution/ClearDataService.js';
+import * as ClosedTabsService from './services/execution/ClosedTabsService.js';
 
 // Import activity formatter for detailed rule execution messages
 import { t, tPlural } from './services/utils/i18n.js';
@@ -301,6 +303,7 @@ async function logActivity(action, details, source = 'manual') {
 function getActivityIcon(action) {
   const icons = {
     close: '🗑️',
+    reopen: '↩️',
     snooze: '⏰',
     group: '📁',
     bookmark: '🔖',
@@ -315,6 +318,7 @@ function getActivityIcon(action) {
 function getActivityColor(action) {
   const colors = {
     close: '#dc3545',
+    reopen: '#198754',
     snooze: '#fd7e14',
     group: '#0d6efd',
     bookmark: '#198754',
@@ -459,11 +463,29 @@ const ruleRuns = createSerialQueue({ maxWaitMs: 10000 });
 
 const byPriority = (a, b) => (a.priority || 999) - (b.priority || 999);
 
-/** The open tabs and windows as the engine needs them */
-async function getRuleContext() {
+/**
+ * The open tabs and windows as the engine needs them
+ *
+ * @param {boolean} [spareReopened=false] - Leave out tabs that were closed and the user has opened again
+ */
+async function getRuleContext(spareReopened = false) {
   const [allTabs, windows] = await Promise.all([chrome.tabs.query({}), chrome.windows.getAll()]);
-  const tabs = allTabs.filter(tab => !isBeingClosed(tab));
+  const openTabs = allTabs.filter(tab => !isBeingClosed(tab));
+  const tabs = spareReopened ? await ClosedTabsService.withoutReopenedTabs(openTabs) : openTabs;
   return buildContextForEngine(await TabTimeService.addTabTimes(tabs), windows);
+}
+
+/**
+ * What the list of closed tabs says about tabs that are closed from now on. Test Mode leaves no traces there
+ *
+ * @param {'rule'|'duplicates'|'user'} type
+ * @param {Object} [rule]
+ * @returns {Promise<Object|undefined>} `closedBy`, as for ClosedTabsService.expectClosing
+ */
+async function getClosedBy(type, rule) {
+  const { testModeActive } = await chrome.storage.local.get('testModeActive');
+  if (testModeActive) return undefined;
+  return { type, time: Date.now(), ...(rule && { ruleId: rule.id, ruleName: rule.name }) };
 }
 
 // Execute rules using the new engine
@@ -511,7 +533,7 @@ async function runRuleNow(rule, triggerType, testMode) {
     const { runRules } = getEngine();
     console.log(`Using engine: ${state.testEngine} for rule execution`);
 
-    const context = await getRuleContext();
+    const context = await getRuleContext(triggerType !== 'manual' && closesTabs(rule));
 
     console.log('Running rule with dryRun=false');
 
@@ -523,6 +545,7 @@ async function runRuleNow(rule, triggerType, testMode) {
     const results = await runRules([rule], context, {
       dryRun: false,
       skipPinned: state.settings.skipPinnedByDefault,
+      closedBy: await getClosedBy('rule', rule),
       forceExecution: true
     });
 
@@ -690,7 +713,8 @@ async function executeAllRules() {
       for (const rule of enabledRules) {
         const results = await runRules([rule], await getRuleContext(), {
           dryRun: false,
-          skipPinned: state.settings.skipPinnedByDefault
+          skipPinned: state.settings.skipPinnedByDefault,
+          closedBy: await getClosedBy('rule', rule)
         });
         totals.matches += results.totalMatches;
         totals.actions += results.totalActions;
@@ -895,7 +919,8 @@ async function loadDomainCategories() {
  */
 async function runActionOnTabs(action, tabIds, params = {}) {
   const tabs = (await chrome.tabs.query({})).filter(tab => tabIds.includes(tab.id));
-  const results = await getEngine().executeActions([{ action, ...params }], tabs, { chrome });
+  const closedBy = action === 'close' ? await getClosedBy('user') : undefined;
+  const results = await getEngine().executeActions([{ action, ...params }], tabs, { chrome, closedBy });
 
   const failures = results.filter(result => !result.success);
   const count = results.length - failures.length;
@@ -1082,7 +1107,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       case 'closeWindow':
         // THIN - delegate to ProgressiveSyncService, which saves the collection of the window first
-        const closeWindowResult = await ProgressiveSyncService.closeWindow(request.windowId);
+        const closeWindowResult = await ProgressiveSyncService.closeWindow(request.windowId, {
+          closedBy: await getClosedBy('user')
+        });
         sendResponse(closeWindowResult);
         break;
 
@@ -1216,6 +1243,22 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           success: wakeResult.failed.length === 0,
           error: wakeResult.failed[0]?.error
         });
+        break;
+
+      case 'getClosedTabs':
+        sendResponse(await ClosedTabsService.getClosedTabs());
+        break;
+
+      case 'reopenClosedTabs': {
+        const { reopened, failed } = await ClosedTabsService.reopenTabs(request.ids);
+        if (reopened.length > 0) logActivity('reopen', formatActionCounts({ reopen: reopened.length }), 'manual');
+        sendResponse({ reopened, failed });
+        break;
+      }
+
+      case 'clearClosedTabs':
+        await ClosedTabsService.clearClosedTabs();
+        sendResponse({ success: true });
         break;
 
       case 'rescheduleSnoozedTab':
@@ -1867,9 +1910,10 @@ async function captureWindow(options) {
 async function findAndCloseDuplicates(windowId = null) {
   await ensureStateLoaded();
   const protectPinned = state.settings.skipPinnedByDefault;
+  const closedBy = await getClosedBy('duplicates');
   const results = await ruleRuns(() => (windowId === null
-    ? deduplicate({ scope: 'global', strategy: 'preferred', protectPinned })
-    : WindowService.deduplicateWindow(windowId, 'preferred', false, protectPinned)));
+    ? deduplicate({ scope: 'global', strategy: 'preferred', protectPinned, closedBy })
+    : WindowService.deduplicateWindow(windowId, 'preferred', false, protectPinned, closedBy)));
   const closedCount = results.filter(result => result.success).length;
 
   // Update statistics (side effects stay in caller)
@@ -2304,8 +2348,12 @@ ScheduledExportService.initialize().catch(error => {
 });
 
 // And to the times at which tabs were opened, which rules and backups need.
-TabTimeService.initialize().catch(error => {
+TabTimeService.initialize({ onWindowsRestored: ClosedTabsService.followWindows }).catch(error => {
   console.error('Failed to load when tabs were opened:', error);
+});
+
+ClosedTabsService.initialize().catch(error => {
+  console.error('Failed to delete old closed tabs:', error);
 });
 
 // Initialize state on script load

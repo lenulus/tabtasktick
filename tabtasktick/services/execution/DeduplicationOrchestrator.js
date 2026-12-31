@@ -80,6 +80,7 @@ import { isBeingClosed } from '../utils/closingTabs.js';
  * @param {string} [options.strategy='oldest'] - Keep strategy: 'oldest' | 'newest' | 'mru' | 'lru' | 'preferred' | 'all' | 'none'
  * @param {boolean} [options.protectPinned=false] - Never close pinned tabs. They still count as copies
  * @param {boolean} [options.dryRun=false] - Preview mode (no actual tab closure)
+ * @param {object} [options.closedBy] - Why, for the list of closed tabs (see ClosedTabsService.expectClosing)
  * @param {object} [options.chromeApi=chrome] - Chrome API object (dependency injection for tests)
  *
  * @returns {Promise<Array>} Results array with objects: { tabId, action, success, details } or { error }
@@ -127,6 +128,7 @@ export async function deduplicate(options) {
     strategy = 'oldest',
     protectPinned = false,
     dryRun = false,
+    closedBy,
     chromeApi = chrome
   } = options;
 
@@ -147,7 +149,8 @@ export async function deduplicate(options) {
   // 2. Add dupeKeys and times if missing (single place for this logic)
   const tabsWithTimes = targetTabs.every(tab => tab.createdAt) ? targetTabs : await addTabTimes(targetTabs);
   const tabsWithKeys = tabsWithTimes.map(tab => ({ ...tab, dupeKey: tab.dupeKey || getDuplicateKey(tab) }));
-  const keepOptions = {
+  const closeOptions = {
+    closedBy,
     protectPinned,
     focusedWindowId: strategy === 'preferred' ? await getLastFocusedWindowId(chromeApi) : null
   };
@@ -172,7 +175,7 @@ export async function deduplicate(options) {
         strategy,
         dryRun,
         chromeApi,
-        keepOptions
+        closeOptions
       );
       results.push(...windowResults);
     }
@@ -185,7 +188,7 @@ export async function deduplicate(options) {
       strategy,
       dryRun,
       chromeApi,
-      keepOptions
+      closeOptions
     );
   }
 }
@@ -256,6 +259,7 @@ export async function deduplicatePerWindow(tabs, strategy = 'oldest', dryRun = f
  * @param {string} [strategy='oldest'] - Keep strategy ('oldest', 'newest', 'mru', 'lru', 'preferred', 'all', 'none')
  * @param {boolean} [dryRun=false] - Preview mode (no actual closure)
  * @param {boolean} [protectPinned=false] - Never close pinned tabs. They still count as copies
+ * @param {object} [closedBy] - Why, for the list of closed tabs (see ClosedTabsService.expectClosing)
  *
  * @returns {Promise<Array>} Results array from closeDuplicatesCore
  *
@@ -269,6 +273,6 @@ export async function deduplicatePerWindow(tabs, strategy = 'oldest', dryRun = f
  * const preview = await deduplicateWindow(123, 'newest', true);
  * console.log(`Window has ${preview.filter(r => r.success).length} duplicates`);
  */
-export async function deduplicateWindow(windowId, strategy = 'oldest', dryRun = false, protectPinned = false) {
-  return deduplicate({ windowId, scope: 'window', strategy, dryRun, protectPinned });
+export async function deduplicateWindow(windowId, strategy = 'oldest', dryRun = false, protectPinned = false, closedBy = undefined) {
+  return deduplicate({ windowId, scope: 'window', strategy, dryRun, protectPinned, closedBy });
 }

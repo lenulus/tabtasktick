@@ -54,13 +54,20 @@ export function createFakeBrowser() {
     on.tabs.onActivated.emit({ tabId: tab.id, windowId: tab.windowId });
   }
 
-  function addTab(windowId, { url = 'chrome://newtab/', pinned = false, active = false, lastAccessed, byExtension = false } = {}) {
+  function addTab(windowId, { url = 'chrome://newtab/', pinned = false, active = false, lastAccessed, index, byExtension = false } = {}) {
     if (unopenableUrls.has(url)) throw new Error(`Cannot open ${url}`);
     if (byExtension && url.startsWith('file:') && !canOpenFiles) {
       throw new Error('Cannot navigate to a file URL without local file access.');
     }
-    const tab = { id: nextId++, windowId, url, title: url, pinned, active, lastAccessed, groupId: -1, status: 'complete' };
-    tabs.set(tab.id, tab);
+    const { incognito = false } = windows.get(windowId);
+    const tab = { id: nextId++, windowId, url, title: url, pinned, active, lastAccessed, incognito, groupId: -1, status: 'complete' };
+    const strip = tabsIn(windowId);
+    const position = Math.min(index ?? strip.length, strip.length); // Chrome corrects an index that is too large
+    const neighbors = [strip[position - 1], strip[position]];
+    if (neighbors[0]?.groupId === neighbors[1]?.groupId) tab.groupId = neighbors[0]?.groupId ?? -1; // Opened inside of a group
+    const others = [...tabs.values()].filter(other => other.windowId !== windowId);
+    tabs.clear();
+    [...others, ...strip.slice(0, position), tab, ...strip.slice(position)].forEach(t => tabs.set(t.id, t));
     tabsIn(windowId);
     on.tabs.onCreated.emit(tab);
     if (active) activate(tab, lastAccessed);
@@ -406,8 +413,8 @@ export function createFakeBrowser() {
     /** For what happens to the active tab on its own, such as when it is moved to another window */
     setActive(id, active) { tabs.get(id).active = active; },
 
-    openWindow(urls, { state = 'normal', focused = false, group = null, grouped = 0, lastAccessed } = {}) {
-      const win = { id: nextId++, state, type: 'normal', focused };
+    openWindow(urls, { state = 'normal', focused = false, incognito = false, group = null, grouped = 0, lastAccessed } = {}) {
+      const win = { id: nextId++, state, type: 'normal', focused, incognito };
       windows.set(win.id, win);
       if (focused) windows.forEach(other => { other.focused = other === win; });
       on.windows.onCreated.emit(win);

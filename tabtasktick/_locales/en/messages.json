@@ -675,6 +675,7 @@
   },
   "activity_verb_close": { "message": "closed" },
   "activity_verb_closeDuplicate": { "message": "closed duplicate" },
+  "activity_verb_reopen": { "message": "reopened" },
   "activity_verb_group": { "message": "grouped" },
   "activity_verb_snooze": { "message": "snoozed" },
   "activity_verb_bookmark": { "message": "bookmarked" },
@@ -1162,6 +1163,7 @@
   "dashboard_nav_allTabs": { "message": "All Tabs" },
   "dashboard_nav_groups": { "message": "Groups" },
   "dashboard_nav_snoozed": { "message": "Snoozed" },
+  "dashboard_nav_closed": { "message": "Closed Tabs" },
   "dashboard_nav_history": { "message": "History" },
   "dashboard_nav_collections": { "message": "Collections" },
   "dashboard_nav_tasks": { "message": "Tasks" },
@@ -2163,6 +2165,73 @@
   "dashboard_history_confirmClear": { "message": "Are you sure you want to clear all history? This cannot be undone." },
   "dashboard_history_cleared": { "message": "History cleared successfully" },
   "dashboard_history_clearFailed": { "message": "Failed to clear history. Please try again." },
+  "dashboard_closed_title": { "message": "Closed Tabs" },
+  "dashboard_closed_intro": { "message": "Everything TabTaskTick closed in the last 30 days, and why. Private tabs are not kept." },
+  "dashboard_closed_search": { "message": "Find a closed tab..." },
+  "dashboard_closed_clear": { "message": "Clear List" },
+  "dashboard_closed_confirmClear": { "message": "Delete the list of closed tabs? You will not be able to reopen them from here." },
+  "dashboard_closed_cleared": { "message": "List of closed tabs deleted" },
+  "dashboard_closed_clearFailed": { "message": "The list could not be deleted. Please try again." },
+  "dashboard_closed_loadFailed": { "message": "The closed tabs could not be loaded" },
+  "dashboard_closed_emptyTitle": { "message": "No closed tabs" },
+  "dashboard_closed_emptyText": { "message": "Tabs that TabTaskTick closes stay here for 30 days, so that you can open them again" },
+  "dashboard_closed_noMatch": { "message": "No closed tab matches your search" },
+  "dashboard_closed_byRule": {
+    "message": "Rule: $rule$",
+    "placeholders": { "rule": { "content": "$1" } }
+  },
+  "dashboard_closed_byDuplicates": { "message": "You closed duplicates" },
+  "dashboard_closed_byUser": { "message": "You closed tabs" },
+  "dashboard_closed_byUserWindow": { "message": "You closed a window" },
+  "dashboard_closed_byImport": { "message": "Replaced when you restored a backup" },
+  "dashboard_closed_changeRule": { "message": "Change this rule" },
+  "dashboard_closed_reopen": { "message": "Reopen" },
+  "dashboard_closed_reopenAll": { "message": "Reopen All" },
+  "dashboard_closed_openAgain": { "message": "Open again" },
+  "dashboard_closed_unused": {
+    "message": "not used for $duration$",
+    "placeholders": { "duration": { "content": "$1" } }
+  },
+  "dashboard_closed_copies_one": {
+    "message": "$count$ copy",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_closed_copies_other": {
+    "message": "$count$ copies",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_closed_confirmReopen_one": {
+    "message": "Open $count$ tab?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_closed_confirmReopen_other": {
+    "message": "Open $count$ tabs?",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_closed_showMore_one": {
+    "message": "Show $count$ more",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_closed_showMore_other": {
+    "message": "Show $count$ more",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_closed_reopened_one": {
+    "message": "$count$ tab reopened",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_closed_reopened_other": {
+    "message": "$count$ tabs reopened",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "dashboard_closed_failed_one": {
+    "message": "$count$ tab could not be opened and stays in this list: $reason$",
+    "placeholders": { "count": { "content": "$1" }, "reason": { "content": "$2" } }
+  },
+  "dashboard_closed_failed_other": {
+    "message": "$count$ tabs could not be opened and stay in this list: $reason$",
+    "placeholders": { "count": { "content": "$1" }, "reason": { "content": "$2" } }
+  },
 
   "dashboard_groups_noGroupedTabs": { "message": "No grouped tabs to ungroup" },
   "dashboard_groups_ungroupedTabs_one": {

@@ -33,6 +33,7 @@ const SAVED_AT_KEY = 'tabTimesSavedAt';
 const MAX_URL_LENGTH = 2000;
 
 let saveDelay = null; // Set by initialize(): only the background stores anything
+let tellWindowsRestored = null;
 let saveTimer = null;
 let loading = null; // Promise of a Map: tab ID -> { created, active, leftAt }
 let resets = 0; // Counts the calls of reset()
@@ -43,10 +44,13 @@ let resets = 0; // Counts the calls of reset()
  *
  * @param {Object} [options]
  * @param {number} [options.saveDelayMs=2000] - How long changes are collected before they are stored
+ * @param {function(Map<number, number>): Promise} [options.onWindowsRestored] - Called after a restart of
+ *   Chrome if windows are open again. Gets the ID of each before the restart -> its ID now
  * @returns {Promise<void>} Resolves when the stored times are loaded
  */
-export async function initialize({ saveDelayMs = 2000 } = {}) {
+export async function initialize({ saveDelayMs = 2000, onWindowsRestored = null } = {}) {
   saveDelay = saveDelayMs;
+  tellWindowsRestored = onWindowsRestored;
 
   chrome.tabs.onCreated.addListener(safeAsyncListener(async tab => {
     const created = getEarliestKnownTime(tab); // Before waiting for anything
@@ -166,9 +170,14 @@ async function readTimes() {
 
   const openIds = new Set(tabs.map(tab => tab.id));
   const isSameSession = saved.some(({ id }) => openIds.has(id));
-  const times = isSameSession
-    ? new Map(saved.map(entry => [entry.id, pickTimes(entry)]))
-    : findRestoredTabs(saved, tabs, savedAt);
+  const restoredWindows = isSameSession ? [] : findRestoredWindows(saved, tabs, savedAt);
+  const times = new Map(isSameSession
+    ? saved.map(entry => [entry.id, pickTimes(entry)])
+    : restoredWindows.flatMap(({ tabs: restoredTabs }) => restoredTabs));
+  if (restoredWindows.length > 0) {
+    tellWindowsRestored?.(new Map(restoredWindows.map(({ oldId, newId }) => [oldId, newId])))
+      .catch(error => console.error('Failed to tell which windows were restored:', error));
+  }
 
   const unknownTabs = tabs.filter(tab => !times.has(tab.id));
   unknownTabs.forEach(tab => times.set(tab.id, { created: getEarliestKnownTime(tab) }));
@@ -207,25 +216,27 @@ const getEarliestKnownTime = tab => Math.min(tab.lastAccessed || Infinity, Date.
 const getUrl = tab => tab.url || tab.pendingUrl; // A tab has no address of its own until its page answers
 
 /**
- * Finds the tabs of an earlier session of Chrome that are open again.
+ * Finds the windows of an earlier session of Chrome that are open again, and their tabs.
  *
  * @param {Object[]} savedTabs - What was stored in that session
  * @param {Object[]} openTabs - The tabs that are open now
  * @param {number} savedAt - When `savedTabs` was stored
- * @returns {Map<number, Object>} ID of the open tab -> its times from the earlier session
+ * @returns {{oldId: number, newId: number, tabs: Array}[]} IDs of each window, then and now. `tabs` has
+ *   [ID of the open tab, its times from the earlier session]
  */
-function findRestoredTabs(savedTabs, openTabs, savedAt) {
+function findRestoredWindows(savedTabs, openTabs, savedAt) {
   const savedWindows = groupByWindow(savedTabs);
   const usedBefore = new Set(openTabs.filter(tab => tab.lastAccessed <= savedAt).map(tab => tab.id));
-  const restored = groupByWindow(openTabs).flatMap(openWindow => {
+  return groupByWindow(openTabs).flatMap(openWindow => {
     const candidates = savedWindows
       .map(savedWindow => ({ savedWindow, matches: matchTabs(savedWindow, openWindow) }))
       .filter(({ savedWindow, matches }) => matches.length >= 2 && matches.length > savedWindow.length / 2)
       .filter(({ matches }) => matches.some(([tabId]) => usedBefore.has(tabId)))
       .sort((a, b) => b.matches.length - a.matches.length);
-    return candidates[0]?.matches ?? [];
+    if (candidates.length === 0) return [];
+    const [{ savedWindow, matches }] = candidates;
+    return [{ oldId: savedWindow[0].windowId, newId: openWindow[0].windowId, tabs: matches }];
   });
-  return new Map(restored);
 }
 
 function groupByWindow(tabs) {

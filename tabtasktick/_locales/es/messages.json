@@ -1617,6 +1617,9 @@
   "activity_verb_closeDuplicate": {
     "message": "cerró duplicada"
   },
+  "activity_verb_reopen": {
+    "message": "reabrió"
+  },
   "activity_verb_group": {
     "message": "agrupó"
   },
@@ -2913,6 +2916,9 @@
   },
   "dashboard_nav_snoozed": {
     "message": "Pospuestas"
+  },
+  "dashboard_nav_closed": {
+    "message": "Pestañas cerradas"
   },
   "dashboard_nav_history": {
     "message": "Historial"
@@ -5649,6 +5655,208 @@
   },
   "dashboard_history_clearFailed": {
     "message": "No se pudo borrar el historial. Inténtalo de nuevo."
+  },
+  "dashboard_closed_title": {
+    "message": "Pestañas cerradas"
+  },
+  "dashboard_closed_intro": {
+    "message": "Todo lo que TabTaskTick cerró en los últimos 30 días, y por qué. Las pestañas de incógnito no se guardan."
+  },
+  "dashboard_closed_search": {
+    "message": "Buscar una pestaña cerrada..."
+  },
+  "dashboard_closed_clear": {
+    "message": "Borrar lista"
+  },
+  "dashboard_closed_confirmClear": {
+    "message": "¿Borrar la lista de pestañas cerradas? Ya no podrás reabrirlas desde aquí."
+  },
+  "dashboard_closed_cleared": {
+    "message": "Lista de pestañas cerradas borrada"
+  },
+  "dashboard_closed_clearFailed": {
+    "message": "No se pudo borrar la lista. Inténtalo de nuevo."
+  },
+  "dashboard_closed_loadFailed": {
+    "message": "No se pudieron cargar las pestañas cerradas"
+  },
+  "dashboard_closed_emptyTitle": {
+    "message": "No hay pestañas cerradas"
+  },
+  "dashboard_closed_emptyText": {
+    "message": "Las pestañas que TabTaskTick cierra quedan aquí 30 días para que puedas reabrirlas"
+  },
+  "dashboard_closed_noMatch": {
+    "message": "Ninguna pestaña cerrada coincide con tu búsqueda"
+  },
+  "dashboard_closed_byRule": {
+    "message": "Regla: $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byDuplicates": {
+    "message": "Cerraste duplicadas"
+  },
+  "dashboard_closed_byUser": {
+    "message": "Cerraste pestañas"
+  },
+  "dashboard_closed_byUserWindow": {
+    "message": "Cerraste una ventana"
+  },
+  "dashboard_closed_byImport": {
+    "message": "Reemplazadas al restaurar una copia de seguridad"
+  },
+  "dashboard_closed_changeRule": {
+    "message": "Cambiar esta regla"
+  },
+  "dashboard_closed_reopen": {
+    "message": "Reabrir"
+  },
+  "dashboard_closed_reopenAll": {
+    "message": "Reabrir todas"
+  },
+  "dashboard_closed_openAgain": {
+    "message": "Abierta de nuevo"
+  },
+  "dashboard_closed_unused": {
+    "message": "sin usar durante $duration$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_one": {
+    "message": "$count$ copia",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_many": {
+    "message": "$count$ copias",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_other": {
+    "message": "$count$ copias",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_one": {
+    "message": "¿Abrir $count$ pestaña?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_many": {
+    "message": "¿Abrir $count$ pestañas?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_other": {
+    "message": "¿Abrir $count$ pestañas?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_one": {
+    "message": "Mostrar $count$ más",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_many": {
+    "message": "Mostrar $count$ más",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_other": {
+    "message": "Mostrar $count$ más",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_one": {
+    "message": "$count$ pestaña reabierta",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_many": {
+    "message": "$count$ pestañas reabiertas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_other": {
+    "message": "$count$ pestañas reabiertas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_failed_one": {
+    "message": "No se pudo abrir $count$ pestaña, que sigue en esta lista: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_closed_failed_many": {
+    "message": "No se pudieron abrir $count$ pestañas, que siguen en esta lista: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_closed_failed_other": {
+    "message": "No se pudieron abrir $count$ pestañas, que siguen en esta lista: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
   },
   "dashboard_groups_noGroupedTabs": {
     "message": "No hay pestañas agrupadas para desagrupar"

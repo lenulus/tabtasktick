@@ -230,6 +230,16 @@ export function normalizeAction(action) {
 }
 
 /**
+ * Whether a rule closes tabs
+ * @param {object} rule - Rule, also of an older version
+ * @returns {boolean}
+ */
+export function closesTabs(rule) {
+  return [rule.then || rule.actions || []].flat()
+    .some(action => ['close', 'close-duplicates'].includes(normalizeAction(action).type));
+}
+
+/**
  * How long a snooze action snoozes, as a duration such as '3d'.
  *
  * Older versions of the rule editor saved this as `until`. If an action has both, `until` is what

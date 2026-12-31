@@ -1570,6 +1570,9 @@
   "activity_verb_closeDuplicate": {
     "message": "重複を閉じた"
   },
+  "activity_verb_reopen": {
+    "message": "再び開いた"
+  },
   "activity_verb_group": {
     "message": "グループ化した"
   },
@@ -2850,6 +2853,9 @@
   },
   "dashboard_nav_snoozed": {
     "message": "スヌーズ中"
+  },
+  "dashboard_nav_closed": {
+    "message": "閉じたタブ"
   },
   "dashboard_nav_history": {
     "message": "履歴"
@@ -5524,6 +5530,165 @@
   },
   "dashboard_history_clearFailed": {
     "message": "履歴の消去に失敗しました。もう一度お試しください。"
+  },
+  "dashboard_closed_title": {
+    "message": "閉じたタブ"
+  },
+  "dashboard_closed_intro": {
+    "message": "過去30日間に TabTaskTick が閉じたすべてのタブとその理由です。シークレット タブは保存されません。"
+  },
+  "dashboard_closed_search": {
+    "message": "閉じたタブを検索..."
+  },
+  "dashboard_closed_clear": {
+    "message": "リストを消去"
+  },
+  "dashboard_closed_confirmClear": {
+    "message": "閉じたタブのリストを消去しますか？ここから再び開くことはできなくなります。"
+  },
+  "dashboard_closed_cleared": {
+    "message": "閉じたタブのリストを消去しました"
+  },
+  "dashboard_closed_clearFailed": {
+    "message": "リストを消去できませんでした。もう一度お試しください。"
+  },
+  "dashboard_closed_loadFailed": {
+    "message": "閉じたタブを読み込めませんでした"
+  },
+  "dashboard_closed_emptyTitle": {
+    "message": "閉じたタブはありません"
+  },
+  "dashboard_closed_emptyText": {
+    "message": "TabTaskTick が閉じたタブは30日間ここに残り、再び開くことができます"
+  },
+  "dashboard_closed_noMatch": {
+    "message": "検索に一致する閉じたタブはありません"
+  },
+  "dashboard_closed_byRule": {
+    "message": "ルール: $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byDuplicates": {
+    "message": "重複タブを閉じました"
+  },
+  "dashboard_closed_byUser": {
+    "message": "タブを閉じました"
+  },
+  "dashboard_closed_byUserWindow": {
+    "message": "ウィンドウを閉じました"
+  },
+  "dashboard_closed_byImport": {
+    "message": "バックアップの復元時に置き換えられました"
+  },
+  "dashboard_closed_changeRule": {
+    "message": "このルールを変更"
+  },
+  "dashboard_closed_reopen": {
+    "message": "再び開く"
+  },
+  "dashboard_closed_reopenAll": {
+    "message": "すべて再び開く"
+  },
+  "dashboard_closed_openAgain": {
+    "message": "再び開きました"
+  },
+  "dashboard_closed_unused": {
+    "message": "$duration$使用なし",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_one": {
+    "message": "$count$個のコピー",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_other": {
+    "message": "$count$個のコピー",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_one": {
+    "message": "$count$個のタブを開きますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_other": {
+    "message": "$count$個のタブを開きますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_one": {
+    "message": "さらに$count$件を表示",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_other": {
+    "message": "さらに$count$件を表示",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_one": {
+    "message": "$count$個のタブを再び開きました",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_other": {
+    "message": "$count$個のタブを再び開きました",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_failed_one": {
+    "message": "$count$個のタブを開けませんでした。このリストに残ります: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_closed_failed_other": {
+    "message": "$count$個のタブを開けませんでした。このリストに残ります: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
   },
   "dashboard_groups_noGroupedTabs": {
     "message": "グループ解除するグループ化されたタブがありません"

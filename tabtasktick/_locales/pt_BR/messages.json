@@ -1854,6 +1854,9 @@
   "activity_verb_closeDuplicate": {
     "message": "duplicada(s) fechada(s)"
   },
+  "activity_verb_reopen": {
+    "message": "reaberta(s)"
+  },
   "activity_verb_group": {
     "message": "agrupada(s)"
   },
@@ -3177,6 +3180,9 @@
   },
   "dashboard_nav_snoozed": {
     "message": "Adiadas"
+  },
+  "dashboard_nav_closed": {
+    "message": "Abas fechadas"
   },
   "dashboard_nav_history": {
     "message": "Histórico"
@@ -6215,6 +6221,208 @@
   },
   "dashboard_history_clearFailed": {
     "message": "Falha ao limpar histórico. Tente novamente."
+  },
+  "dashboard_closed_title": {
+    "message": "Abas fechadas"
+  },
+  "dashboard_closed_intro": {
+    "message": "Tudo o que o TabTaskTick fechou nos últimos 30 dias, e por quê. As abas anônimas não são guardadas."
+  },
+  "dashboard_closed_search": {
+    "message": "Encontrar uma aba fechada..."
+  },
+  "dashboard_closed_clear": {
+    "message": "Limpar lista"
+  },
+  "dashboard_closed_confirmClear": {
+    "message": "Limpar a lista de abas fechadas? Não será mais possível reabri-las por aqui."
+  },
+  "dashboard_closed_cleared": {
+    "message": "Lista de abas fechadas limpa"
+  },
+  "dashboard_closed_clearFailed": {
+    "message": "Não foi possível limpar a lista. Tente novamente."
+  },
+  "dashboard_closed_loadFailed": {
+    "message": "Não foi possível carregar as abas fechadas"
+  },
+  "dashboard_closed_emptyTitle": {
+    "message": "Nenhuma aba fechada"
+  },
+  "dashboard_closed_emptyText": {
+    "message": "As abas que o TabTaskTick fecha ficam aqui por 30 dias, para que você possa reabri-las"
+  },
+  "dashboard_closed_noMatch": {
+    "message": "Nenhuma aba fechada corresponde à sua pesquisa"
+  },
+  "dashboard_closed_byRule": {
+    "message": "Regra: $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byDuplicates": {
+    "message": "Você fechou duplicadas"
+  },
+  "dashboard_closed_byUser": {
+    "message": "Você fechou abas"
+  },
+  "dashboard_closed_byUserWindow": {
+    "message": "Você fechou uma janela"
+  },
+  "dashboard_closed_byImport": {
+    "message": "Substituídas ao restaurar um backup"
+  },
+  "dashboard_closed_changeRule": {
+    "message": "Alterar esta regra"
+  },
+  "dashboard_closed_reopen": {
+    "message": "Reabrir"
+  },
+  "dashboard_closed_reopenAll": {
+    "message": "Reabrir todas"
+  },
+  "dashboard_closed_openAgain": {
+    "message": "Aberta de novo"
+  },
+  "dashboard_closed_unused": {
+    "message": "sem uso há $duration$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_one": {
+    "message": "$count$ cópia",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_many": {
+    "message": "$count$ cópias",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_copies_other": {
+    "message": "$count$ cópias",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_one": {
+    "message": "Abrir $count$ aba?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_many": {
+    "message": "Abrir $count$ abas?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_confirmReopen_other": {
+    "message": "Abrir $count$ abas?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_one": {
+    "message": "Mostrar mais $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_many": {
+    "message": "Mostrar mais $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_showMore_other": {
+    "message": "Mostrar mais $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_one": {
+    "message": "$count$ aba reaberta",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_many": {
+    "message": "$count$ abas reabertas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_reopened_other": {
+    "message": "$count$ abas reabertas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_failed_one": {
+    "message": "Não foi possível abrir $count$ aba, que continua nesta lista: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_closed_failed_many": {
+    "message": "Não foi possível abrir $count$ abas, que continuam nesta lista: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_closed_failed_other": {
+    "message": "Não foi possível abrir $count$ abas, que continuam nesta lista: $reason$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      }
+    }
   },
   "dashboard_groups_noGroupedTabs": {
     "message": "Nenhuma aba agrupada para desagrupar"

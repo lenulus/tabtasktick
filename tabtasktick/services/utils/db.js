@@ -7,18 +7,19 @@
  * - Schema initialization and version upgrades
  * - Quota and error handling
  *
- * Database: TabTaskTickDB v3
- * Stores: collections, folders, tabs, tasks
+ * Database: TabTaskTickDB v5
+ * Stores: collections, folders, tabs, tasks, closedTabs
  *
  * Version History:
  * - v1: Initial schema with all stores and indexes
  * - v2: Phase 8 migration - ensure isActive index exists on collections store
  * - v3: Progressive Sync migration - add collectionId index to tabs store
  * - v4: Add tabId index to tabs store for efficient runtime ID lookups
+ * - v5: Add closedTabs store
  */
 
 const DB_NAME = 'TabTaskTickDB';
-const DB_VERSION = 4; // Bumped for tabId index on tabs store
+const DB_VERSION = 5; // Bumped for the closedTabs store
 
 // Singleton DB instance
 let dbInstance = null;
@@ -26,7 +27,7 @@ let dbPromise = null;
 
 /**
  * Initialize IndexedDB schema
- * Creates 4 object stores with indexes for normalized model
+ * Creates the object stores with indexes for normalized model
  *
  * @param {IDBDatabase} db - Database instance
  * @returns {void}
@@ -166,8 +167,13 @@ export async function getDB() {
           }
         }
 
+        if (oldVersion < 5) {
+          // What TabTaskTick has closed. The IDs start with the time, so they are in its order
+          db.createObjectStore('closedTabs', { keyPath: 'id' });
+        }
+
         // Future version upgrades would go here:
-        // if (oldVersion < 5) { ... }
+        // if (oldVersion < 6) { ... }
       } catch (error) {
         console.error('Schema upgrade failed:', error);
         reject(new Error(`Schema upgrade failed: ${error.message}`));
@@ -404,7 +410,7 @@ export function putInStore(store, value) {
  * Helper for common delete operations
  *
  * @param {IDBObjectStore} store - Object store to update
- * @param {string} key - Primary key to delete
+ * @param {string|IDBKeyRange} key - Primary key, or a range of them, to delete
  * @returns {Promise<void>}
  */
 export function deleteFromStore(store, key) {
@@ -429,6 +435,21 @@ export function getAllFromStore(store) {
 
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(new Error(`GetAll operation failed: ${request.error?.message || 'Unknown error'}`));
+  });
+}
+
+/**
+ * Get the keys of all records in an object store, without the records
+ *
+ * @param {IDBObjectStore} store - Object store to query
+ * @returns {Promise<Array>} Keys, in their order
+ */
+export function getAllKeysFromStore(store) {
+  return new Promise((resolve, reject) => {
+    const request = store.getAllKeys();
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(new Error(`GetAllKeys operation failed: ${request.error?.message || 'Unknown error'}`));
   });
 }
 
@@ -483,13 +504,9 @@ export async function getDBStats() {
  * @returns {Promise<void>}
  */
 export async function clearAllData() {
-  return withTransaction(['collections', 'folders', 'tabs', 'tasks'], 'readwrite', async (tx) => {
-    await Promise.all([
-      tx.objectStore('collections').clear(),
-      tx.objectStore('folders').clear(),
-      tx.objectStore('tabs').clear(),
-      tx.objectStore('tasks').clear()
-    ]);
+  const stores = ['collections', 'folders', 'tabs', 'tasks', 'closedTabs'];
+  return withTransaction(stores, 'readwrite', async (tx) => {
+    await Promise.all(stores.map(name => tx.objectStore(name).clear()));
   });
 }
 
