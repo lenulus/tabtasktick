@@ -7483,6 +7483,299 @@
       }
     }
   },
+  "dashboard_rules_limit_title": {
+    "message": "Limite de abas"
+  },
+  "dashboard_rules_limit_sentence": {
+    "message": "Somente com mais de $count$ abas $scope$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "scope": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_count": {
+    "message": "Número de abas"
+  },
+  "dashboard_rules_limit_scope": {
+    "message": "Onde contar as abas"
+  },
+  "dashboard_rules_limit_scopeAll": {
+    "message": "em todas as janelas juntas"
+  },
+  "dashboard_rules_limit_scopeWindow": {
+    "message": "em uma janela"
+  },
+  "dashboard_rules_limit_needed": {
+    "message": "Somente o necessário, começando pelas abas sem uso há mais tempo"
+  },
+  "dashboard_rules_limit_every": {
+    "message": "Todas as abas correspondentes"
+  },
+  "dashboard_rules_limit_noteOpen": {
+    "message": "Todas as abas abertas contam."
+  },
+  "dashboard_rules_limit_noteLoaded": {
+    "message": "As abas já suspensas não contam."
+  },
+  "dashboard_rules_limit_noteSafe": {
+    "message": "Abas fixadas, abas ativas e abas que reproduzem áudio não são alteradas."
+  },
+  "dashboard_rules_limit_enterCount": {
+    "message": "Insira um número de abas para o limite."
+  },
+  "dashboard_rules_limit_completeConditions": {
+    "message": "Complete as condições ou remova-as se a regra for para todas as abas."
+  },
+  "dashboard_rules_limit_nothing": {
+    "message": "Esta regra não faria nada agora."
+  },
+  "dashboard_rules_limit_tooFew": {
+    "message": "Não há abas correspondentes suficientes para voltar ao limite."
+  },
+  "dashboard_rules_limit_notExceeded": {
+    "message": "O limite de abas desta regra não foi ultrapassado, então não há nada a fazer."
+  },
+  "dashboard_rules_limit_everyTab": {
+    "message": "Todas as abas"
+  },
+  "dashboard_rules_limit_card": {
+    "message": "Limite de abas:"
+  },
+  "dashboard_rules_limit_cardNeeded": {
+    "message": "somente o necessário"
+  },
+  "dashboard_rules_limit_cardEvery": {
+    "message": "todas as correspondentes"
+  },
+  "dashboard_rules_limit_cardAll_one": {
+    "message": "mais de $count$ aba em todas as janelas juntas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardAll_many": {
+    "message": "mais de $count$ abas em todas as janelas juntas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardAll_other": {
+    "message": "mais de $count$ abas em todas as janelas juntas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_one": {
+    "message": "mais de $count$ aba em uma janela",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_many": {
+    "message": "mais de $count$ abas em uma janela",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_other": {
+    "message": "mais de $count$ abas em uma janela",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_one": {
+    "message": "Você tem $count$ aba aberta.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_many": {
+    "message": "Você tem $count$ abas abertas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_other": {
+    "message": "Você tem $count$ abas abertas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_one": {
+    "message": "$count$ das suas abas não está suspensa.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_many": {
+    "message": "$count$ das suas abas não estão suspensas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_other": {
+    "message": "$count$ das suas abas não estão suspensas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_one": {
+    "message": "$count$ das suas $total$ janelas ultrapassa este limite.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_many": {
+    "message": "$count$ das suas $total$ janelas ultrapassam este limite.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_other": {
+    "message": "$count$ das suas $total$ janelas ultrapassam este limite.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_one": {
+    "message": "Esta regra fecharia $count$ aba agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_many": {
+    "message": "Esta regra fecharia $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_other": {
+    "message": "Esta regra fecharia $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_one": {
+    "message": "Esta regra adiaria $count$ aba agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_many": {
+    "message": "Esta regra adiaria $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_other": {
+    "message": "Esta regra adiaria $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_one": {
+    "message": "Esta regra suspenderia $count$ aba agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_many": {
+    "message": "Esta regra suspenderia $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_other": {
+    "message": "Esta regra suspenderia $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_one": {
+    "message": "Esta regra alteraria $count$ aba agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_many": {
+    "message": "Esta regra alteraria $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_other": {
+    "message": "Esta regra alteraria $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_testFailed": {
     "message": "Falha no teste da regra: $error$",
     "placeholders": {

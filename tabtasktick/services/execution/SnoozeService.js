@@ -107,6 +107,24 @@ export async function initialize() {
 }
 
 /**
+ * Why a tab cannot be snoozed: it could not come back the way it is
+ *
+ * @param {chrome.tabs.Tab} tab
+ * @returns {Promise<'private'|'localFile'|null>} Null if it can be snoozed. The addresses of private
+ *   tabs must not be stored, and Chrome opens local files only if the user has allowed it
+ */
+export async function getReasonToStayOpen(tab) {
+  if (tab.incognito) return 'private';
+  const isLocalFile = getUrl(tab)?.startsWith('file:');
+  return isLocalFile && !await chrome.extension.isAllowedFileSchemeAccess() ? 'localFile' : null;
+}
+
+/** The address of a tab. `url` is empty while a new tab is still loading */
+function getUrl(tab) {
+  return tab.url || tab.pendingUrl;
+}
+
+/**
  * Snoozes one or more tabs until a specified time.
  *
  * Stores the tabs' metadata (URL, title, favicon, group), schedules their wake-up, and only
@@ -163,15 +181,14 @@ export async function snoozeTabs(tabIds, snoozeUntil, options = {}) {
 
   const newSnoozedTabs = [];
   const leftOpen = [];
-  const canOpenFiles = await chrome.extension.isAllowedFileSchemeAccess();
   const groupInfoById = new Map();
   const now = Date.now();
 
   for (const tabId of tabIds) {
     try {
       const tab = await chrome.tabs.get(tabId);
-      const url = tab.url || tab.pendingUrl; // url is empty while a new tab is still loading
-      const reason = tab.incognito ? 'private' : (url?.startsWith('file:') && !canOpenFiles && 'localFile');
+      const url = getUrl(tab);
+      const reason = await getReasonToStayOpen(tab);
       if (reason) {
         leftOpen.push({ tabId, reason });
         continue;

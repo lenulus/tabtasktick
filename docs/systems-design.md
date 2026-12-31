@@ -534,9 +534,10 @@ executeRule(ruleId, triggerType, testMode)
   ▼
 engine.runRules([rule], context, { dryRun: false, skipPinned: settings.skipPinnedByDefault })
   │  1. Calls selectTabsMatchingRule(rule, tabs, windows, { skipPinned }) → matched tabs
-  │  2. For each action in rule.then:
+  │  2. Rules with a tab limit: does a dry run, and picks the tabs to act on (selectTabsOverLimit)
+  │  3. For each action in rule.then:
   │     dispatches to appropriate execution service
-  │  3. Aggregates results
+  │  4. Aggregates results
   ▼
 [Results flow back up, statistics updated, activity logged]
 ```

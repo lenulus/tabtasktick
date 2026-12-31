@@ -255,6 +255,7 @@ graph TB
 | **lastUse** | Utility | None (pure) | selectTabs, selectDuplicates, ExportImportService, dashboard (All Tabs) |
 | **selectDuplicates** | Selection | lastUse | selectTabs (statistics, rules), DeduplicationOrchestrator |
 | **ruleConditions** | Selection | None (pure) | selectTabs, rule editor (`lib/conditions-builder.js`) |
+| **tabLimit** | Selection | lastUse, `lib/action-validator.js` | rules engine, background (previews), tabLimitFormatter |
 | **detectSnoozeOperations** | Selection | chrome.tabs | executeSnoozeOperations, UI |
 | **TabActionsService** | Execution | ClosedTabsService, chrome.tabs, chrome.tabGroups, chrome.windows | ExportImportService, rules engine |
 | **SuspensionService** | Execution | chrome.tabs | Rules engine, bulk actions |
@@ -523,6 +524,7 @@ These services have no dependencies on other services (only Chrome APIs):
 7. **groupTabs** - Self-contained grouping logic
 8. **TabTimeService** - When each tab was opened and left
 9. **closedTabGroups** - What the list of closed tabs looks like (pure utility)
+10. **tabLimitFormatter** - Tab limits of rules in words (pure utility)
 
 **Benefit**: These services can be tested in isolation with mocked Chrome APIs.
 

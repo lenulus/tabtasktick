@@ -21,15 +21,16 @@ import { removeTabs } from '../utils/closingTabs.js';
  * @param {string} strategy - The copy to keep, as `keep` for selectCopiesToClose
  * @param {boolean} dryRun - If true, return preview without executing
  * @param {object} chromeApi - Chrome API object (for dependency injection in tests)
- * @param {object} [options] - focusedWindowId and protectPinned, as for selectCopiesToClose, and
- *   closedBy, as for ClosedTabsService.expectClosing
+ * @param {object} [options] - focusedWindowId and protectPinned, as for selectCopiesToClose, closedBy,
+ *   as for ClosedTabsService.expectClosing, and onlyClose, as for DeduplicationOrchestrator.deduplicate
  * @returns {Promise<Array>} Results array with { tabId, action, success, details } or { error }
  */
 export async function closeDuplicatesCore(tabs, strategy = 'oldest', dryRun = false, chromeApi = chrome, options = {}) {
   const results = [];
   const keep = strategy || 'oldest';
 
-  const copies = selectCopiesToClose(tabs, { ...options, keep });
+  const copies = selectCopiesToClose(tabs, { ...options, keep })
+    .filter(tab => !options.onlyClose || options.onlyClose.has(tab.id));
   if (!dryRun) await expectClosing(copies.map(tab => tab.id), options.closedBy);
 
   for (const tab of copies) {

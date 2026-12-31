@@ -6653,6 +6653,224 @@
       }
     }
   },
+  "dashboard_rules_limit_title": {
+    "message": "탭 수 한도"
+  },
+  "dashboard_rules_limit_sentence": {
+    "message": "$scope$ 탭이 $count$개를 넘을 때만",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "scope": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_count": {
+    "message": "탭 수"
+  },
+  "dashboard_rules_limit_scope": {
+    "message": "탭을 세는 범위"
+  },
+  "dashboard_rules_limit_scopeAll": {
+    "message": "모든 창을 합쳐"
+  },
+  "dashboard_rules_limit_scopeWindow": {
+    "message": "한 창에서"
+  },
+  "dashboard_rules_limit_needed": {
+    "message": "필요한 만큼만, 가장 오래 사용하지 않은 탭부터"
+  },
+  "dashboard_rules_limit_every": {
+    "message": "일치하는 모든 탭"
+  },
+  "dashboard_rules_limit_noteOpen": {
+    "message": "열려 있는 모든 탭을 셉니다."
+  },
+  "dashboard_rules_limit_noteLoaded": {
+    "message": "이미 정지된 탭은 세지 않습니다."
+  },
+  "dashboard_rules_limit_noteSafe": {
+    "message": "고정된 탭, 활성 탭, 오디오를 재생 중인 탭은 그대로 둡니다."
+  },
+  "dashboard_rules_limit_enterCount": {
+    "message": "탭 수 한도를 입력하세요."
+  },
+  "dashboard_rules_limit_completeConditions": {
+    "message": "조건을 완성하거나, 모든 탭에 적용하려면 조건을 제거하세요."
+  },
+  "dashboard_rules_limit_nothing": {
+    "message": "지금은 이 규칙이 아무 작업도 하지 않습니다."
+  },
+  "dashboard_rules_limit_tooFew": {
+    "message": "일치하는 탭이 부족하여 한도까지 줄지 않습니다."
+  },
+  "dashboard_rules_limit_notExceeded": {
+    "message": "이 규칙의 탭 수 한도를 넘지 않아 할 작업이 없습니다."
+  },
+  "dashboard_rules_limit_everyTab": {
+    "message": "모든 탭"
+  },
+  "dashboard_rules_limit_card": {
+    "message": "탭 수 한도:"
+  },
+  "dashboard_rules_limit_cardNeeded": {
+    "message": "필요한 만큼"
+  },
+  "dashboard_rules_limit_cardEvery": {
+    "message": "일치하는 모든 탭"
+  },
+  "dashboard_rules_limit_cardAll_one": {
+    "message": "모든 창을 합쳐 $count$개를 넘을 때",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardAll_other": {
+    "message": "모든 창을 합쳐 $count$개를 넘을 때",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_one": {
+    "message": "한 창에서 $count$개를 넘을 때",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_other": {
+    "message": "한 창에서 $count$개를 넘을 때",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_one": {
+    "message": "탭 $count$개가 열려 있습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_other": {
+    "message": "탭 $count$개가 열려 있습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_one": {
+    "message": "정지되지 않은 탭이 $count$개 있습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_other": {
+    "message": "정지되지 않은 탭이 $count$개 있습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_one": {
+    "message": "창 $total$개 중 $count$개가 이 한도를 넘었습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_other": {
+    "message": "창 $total$개 중 $count$개가 이 한도를 넘었습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_one": {
+    "message": "지금 이 규칙은 탭 $count$개를 닫습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_other": {
+    "message": "지금 이 규칙은 탭 $count$개를 닫습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_one": {
+    "message": "지금 이 규칙은 탭 $count$개를 미룹니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_other": {
+    "message": "지금 이 규칙은 탭 $count$개를 미룹니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_one": {
+    "message": "지금 이 규칙은 탭 $count$개를 정지합니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_other": {
+    "message": "지금 이 규칙은 탭 $count$개를 정지합니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_one": {
+    "message": "지금 이 규칙은 탭 $count$개를 변경합니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_other": {
+    "message": "지금 이 규칙은 탭 $count$개를 변경합니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_testFailed": {
     "message": "규칙 테스트에 실패했습니다: $error$",
     "placeholders": {

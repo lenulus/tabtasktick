@@ -10,6 +10,7 @@ import * as WindowService from './services/execution/WindowService.js';
 import * as ExportImportService from './services/ExportImportService.js';
 import { groupTabs } from './services/execution/groupTabs.js';
 import { getTabStatistics, extractDomain, getDuplicateKey } from './services/selection/selectTabs.js';
+import { measureTabLimit } from './services/selection/tabLimit.js';
 import { getCategoriesForDomain } from './lib/domain-categories.js';
 import { RULES_VERSION, updateOldRules } from './lib/migrate-rules.js';
 import { closesTabs } from './lib/action-validator.js';
@@ -472,7 +473,7 @@ async function getRuleContext(spareReopened = false) {
   const [allTabs, windows] = await Promise.all([chrome.tabs.query({}), chrome.windows.getAll()]);
   const openTabs = allTabs.filter(tab => !isBeingClosed(tab));
   const tabs = spareReopened ? await ClosedTabsService.withoutReopenedTabs(openTabs) : openTabs;
-  return buildContextForEngine(await TabTimeService.addTabTimes(tabs), windows);
+  return { ...buildContextForEngine(await TabTimeService.addTabTimes(tabs), windows), openTabs };
 }
 
 /**
@@ -534,6 +535,7 @@ async function runRuleNow(rule, triggerType, testMode) {
     console.log(`Using engine: ${state.testEngine} for rule execution`);
 
     const context = await getRuleContext(triggerType !== 'manual' && closesTabs(rule));
+    const isBelowLimit = Boolean(rule.tabLimit) && measureTabLimit(rule, context.openTabs).tooMany === 0;
 
     console.log('Running rule with dryRun=false');
 
@@ -612,6 +614,7 @@ async function runRuleNow(rule, triggerType, testMode) {
       matchCount: results.totalMatches,
       actionCount: totalActions,
       actionCounts: actionCounts,
+      isBelowLimit, // Nothing to do because of the tab limit of the rule
       errors: results.errors
     };
     
@@ -621,14 +624,12 @@ async function runRuleNow(rule, triggerType, testMode) {
   }
 }
 
-// Preview rule using the new engine
-async function previewRule(ruleId) {
-  await ensureStateLoaded();
-  const rule = state.rules.find(r => r.id === ruleId || r.id === String(ruleId));
-  if (!rule) {
-    console.error('Rule not found:', ruleId);
-    return { error: 'Rule not found' };
-  }
+/**
+ * Says what a rule would do now, using the new engine
+ * @param {Object|undefined} rule - A stored rule, or one that is still being edited
+ */
+async function previewRule(rule) {
+  if (!rule) return { error: 'Rule not found' };
 
   try {
     const { previewRule: previewRuleEngine } = getEngine();
@@ -649,7 +650,11 @@ async function previewRule(ruleId) {
       unchangedCount: preview.unchangedMatches, // They match, but the rule has nothing to do for them
       rule: preview.rule
     };
-    
+    if (rule.tabLimit) {
+      const { tabs, windows, windowsOver, tooMany } = measureTabLimit(rule, context.openTabs);
+      result.tabLimit = { tabs, windows, windowsOver, tooMany };
+    }
+
     return result;
     
   } catch (error) {
@@ -1014,8 +1019,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       case 'previewRule':
         // Ensure rules are loaded before preview
         await reloadRules();
-        const preview = await previewRule(request.ruleId);
-        sendResponse(preview);
+        sendResponse(await previewRule(request.rule ?? state.rules.find(r => r.id === String(request.ruleId))));
         break;
           
       case 'executeRule':

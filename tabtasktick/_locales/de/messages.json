@@ -6671,6 +6671,224 @@
       }
     }
   },
+  "dashboard_rules_limit_title": {
+    "message": "Tab-Limit"
+  },
+  "dashboard_rules_limit_sentence": {
+    "message": "Nur bei mehr als $count$ Tabs $scope$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "scope": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_count": {
+    "message": "Anzahl der Tabs"
+  },
+  "dashboard_rules_limit_scope": {
+    "message": "Wo Tabs gezählt werden"
+  },
+  "dashboard_rules_limit_scopeAll": {
+    "message": "in allen Fenstern zusammen"
+  },
+  "dashboard_rules_limit_scopeWindow": {
+    "message": "in einem Fenster"
+  },
+  "dashboard_rules_limit_needed": {
+    "message": "Nur so viele wie nötig, die am längsten unbenutzten zuerst"
+  },
+  "dashboard_rules_limit_every": {
+    "message": "Alle passenden Tabs"
+  },
+  "dashboard_rules_limit_noteOpen": {
+    "message": "Alle geöffneten Tabs zählen mit."
+  },
+  "dashboard_rules_limit_noteLoaded": {
+    "message": "Bereits ausgesetzte Tabs zählen nicht mit."
+  },
+  "dashboard_rules_limit_noteSafe": {
+    "message": "Angeheftete Tabs, aktive Tabs und Tabs mit laufendem Audio bleiben, wie sie sind."
+  },
+  "dashboard_rules_limit_enterCount": {
+    "message": "Geben Sie eine Anzahl von Tabs für das Tab-Limit ein."
+  },
+  "dashboard_rules_limit_completeConditions": {
+    "message": "Vervollständigen Sie die Bedingungen, oder entfernen Sie sie, wenn die Regel für alle Tabs gilt."
+  },
+  "dashboard_rules_limit_nothing": {
+    "message": "Diese Regel würde jetzt nichts tun."
+  },
+  "dashboard_rules_limit_tooFew": {
+    "message": "Es gibt nicht genug passende Tabs, um wieder auf das Limit zu kommen."
+  },
+  "dashboard_rules_limit_notExceeded": {
+    "message": "Das Tab-Limit dieser Regel ist nicht überschritten. Es gibt nichts zu tun."
+  },
+  "dashboard_rules_limit_everyTab": {
+    "message": "Alle Tabs"
+  },
+  "dashboard_rules_limit_card": {
+    "message": "Tab-Limit:"
+  },
+  "dashboard_rules_limit_cardNeeded": {
+    "message": "so viele wie nötig"
+  },
+  "dashboard_rules_limit_cardEvery": {
+    "message": "alle passenden Tabs"
+  },
+  "dashboard_rules_limit_cardAll_one": {
+    "message": "mehr als $count$ Tab in allen Fenstern zusammen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardAll_other": {
+    "message": "mehr als $count$ Tabs in allen Fenstern zusammen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_one": {
+    "message": "mehr als $count$ Tab in einem Fenster",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_other": {
+    "message": "mehr als $count$ Tabs in einem Fenster",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_one": {
+    "message": "Sie haben $count$ Tab geöffnet.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_other": {
+    "message": "Sie haben $count$ Tabs geöffnet.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_one": {
+    "message": "$count$ Ihrer Tabs ist nicht ausgesetzt.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_other": {
+    "message": "$count$ Ihrer Tabs sind nicht ausgesetzt.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_one": {
+    "message": "$count$ Ihrer $total$ Fenster liegt über diesem Limit.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_other": {
+    "message": "$count$ Ihrer $total$ Fenster liegen über diesem Limit.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_one": {
+    "message": "Diese Regel würde jetzt $count$ Tab schließen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_other": {
+    "message": "Diese Regel würde jetzt $count$ Tabs schließen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_one": {
+    "message": "Diese Regel würde jetzt $count$ Tab schlummern lassen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_other": {
+    "message": "Diese Regel würde jetzt $count$ Tabs schlummern lassen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_one": {
+    "message": "Diese Regel würde jetzt $count$ Tab aussetzen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_other": {
+    "message": "Diese Regel würde jetzt $count$ Tabs aussetzen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_one": {
+    "message": "Diese Regel würde jetzt $count$ Tab ändern.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_other": {
+    "message": "Diese Regel würde jetzt $count$ Tabs ändern.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_testFailed": {
     "message": "Regeltest fehlgeschlagen: $error$",
     "placeholders": {

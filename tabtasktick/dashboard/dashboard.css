@@ -2384,13 +2384,15 @@ input[type="time"] {
 }
 
 .rule-condition,
-.rule-action {
+.rule-action,
+.rule-limit {
   display: flex;
   gap: 8px;
 }
 
 .rule-condition strong,
-.rule-action strong {
+.rule-action strong,
+.rule-limit strong {
   color: var(--text-neutral);
   min-width: 50px;
 }
@@ -2624,6 +2626,86 @@ input:checked + .slider:before {
 
 .trigger-type {
   margin-top: 20px;
+}
+
+/* Tab limit in the rule editor */
+.tab-limit {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.tab-limit legend {
+  padding: 0 6px;
+  margin-left: -6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-body);
+}
+
+.tab-limit [hidden] {
+  display: none;
+}
+
+#ruleModal .tab-limit label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 400;
+}
+
+/* Next to the first line, if the sentence has several */
+#ruleModal .tab-limit .tab-limit-sentence {
+  align-items: baseline;
+}
+
+#ruleModal .tab-limit input[type="checkbox"],
+#ruleModal .tab-limit input[type="radio"] {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.tab-limit-sentence > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#ruleModal .tab-limit input[type="number"] {
+  width: 90px;
+}
+
+#ruleModal .tab-limit select {
+  width: auto;
+  background: var(--bg-primary);
+}
+
+.tab-limit input:disabled,
+.tab-limit select:disabled {
+  opacity: 0.6;
+}
+
+.tab-limit-details {
+  margin-top: 12px;
+}
+
+.tab-limit-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tab-limit-result {
+  margin: 10px 0 0;
+  min-height: 1.5em; /* The dialog stays as it is while the answer is on its way */
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--primary-text);
 }
 
 #triggerInterval {

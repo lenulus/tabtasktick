@@ -21,6 +21,8 @@ export class ConditionsBuilder {
       maxDepth: 5,
       previewSelector: null,
       onChange: null,
+      describe: describeConditions, // For the preview
+      canBeEmpty: () => false, // Whether a rule can do without conditions. Otherwise there is always one to fill in
       ...options
     };
 
@@ -113,7 +115,7 @@ export class ConditionsBuilder {
     });
     
     // If empty, add a default condition
-    if (items.length === 0) {
+    if (items.length === 0 && !this.canStayEmpty(depth)) {
       conditionsContainer.appendChild(this.createConditionRow({
         subject: 'url',
         operator: 'contains',
@@ -122,6 +124,11 @@ export class ConditionsBuilder {
     }
     
     return group;
+  }
+
+  /** Groups within others are never empty */
+  canStayEmpty(depth) {
+    return depth === 0 && this.options.canBeEmpty();
   }
 
   /**
@@ -351,7 +358,8 @@ export class ConditionsBuilder {
     row.remove();
 
     // If this was the last condition in a group, add a default one
-    if (container.children.length === 0) {
+    const depth = Number(container.closest('.condition-group').dataset.depth);
+    if (container.children.length === 0 && !this.canStayEmpty(depth)) {
       container.appendChild(this.createConditionRow({
         subject: 'url',
         operator: 'contains',
@@ -469,7 +477,7 @@ export class ConditionsBuilder {
     const previewElement = document.querySelector(this.options.previewSelector);
     if (!previewElement) return;
     
-    previewElement.textContent = describeConditions(this.getConditions());
+    previewElement.textContent = this.options.describe(this.getConditions());
   }
 
   triggerChange() {

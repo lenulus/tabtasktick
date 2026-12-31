@@ -6829,6 +6829,299 @@
       }
     }
   },
+  "dashboard_rules_limit_title": {
+    "message": "Límite de pestañas"
+  },
+  "dashboard_rules_limit_sentence": {
+    "message": "Solo con más de $count$ pestañas $scope$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "scope": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_count": {
+    "message": "Número de pestañas"
+  },
+  "dashboard_rules_limit_scope": {
+    "message": "Dónde se cuentan las pestañas"
+  },
+  "dashboard_rules_limit_scopeAll": {
+    "message": "en todas las ventanas juntas"
+  },
+  "dashboard_rules_limit_scopeWindow": {
+    "message": "en una ventana"
+  },
+  "dashboard_rules_limit_needed": {
+    "message": "Solo las necesarias, empezando por las que llevan más tiempo sin usarse"
+  },
+  "dashboard_rules_limit_every": {
+    "message": "Todas las pestañas que coincidan"
+  },
+  "dashboard_rules_limit_noteOpen": {
+    "message": "Cuentan todas las pestañas abiertas."
+  },
+  "dashboard_rules_limit_noteLoaded": {
+    "message": "Las pestañas ya suspendidas no cuentan."
+  },
+  "dashboard_rules_limit_noteSafe": {
+    "message": "Las pestañas fijadas, las activas y las que reproducen audio no se tocan."
+  },
+  "dashboard_rules_limit_enterCount": {
+    "message": "Introduce un número de pestañas para el límite."
+  },
+  "dashboard_rules_limit_completeConditions": {
+    "message": "Completa las condiciones o quítalas si la regla es para todas las pestañas."
+  },
+  "dashboard_rules_limit_nothing": {
+    "message": "Esta regla no haría nada ahora."
+  },
+  "dashboard_rules_limit_tooFew": {
+    "message": "No hay suficientes pestañas que coincidan para volver al límite."
+  },
+  "dashboard_rules_limit_notExceeded": {
+    "message": "No se supera el límite de pestañas de esta regla, así que no hay nada que hacer."
+  },
+  "dashboard_rules_limit_everyTab": {
+    "message": "Todas las pestañas"
+  },
+  "dashboard_rules_limit_card": {
+    "message": "Límite de pestañas:"
+  },
+  "dashboard_rules_limit_cardNeeded": {
+    "message": "solo las necesarias"
+  },
+  "dashboard_rules_limit_cardEvery": {
+    "message": "todas las que coincidan"
+  },
+  "dashboard_rules_limit_cardAll_one": {
+    "message": "más de $count$ pestaña en todas las ventanas juntas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardAll_many": {
+    "message": "más de $count$ pestañas en todas las ventanas juntas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardAll_other": {
+    "message": "más de $count$ pestañas en todas las ventanas juntas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_one": {
+    "message": "más de $count$ pestaña en una ventana",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_many": {
+    "message": "más de $count$ pestañas en una ventana",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_cardWindow_other": {
+    "message": "más de $count$ pestañas en una ventana",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_one": {
+    "message": "Tienes $count$ pestaña abierta.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_many": {
+    "message": "Tienes $count$ pestañas abiertas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_open_other": {
+    "message": "Tienes $count$ pestañas abiertas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_one": {
+    "message": "$count$ de tus pestañas no está suspendida.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_many": {
+    "message": "$count$ de tus pestañas no están suspendidas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_loaded_other": {
+    "message": "$count$ de tus pestañas no están suspendidas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_one": {
+    "message": "$count$ de tus $total$ ventanas supera este límite.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_many": {
+    "message": "$count$ de tus $total$ ventanas superan este límite.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_windows_other": {
+    "message": "$count$ de tus $total$ ventanas superan este límite.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_one": {
+    "message": "Esta regla cerraría ahora $count$ pestaña.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_many": {
+    "message": "Esta regla cerraría ahora $count$ pestañas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldClose_other": {
+    "message": "Esta regla cerraría ahora $count$ pestañas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_one": {
+    "message": "Esta regla pospondría ahora $count$ pestaña.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_many": {
+    "message": "Esta regla pospondría ahora $count$ pestañas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSnooze_other": {
+    "message": "Esta regla pospondría ahora $count$ pestañas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_one": {
+    "message": "Esta regla suspendería ahora $count$ pestaña.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_many": {
+    "message": "Esta regla suspendería ahora $count$ pestañas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldSuspend_other": {
+    "message": "Esta regla suspendería ahora $count$ pestañas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_one": {
+    "message": "Esta regla cambiaría ahora $count$ pestaña.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_many": {
+    "message": "Esta regla cambiaría ahora $count$ pestañas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_rules_limit_wouldChange_other": {
+    "message": "Esta regla cambiaría ahora $count$ pestañas.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "dashboard_rules_testFailed": {
     "message": "Falló la prueba de la regla: $error$",
     "placeholders": {
