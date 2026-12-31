@@ -532,8 +532,8 @@ executeRule(ruleId, triggerType, testMode)
   │  3. Builds context: { tabs, windows, chrome, idx }
   │     idx = { byDomain, byDupeKey, byCategory }
   ▼
-engine.runRules([rule], context, { dryRun: false, skipPinned: settings.skipPinnedByDefault })
-  │  1. Calls selectTabsMatchingRule(rule, tabs, windows, { skipPinned }) → matched tabs
+engine.runRules([rule], context, { dryRun: false })
+  │  1. Calls selectTabsMatchingRule(rule, tabs, windows) → matched tabs, less the pinned ones if rule.flags.skipPinned
   │  2. Rules with a tab limit: does a dry run, and picks the tabs to act on (selectTabsOverLimit)
   │  3. For each action in rule.then:
   │     dispatches to appropriate execution service

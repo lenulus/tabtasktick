@@ -72,6 +72,7 @@
   │   ├── selectTabs.js            # Tab selection patterns
   │   ├── selectDuplicates.js      # Which copies of a page to close
   │   ├── ruleConditions.js        # What rule conditions mean
+  │   ├── ruleProtection.js        # What rules leave alone: pinned tabs and tabs in groups
   │   ├── tabLimit.js              # Rules that run only with too many tabs, and how many they act on
   │   ├── detectSnoozeOperations.js # Window/tab snooze detection
   │   └── ...
@@ -106,6 +107,7 @@
       ├── closingTabs.js  # Closes tabs, and knows which ones wait for "Leave site?"
       ├── conditionFormatter.js # Rule conditions in words
       ├── tabLimitFormatter.js # Tab limits of rules in words
+      ├── ruleProtectionFormatter.js # What a rule leaves alone, in words
       ├── WindowNameService.js # Names of windows
       ├── console-capture.js # Log level and debug recorder
       └── listeners.js    # Safe async listener wrapper
@@ -115,7 +117,7 @@
 /background.js           # THIN coordinator - calls services
 /components/theme.css    # ALL colors, for light and dark
 /lib/theme.js           # Applies the choice of light or dark, on every page
-/lib/engine.js          # Rules engine - does selection, calls execution services
+/lib/engine.v2.services.js # Rules engine - does selection, calls execution services
 /lib/scheduler.js       # Decides when rules run (immediate, repeat, once)
 ```
 
@@ -134,10 +136,11 @@ Comprehensive catalog of all services in TabTaskTick. See `/docs/service-depende
 - URL normalization for duplicate detection. Everything in an address counts, unless it is known not to matter (tracking parameters, `#section`). When in doubt, two tabs are different pages: closing a page that was needed is worse than leaving a copy open. For well-known pages `KNOWN_PAGES` has a list: of the parameters that matter if the path or an ID says what a page shows, and of those that do not matter for every kind of search
 - `minAge` and `maxAge` mean the time since the last use (`getLastUse`)
 - Tab statistics calculation (single-pass optimization)
-- Rule engine integration (legacy and modern rule formats), with optional protection of pinned tabs (`skipPinned`)
+- Rule engine integration (legacy and modern rule formats). `selectTabsMatchingRule` leaves out pinned tabs if the rule protects them (see ruleProtection.js)
 - Tabs that are still loading are never duplicates, and private tabs are no duplicates of normal ones (`getDuplicateKey`)
 - `selectLastCopies` picks the tabs that a rule with "Is Duplicate" and "Close" leaves open, so that it does not close every copy of a page
-- `selectTabsToKeepGrouped` picks the tabs that a rule leaves in their groups: those of the user and of other rules. Only a tab in the group of another domain is moved, because links open in the group of their page. Rules with a condition about groups decide themselves
+- `selectTabsToKeepGrouped` picks the tabs that a rule with `keepGroups` leaves in their groups: those of the user and of other rules. Only a tab in the group of another domain is moved, because links open in the group of their page
+- `selectTabsInOwnGroups` picks the tabs in groups that are not named after a domain. "Group by Domain" and "Quick Organize" leave them alone while the setting "Protect Tab Groups" is on
 
 **When to Use**: Any time you need to select tabs based on criteria, whether for bulk operations, rule matching, or UI filtering
 
@@ -154,9 +157,9 @@ const tabs = await selectTabs({
 });
 ```
 
-**Dependencies**: chrome.tabs, chrome.tabGroups (statistics and group names in rules), chrome.windows, ruleConditions, selectDuplicates, lastUse, TabTimeService (reads the times)
+**Dependencies**: chrome.tabs, chrome.tabGroups (statistics and group names in rules), chrome.windows, ruleConditions, ruleProtection, selectDuplicates, lastUse, TabTimeService (reads the times)
 
-**Exports**: selectTabs, selectTabsMatchingRule, selectLastCopies, selectTabsToKeepGrouped, getCurrentWindowId, getLastFocusedWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
+**Exports**: selectTabs, selectTabsMatchingRule, selectLastCopies, selectTabsToKeepGrouped, selectTabsInOwnGroups, getCurrentWindowId, getLastFocusedWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
 
 ---
 
@@ -195,7 +198,24 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 **Dependencies**: None (pure functions)
 
-**Exports**: CONDITION_SUBJECTS, matchesConditions, usesSubject, findConditionProblem, simplifyConditions, isGroup
+**Exports**: CONDITION_SUBJECTS, matchesConditions, getRuleConditions, usesSubject, findConditionProblem, simplifyConditions, isGroup
+
+---
+
+#### ruleProtection.js
+
+**Purpose**: What a rule leaves alone although it matches: pinned tabs (`rule.flags.skipPinned`), and, when it groups tabs, those that are in a group already (`rule.flags.keepGroups`)
+
+**Rules**:
+- **The rule alone decides.** Without a flag there is no protection, so the same rule always does the same. The rules engine never reads the settings, and nothing may be left alone that the rule does not mention: the user could not tell why
+- The settings "Protect Pinned Tabs" (`skipPinnedByDefault`) and "Protect Tab Groups" (`keepGroupsByDefault`) are on by default. They are for buttons, such as "Close Duplicates" and "Group by Domain", and new rules start with them (`getDefaultFlags`). The editor shows them for a new rule, and `addRule` in the background adds them to rules that come without flags, such as templates
+- Changing one of these settings changes no rule. The options page asks whether to update the rules that would differ (`selectRulesToUpdate`, message `setRuleProtection`)
+- A rule with a condition about pinned tabs or groups does what the condition says, and one that unpins tabs reaches pinned ones. `getReasonWithoutEffect` says so, and the editor shows the option as disabled, with the reason
+- A new protection follows the same pattern: a flag, a setting that is on by default, both in `PROTECTIONS`, and a higher `RULES_VERSION` that gives stored rules the flag for what they did before
+
+**Dependencies**: ruleConditions, action-validator (pure functions). The texts are in `ruleProtectionFormatter.js`
+
+**Exports**: PROTECTIONS, getDefaultFlags, getReasonWithoutEffect, isProtecting, selectRulesToUpdate
 
 ---
 
@@ -205,7 +225,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 **Rules**:
 - Every open tab counts, also one that the rule does not match or must leave alone. That is why the engine gets `openTabs` beside `tabs`. For a rule that suspends, only tabs that are not suspended count: it would never get back to its limit otherwise
-- With `onlyAsNeeded`, a rule that closes, snoozes or suspends acts on as many tabs as are too many, those that were not used for longest first. Pinned, active and playing tabs are never among them. Actions that do not change the number of tabs (`getLimitEffect` returns null) apply to every tab that matches
+- With `onlyAsNeeded`, a rule that closes, snoozes or suspends acts on as many tabs as are too many, those that were not used for longest first. Active and playing tabs are never among them, and pinned ones are not if the rule protects them. Actions that do not change the number of tabs (`getLimitEffect` returns null) apply to every tab that matches
 - The engine asks what the rule would do without the limit (a dry run), and then lets it act only on what `selectTabsOverLimit` picks (`context.actOn`). A tab that the rule could not close or snooze does not use up a place
 - A limit that is not a number is never exceeded
 - Only a rule with a limit can do without conditions (`when: { all: [] }` matches every tab)
@@ -474,7 +494,7 @@ const { reopened, failed } = await reopenTabs([latest.id]);
 - Group reuse (adds to existing groups with matching names)
 - Plan-then-execute pattern (supports dry-run preview)
 - Never changes which window has the focus: `chrome.tabs.group` with `createProperties: { windowId }` does not need it
-- The popup, the dashboard and the shortcut group by domain through `groupTabsByDomain` in `background-integrated.js`, which notes it in the history
+- The popup, the dashboard and the shortcut group by domain through `groupTabsByDomain` in `background-integrated.js`, which notes it in the history and leaves out tabs in the user's own groups while these are protected (`keptInGroups` says how many). Tabs that the user has selected are grouped as asked
 
 **When to Use**: For organizing tabs into Chrome's native tab groups
 
@@ -925,7 +945,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 - `getTrigger(rule)` says when a rule runs, also for older rules whose trigger has no `type`. `normalizeAction(action)` (`lib/action-validator.js`) does the same for older names of actions
 - **Never write `rules` to storage directly in the background.** Use `changeRules(rules => newRules)` in `background-integrated.js`: it stores them, brings the alarms in line and switches off "once" rules whose time has been used. Return new objects; the scheduler compares old and new rules
 - Saving rules never runs a rule, unless it was just switched on (repeat) or given a time that has passed (once). Pass `{ runStarted: false }` if not even those may run, as for imports
-- **When you change what stored rules mean**, raise `RULES_VERSION` in `lib/migrate-rules.js` and extend `updateOldRules`. It runs once, when the rules are loaded and before any of them can run. Rules that would act on tabs they left alone before are switched off with the mark `switchedOffByUpdate`, and the user is told: a rule that never did anything must not start to close tabs because of an update. `convertOldConditions` reads the forms that early versions wrote, such as `{ eq: ['tab.domain', 'x.com'] }`
+- **When you change what stored rules mean**, raise `RULES_VERSION` in `lib/migrate-rules.js` and extend `updateOldRules`. It runs once, when the rules are loaded and before any of them can run. Rules that would act on tabs they left alone before are switched off with the mark `switchedOffByUpdate`, and the user is told: a rule that never did anything must not start to close tabs because of an update. Likewise, version 4 has written into each rule what it left alone so far (see ruleProtection.js). `convertOldConditions` reads the forms that early versions wrote, such as `{ eq: ['tab.domain', 'x.com'] }`
 - Templates are added switched off: some of them close tabs, and the user has not seen yet which ones
 - Every time of a "once" rule is used at most once. A time missed while Chrome was closed is made up for at the next start
 
@@ -938,6 +958,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Select tabs by criteria | `selectTabs` |
 | Find the tabs a rule matches | `selectTabsMatchingRule` (in `selectTabs`) |
 | Add or change a rule condition | `ruleConditions` |
+| Find out what a rule leaves alone | `ruleProtection` |
 | Find out if there are too many tabs for a rule | `measureTabLimit` (in `tabLimit.js`) |
 | Detect window vs tab operations | `detectSnoozeOperations` |
 | Close/pin/mute tabs | `TabActionsService` |

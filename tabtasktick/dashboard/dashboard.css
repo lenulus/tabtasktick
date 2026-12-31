@@ -2385,6 +2385,7 @@ input[type="time"] {
 
 .rule-condition,
 .rule-action,
+.rule-protection,
 .rule-limit {
   display: flex;
   gap: 8px;
@@ -2392,6 +2393,7 @@ input[type="time"] {
 
 .rule-condition strong,
 .rule-action strong,
+.rule-protection strong,
 .rule-limit strong {
   color: var(--text-neutral);
   min-width: 50px;
@@ -2628,15 +2630,15 @@ input:checked + .slider:before {
   margin-top: 20px;
 }
 
-/* Tab limit in the rule editor */
-.tab-limit {
+/* Boxes in the rule editor: protection and tab limit */
+.rule-box {
   margin: 0;
   padding: 12px 16px;
   border: 1px solid var(--border-color);
   border-radius: 6px;
 }
 
-.tab-limit legend {
+.rule-box legend {
   padding: 0 6px;
   margin-left: -6px;
   font-size: 14px;
@@ -2644,11 +2646,11 @@ input:checked + .slider:before {
   color: var(--text-body);
 }
 
-.tab-limit [hidden] {
+.rule-box [hidden] {
   display: none;
 }
 
-#ruleModal .tab-limit label {
+#ruleModal .rule-box label {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2661,10 +2663,26 @@ input:checked + .slider:before {
   align-items: baseline;
 }
 
-#ruleModal .tab-limit input[type="checkbox"],
-#ruleModal .tab-limit input[type="radio"] {
+#ruleModal .rule-box input[type="checkbox"],
+#ruleModal .rule-box input[type="radio"] {
   flex-shrink: 0;
   margin: 0;
+}
+
+.protection-option {
+  margin-bottom: 12px;
+}
+
+.protection-option:last-child {
+  margin-bottom: 0;
+}
+
+.protection-option .help-text {
+  margin: 4px 0 0 21px; /* Below the text, not below the checkbox */
+}
+
+.protection-option:has(input:disabled) label {
+  opacity: 0.6;
 }
 
 .tab-limit-sentence > span {

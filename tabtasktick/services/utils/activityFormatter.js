@@ -110,3 +110,13 @@ export function formatActionCounts(actionCounts) {
 
   return actionParts.join(t('activity_join'));
 }
+
+/**
+ * Says that "Group by Domain" found nothing to do, and why, if tabs were left in other groups
+ * @param {string} message - What the page says in this case
+ * @param {number} keptInGroups - From the answer to the message `groupByDomain`
+ * @returns {string}
+ */
+export function formatNothingToGroup(message, keptInGroups) {
+  return keptInGroups > 0 ? `${message}. ${tPlural('group_keptInGroups', keptInGroups)}` : message;
+}

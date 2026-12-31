@@ -455,6 +455,22 @@
   "popup_notify_noTabsToGroup": {
     "message": "그룹화할 탭이 없습니다"
   },
+  "group_keptInGroups_one": {
+    "message": "탭 $count$개는 웹사이트 이름이 아닌 그룹에 그대로 있습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "group_keptInGroups_other": {
+    "message": "탭 $count$개는 웹사이트 이름이 아닌 그룹에 그대로 있습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_groupTabsFailed": {
     "message": "탭을 그룹화하지 못했습니다"
   },
@@ -1079,7 +1095,105 @@
     "message": "고정된 탭 보호"
   },
   "options_protectPinned_desc": {
-    "message": "규칙 실행 시 고정된 탭을 자동으로 건너뜁니다 (실수로 닫는 것을 방지)"
+    "message": "\"중복 닫기\"는 고정된 탭을 닫지 않습니다. 새 규칙도 이 설정으로 시작하며 규칙마다 바꿀 수 있습니다."
+  },
+  "options_protectGroups_label": {
+    "message": "탭 그룹 보호"
+  },
+  "options_protectGroups_desc": {
+    "message": "\"도메인별 그룹화\"는 직접 만든 그룹에서 탭을 꺼내지 않습니다. 새 규칙도 이 설정으로 시작하며 규칙마다 바꿀 수 있습니다."
+  },
+  "options_updateRules_title": {
+    "message": "규칙도 업데이트할까요?"
+  },
+  "options_updateRules_pinnedOn_one": {
+    "message": "규칙 $count$개가 고정된 탭에 적용됩니다. 이제부터 그대로 두도록 할까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOn_other": {
+    "message": "규칙 $count$개가 고정된 탭에 적용됩니다. 이제부터 그대로 두도록 할까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_one": {
+    "message": "규칙 $count$개가 고정된 탭을 그대로 둡니다. 이제부터 고정된 탭에도 적용할까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_other": {
+    "message": "규칙 $count$개가 고정된 탭을 그대로 둡니다. 이제부터 고정된 탭에도 적용할까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_one": {
+    "message": "규칙 $count$개가 탭을 현재 그룹에서 꺼냅니다. 이제부터 그대로 둘까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_other": {
+    "message": "규칙 $count$개가 탭을 현재 그룹에서 꺼냅니다. 이제부터 그대로 둘까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_one": {
+    "message": "규칙 $count$개가 탭을 현재 그룹에 그대로 둡니다. 이제부터 꺼내도 될까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_other": {
+    "message": "규칙 $count$개가 탭을 현재 그룹에 그대로 둡니다. 이제부터 꺼내도 될까요?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_one": {
+    "message": "규칙 $count$개 업데이트",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_other": {
+    "message": "규칙 $count$개 업데이트",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_keep": {
+    "message": "규칙은 그대로 두기"
+  },
+  "options_updateRules_done": {
+    "message": "규칙을 업데이트했습니다"
+  },
+  "options_updateRules_failed": {
+    "message": "규칙을 업데이트하지 못했습니다"
   },
   "options_section_snooze": {
     "message": "미루기 동작"
@@ -6694,6 +6808,9 @@
   "dashboard_rules_limit_noteSafe": {
     "message": "고정된 탭, 활성 탭, 오디오를 재생 중인 탭은 그대로 둡니다."
   },
+  "dashboard_rules_limit_noteInUse": {
+    "message": "활성 탭과 오디오를 재생 중인 탭은 그대로 둡니다."
+  },
   "dashboard_rules_limit_enterCount": {
     "message": "탭 수 한도를 입력하세요."
   },
@@ -6870,6 +6987,45 @@
         "content": "$1"
       }
     }
+  },
+  "dashboard_rules_protect_title": {
+    "message": "보호"
+  },
+  "dashboard_rules_protect_pinned": {
+    "message": "고정된 탭 보호"
+  },
+  "dashboard_rules_protect_pinnedHelp": {
+    "message": "이 규칙은 고정된 탭을 그대로 둡니다."
+  },
+  "dashboard_rules_protect_pinnedCondition": {
+    "message": "이 규칙에는 고정된 탭에 관한 조건이 있으므로 그 조건을 따릅니다."
+  },
+  "dashboard_rules_protect_pinnedUnpins": {
+    "message": "이 규칙은 탭 고정을 해제하므로 고정된 탭에 적용됩니다."
+  },
+  "dashboard_rules_protect_pinnedOnlyGroups": {
+    "message": "고정된 탭은 그룹에 넣을 수 없으므로 이 규칙은 항상 그대로 둡니다."
+  },
+  "dashboard_rules_protect_groups": {
+    "message": "탭 그룹 보호"
+  },
+  "dashboard_rules_protect_groupsHelp": {
+    "message": "탭은 현재 그룹에 그대로 있습니다. 단, 링크는 원래 페이지의 그룹에서 열리므로 다른 웹사이트 이름의 그룹에 있는 탭은 옮깁니다."
+  },
+  "dashboard_rules_protect_groupsCondition": {
+    "message": "이 규칙에는 그룹에 관한 조건이 있으므로 그 조건을 따릅니다."
+  },
+  "dashboard_rules_protect_fromSettings": {
+    "message": "새 규칙은 설정값으로 시작합니다."
+  },
+  "dashboard_rules_protect_card": {
+    "message": "보호:"
+  },
+  "dashboard_rules_protect_cardPinned": {
+    "message": "고정된 탭"
+  },
+  "dashboard_rules_protect_cardGroups": {
+    "message": "탭 그룹"
   },
   "dashboard_rules_testFailed": {
     "message": "규칙 테스트에 실패했습니다: $error$",

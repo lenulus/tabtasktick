@@ -133,6 +133,20 @@ export function matchesConditions(tab, conditions, context) {
 }
 
 /**
+ * The conditions of a rule: `when`, or `conditions` in older rules
+ *
+ * @param {Object} rule
+ * @returns {Object|Array|undefined} Conditions as for matchesConditions
+ */
+export function getRuleConditions(rule) {
+  if (rule.when) return rule.when;
+
+  // In older rules an empty object means every tab
+  const isEmptyObject = rule.conditions && Object.keys(rule.conditions).length === 0;
+  return isEmptyObject ? { all: [] } : rule.conditions;
+}
+
+/**
  * Whether any condition uses a subject.
  *
  * @param {Object|Array} conditions - Conditions as for matchesConditions

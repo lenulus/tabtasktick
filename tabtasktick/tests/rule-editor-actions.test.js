@@ -20,7 +20,8 @@ beforeEach(() => {
       <div id="conditionsContainer"></div>
       <div id="conditionPreview"></div>
       <div id="actionsContainer"></div>
-    <fieldset id="tabLimit"></fieldset>
+      <fieldset id="ruleProtection"></fieldset>
+      <fieldset id="tabLimit"></fieldset>
       <button id="addActionBtn"></button>
       <select id="triggerType"><option value="manual"></option></select>
       <div id="triggerParams"></div>
@@ -37,6 +38,7 @@ beforeEach(() => {
     runtime: {
       sendMessage: async ({ action, rule }) => {
         if (action === 'addRule') savedRule = structuredClone(rule);
+        if (action === 'getSettings') return { settings: { skipPinnedByDefault: false, keepGroupsByDefault: false } };
         return action === 'getRules' ? [] : { success: true };
       }
     }
@@ -47,7 +49,7 @@ beforeEach(() => {
 /** Creates a rule with one action in the editor. `choose` can change the fields of the action */
 async function createRule(type, choose = () => {}) {
   setupRulesEventListeners();
-  openRuleModal({ name: 'Rule', enabled: true, when: { all: [{ subject: 'url', operator: 'contains', value: 'github.com' }] }, then: [], trigger: { type: 'manual' } });
+  await openRuleModal({ name: 'Rule', enabled: true, when: { all: [{ subject: 'url', operator: 'contains', value: 'github.com' }] }, then: [], trigger: { type: 'manual' } });
   document.getElementById('addActionBtn').click();
   document.getElementById('newActionType').value = type;
   document.querySelector('.add-action-confirm').click();
@@ -65,7 +67,7 @@ async function openTabs({ pinned, muted }) {
 }
 
 async function run(rule) {
-  const { rules, errors } = await runRules([rule], { chrome, skipPinned: false });
+  const { rules, errors } = await runRules([rule], { chrome });
   expect(errors).toEqual([]);
   return rules[0].actions;
 }

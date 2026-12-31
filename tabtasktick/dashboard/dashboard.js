@@ -872,7 +872,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
 
       // Open the rule modal with the provided template
-      openRuleModal(message.rule);
+      await openRuleModal(message.rule);
 
       sendResponse({ success: true });
     })();

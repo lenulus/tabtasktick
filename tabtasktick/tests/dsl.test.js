@@ -290,11 +290,12 @@ describe('DSL Serializer', () => {
       when: { eq: ['tab.domain', 'test.com'] },
       then: [{ action: 'close' }],
       trigger: { immediate: true },
-      flags: { skipPinned: true, log: true, immediate: true }
+      flags: { skipPinned: true, keepGroups: true, log: true, immediate: true }
     };
     
     const dsl = serializeRuleToDSL(rule);
-    expect(dsl).toContain('flags skipPinned log immediate');
+    expect(dsl).toContain('flags skipPinned keepGroups log immediate');
+    expect(parseDSL(dsl)[0].flags).toMatchObject(rule.flags);
   });
 });
 

@@ -473,6 +473,22 @@
   "popup_notify_noTabsToGroup": {
     "message": "Keine Tabs zum Gruppieren"
   },
+  "group_keptInGroups_one": {
+    "message": "$count$ Tab bleibt in einer Gruppe, die nicht nach einer Website benannt ist.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "group_keptInGroups_other": {
+    "message": "$count$ Tabs bleiben in Gruppen, die nicht nach einer Website benannt sind.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_groupTabsFailed": {
     "message": "Tabs konnten nicht gruppiert werden"
   },
@@ -1097,7 +1113,105 @@
     "message": "Angeheftete Tabs schützen"
   },
   "options_protectPinned_desc": {
-    "message": "Angeheftete Tabs bei der Regelausführung automatisch überspringen (verhindert versehentliches Schließen)"
+    "message": "„Duplikate schließen“ lässt angeheftete Tabs geöffnet. Auch neue Regeln beginnen mit dieser Einstellung. Sie können sie in jeder Regel ändern."
+  },
+  "options_protectGroups_label": {
+    "message": "Tab-Gruppen schützen"
+  },
+  "options_protectGroups_desc": {
+    "message": "„Nach Domain gruppieren“ nimmt keine Tabs aus Ihren eigenen Gruppen. Auch neue Regeln beginnen mit dieser Einstellung. Sie können sie in jeder Regel ändern."
+  },
+  "options_updateRules_title": {
+    "message": "Auch Ihre Regeln ändern?"
+  },
+  "options_updateRules_pinnedOn_one": {
+    "message": "$count$ Regel wirkt auf angeheftete Tabs. Soll sie diese ab jetzt unverändert lassen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOn_other": {
+    "message": "$count$ Regeln wirken auf angeheftete Tabs. Sollen sie diese ab jetzt unverändert lassen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_one": {
+    "message": "$count$ Regel ändert nichts an angehefteten Tabs. Soll sie ab jetzt auch auf diese wirken?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_other": {
+    "message": "$count$ Regeln ändern nichts an angehefteten Tabs. Sollen sie ab jetzt auch auf diese wirken?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_one": {
+    "message": "$count$ Regel nimmt Tabs aus ihren Gruppen. Soll sie diese ab jetzt dort lassen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_other": {
+    "message": "$count$ Regeln nehmen Tabs aus ihren Gruppen. Sollen sie diese ab jetzt dort lassen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_one": {
+    "message": "$count$ Regel lässt Tabs in ihren Gruppen. Darf sie diese ab jetzt herausnehmen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_other": {
+    "message": "$count$ Regeln lassen Tabs in ihren Gruppen. Dürfen sie diese ab jetzt herausnehmen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_one": {
+    "message": "$count$ Regel ändern",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_other": {
+    "message": "$count$ Regeln ändern",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_keep": {
+    "message": "Regeln unverändert lassen"
+  },
+  "options_updateRules_done": {
+    "message": "Regeln geändert"
+  },
+  "options_updateRules_failed": {
+    "message": "Die Regeln konnten nicht geändert werden"
   },
   "options_section_snooze": {
     "message": "Schlummerverhalten"
@@ -6712,6 +6826,9 @@
   "dashboard_rules_limit_noteSafe": {
     "message": "Angeheftete Tabs, aktive Tabs und Tabs mit laufendem Audio bleiben, wie sie sind."
   },
+  "dashboard_rules_limit_noteInUse": {
+    "message": "Aktive Tabs und Tabs mit laufendem Audio bleiben, wie sie sind."
+  },
   "dashboard_rules_limit_enterCount": {
     "message": "Geben Sie eine Anzahl von Tabs für das Tab-Limit ein."
   },
@@ -6888,6 +7005,45 @@
         "content": "$1"
       }
     }
+  },
+  "dashboard_rules_protect_title": {
+    "message": "Schutz"
+  },
+  "dashboard_rules_protect_pinned": {
+    "message": "Angeheftete Tabs schützen"
+  },
+  "dashboard_rules_protect_pinnedHelp": {
+    "message": "Diese Regel ändert nichts an angehefteten Tabs."
+  },
+  "dashboard_rules_protect_pinnedCondition": {
+    "message": "Diese Regel hat eine Bedingung zu angehefteten Tabs. Diese entscheidet."
+  },
+  "dashboard_rules_protect_pinnedUnpins": {
+    "message": "Diese Regel löst angeheftete Tabs. Sie wirkt daher auf diese."
+  },
+  "dashboard_rules_protect_pinnedOnlyGroups": {
+    "message": "Angeheftete Tabs können in keiner Gruppe sein. Diese Regel ändert sie daher nie."
+  },
+  "dashboard_rules_protect_groups": {
+    "message": "Tab-Gruppen schützen"
+  },
+  "dashboard_rules_protect_groupsHelp": {
+    "message": "Tabs bleiben in ihren Gruppen. Die Ausnahme ist eine Gruppe, die nach einer anderen Website benannt ist, denn Links öffnen sich in der Gruppe ihrer Seite."
+  },
+  "dashboard_rules_protect_groupsCondition": {
+    "message": "Diese Regel hat eine Bedingung zu Gruppen. Diese entscheidet."
+  },
+  "dashboard_rules_protect_fromSettings": {
+    "message": "Neue Regeln beginnen mit Ihren Einstellungen."
+  },
+  "dashboard_rules_protect_card": {
+    "message": "Schützt:"
+  },
+  "dashboard_rules_protect_cardPinned": {
+    "message": "angeheftete Tabs"
+  },
+  "dashboard_rules_protect_cardGroups": {
+    "message": "Tab-Gruppen"
   },
   "dashboard_rules_testFailed": {
     "message": "Regeltest fehlgeschlagen: $error$",

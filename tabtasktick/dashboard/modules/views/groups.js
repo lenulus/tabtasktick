@@ -4,6 +4,7 @@
 import { showNotification } from '../core/shared-utils.js';
 import { getGroupColor } from '../core/utils.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
+import { formatNothingToGroup } from '../../../services/utils/activityFormatter.js';
 import { escapeHtml, safeColor } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
@@ -187,7 +188,7 @@ export async function groupTabsByDomain() {
     const currentWindow = await chrome.windows.getCurrent();
 
     // Send message to background to perform grouping via unified service
-    const { summary } = await sendMessage({
+    const { summary, keptInGroups } = await sendMessage({
       action: 'groupByDomain',
       scope: 'targeted',
       windowId: currentWindow.id
@@ -202,7 +203,7 @@ export async function groupTabsByDomain() {
       const message = t('dashboard_groups_groupedResult', [String(groupsCreated), String(groupsReused)]);
       showNotification(message, 'success');
     } else {
-      showNotification(t('dashboard_groups_noTabsToGroup'), 'info');
+      showNotification(formatNothingToGroup(t('dashboard_groups_noTabsToGroup'), keptInGroups), 'info');
     }
   } catch (error) {
     console.error('Failed to group tabs by domain:', error);

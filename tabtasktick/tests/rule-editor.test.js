@@ -14,6 +14,7 @@ const EDITOR = `
     <div id="conditionsContainer"></div>
     <div id="conditionPreview"></div>
     <div id="actionsContainer"></div>
+    <fieldset id="ruleProtection"></fieldset>
     <fieldset id="tabLimit"></fieldset>
     <button id="addActionBtn"></button>
     <select id="triggerType">
@@ -27,14 +28,16 @@ const EDITOR = `
   <div id="rulesList"></div>
   <div id="rulesEmptyState"></div>`;
 
-let sent;
+let sent, settings;
 
 beforeEach(() => {
   document.body.innerHTML = EDITOR;
   setupRulesEventListeners();
   sent = [];
+  settings = { skipPinnedByDefault: true, keepGroupsByDefault: true };
   chrome.runtime.sendMessage = jest.fn(async message => {
     if (message.action === 'getRules') return [];
+    if (message.action === 'getSettings') return { settings };
     sent.push(JSON.parse(JSON.stringify(message)));
     return { success: true };
   });
@@ -203,8 +206,67 @@ describe('the tab limit', () => {
   });
 });
 
+describe('the protection', () => {
+  const option = flag => document.querySelector(`[data-flag="${flag}"]`);
+  const checkbox = flag => option(flag).querySelector('input');
+  const isShown = () => ['skipPinned', 'keepGroups'].map(flag => checkbox(flag).checked);
+  const addAction = type => {
+    document.getElementById('addActionBtn').click();
+    document.getElementById('newActionType').value = type;
+    document.querySelector('.add-action-confirm').click();
+  };
+
+  test.each([
+    [{ skipPinnedByDefault: true, keepGroupsByDefault: true }, [true, true]],
+    [{ skipPinnedByDefault: false, keepGroupsByDefault: true }, [false, true]],
+    [{ skipPinnedByDefault: true, keepGroupsByDefault: false }, [true, false]]
+  ])('of a new rule is as the settings say: %j', async (current, expected) => {
+    settings = current;
+    await openRuleModal({ name: 'New', enabled: true, when: WHEN, then: THEN });
+    expect(isShown()).toEqual(expected);
+    await saveRule();
+    expect(sent[0].rule.flags).toEqual({ skipPinned: expected[0], keepGroups: expected[1] });
+  });
+
+  test('of a stored rule is its own, whatever the settings say', async () => {
+    const message = await edit({ when: WHEN, then: THEN, trigger: TRIGGER, flags: { skipPinned: false, keepGroups: false } },
+      () => expect(isShown()).toEqual([false, false]));
+    expect(message.updates).not.toHaveProperty('flags');
+    expect(chrome.runtime.sendMessage).not.toHaveBeenCalledWith({ action: 'getSettings' });
+  });
+
+  test('can be changed, and other flags stay', async () => {
+    const { updates } = await edit({ when: WHEN, then: THEN, trigger: TRIGGER, flags: { skipPinned: true, keepGroups: true, log: true } },
+      () => checkbox('skipPinned').click());
+    expect(updates).toEqual({ flags: { skipPinned: false, keepGroups: true, log: true }, updatedAt: expect.any(Number) });
+  });
+
+  test('is only offered for groups if the rule groups tabs', () => {
+    openRuleModal({ id: 'r1', name: 'Rule', enabled: true, when: WHEN, then: [{ type: 'pin' }], trigger: TRIGGER, flags: { skipPinned: true, keepGroups: true } });
+    expect(option('keepGroups').hidden).toBe(true);
+    addAction('group');
+    expect(option('keepGroups').hidden).toBe(false);
+    expect(checkbox('keepGroups').disabled).toBe(false);
+    document.querySelectorAll('.remove-action')[1].click();
+    expect(option('keepGroups').hidden).toBe(true);
+  });
+
+  test.each([
+    ['skipPinned', { all: [{ subject: 'pinned', operator: 'is', value: false }] }, 'close', /condition about pinned tabs/],
+    ['skipPinned', WHEN, 'unpin', /unpins tabs/],
+    ['skipPinned', WHEN, 'group', /cannot be in a group/],
+    ['keepGroups', { all: [{ subject: 'group', operator: 'is', value: true }] }, 'group', /condition about groups/]
+  ])('%s says why it makes no difference: %j, %s', async (flag, when, type, reason) => {
+    const { updates } = await edit({ when, then: [{ type }], trigger: TRIGGER, flags: { skipPinned: true, keepGroups: true } }, () => {
+      expect(checkbox(flag)).toMatchObject({ disabled: true, indeterminate: true });
+      expect(option(flag).textContent).toMatch(reason);
+    });
+    expect(updates).not.toHaveProperty('flags');
+  });
+});
+
 test('a new rule is added without touching the others', async () => {
-  openRuleModal({ name: 'From a template', enabled: true, when: WHEN, then: THEN, trigger: TRIGGER });
+  await openRuleModal({ name: 'From a template', enabled: true, when: WHEN, then: THEN, trigger: TRIGGER });
   await saveRule();
   expect(sent).toMatchObject([{ action: 'addRule', rule: { name: 'From a template', when: WHEN } }]);
   expect(sent[0].rule).not.toHaveProperty('id');

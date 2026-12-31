@@ -559,6 +559,30 @@
   "popup_notify_noTabsToGroup": {
     "message": "Aucun onglet à regrouper"
   },
+  "group_keptInGroups_one": {
+    "message": "$count$ onglet reste dans un groupe qui ne porte pas le nom d'un site web.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "group_keptInGroups_many": {
+    "message": "$count$ onglets restent dans des groupes qui ne portent pas le nom d'un site web.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "group_keptInGroups_other": {
+    "message": "$count$ onglets restent dans des groupes qui ne portent pas le nom d'un site web.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_groupTabsFailed": {
     "message": "Échec du regroupement des onglets"
   },
@@ -1288,7 +1312,145 @@
     "message": "Protéger les onglets épinglés"
   },
   "options_protectPinned_desc": {
-    "message": "Ignorer automatiquement les onglets épinglés lors de l'exécution des règles (évite les fermetures accidentelles)"
+    "message": "« Fermer les doublons » laisse les onglets épinglés ouverts. Les nouvelles règles reprennent aussi ce réglage, que vous pouvez modifier dans chaque règle."
+  },
+  "options_protectGroups_label": {
+    "message": "Protéger les groupes d'onglets"
+  },
+  "options_protectGroups_desc": {
+    "message": "« Regrouper par domaine » ne retire aucun onglet de vos propres groupes. Les nouvelles règles reprennent aussi ce réglage, que vous pouvez modifier dans chaque règle."
+  },
+  "options_updateRules_title": {
+    "message": "Mettre aussi à jour vos règles ?"
+  },
+  "options_updateRules_pinnedOn_one": {
+    "message": "$count$ règle agit sur les onglets épinglés. Doit-elle ne plus y toucher ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOn_many": {
+    "message": "$count$ règles agissent sur les onglets épinglés. Doivent-elles ne plus y toucher ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOn_other": {
+    "message": "$count$ règles agissent sur les onglets épinglés. Doivent-elles ne plus y toucher ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_one": {
+    "message": "$count$ règle ne touche pas aux onglets épinglés. Doit-elle désormais agir aussi sur eux ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_many": {
+    "message": "$count$ règles ne touchent pas aux onglets épinglés. Doivent-elles désormais agir aussi sur eux ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_other": {
+    "message": "$count$ règles ne touchent pas aux onglets épinglés. Doivent-elles désormais agir aussi sur eux ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_one": {
+    "message": "$count$ règle retire des onglets de leurs groupes. Doit-elle désormais les y laisser ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_many": {
+    "message": "$count$ règles retirent des onglets de leurs groupes. Doivent-elles désormais les y laisser ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_other": {
+    "message": "$count$ règles retirent des onglets de leurs groupes. Doivent-elles désormais les y laisser ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_one": {
+    "message": "$count$ règle laisse les onglets dans leurs groupes. Peut-elle désormais les en retirer ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_many": {
+    "message": "$count$ règles laissent les onglets dans leurs groupes. Peuvent-elles désormais les en retirer ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_other": {
+    "message": "$count$ règles laissent les onglets dans leurs groupes. Peuvent-elles désormais les en retirer ?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_one": {
+    "message": "Mettre à jour $count$ règle",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_many": {
+    "message": "Mettre à jour $count$ règles",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_other": {
+    "message": "Mettre à jour $count$ règles",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_keep": {
+    "message": "Laisser les règles telles quelles"
+  },
+  "options_updateRules_done": {
+    "message": "Règles mises à jour"
+  },
+  "options_updateRules_failed": {
+    "message": "Échec de la mise à jour des règles"
   },
   "options_section_snooze": {
     "message": "Comportement du report"
@@ -7524,6 +7686,9 @@
   "dashboard_rules_limit_noteSafe": {
     "message": "Les onglets épinglés, les onglets actifs et ceux qui lisent de l'audio ne sont pas touchés."
   },
+  "dashboard_rules_limit_noteInUse": {
+    "message": "Les onglets actifs et ceux qui lisent de l'audio ne sont pas touchés."
+  },
   "dashboard_rules_limit_enterCount": {
     "message": "Saisissez un nombre d'onglets pour la limite."
   },
@@ -7775,6 +7940,45 @@
         "content": "$1"
       }
     }
+  },
+  "dashboard_rules_protect_title": {
+    "message": "Protection"
+  },
+  "dashboard_rules_protect_pinned": {
+    "message": "Protéger les onglets épinglés"
+  },
+  "dashboard_rules_protect_pinnedHelp": {
+    "message": "Cette règle ne touche pas aux onglets épinglés."
+  },
+  "dashboard_rules_protect_pinnedCondition": {
+    "message": "Cette règle a une condition sur les onglets épinglés : c'est la condition qui décide."
+  },
+  "dashboard_rules_protect_pinnedUnpins": {
+    "message": "Cette règle désépingle des onglets : elle agit donc sur les onglets épinglés."
+  },
+  "dashboard_rules_protect_pinnedOnlyGroups": {
+    "message": "Les onglets épinglés ne peuvent pas être dans un groupe : cette règle n'y touche donc jamais."
+  },
+  "dashboard_rules_protect_groups": {
+    "message": "Protéger les groupes d'onglets"
+  },
+  "dashboard_rules_protect_groupsHelp": {
+    "message": "Les onglets restent dans leurs groupes, sauf dans un groupe qui porte le nom d'un autre site web, car les liens s'ouvrent dans le groupe de leur page."
+  },
+  "dashboard_rules_protect_groupsCondition": {
+    "message": "Cette règle a une condition sur les groupes : c'est la condition qui décide."
+  },
+  "dashboard_rules_protect_fromSettings": {
+    "message": "Les nouvelles règles reprennent vos paramètres."
+  },
+  "dashboard_rules_protect_card": {
+    "message": "Protège :"
+  },
+  "dashboard_rules_protect_cardPinned": {
+    "message": "onglets épinglés"
+  },
+  "dashboard_rules_protect_cardGroups": {
+    "message": "groupes d'onglets"
   },
   "dashboard_rules_testFailed": {
     "message": "Échec du test de la règle : $error$",

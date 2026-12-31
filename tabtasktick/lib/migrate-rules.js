@@ -3,6 +3,7 @@
 import {
   CONDITION_SUBJECTS, findConditionProblem, isGroup, simplifyConditions, toDomain
 } from '../services/selection/ruleConditions.js';
+import { getActionTypes } from './action-validator.js';
 import { UMBRELLA_CATEGORIES } from './domain-categories.js';
 
 /**
@@ -347,11 +348,12 @@ export function createDefaultRules() {
 }
 
 /**
- * Stored next to the rules, and in backups. Without it, or with a lower number, the rules come from
- * version 1.4.16 or older, whose engine read some conditions differently. Raise it when the meaning
- * of stored rules changes again, and extend updateOldRules.
+ * Stored next to the rules, and in backups. Without it, or with a number below 3, the rules come from
+ * version 1.4.16 or older, whose engine read some conditions differently. Those of 1.4.17 have 3: there,
+ * the settings decided for all rules whether they act on pinned tabs, and none took tabs out of groups.
+ * Raise it when the meaning of stored rules changes again, and extend updateOldRules.
  */
-export const RULES_VERSION = 3;
+export const RULES_VERSION = 4;
 
 /** Templates that act on tabs you have not used for a while */
 const INACTIVITY_TEMPLATES = ['sample_4', 'sample_5', 'sample_6', 'sample_8'];
@@ -365,18 +367,34 @@ const INACTIVITY_TEMPLATES = ['sample_4', 'sample_5', 'sample_6', 'sample_8'];
  *
  * @param {Array<object>} rules - Rules
  * @param {number} [version] - The version stored with them
+ * @param {{ skipPinned: boolean }} [settings] - Whether pinned tabs were protected in the settings
  * @returns {Array<object>} The updated rules, or the same array if they are up to date
  */
-export function updateOldRules(rules, version = 1) {
+export function updateOldRules(rules, version = 1, { skipPinned = true } = {}) {
   if (version >= RULES_VERSION) return rules;
-  return rules.map(rule => {
-    const updated = version < 2 ? updateInactivityTemplate(rule) : rule;
-    const converted = convertOldRule(updated);
-    const matchesMore = converted !== updated || (version < 2 && canMatchMoreThanBefore(rule));
-    return rule.enabled && matchesMore
-      ? { ...converted, enabled: false, switchedOffByUpdate: true }
-      : converted;
-  });
+  return rules.map(rule => storeProtection(version < 3 ? updateConditions(rule, version) : rule, skipPinned));
+}
+
+function updateConditions(rule, version) {
+  const updated = version < 2 ? updateInactivityTemplate(rule) : rule;
+  const converted = convertOldRule(updated);
+  const matchesMore = converted !== updated || (version < 2 && canMatchMoreThanBefore(rule));
+  return rule.enabled && matchesMore
+    ? { ...converted, enabled: false, switchedOffByUpdate: true }
+    : converted;
+}
+
+/**
+ * Writes into a rule what it has left alone so far, so that it does the same as before the update.
+ * See ruleProtection.js for the flags. Suspending has never touched pinned tabs.
+ */
+function storeProtection(rule, protectPinned) {
+  const types = getActionTypes(rule);
+  const onlySuspends = types.length > 0 && types.every(type => type === 'suspend');
+  return {
+    ...rule,
+    flags: { ...rule.flags, skipPinned: onlySuspends || (rule.flags?.skipPinned ?? protectPinned), keepGroups: true }
+  };
 }
 
 // ---- What early versions wrote, and no engine could read since ----

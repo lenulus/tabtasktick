@@ -494,6 +494,30 @@
   "popup_notify_noTabsToGroup": {
     "message": "No hay pestañas para agrupar"
   },
+  "group_keptInGroups_one": {
+    "message": "$count$ pestaña se queda en un grupo que no lleva el nombre de un sitio web.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "group_keptInGroups_many": {
+    "message": "$count$ pestañas se quedan en grupos que no llevan el nombre de un sitio web.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "group_keptInGroups_other": {
+    "message": "$count$ pestañas se quedan en grupos que no llevan el nombre de un sitio web.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "popup_notify_groupTabsFailed": {
     "message": "No se pudieron agrupar las pestañas"
   },
@@ -1126,7 +1150,145 @@
     "message": "Proteger pestañas fijadas"
   },
   "options_protectPinned_desc": {
-    "message": "Omite automáticamente las pestañas fijadas al ejecutar reglas (evita cierres accidentales)"
+    "message": "«Cerrar duplicadas» deja abiertas las pestañas fijadas. Las reglas nuevas también empiezan con este ajuste, y puedes cambiarlo en cada regla."
+  },
+  "options_protectGroups_label": {
+    "message": "Proteger grupos de pestañas"
+  },
+  "options_protectGroups_desc": {
+    "message": "«Agrupar por dominio» no saca pestañas de tus propios grupos. Las reglas nuevas también empiezan con este ajuste, y puedes cambiarlo en cada regla."
+  },
+  "options_updateRules_title": {
+    "message": "¿Actualizar también tus reglas?"
+  },
+  "options_updateRules_pinnedOn_one": {
+    "message": "$count$ regla actúa sobre las pestañas fijadas. ¿Debe dejar de tocarlas a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOn_many": {
+    "message": "$count$ reglas actúan sobre las pestañas fijadas. ¿Deben dejar de tocarlas a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOn_other": {
+    "message": "$count$ reglas actúan sobre las pestañas fijadas. ¿Deben dejar de tocarlas a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_one": {
+    "message": "$count$ regla no toca las pestañas fijadas. ¿Debe actuar también sobre ellas a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_many": {
+    "message": "$count$ reglas no tocan las pestañas fijadas. ¿Deben actuar también sobre ellas a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_pinnedOff_other": {
+    "message": "$count$ reglas no tocan las pestañas fijadas. ¿Deben actuar también sobre ellas a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_one": {
+    "message": "$count$ regla saca pestañas de sus grupos. ¿Debe dejarlas ahí a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_many": {
+    "message": "$count$ reglas sacan pestañas de sus grupos. ¿Deben dejarlas ahí a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOn_other": {
+    "message": "$count$ reglas sacan pestañas de sus grupos. ¿Deben dejarlas ahí a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_one": {
+    "message": "$count$ regla deja las pestañas en sus grupos. ¿Puede sacarlas a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_many": {
+    "message": "$count$ reglas dejan las pestañas en sus grupos. ¿Pueden sacarlas a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_groupsOff_other": {
+    "message": "$count$ reglas dejan las pestañas en sus grupos. ¿Pueden sacarlas a partir de ahora?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_one": {
+    "message": "Actualizar $count$ regla",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_many": {
+    "message": "Actualizar $count$ reglas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_update_other": {
+    "message": "Actualizar $count$ reglas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_updateRules_keep": {
+    "message": "Dejar las reglas como están"
+  },
+  "options_updateRules_done": {
+    "message": "Reglas actualizadas"
+  },
+  "options_updateRules_failed": {
+    "message": "No se pudieron actualizar las reglas"
   },
   "options_section_snooze": {
     "message": "Comportamiento de posposición"
@@ -6870,6 +7032,9 @@
   "dashboard_rules_limit_noteSafe": {
     "message": "Las pestañas fijadas, las activas y las que reproducen audio no se tocan."
   },
+  "dashboard_rules_limit_noteInUse": {
+    "message": "Las pestañas activas y las que reproducen audio no se tocan."
+  },
   "dashboard_rules_limit_enterCount": {
     "message": "Introduce un número de pestañas para el límite."
   },
@@ -7121,6 +7286,45 @@
         "content": "$1"
       }
     }
+  },
+  "dashboard_rules_protect_title": {
+    "message": "Protección"
+  },
+  "dashboard_rules_protect_pinned": {
+    "message": "Proteger pestañas fijadas"
+  },
+  "dashboard_rules_protect_pinnedHelp": {
+    "message": "Esta regla no toca las pestañas fijadas."
+  },
+  "dashboard_rules_protect_pinnedCondition": {
+    "message": "Esta regla tiene una condición sobre pestañas fijadas, así que decide la condición."
+  },
+  "dashboard_rules_protect_pinnedUnpins": {
+    "message": "Esta regla desfija pestañas, así que actúa sobre las fijadas."
+  },
+  "dashboard_rules_protect_pinnedOnlyGroups": {
+    "message": "Las pestañas fijadas no pueden estar en un grupo, así que esta regla no las toca en ningún caso."
+  },
+  "dashboard_rules_protect_groups": {
+    "message": "Proteger grupos de pestañas"
+  },
+  "dashboard_rules_protect_groupsHelp": {
+    "message": "Las pestañas se quedan en sus grupos. La excepción es un grupo con el nombre de otro sitio web, porque los enlaces se abren en el grupo de su página."
+  },
+  "dashboard_rules_protect_groupsCondition": {
+    "message": "Esta regla tiene una condición sobre grupos, así que decide la condición."
+  },
+  "dashboard_rules_protect_fromSettings": {
+    "message": "Las reglas nuevas empiezan con tu configuración."
+  },
+  "dashboard_rules_protect_card": {
+    "message": "Protege:"
+  },
+  "dashboard_rules_protect_cardPinned": {
+    "message": "pestañas fijadas"
+  },
+  "dashboard_rules_protect_cardGroups": {
+    "message": "grupos de pestañas"
   },
   "dashboard_rules_testFailed": {
     "message": "Falló la prueba de la regla: $error$",

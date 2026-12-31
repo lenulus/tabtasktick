@@ -463,6 +463,8 @@ function parseDSL(input) {
           const flag = consume(TokenType.IDENTIFIER).value;
           if (flag === 'skipPinned') {
             rule.flags.skipPinned = true;
+          } else if (flag === 'keepGroups') {
+            rule.flags.keepGroups = true;
           } else if (flag === 'log') {
             rule.flags.log = true;
           } else if (flag === 'immediate') {
@@ -512,6 +514,7 @@ function serializeRuleToDSL(rule) {
   if (rule.flags) {
     const flags = [];
     if (rule.flags.skipPinned) flags.push('skipPinned');
+    if (rule.flags.keepGroups) flags.push('keepGroups');
     if (rule.flags.log) flags.push('log');
     if (rule.flags.immediate) flags.push('immediate');
     if (flags.length > 0) {

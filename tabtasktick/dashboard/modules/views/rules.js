@@ -16,7 +16,9 @@ import { convertOldConditions } from '../../../lib/migrate-rules.js';
 import { getTrigger } from '../../../lib/scheduler.js';
 import { splitDuration } from '../../../lib/utils/time.js';
 import { isGroup, simplifyConditions } from '../../../services/selection/ruleConditions.js';
+import { getDefaultFlags } from '../../../services/selection/ruleProtection.js';
 import { describeConditions, getSubjectLabel } from '../../../services/utils/conditionFormatter.js';
+import { describeProtection } from '../../../services/utils/ruleProtectionFormatter.js';
 import { describeTabLimit } from '../../../services/utils/tabLimitFormatter.js';
 import { formatActionCounts } from '../../../services/utils/activityFormatter.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
@@ -24,6 +26,7 @@ import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
 import { getChangedFields } from '../../../services/utils/changedFields.js';
+import { readProtection, showProtection, updateProtection } from './rule-protection.js';
 import { isValidTabLimit, readTabLimit, showTabLimit, updateTabLimit } from './rule-tab-limit.js';
 
 /** Show the rules as the background has them */
@@ -277,6 +280,7 @@ export async function updateRulesUI() {
 }
 
 async function createRuleCard(rule) {
+  const protection = describeProtection(rule);
   const card = document.createElement('div');
   card.className = `rule-card ${!rule.enabled ? 'disabled' : ''}`;
   card.dataset.ruleId = rule.id;
@@ -338,6 +342,10 @@ async function createRuleCard(rule) {
       <div class="rule-action">
         <strong>${t('dashboard_rules_cardThen')}</strong> ${escapeHtml(getActionDescription(rule))}
       </div>
+      ${protection ? `
+        <div class="rule-protection">
+          <strong>${t('dashboard_rules_protect_card')}</strong> ${escapeHtml(protection)}
+        </div>` : ''}
       ${rule.tabLimit ? `
         <div class="rule-limit">
           <strong>${t('dashboard_rules_limit_card')}</strong> ${escapeHtml(describeTabLimit(rule))}
@@ -649,7 +657,7 @@ export function setupRulesEventListeners() {
         const index = parseInt(e.target.closest('.action-item').dataset.index);
         currentActions.splice(index, 1);
         updateActionsUI();
-        updateEditorTabLimit();
+        updateEditorBoxes();
       }
     });
     actionsContainer.hasListener = true;
@@ -741,7 +749,7 @@ export function setupRulesEventListeners() {
         updateSnoozeDuration(currentActions[parseInt(target.dataset.actionIndex)], { unit: target.value });
       }
 
-      if (target.dataset.actionIndex !== undefined) updateEditorTabLimit();
+      if (target.dataset.actionIndex !== undefined) updateEditorBoxes();
     });
     modal.hasActionParamListener = true;
   }
@@ -800,7 +808,24 @@ let currentActions = [];
 let editedRule = null; // As it was when the editor was opened. It can have parts that the editor does not show
 let shownFields = null; // What the fields said when the editor was opened
 
-export function openRuleModal(rule = null) {
+/** What a new rule leaves alone, as the settings say now: they can have been changed on another page */
+async function getNewRuleFlags() {
+  try {
+    const { settings } = await sendMessage({ action: 'getSettings' });
+    return getDefaultFlags(settings);
+  } catch (error) {
+    console.error('Failed to load the settings:', error);
+    return getDefaultFlags({});
+  }
+}
+
+/**
+ * Opens the rule editor
+ *
+ * @param {Object|null} [rule] - A stored rule, or one without an ID that is only filled in
+ */
+export async function openRuleModal(rule = null) {
+  const flags = rule?.id ? rule.flags : { ...await getNewRuleFlags(), ...rule?.flags };
   const modal = document.getElementById('ruleModal');
   const modalTitle = document.getElementById('ruleModalTitle');
 
@@ -821,9 +846,10 @@ export function openRuleModal(rule = null) {
   // Initialize conditions builder
   const conditionsContainer = document.getElementById('conditionsContainer');
   
+  showProtection(flags, { isNew: !rule?.id, onChange: updateEditorBoxes });
   showTabLimit(rule?.tabLimit ?? null, () => {
     conditionsBuilder.updatePreview();
-    updateEditorTabLimit();
+    updateEditorBoxes();
   });
 
   // Create new conditions builder instance
@@ -832,7 +858,7 @@ export function openRuleModal(rule = null) {
     previewSelector: '#conditionPreview',
     canBeEmpty: () => readTabLimit() !== null,
     describe: conditions => describeRuleConditions(readConditions(conditions), readTabLimit() !== null),
-    onChange: updateEditorTabLimit
+    onChange: updateEditorBoxes
   });
   
   // Initialize actions
@@ -857,14 +883,16 @@ export function openRuleModal(rule = null) {
     document.getElementById('onceAt').value = toDateTimeInput(new Date(trigger.at));
   }
   shownFields = readRuleFields();
-  updateEditorTabLimit();
+  updateEditorBoxes();
 
   openDialog(modal, closeRuleModal);
 }
 
-/** The tab limit says what the rule would do as it is in the editor now */
-function updateEditorTabLimit() {
-  updateTabLimit({ ...editedRule, ...readRuleFields() }, hasValidConditions());
+/** The protection depends on what the rule does, and the tab limit says what it would do now */
+function updateEditorBoxes() {
+  const rule = { ...editedRule, ...readRuleFields() };
+  updateProtection(rule);
+  updateTabLimit(rule, hasValidConditions());
 }
 
 function hasValidConditions() {
@@ -1132,7 +1160,7 @@ function openActionModal() {
     const type = modal.querySelector('#newActionType').value;
     currentActions.push({ type, ...defaults[type] });
     updateActionsUI();
-    updateEditorTabLimit();
+    updateEditorBoxes();
     close();
   });
 
@@ -1214,7 +1242,7 @@ export async function saveRule() {
 
 /**
  * A copy of what the fields of the editor say now. A rule can have more than that, such as a
- * description or flags.
+ * description or other flags.
  */
 function readRuleFields() {
   return structuredClone({
@@ -1222,6 +1250,7 @@ function readRuleFields() {
     enabled: document.getElementById('ruleEnabled').checked,
     when: readConditions(),
     then: sortActionsByPriority(currentActions), // For optimal execution
+    flags: { ...editedRule?.flags, ...readProtection() },
     tabLimit: readTabLimit(),
     trigger: readTrigger()
   });
