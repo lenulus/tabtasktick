@@ -139,8 +139,6 @@ Comprehensive catalog of all services in TabTaskTick. See `/docs/service-depende
 - Rule engine integration (legacy and modern rule formats). `selectTabsMatchingRule` leaves out pinned tabs if the rule protects them (see ruleProtection.js)
 - Tabs that are still loading are never duplicates, and private tabs are no duplicates of normal ones (`getDuplicateKey`)
 - `selectLastCopies` picks the tabs that a rule with "Is Duplicate" and "Close" leaves open, so that it does not close every copy of a page
-- `selectTabsToKeepGrouped` picks the tabs that a rule with `keepGroups` leaves in their groups: those of the user and of other rules. Only a tab in the group of another domain is moved, because links open in the group of their page
-- `selectTabsInOwnGroups` picks the tabs in groups that are not named after a domain. "Group by Domain" and "Quick Organize" leave them alone while the setting "Protect Tab Groups" is on
 
 **When to Use**: Any time you need to select tabs based on criteria, whether for bulk operations, rule matching, or UI filtering
 
@@ -159,7 +157,7 @@ const tabs = await selectTabs({
 
 **Dependencies**: chrome.tabs, chrome.tabGroups (statistics and group names in rules), chrome.windows, ruleConditions, ruleProtection, selectDuplicates, lastUse, TabTimeService (reads the times)
 
-**Exports**: selectTabs, selectTabsMatchingRule, selectLastCopies, selectTabsToKeepGrouped, selectTabsInOwnGroups, getCurrentWindowId, getLastFocusedWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
+**Exports**: selectTabs, selectTabsMatchingRule, selectLastCopies, getCurrentWindowId, getLastFocusedWindowId, normalizeUrlForDuplicates, getDuplicateKey, matchesFilter, getTabStatistics, findDuplicates, areDuplicates, extractDomain, extractOrigin
 
 ---
 
@@ -198,7 +196,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 
 **Dependencies**: None (pure functions)
 
-**Exports**: CONDITION_SUBJECTS, matchesConditions, getRuleConditions, usesSubject, findConditionProblem, simplifyConditions, isGroup
+**Exports**: CONDITION_SUBJECTS, matchesConditions, getRuleConditions, isGrouped, usesSubject, findConditionProblem, simplifyConditions, isGroup
 
 ---
 
@@ -209,6 +207,7 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 **Rules**:
 - **The rule alone decides.** Without a flag there is no protection, so the same rule always does the same. The rules engine never reads the settings, and nothing may be left alone that the rule does not mention: the user could not tell why
 - The settings "Protect Pinned Tabs" (`skipPinnedByDefault`) and "Protect Tab Groups" (`keepGroupsByDefault`) are on by default. They are for buttons, such as "Close Duplicates" and "Group by Domain", and new rules start with them (`getDefaultFlags`). The editor shows them for a new rule, and `addRule` in the background adds them to rules that come without flags, such as templates
+- A protection has no exceptions. A tab in a protected group stays there, also if the group is named after another domain, or if Chrome has put it there because it was opened from a link: a rule cannot tell that from what the user wants
 - Changing one of these settings changes no rule. The options page asks whether to update the rules that would differ (`selectRulesToUpdate`, message `setRuleProtection`)
 - A rule with a condition about pinned tabs or groups does what the condition says, and one that unpins tabs reaches pinned ones. `getReasonWithoutEffect` says so, and the editor shows the option as disabled, with the reason
 - A new protection follows the same pattern: a flag, a setting that is on by default, both in `PROTECTIONS`, and a higher `RULES_VERSION` that gives stored rules the flag for what they did before
@@ -494,7 +493,7 @@ const { reopened, failed } = await reopenTabs([latest.id]);
 - Group reuse (adds to existing groups with matching names)
 - Plan-then-execute pattern (supports dry-run preview)
 - Never changes which window has the focus: `chrome.tabs.group` with `createProperties: { windowId }` does not need it
-- The popup, the dashboard and the shortcut group by domain through `groupTabsByDomain` in `background-integrated.js`, which notes it in the history and leaves out tabs in the user's own groups while these are protected (`keptInGroups` says how many). Tabs that the user has selected are grouped as asked
+- The popup, the dashboard and the shortcut group by domain through `groupTabsByDomain` in `background-integrated.js`, which notes it in the history and leaves out tabs that are in a group while tab groups are protected in the settings (`keptInGroups` says how many). Tabs that the user has selected are grouped as asked
 
 **When to Use**: For organizing tabs into Chrome's native tab groups
 

@@ -6,7 +6,8 @@
 // Rules Engine - Thin orchestrator for rule evaluation and action execution
 // Delegates selection to SelectionService, only handles orchestration
 
-import { selectLastCopies, selectTabsMatchingRule, selectTabsToKeepGrouped } from '../services/selection/selectTabs.js';
+import { selectLastCopies, selectTabsMatchingRule } from '../services/selection/selectTabs.js';
+import { isGrouped } from '../services/selection/ruleConditions.js';
 import { isProtecting } from '../services/selection/ruleProtection.js';
 import { selectTabsOverLimit } from '../services/selection/tabLimit.js';
 import * as SnoozeService from '../services/execution/SnoozeService.js';
@@ -71,10 +72,8 @@ export async function runRules(rules, context, options = {}) {
         // Whether it acts on pinned tabs is decided: those that it leaves alone are not in the matches
         context.includePinned = true;
 
-        // If it groups tabs, it can be set to leave the groups of the user and of other rules alone
-        const isGrouping = actionTypes.includes('group');
-        const settled = isGrouping && isProtecting(rule, 'keepGroups') ? await selectTabsToKeepGrouped(matches) : [];
-        context.keepGrouped = new Set(settled.map(tab => tab.id));
+        // If it groups tabs, it can be set to leave those alone that are in a group already
+        context.keepGroups = isProtecting(rule, 'keepGroups');
 
         // A rule with a tab limit may act on some of them only, or on none
         context.actOn = null;
@@ -123,9 +122,9 @@ export async function runRules(rules, context, options = {}) {
  * @param {Array} actions - Array of action definitions
  * @param {Array} matches - The tabs that match the rule
  * @param {object} context - Execution context with chrome API, and optionally `keepOpen` (Set of IDs
- *   of tabs that must not be closed), `keepGrouped` (of tabs that stay in their groups), `actOn` (of
- *   the only tabs that may be changed), `includePinned` (whether pinned tabs are suspended as well),
- *   `ruleName` and `closedBy` (as for ClosedTabsService.expectClosing)
+ *   of tabs that must not be closed), `keepGroups` (whether tabs stay in the groups that they are in),
+ *   `actOn` (Set of the only tabs that may be changed), `includePinned` (whether pinned tabs are
+ *   suspended as well), `ruleName` and `closedBy` (as for ClosedTabsService.expectClosing)
  * @param {boolean} dryRun - Whether to simulate without executing
  * @returns {Array} Array of execution results
  */
@@ -190,7 +189,7 @@ export async function executeActions(actions, matches, context, dryRun = false) 
         minTabsPerGroup: action.minTabsPerGroup
       };
 
-      const tabIds = tabs.map(tab => tab.id).filter(id => !context.keepGrouped?.has(id));
+      const tabIds = tabs.filter(tab => !(context.keepGroups && isGrouped(tab))).map(tab => tab.id);
       const { plan, results: steps, error, summary } = await groupTabs(tabIds, options);
 
       // Tabs that are in a group already, or alone with their domain, are not in the plan

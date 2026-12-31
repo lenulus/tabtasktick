@@ -221,11 +221,11 @@
   },
   "popup_notify_noTabsToGroup": { "message": "No tabs to group" },
   "group_keptInGroups_one": {
-    "message": "$count$ tab stays in a group that is not named after a website.",
+    "message": "$count$ tab stays in its group, because tab groups are protected in the settings.",
     "placeholders": { "count": { "content": "$1" } }
   },
   "group_keptInGroups_other": {
-    "message": "$count$ tabs stay in groups that are not named after a website.",
+    "message": "$count$ tabs stay in their groups, because tab groups are protected in the settings.",
     "placeholders": { "count": { "content": "$1" } }
   },
   "popup_notify_groupTabsFailed": { "message": "Failed to group tabs" },
@@ -490,7 +490,7 @@
   "options_protectPinned_label": { "message": "Protect Pinned Tabs" },
   "options_protectPinned_desc": { "message": "\"Close Duplicates\" leaves pinned tabs open. New rules start with this setting too, and you can change it in each rule." },
   "options_protectGroups_label": { "message": "Protect Tab Groups" },
-  "options_protectGroups_desc": { "message": "\"Group by Domain\" takes no tabs out of your own groups. New rules start with this setting too, and you can change it in each rule." },
+  "options_protectGroups_desc": { "message": "\"Group by Domain\" leaves tabs in the groups that they are in. New rules start with this setting too, and you can change it in each rule." },
   "options_updateRules_title": { "message": "Update your rules too?" },
   "options_updateRules_pinnedOn_one": {
     "message": "$count$ rule acts on pinned tabs. Should it leave them alone from now on?",
@@ -2749,7 +2749,7 @@
   "dashboard_rules_protect_pinnedUnpins": { "message": "This rule unpins tabs, so it acts on pinned tabs." },
   "dashboard_rules_protect_pinnedOnlyGroups": { "message": "Pinned tabs cannot be in a group, so this rule leaves them alone anyway." },
   "dashboard_rules_protect_groups": { "message": "Protect tab groups" },
-  "dashboard_rules_protect_groupsHelp": { "message": "Tabs stay in the groups that they are in. The exception is a group named after another website, because links open in the group of their page." },
+  "dashboard_rules_protect_groupsHelp": { "message": "Tabs stay in the groups that they are in. That includes links, which Chrome opens in the group of their page." },
   "dashboard_rules_protect_groupsCondition": { "message": "This rule has a condition about groups, so the condition decides." },
   "dashboard_rules_protect_fromSettings": { "message": "New rules start with your settings." },
   "dashboard_rules_protect_card": { "message": "Protects:" },

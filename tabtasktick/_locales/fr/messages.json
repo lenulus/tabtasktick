@@ -560,7 +560,7 @@
     "message": "Aucun onglet à regrouper"
   },
   "group_keptInGroups_one": {
-    "message": "$count$ onglet reste dans un groupe qui ne porte pas le nom d'un site web.",
+    "message": "$count$ onglet reste dans son groupe, car les groupes d'onglets sont protégés dans les paramètres.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -568,7 +568,7 @@
     }
   },
   "group_keptInGroups_many": {
-    "message": "$count$ onglets restent dans des groupes qui ne portent pas le nom d'un site web.",
+    "message": "$count$ onglets restent dans leurs groupes, car les groupes d'onglets sont protégés dans les paramètres.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -576,7 +576,7 @@
     }
   },
   "group_keptInGroups_other": {
-    "message": "$count$ onglets restent dans des groupes qui ne portent pas le nom d'un site web.",
+    "message": "$count$ onglets restent dans leurs groupes, car les groupes d'onglets sont protégés dans les paramètres.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1318,7 +1318,7 @@
     "message": "Protéger les groupes d'onglets"
   },
   "options_protectGroups_desc": {
-    "message": "« Regrouper par domaine » ne retire aucun onglet de vos propres groupes. Les nouvelles règles reprennent aussi ce réglage, que vous pouvez modifier dans chaque règle."
+    "message": "« Regrouper par domaine » laisse les onglets dans leurs groupes. Les nouvelles règles reprennent aussi ce réglage, que vous pouvez modifier dans chaque règle."
   },
   "options_updateRules_title": {
     "message": "Mettre aussi à jour vos règles ?"
@@ -7963,7 +7963,7 @@
     "message": "Protéger les groupes d'onglets"
   },
   "dashboard_rules_protect_groupsHelp": {
-    "message": "Les onglets restent dans leurs groupes, sauf dans un groupe qui porte le nom d'un autre site web, car les liens s'ouvrent dans le groupe de leur page."
+    "message": "Les onglets restent dans leurs groupes, y compris les liens, que Chrome ouvre dans le groupe de leur page."
   },
   "dashboard_rules_protect_groupsCondition": {
     "message": "Cette règle a une condition sur les groupes : c'est la condition qui décide."

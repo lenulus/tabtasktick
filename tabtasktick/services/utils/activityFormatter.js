@@ -112,7 +112,7 @@ export function formatActionCounts(actionCounts) {
 }
 
 /**
- * Says that "Group by Domain" found nothing to do, and why, if tabs were left in other groups
+ * Says that "Group by Domain" found nothing to do, and why, if tabs were left in their groups
  * @param {string} message - What the page says in this case
  * @param {number} keptInGroups - From the answer to the message `groupByDomain`
  * @returns {string}

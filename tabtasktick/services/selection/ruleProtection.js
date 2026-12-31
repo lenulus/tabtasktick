@@ -6,8 +6,9 @@
  *     flags: { skipPinned: true, keepGroups: true }
  *
  * - `skipPinned`: it does nothing to pinned tabs
- * - `keepGroups`: if it groups tabs, it takes none out of the group that it is in (see
- *   selectTabsToKeepGrouped)
+ * - `keepGroups`: if it groups tabs, it takes none out of the group that it is in, whatever the group
+ *   is called and however the tab got there. That includes tabs that were opened from a link: Chrome
+ *   adds them to the group of the page with the link
  *
  * Without a flag there is no protection. The same rule therefore always does the same, whatever the
  * settings are. The settings of the user are for the buttons, such as "Close Duplicates" and "Group

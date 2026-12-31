@@ -140,14 +140,14 @@ test('a new rule starts with the settings, and keeps what was chosen', async ({ 
   await dashboard.close();
 });
 
-test('"Group by Domain" leaves groups of the user alone while they are protected', async ({ testPage }) => {
-  const windowId = await openWindow(testPage, ['/x1', '/x2', '/x3', '/x4'], 'My project', 2);
+for (const title of ['My project', 'github.com']) test(`"Group by Domain" leaves tabs in the group "${title}" while groups are protected`, async ({ testPage }) => {
+  const windowId = await openWindow(testPage, ['/x1', '/x2', '/x3', '/x4'], title, 2);
   await waitUntilLoaded(testPage, windowId);
   expect((await send(testPage, { action: 'getQuickOrganizePreview' })).domainGroups).toBe(1);
 
   const { keptInGroups } = await send(testPage, { action: 'groupByDomain', windowId });
   expect(keptInGroups).toBe(2);
-  expect(await readGroups(testPage, windowId)).toEqual({ 'My project': 2, '127.0.0.1': 2 });
+  expect(await readGroups(testPage, windowId)).toEqual({ [title]: 2, '127.0.0.1': 2 });
 
   await setSettings(testPage, true, false);
   expect((await send(testPage, { action: 'groupByDomain', windowId })).keptInGroups).toBe(0);
@@ -165,7 +165,7 @@ test('the page says why nothing was grouped', async ({ context, extensionId, tes
   await waitUntilLoaded(testPage, await dashboard.evaluate(async () => (await chrome.windows.getCurrent()).id));
 
   await dashboard.click('#groupByDomainBtn');
-  await expect(dashboard.getByText('No tabs to group by domain. 2 tabs stay in groups that are not named after a website.')).toBeVisible();
+  await expect(dashboard.getByText('No tabs to group by domain. 2 tabs stay in their groups, because tab groups are protected in the settings.')).toBeVisible();
   await testPage.evaluate(async () => chrome.tabs.remove((await chrome.tabs.query({ url: 'http://127.0.0.1/*' })).map(tab => tab.id)));
   await dashboard.close();
 });

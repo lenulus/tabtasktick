@@ -560,7 +560,7 @@
     "message": "Nenhuma aba para agrupar"
   },
   "group_keptInGroups_one": {
-    "message": "$count$ aba permanece em um grupo que não tem o nome de um site.",
+    "message": "$count$ aba permanece em seu grupo, porque os grupos de abas estão protegidos nas configurações.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -568,7 +568,7 @@
     }
   },
   "group_keptInGroups_many": {
-    "message": "$count$ abas permanecem em grupos que não têm o nome de um site.",
+    "message": "$count$ abas permanecem em seus grupos, porque os grupos de abas estão protegidos nas configurações.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -576,7 +576,7 @@
     }
   },
   "group_keptInGroups_other": {
-    "message": "$count$ abas permanecem em grupos que não têm o nome de um site.",
+    "message": "$count$ abas permanecem em seus grupos, porque os grupos de abas estão protegidos nas configurações.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1318,7 +1318,7 @@
     "message": "Proteger grupos de abas"
   },
   "options_protectGroups_desc": {
-    "message": "\"Agrupar por domínio\" não tira abas dos seus próprios grupos. Novas regras também começam com essa configuração, e você pode alterá-la em cada regra."
+    "message": "\"Agrupar por domínio\" deixa as abas nos grupos em que estão. Novas regras também começam com essa configuração, e você pode alterá-la em cada regra."
   },
   "options_updateRules_title": {
     "message": "Atualizar também suas regras?"
@@ -7963,7 +7963,7 @@
     "message": "Proteger grupos de abas"
   },
   "dashboard_rules_protect_groupsHelp": {
-    "message": "As abas permanecem em seus grupos. A exceção é um grupo com o nome de outro site, porque os links abrem no grupo da página de origem."
+    "message": "As abas permanecem em seus grupos. Isso inclui os links, que o Chrome abre no grupo da página de origem."
   },
   "dashboard_rules_protect_groupsCondition": {
     "message": "Esta regra tem uma condição sobre grupos, então a condição decide."

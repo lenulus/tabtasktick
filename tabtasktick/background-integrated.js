@@ -9,7 +9,8 @@ import * as SnoozeService from './services/execution/SnoozeService.js';
 import * as WindowService from './services/execution/WindowService.js';
 import * as ExportImportService from './services/ExportImportService.js';
 import { groupTabs } from './services/execution/groupTabs.js';
-import { getTabStatistics, extractDomain, getDuplicateKey, selectTabsInOwnGroups } from './services/selection/selectTabs.js';
+import { getTabStatistics, extractDomain, getDuplicateKey } from './services/selection/selectTabs.js';
+import { isGrouped } from './services/selection/ruleConditions.js';
 import { getDefaultFlags } from './services/selection/ruleProtection.js';
 import { measureTabLimit } from './services/selection/tabLimit.js';
 import { getCategoriesForDomain } from './lib/domain-categories.js';
@@ -2001,25 +2002,25 @@ async function quickSnoozeCurrent(minutes = 120) {
 
 /**
  * Groups tabs by domain for the user, and notes it in the history. If tab groups are protected in the
- * settings, tabs in groups that are not named after a domain stay there.
+ * settings, only tabs that are in no group yet.
  *
  * @param {Object} options
  * @param {'targeted'|'per_window'|'global'} [options.scope] - See groupTabs
  * @param {number} [options.windowId] - The window to group, or to group all tabs in
- * @returns {Promise<Object>} As for groupTabs, and `keptInGroups`: how many tabs stay in other groups
+ * @returns {Promise<Object>} As for groupTabs, and `keptInGroups`: how many tabs were left in their
+ *   groups because of the setting
  */
 async function groupTabsByDomain({ scope = 'targeted', windowId }) {
   await ensureStateLoaded();
   const tabs = await chrome.tabs.query(scope === 'targeted' ? { windowId } : {});
-  const kept = state.settings.keepGroupsByDefault ? await selectTabsInOwnGroups(tabs) : [];
-  const tabIds = tabs.filter(tab => !kept.includes(tab)).map(tab => tab.id);
-  const result = await groupTabs(tabIds, { byDomain: true, scope, targetWindowId: windowId });
+  const tabsToGroup = state.settings.keepGroupsByDefault ? tabs.filter(tab => !isGrouped(tab)) : tabs;
+  const result = await groupTabs(tabsToGroup.map(tab => tab.id), { byDomain: true, scope, targetWindowId: windowId });
 
   const changedGroups = result.results.filter(step => step.success).length; // New ones, and those that got more tabs
   if (changedGroups > 0) {
     logActivity('group', tPlural('activity_groupedByDomain', changedGroups), 'manual');
   }
-  return { ...result, keptInGroups: kept.length };
+  return { ...result, keptInGroups: tabs.length - tabsToGroup.length };
 }
 
 // ============================================================================

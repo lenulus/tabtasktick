@@ -107,7 +107,8 @@ const BOOLEAN_OPERATORS = ['is', 'isNot'];
 
 const GROUPS = ['all', 'any', 'none'];
 
-function isGrouped(tab) {
+/** Whether a tab is in a group */
+export function isGrouped(tab) {
   return Boolean(tab.groupId) && tab.groupId !== -1;
 }
 

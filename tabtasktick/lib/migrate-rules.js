@@ -350,8 +350,8 @@ export function createDefaultRules() {
 /**
  * Stored next to the rules, and in backups. Without it, or with a number below 3, the rules come from
  * version 1.4.16 or older, whose engine read some conditions differently. Those of 1.4.17 have 3: there,
- * the settings decided for all rules whether they act on pinned tabs, and none took tabs out of groups.
- * Raise it when the meaning of stored rules changes again, and extend updateOldRules.
+ * the settings decided for all rules whether they act on pinned tabs, and none took tabs out of the
+ * groups of the user. Raise it when the meaning of stored rules changes again, and extend updateOldRules.
  */
 export const RULES_VERSION = 4;
 
@@ -385,8 +385,9 @@ function updateConditions(rule, version) {
 }
 
 /**
- * Writes into a rule what it has left alone so far, so that it does the same as before the update.
- * See ruleProtection.js for the flags. Suspending has never touched pinned tabs.
+ * Writes into a rule what it has left alone so far (see ruleProtection.js for the flags). Suspending
+ * has never touched pinned tabs. Groups were protected in all rules, except that tabs were taken out
+ * of groups named after another domain: these stay as well now.
  */
 function storeProtection(rule, protectPinned) {
   const types = getActionTypes(rule);

@@ -474,7 +474,7 @@
     "message": "Keine Tabs zum Gruppieren"
   },
   "group_keptInGroups_one": {
-    "message": "$count$ Tab bleibt in einer Gruppe, die nicht nach einer Website benannt ist.",
+    "message": "$count$ Tab bleibt in seiner Gruppe, weil Tab-Gruppen in den Einstellungen geschützt sind.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -482,7 +482,7 @@
     }
   },
   "group_keptInGroups_other": {
-    "message": "$count$ Tabs bleiben in Gruppen, die nicht nach einer Website benannt sind.",
+    "message": "$count$ Tabs bleiben in ihren Gruppen, weil Tab-Gruppen in den Einstellungen geschützt sind.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1119,7 +1119,7 @@
     "message": "Tab-Gruppen schützen"
   },
   "options_protectGroups_desc": {
-    "message": "„Nach Domain gruppieren“ nimmt keine Tabs aus Ihren eigenen Gruppen. Auch neue Regeln beginnen mit dieser Einstellung. Sie können sie in jeder Regel ändern."
+    "message": "„Nach Domain gruppieren“ lässt Tabs in ihren Gruppen. Auch neue Regeln beginnen mit dieser Einstellung. Sie können sie in jeder Regel ändern."
   },
   "options_updateRules_title": {
     "message": "Auch Ihre Regeln ändern?"
@@ -7028,7 +7028,7 @@
     "message": "Tab-Gruppen schützen"
   },
   "dashboard_rules_protect_groupsHelp": {
-    "message": "Tabs bleiben in ihren Gruppen. Die Ausnahme ist eine Gruppe, die nach einer anderen Website benannt ist, denn Links öffnen sich in der Gruppe ihrer Seite."
+    "message": "Tabs bleiben in ihren Gruppen. Das gilt auch für Links, denn Chrome öffnet sie in der Gruppe ihrer Seite."
   },
   "dashboard_rules_protect_groupsCondition": {
     "message": "Diese Regel hat eine Bedingung zu Gruppen. Diese entscheidet."

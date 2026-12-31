@@ -629,45 +629,6 @@ export async function selectLastCopies(rule, matches, tabs = null, windows = nul
     .map(copies => pickCopyToKeep(copies, { keep: 'preferred', focusedWindowId }));
 }
 
-/** Titles that grouping by domain gives: a domain or an IP address. Not "node.js" or "v1.5" */
-const DOMAIN_TITLE = /^([a-z0-9-]+\.)+(?!js$)[a-z][a-z0-9-]+$|^\d+(\.\d+){3}$/;
-
-/**
- * Selects the tabs that stay in their groups when a rule groups them that has the flag `keepGroups`.
- * Otherwise it would empty the groups that the user has made, and two rules that group the same tabs
- * would take them from each other with every page that loads.
- *
- * A tab only changes its group if it is in that of another domain: a tab that is opened from a link
- * starts out in the group of the page with the link.
- *
- * @param {Object[]} tabs - The tabs that the rule matches
- * @returns {Promise<Object[]>} The tabs that stay where they are
- */
-export async function selectTabsToKeepGrouped(tabs) {
-  return selectByGroupTitle(tabs, (title, tab) => !DOMAIN_TITLE.test(title) || title === extractDomainForGrouping(tab.url));
-}
-
-/**
- * Selects the tabs in groups that are not named after a domain: those that the user has made, and
- * those of rules that group tabs under a name or by category. "Group by Domain" leaves these alone if
- * tab groups are protected in the settings.
- *
- * @param {Object[]} tabs
- * @returns {Promise<Object[]>}
- */
-export async function selectTabsInOwnGroups(tabs) {
-  return selectByGroupTitle(tabs, title => !DOMAIN_TITLE.test(title));
-}
-
-/** @private */
-async function selectByGroupTitle(tabs, isSelected) {
-  const grouped = tabs.filter(tab => tab.groupId && tab.groupId !== -1);
-  if (grouped.length === 0) return [];
-
-  const titles = await getGroupTitles();
-  return grouped.filter(tab => isSelected(titles.get(tab.groupId) ?? '', tab));
-}
-
 /**
  * Get the window that the user is looking at. While the popup is open, no window is `focused`.
  *

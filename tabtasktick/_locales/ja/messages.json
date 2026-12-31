@@ -456,7 +456,7 @@
     "message": "グループ化するタブがありません"
   },
   "group_keptInGroups_one": {
-    "message": "$count$個のタブは、ウェブサイト名ではないグループに残ります。",
+    "message": "タブグループが設定で保護されているため、$count$個のタブは今のグループに残ります。",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -464,7 +464,7 @@
     }
   },
   "group_keptInGroups_other": {
-    "message": "$count$個のタブは、ウェブサイト名ではないグループに残ります。",
+    "message": "タブグループが設定で保護されているため、$count$個のタブは今のグループに残ります。",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1101,7 +1101,7 @@
     "message": "タブグループを保護"
   },
   "options_protectGroups_desc": {
-    "message": "「ドメインでグループ化」は、自分で作成したグループからタブを取り出しません。新しいルールもこの設定で始まり、ルールごとに変更できます。"
+    "message": "「ドメインでグループ化」は、グループ内のタブを今のグループに残します。新しいルールもこの設定で始まり、ルールごとに変更できます。"
   },
   "options_updateRules_title": {
     "message": "ルールも更新しますか？"
@@ -7010,7 +7010,7 @@
     "message": "タブグループを保護"
   },
   "dashboard_rules_protect_groupsHelp": {
-    "message": "タブは今のグループに残ります。ただし、リンクは元のページのグループで開くため、別のウェブサイト名のグループにあるタブは移動します。"
+    "message": "タブは今のグループに残ります。Chromeは元のページのグループでリンクを開くため、リンクから開いたタブも残ります。"
   },
   "dashboard_rules_protect_groupsCondition": {
     "message": "このルールにはグループに関する条件があるため、その条件に従います。"

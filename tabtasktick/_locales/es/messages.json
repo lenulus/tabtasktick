@@ -495,7 +495,7 @@
     "message": "No hay pestañas para agrupar"
   },
   "group_keptInGroups_one": {
-    "message": "$count$ pestaña se queda en un grupo que no lleva el nombre de un sitio web.",
+    "message": "$count$ pestaña se queda en su grupo porque los grupos de pestañas están protegidos en la configuración.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -503,7 +503,7 @@
     }
   },
   "group_keptInGroups_many": {
-    "message": "$count$ pestañas se quedan en grupos que no llevan el nombre de un sitio web.",
+    "message": "$count$ pestañas se quedan en sus grupos porque los grupos de pestañas están protegidos en la configuración.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -511,7 +511,7 @@
     }
   },
   "group_keptInGroups_other": {
-    "message": "$count$ pestañas se quedan en grupos que no llevan el nombre de un sitio web.",
+    "message": "$count$ pestañas se quedan en sus grupos porque los grupos de pestañas están protegidos en la configuración.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1156,7 +1156,7 @@
     "message": "Proteger grupos de pestañas"
   },
   "options_protectGroups_desc": {
-    "message": "«Agrupar por dominio» no saca pestañas de tus propios grupos. Las reglas nuevas también empiezan con este ajuste, y puedes cambiarlo en cada regla."
+    "message": "«Agrupar por dominio» deja las pestañas en sus grupos. Las reglas nuevas también empiezan con este ajuste, y puedes cambiarlo en cada regla."
   },
   "options_updateRules_title": {
     "message": "¿Actualizar también tus reglas?"
@@ -7309,7 +7309,7 @@
     "message": "Proteger grupos de pestañas"
   },
   "dashboard_rules_protect_groupsHelp": {
-    "message": "Las pestañas se quedan en sus grupos. La excepción es un grupo con el nombre de otro sitio web, porque los enlaces se abren en el grupo de su página."
+    "message": "Las pestañas se quedan en sus grupos. Esto incluye los enlaces, que Chrome abre en el grupo de su página."
   },
   "dashboard_rules_protect_groupsCondition": {
     "message": "Esta regla tiene una condición sobre grupos, así que decide la condición."
