@@ -1153,7 +1153,7 @@ TabTaskTick is a Chrome extension for advanced tab management, built with vanill
 - **APIs**: Chrome Extensions Manifest V3 APIs
 - **Build**: No build tools needed, direct file loading
 - **Storage**: chrome.storage.local for persistence
-- **Charts**: Chart.js (via CDN) for analytics
+- **Charts**: Chart.js in `lib/chart.min.js`, exactly as published (`dist/chart.umd.js` of version 4.4.1). Never change or reformat it
 
 ## ⚠️ CRITICAL: Chrome Extension Limitations - DO NOT VIOLATE
 
