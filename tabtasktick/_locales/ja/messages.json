@@ -121,6 +121,31 @@
   "common_edit": {
     "message": "編集"
   },
+  "common_undo": {
+    "message": "元に戻す"
+  },
+  "undo_done": {
+    "message": "元に戻しました"
+  },
+  "undo_incomplete_one": {
+    "message": "$count$個のタブを開き直せませんでした",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_incomplete_other": {
+    "message": "$count$個のタブを開き直せませんでした",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_tooLate": {
+    "message": "もう元に戻せません。"
+  },
   "common_loading": {
     "message": "読み込み中..."
   },
@@ -1681,8 +1706,21 @@
   "activity_verb_close": {
     "message": "閉じた"
   },
-  "activity_verb_closeDuplicate": {
-    "message": "重複を閉じた"
+  "activity_closedDuplicates_one": {
+    "message": "重複タブを$count$個閉じた",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_closedDuplicates_other": {
+    "message": "重複タブを$count$個閉じた",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "activity_verb_reopen": {
     "message": "再び開いた"
@@ -1737,6 +1775,14 @@
   },
   "activity_ruleDeleted": {
     "message": "ルールを削除: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_undone": {
+    "message": "元に戻しました: $name$",
     "placeholders": {
       "name": {
         "content": "$1"
@@ -2994,9 +3040,6 @@
   },
   "dashboard_footer_settings": {
     "message": "設定"
-  },
-  "dashboard_overview_title": {
-    "message": "ダッシュボード概要"
   },
   "dashboard_overview_quickOrganize": {
     "message": "クイック整理"
@@ -4383,83 +4426,6 @@
   "dashboard_modal_confirmMessage": {
     "message": "続行してもよろしいですか？"
   },
-  "dashboard_organize_title": {
-    "message": "クイック整理"
-  },
-  "dashboard_organize_closeDupes": {
-    "message": "重複タブを閉じる"
-  },
-  "dashboard_organize_dupeCount": {
-    "message": "（$count$ 件見つかりました）",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_one": {
-    "message": "（$count$グループ）",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_other": {
-    "message": "（$count$グループ）",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_one": {
-    "message": "（$count$個のタブ）",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_other": {
-    "message": "（$count$個のタブ）",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupDomains": {
-    "message": "タブをドメインでグループ化"
-  },
-  "dashboard_organize_snoozeInactive": {
-    "message": "7日間使っていないタブをスヌーズ（1週間後に戻ります）"
-  },
-  "dashboard_organize_suspendUnused": {
-    "message": "使っていないタブを休止してメモリを解放"
-  },
-  "dashboard_organize_nothing": {
-    "message": "整理するものはありませんでした"
-  },
-  "dashboard_organize_done": {
-    "message": "完了: $actions$",
-    "placeholders": {
-      "actions": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_failed": {
-    "message": "一部を整理できませんでした: $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_organizeNow": {
-    "message": "今すぐ整理"
-  },
   "dashboard_rule_addNew": {
     "message": "新しいルールを追加"
   },
@@ -5596,6 +5562,299 @@
   "dashboard_overview_noActivity": {
     "message": "最近のアクティビティはありません"
   },
+  "dashboard_health_title": {
+    "message": "タブの健康診断"
+  },
+  "dashboard_health_intro": {
+    "message": "$windows$に$tabs$が開いています。下の各ルールは、ひとつの問題を今すぐ片付け、その状態を保ちます。有効にするまで何も変わらず、すぐに元に戻せます。",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_introTidy": {
+    "message": "$windows$に$tabs$が開いています。今は片付けるものはありません。",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_duplicates_one": {
+    "message": "個のタブが同じウィンドウ内で重複しています"
+  },
+  "dashboard_health_duplicates_other": {
+    "message": "個のタブが同じウィンドウ内で重複しています"
+  },
+  "dashboard_health_meetings_one": {
+    "message": "個のタブが会議のあとに残っています"
+  },
+  "dashboard_health_meetings_other": {
+    "message": "個のタブが会議のあとに残っています"
+  },
+  "dashboard_health_tabLimit_one": {
+    "message": "個のタブは開きすぎかもしれません"
+  },
+  "dashboard_health_tabLimit_other": {
+    "message": "個のタブは開きすぎかもしれません"
+  },
+  "dashboard_health_aiChats_one": {
+    "message": "個のAIチャットが1週間開かれていません"
+  },
+  "dashboard_health_aiChats_other": {
+    "message": "個のAIチャットが1週間開かれていません"
+  },
+  "dashboard_health_articles_one": {
+    "message": "件の記事が1週間読まれていません"
+  },
+  "dashboard_health_articles_other": {
+    "message": "件の記事が1週間読まれていません"
+  },
+  "dashboard_health_unused_one": {
+    "message": "個のタブが1日使われていないのにメモリを使っています"
+  },
+  "dashboard_health_unused_other": {
+    "message": "個のタブが1日使われていないのにメモリを使っています"
+  },
+  "dashboard_health_groups_one": {
+    "message": "個のタブを$groups$に整理できます",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groups_other": {
+    "message": "個のタブを$groups$に整理できます",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groupCount_one": {
+    "message": "$count$個のグループ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupCount_other": {
+    "message": "$count$個のグループ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_one": {
+    "message": "今は$count$個のタブを閉じます。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_other": {
+    "message": "今は$count$個のタブを閉じます。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_one": {
+    "message": "今は$count$個のタブをスヌーズします。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_other": {
+    "message": "今は$count$個のタブをスヌーズします。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_one": {
+    "message": "今は$count$個のタブを休止します。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_other": {
+    "message": "今は$count$個のタブを休止します。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_one": {
+    "message": "今は$count$個のタブをウェブサイト別にグループ化します。何も閉じません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_other": {
+    "message": "今は$count$個のタブをウェブサイト別にグループ化します。何も閉じません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_belowLimit": {
+    "message": "今は何も閉じません。この上限を下回っています。"
+  },
+  "dashboard_health_tabLimitNote": {
+    "message": "どれも直近$duration$は使われていません。",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_aiChatsNote": {
+    "message": "保存されたチャットは各サイトのアカウントに残ります。"
+  },
+  "dashboard_health_rule": {
+    "message": "ルール:"
+  },
+  "dashboard_health_storedOff": {
+    "message": "このルールはすでにありますが、無効になっています。"
+  },
+  "dashboard_health_turnOn": {
+    "message": "ルールを有効にする"
+  },
+  "dashboard_health_once": {
+    "message": "今回だけ"
+  },
+  "dashboard_health_hide": {
+    "message": "非表示"
+  },
+  "dashboard_health_hideTitle": {
+    "message": "今後は提案しない"
+  },
+  "dashboard_health_suggestAgain": {
+    "message": "もう一度提案する"
+  },
+  "dashboard_health_showHidden_one": {
+    "message": "非表示の提案を表示 ($count$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_showHidden_other": {
+    "message": "非表示の提案を表示 ($count$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_hideHidden": {
+    "message": "もう一度非表示にする"
+  },
+  "dashboard_health_show": {
+    "message": "どれかを表示"
+  },
+  "dashboard_health_showClosed": {
+    "message": "表示、または個別に開き直す"
+  },
+  "dashboard_health_hideList": {
+    "message": "一覧を隠す"
+  },
+  "dashboard_health_isOnNow": {
+    "message": "ルールは有効です"
+  },
+  "dashboard_health_isOn": {
+    "message": "このルールはすでに有効です。"
+  },
+  "dashboard_health_undoClosed": {
+    "message": "「元に戻す」で開き直し、ルールを無効にします。今後ルールが閉じたものは、30日間「閉じたタブ」に残ります。"
+  },
+  "dashboard_health_undoSnoozed": {
+    "message": "「元に戻す」で開き直し、ルールを無効にします。"
+  },
+  "dashboard_health_undoGrouped": {
+    "message": "「元に戻す」ですべてのタブを元の位置に戻し、ルールを無効にします。"
+  },
+  "dashboard_health_undoRule": {
+    "message": "「元に戻す」でルールを無効にします。"
+  },
+  "dashboard_health_nothingYet": {
+    "message": "まだすることはありませんでした。"
+  },
+  "dashboard_health_stay": {
+    "message": "この状態を保ちますか？ルールはまだ無効です。"
+  },
+  "dashboard_health_changeRule": {
+    "message": "ルールエンジンで変更"
+  },
+  "dashboard_health_openAgainRule": {
+    "message": "再び開きました。ルールは触れません"
+  },
+  "dashboard_health_lastUsed": {
+    "message": "最後の使用: $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_openedApp": {
+    "message": "アプリを開きました"
+  },
+  "dashboard_health_fewer": {
+    "message": "タブを減らす"
+  },
+  "dashboard_health_more": {
+    "message": "タブを増やす"
+  },
+  "dashboard_health_failed": {
+    "message": "うまくいきませんでした: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_loadFailed": {
+    "message": "提案を読み込めませんでした"
+  },
+  "dashboard_health_week": {
+    "message": "今週ルールが行ったこと"
+  },
+  "dashboard_health_manageRules": {
+    "message": "ルールを管理"
+  },
+  "dashboard_health_reopen": {
+    "message": "開き直す…"
+  },
+  "dashboard_health_numbers": {
+    "message": "数字で見るタブ"
+  },
+  "dashboard_health_privacy": {
+    "message": "すべてこのコンピューターに保存されます。アカウントも追跡もありません。"
+  },
   "dashboard_history_today": {
     "message": "今日"
   },
@@ -5680,6 +5939,14 @@
   },
   "dashboard_closed_byRule": {
     "message": "ルール: $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byReport": {
+    "message": "タブの健康診断、1回だけ: $rule$",
     "placeholders": {
       "rule": {
         "content": "$1"
@@ -6262,6 +6529,12 @@
   "dashboard_rules_subject_lastAccess": {
     "message": "最終アクセス"
   },
+  "dashboard_rules_subject_lastSound": {
+    "message": "最後の音声"
+  },
+  "dashboard_rules_subject_meeting": {
+    "message": "会議のページ"
+  },
   "dashboard_rules_subject_pinned": {
     "message": "ピン留め"
   },
@@ -6400,6 +6673,12 @@
   "dashboard_rules_origin_bookmark": {
     "message": "ブックマークから"
   },
+  "dashboard_rules_meeting_app": {
+    "message": "アプリを開いたページ"
+  },
+  "dashboard_rules_meeting_browser": {
+    "message": "ブラウザでの通話"
+  },
   "dashboard_rules_category_social": {
     "message": "ソーシャルメディア"
   },
@@ -6466,6 +6745,9 @@
   "dashboard_rules_category_test": {
     "message": "テスト"
   },
+  "dashboard_rules_category_ai": {
+    "message": "AIアシスタント"
+  },
   "dashboard_rules_action_close": {
     "message": "タブを閉じる"
   },
@@ -6531,6 +6813,9 @@
       }
     }
   },
+  "dashboard_rules_actionUntilWeekend": {
+    "message": "土曜日の午前9時まで"
+  },
   "dashboard_rules_confirmDelete": {
     "message": "このルールを削除してもよろしいですか？"
   },
@@ -6539,6 +6824,100 @@
   },
   "dashboard_rules_templateAdded": {
     "message": "テンプレートを無効の状態で追加しました。内容を確認してから有効にしてください。"
+  },
+  "ruleTemplate_duplicates_name": {
+    "message": "重複するタブを閉じる"
+  },
+  "ruleTemplate_duplicates_text": {
+    "message": "すべてのウィンドウで重複するタブを閉じ、最も古いタブを残します"
+  },
+  "ruleTemplate_windowDuplicates_name": {
+    "message": "同じウィンドウ内の重複を閉じる"
+  },
+  "ruleTemplate_windowDuplicates_text": {
+    "message": "同じウィンドウで同じページをもう一度開くと、古いほうのタブを閉じます。ほかのウィンドウのコピーは残ります"
+  },
+  "ruleTemplate_tabLimit_name": {
+    "message": "タブを最大$count$個に保つ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_tabLimit_text": {
+    "message": "タブが$count$個を超えたら、最も長く使っていないものから閉じます",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_meetings_name": {
+    "message": "会議が終わったページを閉じる"
+  },
+  "ruleTemplate_meetings_text": {
+    "message": "アプリを開き終えたGoogle Meet、Zoom、Teamsのページを閉じます。ブラウザでの通話は、タブが2時間無音で使われていない状態になるまで残ります"
+  },
+  "ruleTemplate_oldAiChats_name": {
+    "message": "古いAIチャットを閉じる"
+  },
+  "ruleTemplate_oldAiChats_text": {
+    "message": "1週間使っていないAIアシスタントとのチャットを閉じます"
+  },
+  "ruleTemplate_social_name": {
+    "message": "使っていないSNSのタブを閉じる"
+  },
+  "ruleTemplate_social_text": {
+    "message": "60分間見ていないSNSのタブを閉じます"
+  },
+  "ruleTemplate_chromePages_name": {
+    "message": "使っていないChromeのページを片付ける"
+  },
+  "ruleTemplate_chromePages_text": {
+    "message": "30分間見ていないChromeの内部ページを閉じます"
+  },
+  "ruleTemplate_domainGroups_name": {
+    "message": "ドメイン別にタブをグループ化"
+  },
+  "ruleTemplate_domainGroups_text": {
+    "message": "同じドメインのタブが3つ以上あるとグループ化します"
+  },
+  "ruleTemplate_aiGroup_name": {
+    "message": "AIチャットをまとめる"
+  },
+  "ruleTemplate_aiGroup_text": {
+    "message": "AIアシスタントのタブをすべて1つのタブグループに入れます"
+  },
+  "ruleTemplate_shoppingGroup_name": {
+    "message": "ショッピングのタブをまとめる"
+  },
+  "ruleTemplate_shoppingGroup_text": {
+    "message": "ショッピングサイトをすべて1つのタブグループに入れます"
+  },
+  "ruleTemplate_articlesWeekend_name": {
+    "message": "未読の記事を週末までスヌーズ"
+  },
+  "ruleTemplate_articlesWeekend_text": {
+    "message": "1週間読んでいない記事をスヌーズします。土曜日の午前9時に戻ります"
+  },
+  "ruleTemplate_articles_name": {
+    "message": "使っていない記事をスヌーズ"
+  },
+  "ruleTemplate_articles_text": {
+    "message": "30分間見ていない記事をスヌーズします"
+  },
+  "ruleTemplate_unused_name": {
+    "message": "使っていないタブを休止"
+  },
+  "ruleTemplate_unused_text": {
+    "message": "1日使っていないタブを休止してメモリを空けます。開くと再び読み込まれます"
+  },
+  "ruleTemplate_video_name": {
+    "message": "メモリを多く使う動画タブを休止"
+  },
+  "ruleTemplate_video_text": {
+    "message": "30分間使っていない動画配信のタブを休止します"
   },
   "dashboard_rules_deleted": {
     "message": "ルールを削除しました"
@@ -6625,6 +7004,9 @@
   },
   "dashboard_rules_paramSnoozeFor": {
     "message": "スヌーズする時間:"
+  },
+  "dashboard_rules_paramSnooze": {
+    "message": "スヌーズ:"
   },
   "dashboard_rules_paramUnitMinutes": {
     "message": "分"

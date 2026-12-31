@@ -132,7 +132,7 @@ test('grouping by domain is noted in the history, however it was done', async ({
   await expectLog(3);
 
   await openTabs('/5');
-  await send(testPage, { action: 'groupByDomain', scope: 'per_window' }); // Quick Organize
+  await send(testPage, { action: 'groupByDomain', scope: 'per_window' });
   await expectLog(4);
 
   await dashboard.click('#groupByDomain'); // All are in their groups

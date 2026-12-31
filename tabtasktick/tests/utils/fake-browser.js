@@ -103,6 +103,7 @@ export function createFakeBrowser() {
     on.downloads.onChanged.emit({ id, state: { previous: 'in_progress', current: download.state } });
   }
 
+  /** A group is gone when its last tab has left it */
   function leaveGroup(groupId) {
     if (!groups.has(groupId) || [...tabs.values()].some(tab => tab.groupId === groupId)) return;
     const group = groups.get(groupId);
@@ -212,10 +213,15 @@ export function createFakeBrowser() {
         tabs.clear();
         [...others.filter(other => other.windowId !== target), ...strip].forEach(t => tabs.set(t.id, t));
         tab.windowId = target;
-        tabsIn(target);
         if (target === from.windowId) {
+          const wasAlone = tabsIn(target).filter(other => other.groupId === from.groupId).length === 1;
+          const neighborGroups = [-1, 1].map(step => tabsIn(target)[tab.index + step]?.groupId ?? -1);
+          // Like Chrome: between two tabs of a group it joins that one. It stays in its own only beside it
+          if (neighborGroups[0] === neighborGroups[1]) tab.groupId = wasAlone && from.groupId !== -1 ? from.groupId : neighborGroups[0];
+          else if (!wasAlone && !neighborGroups.includes(from.groupId)) tab.groupId = -1;
           on.tabs.onMoved.emit(id, { windowId: target, toIndex: tab.index });
         } else {
+          tabsIn(target);
           tab.groupId = -1;
           on.tabs.onDetached.emit(id, { oldWindowId: from.windowId });
           on.tabs.onAttached.emit(id, { newWindowId: target, newPosition: tab.index });
@@ -234,17 +240,40 @@ export function createFakeBrowser() {
           on.tabGroups.onCreated.emit(groups.get(id));
         }
         const group = getOr(groups, id, 'group');
+        // Like Chrome, puts them next to each other: to the group, from both sides, or where the first of them is
+        const oldGroupIds = new Set(members.map(tab => tab.groupId));
+        const strip = tabsIn(group.windowId);
+        const inGroup = strip.filter(tab => tab.groupId === id);
+        const isLeft = tab => tab.windowId === group.windowId && tab.index < (inGroup[0]?.index ?? 0);
+        const joining = members.filter(tab => !inGroup.includes(tab));
+        const block = [...joining.filter(isLeft), ...inGroup, ...joining.filter(tab => !isLeft(tab))];
+        const start = inGroup[0]?.index ?? (members[0].windowId === group.windowId ? members[0].index : strip.length);
+        const isOther = tab => !block.includes(tab);
+        const others = [...tabs.values()].filter(tab => tab.windowId !== group.windowId && isOther(tab));
+        const ordered = [...others, ...strip.slice(0, start).filter(isOther), ...block, ...strip.slice(start).filter(isOther)];
+        tabs.clear();
+        ordered.forEach(tab => tabs.set(tab.id, tab));
         members.forEach(tab => {
           tab.windowId = group.windowId;
           updateTab(tab, { groupId: id });
         });
+        tabsIn(group.windowId);
+        oldGroupIds.forEach(leaveGroup);
         return id;
       },
       async ungroup(ids) {
         await later();
         for (const tab of [ids].flat().map(id => getOr(tabs, id, 'tab'))) {
-          const { groupId } = tab;
+          const { groupId, windowId } = tab;
           updateTab(tab, { groupId: -1 });
+          const rest = tabsIn(windowId).filter(other => groupId !== -1 && other.groupId === groupId);
+          if (rest.length > 0 && rest[0].index < tab.index && tab.index < rest.at(-1).index) { // Like Chrome, puts it behind the group
+            const strip = tabsIn(windowId).filter(other => other !== tab);
+            strip.splice(strip.indexOf(rest.at(-1)) + 1, 0, tab);
+            strip.forEach(other => tabs.delete(other.id));
+            strip.forEach(other => tabs.set(other.id, other));
+            tabsIn(windowId);
+          }
           leaveGroup(groupId);
         }
       },

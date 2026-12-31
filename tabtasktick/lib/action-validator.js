@@ -1,6 +1,8 @@
 // Action Validator for Rules Engine 2.0
 // Handles validation of action compatibility and mutual exclusivity
 
+import { getNextWeekend, parseDuration } from './utils/time.js';
+
 /**
  * Action categories define compatibility groups
  * - terminal: Actions that end tab lifecycle (cannot combine with anything)
@@ -266,4 +268,22 @@ export function closesTabs(rule) {
  */
 export function getSnoozeDuration(action) {
   return action.until || action.for || '1h';
+}
+
+/** Whether a snooze action snoozes until the weekend, whatever day it is: `{ type: 'snooze', until: 'weekend' }` */
+export function isUntilWeekend(action) {
+  return action.until === 'weekend';
+}
+
+/**
+ * When the tabs of a snooze action come back
+ *
+ * @param {object} action - Snooze action
+ * @param {number} [now] - When they are snoozed
+ * @returns {number|null} Timestamp, or null if the duration cannot be read
+ */
+export function getSnoozeEnd(action, now = Date.now()) {
+  if (isUntilWeekend(action)) return getNextWeekend(now);
+  const duration = parseDuration(getSnoozeDuration(action));
+  return duration > 0 ? now + duration : null;
 }

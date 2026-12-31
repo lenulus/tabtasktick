@@ -19,6 +19,7 @@ import { formatDuration } from '../services/utils/duration.js';
 import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 import { groupSnoozedByPeriod } from '../services/utils/snoozedPeriods.js';
 import { sendMessage } from '../services/utils/messages.js';
+import { undo } from '../services/utils/undo.js';
 import * as ReviewPromptService from '../services/execution/ReviewPromptService.js';
 
 // Initialize console capture immediately
@@ -773,12 +774,20 @@ async function handleGroupByDomain() {
     // Get current window to only group tabs in this window
     const currentWindow = await chrome.windows.getCurrent();
 
-    const { summary, keptInGroups } = await sendMessage({ action: 'groupByDomain', windowId: currentWindow.id });
+    const { summary, keptInGroups, undoId } = await sendMessage({ action: 'groupByDomain', windowId: currentWindow.id });
+    const undoAction = {
+      label: t('common_undo'),
+      onClick: async () => {
+        const { message, type } = await undo([undoId]);
+        showNotification(message, type);
+        await loadStatistics();
+      }
+    };
 
     if (summary?.groupsCreated > 0) {
-      showNotification(tPlural('popup_notify_createdGroups', summary.groupsCreated), 'success');
+      showNotification(tPlural('popup_notify_createdGroups', summary.groupsCreated), 'success', undoAction);
     } else if (summary?.groupsReused > 0) {
-      showNotification(tPlural('popup_notify_extendedGroups', summary.groupsReused), 'success');
+      showNotification(tPlural('popup_notify_extendedGroups', summary.groupsReused), 'success', undoAction);
     } else {
       showNotification(formatNothingToGroup(t('popup_notify_noTabsToGroup'), keptInGroups), 'info');
     }
@@ -1453,7 +1462,8 @@ function getTimeRemaining(timestamp) {
   return tPlural('common_minutes', minutes);
 }
 
-function showNotification(message, type = 'info') {
+/** `action` is a button in it, such as { label: "Undo", onClick } */
+function showNotification(message, type = 'info', action = null) {
   // Remove existing notifications
   const existing = document.querySelector('.notification');
   if (existing) {
@@ -1465,12 +1475,23 @@ function showNotification(message, type = 'info') {
   notification.className = `notification ${type}`;
   notification.textContent = message;
   
+  if (action) {
+    const button = document.createElement('button');
+    button.className = 'notification-action';
+    button.textContent = action.label;
+    button.addEventListener('click', () => {
+      notification.remove();
+      action.onClick();
+    }, { once: true });
+    notification.append(button);
+  }
+
   document.body.appendChild(notification);
   
-  // Remove after 3 seconds, or when a long text could be read
+  // Remove after 3 seconds, or when a long text could be read, or a button could be used
   setTimeout(() => {
     notification.remove();
-  }, Math.max(3000, message.length * 60));
+  }, Math.max(action ? 10000 : 3000, message.length * 60));
 }
 
 // Expose globally for FAB component

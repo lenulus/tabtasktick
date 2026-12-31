@@ -92,23 +92,40 @@ function getShownTabIds() {
   return [...document.querySelectorAll(TAB_ITEMS)].map(item => parseInt(item.dataset.tabId));
 }
 
-// Show notification to user
-export function showNotification(message, type = 'success') {
+/**
+ * Shows a message to the user for some seconds
+ * @param {string} message
+ * @param {'success'|'info'|'warning'|'error'} [type]
+ * @param {{label: string, onClick: Function}} [action] - A button in it, such as "Undo"
+ */
+export function showNotification(message, type = 'success', action = null) {
   const notification = document.createElement('div');
   notification.className = `notification ${type}`;
   notification.textContent = message;
   notification.setAttribute('role', type === 'error' ? 'alert' : 'status');
   
+  const hide = () => {
+    notification.classList.remove('show');
+    setTimeout(() => notification.remove(), 300);
+  };
+  if (action) {
+    const button = document.createElement('button');
+    button.className = 'notification-action';
+    button.textContent = action.label;
+    button.addEventListener('click', () => {
+      hide();
+      action.onClick();
+    }, { once: true });
+    notification.append(button);
+  }
+
   document.body.appendChild(notification);
   
   // Trigger animation
   setTimeout(() => notification.classList.add('show'), 10);
   
-  // Remove after 3 seconds, or when a long text could be read
-  setTimeout(() => {
-    notification.classList.remove('show');
-    setTimeout(() => notification.remove(), 300);
-  }, Math.max(3000, message.length * 60));
+  // Remove after 3 seconds, or when a long text could be read, or a button could be used
+  setTimeout(hide, Math.max(action ? 10000 : 3000, message.length * 60));
 }
 
 // Show rename windows dialog

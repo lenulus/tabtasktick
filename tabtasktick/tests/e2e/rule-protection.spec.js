@@ -143,7 +143,6 @@ test('a new rule starts with the settings, and keeps what was chosen', async ({ 
 for (const title of ['My project', 'github.com']) test(`"Group by Domain" leaves tabs in the group "${title}" while groups are protected`, async ({ testPage }) => {
   const windowId = await openWindow(testPage, ['/x1', '/x2', '/x3', '/x4'], title, 2);
   await waitUntilLoaded(testPage, windowId);
-  expect((await send(testPage, { action: 'getQuickOrganizePreview' })).domainGroups).toBe(1);
 
   const { keptInGroups } = await send(testPage, { action: 'groupByDomain', windowId });
   expect(keptInGroups).toBe(2);

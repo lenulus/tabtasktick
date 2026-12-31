@@ -28,6 +28,11 @@ export const DOMAIN_CATEGORIES = {
     description: 'Work and productivity tools',
     color: '#0078D4'
   },
+  ai: {
+    name: 'AI Assistants',
+    description: 'Chats with AI assistants',
+    color: '#10A37F'
+  },
   reference: {
     name: 'Reference & Research',
     description: 'Educational and reference resources',
@@ -116,6 +121,8 @@ export const DOMAIN_CATEGORIES = {
 };
 
 // Categorized domain list (top domains by global traffic)
+// `formerly` is the first category that a website had in earlier versions. Rules for that category
+// still mean the website, so that they go on doing what they did when they were made
 export const CATEGORIZED_DOMAINS = [
   // Search Engines
   { domain: 'google.com', rank: 1, categories: ['search', 'productivity'] },
@@ -210,8 +217,28 @@ export const CATEGORIZED_DOMAINS = [
   { domain: 'ulta.com', rank: 550, categories: ['shopping'] },
   { domain: 'newegg.com', rank: 480, categories: ['shopping', 'dev'] },
   
+  // AI Assistants
+  { domain: 'chatgpt.com', rank: 5, categories: ['ai', 'productivity'], formerly: 'productivity' },
+  { domain: 'chat.openai.com', rank: 5, categories: ['ai', 'productivity'] },
+  { domain: 'claude.ai', rank: 60, categories: ['ai', 'productivity'] },
+  { domain: 'gemini.google.com', rank: 30, categories: ['ai', 'productivity'], formerly: 'productivity' },
+  { domain: 'notebooklm.google.com', rank: 300, categories: ['ai', 'productivity'], formerly: 'productivity' },
+  { domain: 'copilot.microsoft.com', rank: 150, categories: ['ai', 'productivity'], formerly: 'productivity' },
+  { domain: 'copilot.cloud.microsoft', rank: 400, categories: ['ai', 'productivity'] },
+  { domain: 'perplexity.ai', rank: 100, categories: ['ai', 'reference'] },
+  { domain: 'grok.com', rank: 200, categories: ['ai'] },
+  { domain: 'meta.ai', rank: 500, categories: ['ai'] },
+  { domain: 'chat.deepseek.com', rank: 100, categories: ['ai', 'productivity'] },
+  { domain: 'chat.mistral.ai', rank: 500, categories: ['ai', 'productivity'] },
+  { domain: 'chat.qwen.ai', rank: 400, categories: ['ai', 'productivity'] },
+  { domain: 'kimi.com', rank: 500, categories: ['ai', 'productivity'] },
+  { domain: 'poe.com', rank: 500, categories: ['ai'] },
+  { domain: 'you.com', rank: 600, categories: ['ai', 'reference'] },
+  { domain: 'pi.ai', rank: 900, categories: ['ai'] },
+  { domain: 'character.ai', rank: 130, categories: ['ai'] },
+  { domain: 'duck.ai', rank: 900, categories: ['ai'] },
+
   // Productivity & Work Tools
-  { domain: 'chatgpt.com', rank: 5, categories: ['productivity'] },
   { domain: 'office.com', rank: 28, categories: ['productivity'] },
   { domain: 'microsoft.com', rank: 30, categories: ['productivity', 'dev'] },
   { domain: 'google.com/drive', rank: 32, categories: ['productivity'] },
@@ -471,13 +498,30 @@ export const CATEGORIZED_DOMAINS = [
 export const UMBRELLA_CATEGORIES = Object.keys(DOMAIN_CATEGORIES)
   .filter(category => !CATEGORIZED_DOMAINS.some(({ categories }) => categories[0] === category));
 
+/** @returns {Object|undefined} The entry for exactly this domain */
+function findEntry(domain) {
+  const cleanDomain = domain.replace(/^www\./, '');
+  return CATEGORIZED_DOMAINS.find(entry => entry.domain === cleanDomain);
+}
+
+/**
+ * Whether a rule for this category means the website, although its first category is another one
+ *
+ * @param {string} domain - Such as 'chatgpt.com'
+ * @param {string} category - One of the categories of the website
+ * @returns {boolean} True for umbrella categories, and for the first category that it had in earlier versions
+ */
+export function countsAsMainCategory(domain, category) {
+  return UMBRELLA_CATEGORIES.includes(category) || findEntry(domain)?.formerly === category;
+}
+
 // Helper function to get categories for a domain
 export function getCategoriesForDomain(domain) {
   // Remove www. prefix if present
   const cleanDomain = domain.replace(/^www\./, '');
   
   // Find exact match first
-  const exactMatch = CATEGORIZED_DOMAINS.find(d => d.domain === cleanDomain);
+  const exactMatch = findEntry(domain);
   if (exactMatch) {
     return exactMatch.categories;
   }

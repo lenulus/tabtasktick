@@ -25,7 +25,7 @@ export function groupClosedTabs(closedTabs) {
   for (const tab of closedTabs) {
     const { closedAt, closedBy: { type, ruleId, ruleName } } = tab;
     const isJoined = type === 'rule' || counts.get(closedAt) === 1;
-    const key = [type, ruleId, isJoined ? new Date(closedAt).toDateString() : closedAt].join('|');
+    const key = [type, ruleId ?? ruleName, isJoined ? new Date(closedAt).toDateString() : closedAt].join('|');
 
     if (!groups.has(key)) {
       groups.set(key, { key, type, ruleId, ruleName, closedAt, isOneTime: true, isWindow: true, rows: new Map() });

@@ -5,7 +5,8 @@ import { DOMAIN_CATEGORIES } from './domain-categories.js';
 import { CONDITION_SUBJECTS, findConditionProblem, isGroup, simplifyConditions } from '../services/selection/ruleConditions.js';
 import { parseDuration, splitDuration } from './utils/time.js';
 import {
-  describeCondition, describeConditions, getCategoryLabel, getJunctionLabel, getOperatorLabel, getOrigins, getSubjectLabel
+  describeCondition, describeConditions, getCategoryLabel, getJunctionLabel, getMeetingPageKinds, getOperatorLabel, getOrigins,
+  getSubjectLabel
 } from '../services/utils/conditionFormatter.js';
 import { escapeHtml } from '../services/utils/html.js';
 import { t } from '../services/utils/i18n.js';
@@ -51,7 +52,8 @@ export class ConditionsBuilder {
       duration: ['gt', 'lt', 'gte', 'lte'],
       boolean: ['is'],
       category: ['in', 'nin'],
-      origin: ['eq', 'neq']
+      origin: ['eq', 'neq'],
+      meeting: ['eq', 'neq']
     };
     return (operators[type] || operators.string).map(value => ({ value, label: getOperatorLabel(value, type) }));
   }
@@ -147,6 +149,7 @@ export class ConditionsBuilder {
       return fields !== null && parseDuration(`${fields.value}${fields.unit}`) === parseDuration(value);
     }
     if (type === 'origin') return getOrigins().some(origin => origin.value === value);
+    if (type === 'meeting') return getMeetingPageKinds().some(kind => kind.value === value);
     if (type === 'category') return [value].flat().every(category => Object.hasOwn(DOMAIN_CATEGORIES, category));
     return ['string', 'number'].includes(typeof value);
   }
@@ -237,10 +240,12 @@ export class ConditionsBuilder {
         `;
       
     case 'origin':
+    case 'meeting':
+      const choices = type === 'origin' ? getOrigins() : getMeetingPageKinds();
       return `
-          <select class="value-input value-origin">
-            ${getOrigins().map(origin => (
-    `<option value="${escapeHtml(origin.value)}" ${value === origin.value ? 'selected' : ''}>${escapeHtml(origin.label)}</option>`
+          <select class="value-input value-choice">
+            ${choices.map(choice => (
+    `<option value="${escapeHtml(choice.value)}" ${value === choice.value ? 'selected' : ''}>${escapeHtml(choice.label)}</option>`
   )).join('')}
           </select>
         `;

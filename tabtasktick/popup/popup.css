@@ -1012,6 +1012,22 @@ section h3 {
   color: var(--on-bright);
 }
 
+.notification-action {
+  margin-left: 14px;
+  padding: 4px 12px;
+  background: none;
+  border: 1px solid currentcolor;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notification-action:hover {
+  text-decoration: underline;
+}
+
 @keyframes slideUp {
   from {
     opacity: 0;

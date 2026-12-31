@@ -22,7 +22,7 @@ afterEach(() => container.remove());
 const validate = conditions => new ConditionsBuilder(container, conditions).validate();
 
 const SAMPLE_VALUES = {
-  string: 'x', number: 0, duration: '1h', boolean: false, category: ['news'], origin: 'link'
+  string: 'x', number: 0, duration: '1h', boolean: false, category: ['news'], origin: 'link', meeting: 'app'
 };
 
 test('every subject and operator in the editor is known to the engine', () => {

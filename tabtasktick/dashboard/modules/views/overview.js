@@ -1,6 +1,7 @@
 // Overview View Module
 // Handles the main dashboard overview with statistics and charts
 
+import { loadHealthReport } from './health-report.js';
 import { getTimeAgo } from '../core/utils.js';
 import state from '../core/state.js';
 import { t, tPlural } from '../../../services/utils/i18n.js';
@@ -61,6 +62,12 @@ export function cleanupCharts() {
 
 export async function loadOverviewData(filter = null) {
   console.log('Loading overview data...', filter ? `with filter: ${filter}` : '');
+  loadHealthReport(loadNumbers); // Tells the user itself if it fails
+  await loadNumbers();
+}
+
+/** Everything below the health report */
+async function loadNumbers() {
   try {
     const startTime = Date.now();
     const stats = await sendMessage({ action: 'getStatistics' });

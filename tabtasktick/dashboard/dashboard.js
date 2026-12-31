@@ -25,7 +25,6 @@ import {
 } from './modules/core/shared-utils.js';
 import { openDialog, closeDialog } from './modules/core/dialog.js';
 import { sendMessage } from '../services/utils/messages.js';
-import { formatActionCounts } from '../services/utils/activityFormatter.js';
 import { formatDuration } from '../services/utils/duration.js';
 import { formatLeftOpen } from '../services/utils/snoozeFormatters.js';
 
@@ -274,9 +273,6 @@ function setupEventListeners() {
     helpModal.show();
   });
 
-  // Quick Organize
-  document.getElementById('quickOrganize')?.addEventListener('click', openQuickOrganize);
-  
   // Refresh
   document.getElementById('refreshData')?.addEventListener('click', refreshData);
   
@@ -304,14 +300,6 @@ function setupEventListeners() {
   document.getElementById('analyticsPeriod')?.addEventListener('change', (e) => {
     // loadAnalyticsView(); // TODO: implement analytics view
   });
-  
-  // Modal close buttons
-  document.getElementById('closeQuickOrganize')?.addEventListener('click', closeQuickOrganizeModal);
-  
-  // Quick organize execute
-  document.getElementById('executeOrganize')?.addEventListener('click', executeQuickOrganize);
-  document.getElementById('cancelOrganize')?.addEventListener('click', closeQuickOrganizeModal);
-  
   
   // Bulk toolbar buttons
   document.getElementById('selectAll')?.addEventListener('click', selectAllTabs);
@@ -381,64 +369,6 @@ function setupTasksViewToggle() {
 // ============================================================================
 // Modal Functions
 // ============================================================================
-
-async function openQuickOrganize() {
-  const modal = document.getElementById('quickOrganizeModal');
-  modal.querySelectorAll('.option-count').forEach(count => {
-    count.textContent = '';
-  });
-  openDialog(modal, closeQuickOrganizeModal);
-
-  try {
-    const { duplicates, domainGroups, inactiveTabIds, unusedTabs } = await sendMessage({ action: 'getQuickOrganizePreview' });
-    document.getElementById('dupeCount').textContent = t('dashboard_organize_dupeCount', String(duplicates));
-    document.getElementById('domainGroupCount').textContent = tPlural('dashboard_organize_groupCount', domainGroups);
-    document.getElementById('inactiveCount').textContent = tPlural('dashboard_organize_tabCount', inactiveTabIds.length);
-    document.getElementById('unusedCount').textContent = tPlural('dashboard_organize_tabCount', unusedTabs);
-  } catch (error) {
-    console.error('Failed to count what can be organized:', error);
-  }
-}
-
-function closeQuickOrganizeModal() {
-  closeDialog(document.getElementById('quickOrganizeModal'));
-}
-
-async function executeQuickOrganize() {
-  const isChecked = id => document.getElementById(id).checked;
-  const counts = {}; // Tabs per action
-  closeQuickOrganizeModal();
-
-  try {
-    if (isChecked('orgCloseDupes')) {
-      counts['close-duplicates'] = await sendMessage({ action: 'closeDuplicates' });
-    }
-    if (isChecked('orgSnoozeInactive')) {
-      const { inactiveTabIds } = await sendMessage({ action: 'getQuickOrganizePreview' }); // Without closed duplicates
-      if (inactiveTabIds.length > 0) {
-        counts.snooze = (await sendMessage({ action: 'snoozeTabs', tabIds: inactiveTabIds, minutes: 7 * 24 * 60, reason: 'quick_organize' })).count;
-      }
-    }
-    if (isChecked('orgGroupDomains')) {
-      const { results } = await sendMessage({ action: 'groupByDomain', scope: 'per_window' });
-      counts.group = results.reduce((sum, step) => sum + (step.success ? step.tabCount : 0), 0);
-    }
-    if (isChecked('orgSuspendUnused')) {
-      counts.suspend = (await sendMessage({ action: 'suspendInactiveTabs' })).suspended;
-    }
-
-    const done = Object.fromEntries(Object.entries(counts).filter(([, count]) => count > 0));
-    if (Object.keys(done).length > 0) {
-      showNotification(t('dashboard_organize_done', formatActionCounts(done)), 'success');
-    } else {
-      showNotification(t('dashboard_organize_nothing'), 'info');
-    }
-  } catch (error) {
-    console.error('Quick Organize failed:', error);
-    showNotification(t('dashboard_organize_failed', error.message), 'error');
-  }
-  await refreshData();
-}
 
 async function executeBulkAction(action) {
   const openTabIds = new Set((await chrome.tabs.query({})).map(tab => tab.id));

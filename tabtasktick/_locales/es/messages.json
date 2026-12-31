@@ -140,6 +140,39 @@
   "common_edit": {
     "message": "Editar"
   },
+  "common_undo": {
+    "message": "Deshacer"
+  },
+  "undo_done": {
+    "message": "Deshecho"
+  },
+  "undo_incomplete_one": {
+    "message": "No se pudo reabrir $count$ pestaña",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_incomplete_many": {
+    "message": "No se pudieron reabrir $count$ pestañas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_incomplete_other": {
+    "message": "No se pudieron reabrir $count$ pestañas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_tooLate": {
+    "message": "Esto ya no se puede deshacer."
+  },
   "common_loading": {
     "message": "Cargando..."
   },
@@ -1776,8 +1809,29 @@
   "activity_verb_close": {
     "message": "cerró"
   },
-  "activity_verb_closeDuplicate": {
-    "message": "cerró duplicada"
+  "activity_closedDuplicates_one": {
+    "message": "cerró $count$ duplicada",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_closedDuplicates_many": {
+    "message": "cerró $count$ duplicadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_closedDuplicates_other": {
+    "message": "cerró $count$ duplicadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "activity_verb_reopen": {
     "message": "reabrió"
@@ -1832,6 +1886,14 @@
   },
   "activity_ruleDeleted": {
     "message": "Regla eliminada: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_undone": {
+    "message": "Deshecho: $name$",
     "placeholders": {
       "name": {
         "content": "$1"
@@ -3105,9 +3167,6 @@
   },
   "dashboard_footer_settings": {
     "message": "Configuración"
-  },
-  "dashboard_overview_title": {
-    "message": "Resumen del panel"
   },
   "dashboard_overview_quickOrganize": {
     "message": "Organización rápida"
@@ -4502,99 +4561,6 @@
   "dashboard_modal_confirmMessage": {
     "message": "¿Seguro que quieres continuar?"
   },
-  "dashboard_organize_title": {
-    "message": "Organización rápida"
-  },
-  "dashboard_organize_closeDupes": {
-    "message": "Cerrar pestañas duplicadas"
-  },
-  "dashboard_organize_dupeCount": {
-    "message": "($count$ encontradas)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_one": {
-    "message": "($count$ grupo)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_many": {
-    "message": "($count$ grupos)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_other": {
-    "message": "($count$ grupos)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_one": {
-    "message": "($count$ pestaña)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_many": {
-    "message": "($count$ pestañas)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_other": {
-    "message": "($count$ pestañas)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupDomains": {
-    "message": "Agrupar pestañas por dominio"
-  },
-  "dashboard_organize_snoozeInactive": {
-    "message": "Posponer las pestañas que no has usado en 7 días (vuelven en una semana)"
-  },
-  "dashboard_organize_suspendUnused": {
-    "message": "Suspender las pestañas que no están en uso para liberar memoria"
-  },
-  "dashboard_organize_nothing": {
-    "message": "No había nada que organizar"
-  },
-  "dashboard_organize_done": {
-    "message": "Listo: $actions$",
-    "placeholders": {
-      "actions": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_failed": {
-    "message": "No se pudo organizar todo: $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_organizeNow": {
-    "message": "Organizar ahora"
-  },
   "dashboard_rule_addNew": {
     "message": "Añadir nueva regla"
   },
@@ -5769,6 +5735,373 @@
   "dashboard_overview_noActivity": {
     "message": "Sin actividad reciente"
   },
+  "dashboard_health_title": {
+    "message": "Estado de las pestañas"
+  },
+  "dashboard_health_intro": {
+    "message": "Tienes $tabs$ en $windows$. Cada regla de abajo arregla una cosa ahora y la mantiene arreglada. Nada cambia hasta que actives una, y puedes deshacerlo enseguida.",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_introTidy": {
+    "message": "Tienes $tabs$ en $windows$ y ahora no hay nada que ordenar.",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_duplicates_one": {
+    "message": "pestaña es un duplicado en la misma ventana"
+  },
+  "dashboard_health_duplicates_many": {
+    "message": "pestañas son duplicados en la misma ventana"
+  },
+  "dashboard_health_duplicates_other": {
+    "message": "pestañas son duplicados en la misma ventana"
+  },
+  "dashboard_health_meetings_one": {
+    "message": "pestaña quedó abierta tras una reunión"
+  },
+  "dashboard_health_meetings_many": {
+    "message": "pestañas quedaron abiertas tras reuniones"
+  },
+  "dashboard_health_meetings_other": {
+    "message": "pestañas quedaron abiertas tras reuniones"
+  },
+  "dashboard_health_tabLimit_one": {
+    "message": "pestaña es más de lo que quizá quieras tener abierto"
+  },
+  "dashboard_health_tabLimit_many": {
+    "message": "pestañas son más de las que quizá quieras tener abiertas"
+  },
+  "dashboard_health_tabLimit_other": {
+    "message": "pestañas son más de las que quizá quieras tener abiertas"
+  },
+  "dashboard_health_aiChats_one": {
+    "message": "chat de IA lleva una semana sin abrirse"
+  },
+  "dashboard_health_aiChats_many": {
+    "message": "chats de IA llevan una semana sin abrirse"
+  },
+  "dashboard_health_aiChats_other": {
+    "message": "chats de IA llevan una semana sin abrirse"
+  },
+  "dashboard_health_articles_one": {
+    "message": "artículo lleva una semana sin leerse"
+  },
+  "dashboard_health_articles_many": {
+    "message": "artículos llevan una semana sin leerse"
+  },
+  "dashboard_health_articles_other": {
+    "message": "artículos llevan una semana sin leerse"
+  },
+  "dashboard_health_unused_one": {
+    "message": "pestaña ocupa memoria, pero lleva un día sin usarse"
+  },
+  "dashboard_health_unused_many": {
+    "message": "pestañas ocupan memoria, pero llevan un día sin usarse"
+  },
+  "dashboard_health_unused_other": {
+    "message": "pestañas ocupan memoria, pero llevan un día sin usarse"
+  },
+  "dashboard_health_groups_one": {
+    "message": "pestaña se puede ordenar en $groups$",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groups_many": {
+    "message": "pestañas se pueden ordenar en $groups$",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groups_other": {
+    "message": "pestañas se pueden ordenar en $groups$",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groupCount_one": {
+    "message": "$count$ grupo",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupCount_many": {
+    "message": "$count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupCount_other": {
+    "message": "$count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_one": {
+    "message": "Cierra $count$ pestaña ahora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_many": {
+    "message": "Cierra $count$ pestañas ahora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_other": {
+    "message": "Cierra $count$ pestañas ahora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_one": {
+    "message": "Pospone $count$ pestaña ahora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_many": {
+    "message": "Pospone $count$ pestañas ahora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_other": {
+    "message": "Pospone $count$ pestañas ahora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_one": {
+    "message": "Suspende $count$ pestaña ahora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_many": {
+    "message": "Suspende $count$ pestañas ahora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_other": {
+    "message": "Suspende $count$ pestañas ahora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_one": {
+    "message": "Agrupa $count$ pestaña ahora, por sitio web. No cierra nada.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_many": {
+    "message": "Agrupa $count$ pestañas ahora, por sitio web. No cierra nada.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_other": {
+    "message": "Agrupa $count$ pestañas ahora, por sitio web. No cierra nada.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_belowLimit": {
+    "message": "No cierra nada ahora. Estás por debajo de este límite."
+  },
+  "dashboard_health_tabLimitNote": {
+    "message": "Ninguna se ha usado en este tiempo: $duration$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_aiChatsNote": {
+    "message": "Los chats guardados siguen en tu cuenta de cada sitio web."
+  },
+  "dashboard_health_rule": {
+    "message": "Regla:"
+  },
+  "dashboard_health_storedOff": {
+    "message": "Ya tienes esta regla, pero está desactivada."
+  },
+  "dashboard_health_turnOn": {
+    "message": "Activar regla"
+  },
+  "dashboard_health_once": {
+    "message": "Solo esta vez"
+  },
+  "dashboard_health_hide": {
+    "message": "Ocultar"
+  },
+  "dashboard_health_hideTitle": {
+    "message": "No volver a sugerir esto"
+  },
+  "dashboard_health_suggestAgain": {
+    "message": "Volver a sugerir"
+  },
+  "dashboard_health_showHidden_one": {
+    "message": "Mostrar $count$ sugerencia oculta",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_showHidden_many": {
+    "message": "Mostrar $count$ sugerencias ocultas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_showHidden_other": {
+    "message": "Mostrar $count$ sugerencias ocultas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_hideHidden": {
+    "message": "Ocultarlas de nuevo"
+  },
+  "dashboard_health_show": {
+    "message": "Mostrar cuáles"
+  },
+  "dashboard_health_showClosed": {
+    "message": "Mostrarlas o reabrir algunas"
+  },
+  "dashboard_health_hideList": {
+    "message": "Ocultar la lista"
+  },
+  "dashboard_health_isOnNow": {
+    "message": "La regla está activa"
+  },
+  "dashboard_health_isOn": {
+    "message": "Esta regla ya está activa."
+  },
+  "dashboard_health_undoClosed": {
+    "message": "Deshacer las abre de nuevo y desactiva la regla. Lo que la regla cierre después está 30 días en Pestañas cerradas."
+  },
+  "dashboard_health_undoSnoozed": {
+    "message": "Deshacer las abre de nuevo y desactiva la regla."
+  },
+  "dashboard_health_undoGrouped": {
+    "message": "Deshacer devuelve cada pestaña a su sitio y desactiva la regla."
+  },
+  "dashboard_health_undoRule": {
+    "message": "Deshacer desactiva la regla."
+  },
+  "dashboard_health_nothingYet": {
+    "message": "Aún no había nada que hacer."
+  },
+  "dashboard_health_stay": {
+    "message": "¿Quieres que siga así? La regla aún no está activa."
+  },
+  "dashboard_health_changeRule": {
+    "message": "Cambiarla en el motor de reglas"
+  },
+  "dashboard_health_openAgainRule": {
+    "message": "Abierta de nuevo. La regla no la toca"
+  },
+  "dashboard_health_lastUsed": {
+    "message": "último uso: $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_openedApp": {
+    "message": "abrió la aplicación"
+  },
+  "dashboard_health_fewer": {
+    "message": "Menos pestañas"
+  },
+  "dashboard_health_more": {
+    "message": "Más pestañas"
+  },
+  "dashboard_health_failed": {
+    "message": "No funcionó: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_loadFailed": {
+    "message": "No se pudieron cargar las sugerencias"
+  },
+  "dashboard_health_week": {
+    "message": "Lo que hicieron tus reglas esta semana"
+  },
+  "dashboard_health_manageRules": {
+    "message": "Gestionar reglas"
+  },
+  "dashboard_health_reopen": {
+    "message": "Reabrir…"
+  },
+  "dashboard_health_numbers": {
+    "message": "Tus pestañas en cifras"
+  },
+  "dashboard_health_privacy": {
+    "message": "Todo se queda en este ordenador. Sin cuenta y sin seguimiento."
+  },
   "dashboard_history_today": {
     "message": "Hoy"
   },
@@ -5853,6 +6186,14 @@
   },
   "dashboard_closed_byRule": {
     "message": "Regla: $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byReport": {
+    "message": "Estado de las pestañas, una vez: $rule$",
     "placeholders": {
       "rule": {
         "content": "$1"
@@ -6478,6 +6819,12 @@
   "dashboard_rules_subject_lastAccess": {
     "message": "Último acceso"
   },
+  "dashboard_rules_subject_lastSound": {
+    "message": "Último sonido"
+  },
+  "dashboard_rules_subject_meeting": {
+    "message": "Página de reunión"
+  },
   "dashboard_rules_subject_pinned": {
     "message": "Fijada"
   },
@@ -6616,6 +6963,12 @@
   "dashboard_rules_origin_bookmark": {
     "message": "Desde un marcador"
   },
+  "dashboard_rules_meeting_app": {
+    "message": "la que abrió la aplicación"
+  },
+  "dashboard_rules_meeting_browser": {
+    "message": "una llamada en el navegador"
+  },
   "dashboard_rules_category_social": {
     "message": "Redes sociales"
   },
@@ -6682,6 +7035,9 @@
   "dashboard_rules_category_test": {
     "message": "Pruebas"
   },
+  "dashboard_rules_category_ai": {
+    "message": "Asistentes de IA"
+  },
   "dashboard_rules_action_close": {
     "message": "Cerrar pestañas"
   },
@@ -6747,6 +7103,9 @@
       }
     }
   },
+  "dashboard_rules_actionUntilWeekend": {
+    "message": "hasta el sábado a las 9:00"
+  },
   "dashboard_rules_confirmDelete": {
     "message": "¿Seguro que quieres eliminar esta regla?"
   },
@@ -6755,6 +7114,100 @@
   },
   "dashboard_rules_templateAdded": {
     "message": "Plantilla añadida, pero desactivada. Comprueba lo que hace y luego actívala."
+  },
+  "ruleTemplate_duplicates_name": {
+    "message": "Cerrar pestañas duplicadas"
+  },
+  "ruleTemplate_duplicates_text": {
+    "message": "Cierra las pestañas duplicadas de todas las ventanas y conserva la más antigua"
+  },
+  "ruleTemplate_windowDuplicates_name": {
+    "message": "Cerrar duplicados en la misma ventana"
+  },
+  "ruleTemplate_windowDuplicates_text": {
+    "message": "Si una página se abre otra vez en la misma ventana, cierra la pestaña más antigua. Las copias en otras ventanas se quedan"
+  },
+  "ruleTemplate_tabLimit_name": {
+    "message": "Conservar como máximo $count$ pestañas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_tabLimit_text": {
+    "message": "Si hay más de $count$ pestañas, cierra las que llevan más tiempo sin usarse",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_meetings_name": {
+    "message": "Cerrar páginas de reuniones terminadas"
+  },
+  "ruleTemplate_meetings_text": {
+    "message": "Cierra páginas de Google Meet, Zoom y Teams que ya abrieron la aplicación. Las llamadas en el navegador se quedan hasta que la pestaña lleve 2 horas en silencio y sin usar"
+  },
+  "ruleTemplate_oldAiChats_name": {
+    "message": "Cerrar chats de IA antiguos"
+  },
+  "ruleTemplate_oldAiChats_text": {
+    "message": "Cierra los chats con asistentes de IA tras una semana sin usarlos"
+  },
+  "ruleTemplate_social_name": {
+    "message": "Cerrar pestañas de redes sociales sin usar"
+  },
+  "ruleTemplate_social_text": {
+    "message": "Cierra las pestañas de redes sociales que no has mirado en 60 minutos"
+  },
+  "ruleTemplate_chromePages_name": {
+    "message": "Limpiar páginas de Chrome sin usar"
+  },
+  "ruleTemplate_chromePages_text": {
+    "message": "Cierra las páginas internas de Chrome que no has mirado en 30 minutos"
+  },
+  "ruleTemplate_domainGroups_name": {
+    "message": "Agrupar pestañas por dominio"
+  },
+  "ruleTemplate_domainGroups_text": {
+    "message": "Agrupa las pestañas del mismo dominio cuando hay 3 o más"
+  },
+  "ruleTemplate_aiGroup_name": {
+    "message": "Agrupar los chats de IA"
+  },
+  "ruleTemplate_aiGroup_text": {
+    "message": "Pone todas las pestañas de asistentes de IA en un grupo"
+  },
+  "ruleTemplate_shoppingGroup_name": {
+    "message": "Agrupar las pestañas de compras"
+  },
+  "ruleTemplate_shoppingGroup_text": {
+    "message": "Pone todos los sitios de compras en un grupo"
+  },
+  "ruleTemplate_articlesWeekend_name": {
+    "message": "Posponer artículos sin leer hasta el fin de semana"
+  },
+  "ruleTemplate_articlesWeekend_text": {
+    "message": "Pospone los artículos que no has leído en una semana. Vuelven el sábado a las 9:00"
+  },
+  "ruleTemplate_articles_name": {
+    "message": "Posponer artículos sin usar"
+  },
+  "ruleTemplate_articles_text": {
+    "message": "Pospone los artículos que no has mirado en 30 minutos"
+  },
+  "ruleTemplate_unused_name": {
+    "message": "Suspender pestañas sin usar"
+  },
+  "ruleTemplate_unused_text": {
+    "message": "Suspende las pestañas tras un día sin usarse para liberar memoria. Se cargan de nuevo al abrirlas"
+  },
+  "ruleTemplate_video_name": {
+    "message": "Suspender pestañas de vídeo que usan mucha memoria"
+  },
+  "ruleTemplate_video_text": {
+    "message": "Suspende las pestañas de vídeo tras 30 minutos sin usarse"
   },
   "dashboard_rules_deleted": {
     "message": "Regla eliminada"
@@ -6841,6 +7294,9 @@
   },
   "dashboard_rules_paramSnoozeFor": {
     "message": "Posponer durante:"
+  },
+  "dashboard_rules_paramSnooze": {
+    "message": "Posponer:"
   },
   "dashboard_rules_paramUnitMinutes": {
     "message": "minutos"

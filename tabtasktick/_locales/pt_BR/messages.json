@@ -140,6 +140,39 @@
   "common_edit": {
     "message": "Editar"
   },
+  "common_undo": {
+    "message": "Desfazer"
+  },
+  "undo_done": {
+    "message": "Desfeito"
+  },
+  "undo_incomplete_one": {
+    "message": "Não foi possível reabrir $count$ aba",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_incomplete_many": {
+    "message": "Não foi possível reabrir $count$ abas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_incomplete_other": {
+    "message": "Não foi possível reabrir $count$ abas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_tooLate": {
+    "message": "Não é mais possível desfazer isto."
+  },
   "common_loading": {
     "message": "Carregando..."
   },
@@ -2013,8 +2046,29 @@
   "activity_verb_close": {
     "message": "fechada(s)"
   },
-  "activity_verb_closeDuplicate": {
-    "message": "duplicada(s) fechada(s)"
+  "activity_closedDuplicates_one": {
+    "message": "$count$ aba duplicada fechada",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_closedDuplicates_many": {
+    "message": "$count$ abas duplicadas fechadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_closedDuplicates_other": {
+    "message": "$count$ abas duplicadas fechadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "activity_verb_reopen": {
     "message": "reaberta(s)"
@@ -2072,6 +2126,14 @@
   },
   "activity_ruleDeleted": {
     "message": "Regra excluída: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_undone": {
+    "message": "Desfeito: $name$",
     "placeholders": {
       "name": {
         "content": "$1"
@@ -3369,9 +3431,6 @@
   },
   "dashboard_footer_settings": {
     "message": "Configurações"
-  },
-  "dashboard_overview_title": {
-    "message": "Visão geral do painel"
   },
   "dashboard_overview_quickOrganize": {
     "message": "Organização rápida"
@@ -4868,99 +4927,6 @@
   "dashboard_modal_confirmMessage": {
     "message": "Tem certeza de que deseja prosseguir?"
   },
-  "dashboard_organize_title": {
-    "message": "Organização rápida"
-  },
-  "dashboard_organize_closeDupes": {
-    "message": "Fechar abas duplicadas"
-  },
-  "dashboard_organize_dupeCount": {
-    "message": "($count$ encontradas)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_one": {
-    "message": "($count$ grupo)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_many": {
-    "message": "($count$ grupos)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_other": {
-    "message": "($count$ grupos)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_one": {
-    "message": "($count$ aba)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_many": {
-    "message": "($count$ abas)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_other": {
-    "message": "($count$ abas)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupDomains": {
-    "message": "Agrupar abas por domínio"
-  },
-  "dashboard_organize_snoozeInactive": {
-    "message": "Adiar abas não usadas há 7 dias (elas voltam em uma semana)"
-  },
-  "dashboard_organize_suspendUnused": {
-    "message": "Suspender abas que não estão em uso para liberar memória"
-  },
-  "dashboard_organize_nothing": {
-    "message": "Não havia nada para organizar"
-  },
-  "dashboard_organize_done": {
-    "message": "Pronto: $actions$",
-    "placeholders": {
-      "actions": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_failed": {
-    "message": "Não foi possível organizar tudo: $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_organizeNow": {
-    "message": "Organizar agora"
-  },
   "dashboard_rule_addNew": {
     "message": "Adicionar nova regra"
   },
@@ -6327,6 +6293,373 @@
   "dashboard_overview_noActivity": {
     "message": "Nenhuma atividade recente"
   },
+  "dashboard_health_title": {
+    "message": "Saúde das abas"
+  },
+  "dashboard_health_intro": {
+    "message": "Você tem $tabs$ em $windows$. Cada regra abaixo resolve uma coisa agora e a mantém resolvida. Nada muda até você ativar uma, e dá para desfazer na hora.",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_introTidy": {
+    "message": "Você tem $tabs$ em $windows$, e não há nada para arrumar agora.",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_duplicates_one": {
+    "message": "aba é duplicata na mesma janela"
+  },
+  "dashboard_health_duplicates_many": {
+    "message": "abas são duplicatas na mesma janela"
+  },
+  "dashboard_health_duplicates_other": {
+    "message": "abas são duplicatas na mesma janela"
+  },
+  "dashboard_health_meetings_one": {
+    "message": "aba sobrou de uma reunião"
+  },
+  "dashboard_health_meetings_many": {
+    "message": "abas sobraram de reuniões"
+  },
+  "dashboard_health_meetings_other": {
+    "message": "abas sobraram de reuniões"
+  },
+  "dashboard_health_tabLimit_one": {
+    "message": "aba talvez esteja sobrando"
+  },
+  "dashboard_health_tabLimit_many": {
+    "message": "abas talvez estejam sobrando"
+  },
+  "dashboard_health_tabLimit_other": {
+    "message": "abas talvez estejam sobrando"
+  },
+  "dashboard_health_aiChats_one": {
+    "message": "chat de IA não é aberto há uma semana"
+  },
+  "dashboard_health_aiChats_many": {
+    "message": "chats de IA não são abertos há uma semana"
+  },
+  "dashboard_health_aiChats_other": {
+    "message": "chats de IA não são abertos há uma semana"
+  },
+  "dashboard_health_articles_one": {
+    "message": "artigo não é lido há uma semana"
+  },
+  "dashboard_health_articles_many": {
+    "message": "artigos não são lidos há uma semana"
+  },
+  "dashboard_health_articles_other": {
+    "message": "artigos não são lidos há uma semana"
+  },
+  "dashboard_health_unused_one": {
+    "message": "aba usa memória, mas não é usada há um dia"
+  },
+  "dashboard_health_unused_many": {
+    "message": "abas usam memória, mas não são usadas há um dia"
+  },
+  "dashboard_health_unused_other": {
+    "message": "abas usam memória, mas não são usadas há um dia"
+  },
+  "dashboard_health_groups_one": {
+    "message": "aba pode ser organizada em $groups$",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groups_many": {
+    "message": "abas podem ser organizadas em $groups$",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groups_other": {
+    "message": "abas podem ser organizadas em $groups$",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groupCount_one": {
+    "message": "$count$ grupo",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupCount_many": {
+    "message": "$count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupCount_other": {
+    "message": "$count$ grupos",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_one": {
+    "message": "Fecha $count$ aba agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_many": {
+    "message": "Fecha $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_other": {
+    "message": "Fecha $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_one": {
+    "message": "Adia $count$ aba agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_many": {
+    "message": "Adia $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_other": {
+    "message": "Adia $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_one": {
+    "message": "Suspende $count$ aba agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_many": {
+    "message": "Suspende $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_other": {
+    "message": "Suspende $count$ abas agora.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_one": {
+    "message": "Agrupa $count$ aba agora, por site. Não fecha nada.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_many": {
+    "message": "Agrupa $count$ abas agora, por site. Não fecha nada.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_other": {
+    "message": "Agrupa $count$ abas agora, por site. Não fecha nada.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_belowLimit": {
+    "message": "Não fecha nada agora. Você está abaixo deste limite."
+  },
+  "dashboard_health_tabLimitNote": {
+    "message": "Nenhuma foi usada neste período: $duration$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_aiChatsNote": {
+    "message": "Os chats salvos continuam na sua conta em cada site."
+  },
+  "dashboard_health_rule": {
+    "message": "Regra:"
+  },
+  "dashboard_health_storedOff": {
+    "message": "Você já tem esta regra, mas ela está desativada."
+  },
+  "dashboard_health_turnOn": {
+    "message": "Ativar regra"
+  },
+  "dashboard_health_once": {
+    "message": "Só desta vez"
+  },
+  "dashboard_health_hide": {
+    "message": "Ocultar"
+  },
+  "dashboard_health_hideTitle": {
+    "message": "Não sugerir isto de novo"
+  },
+  "dashboard_health_suggestAgain": {
+    "message": "Sugerir de novo"
+  },
+  "dashboard_health_showHidden_one": {
+    "message": "Mostrar $count$ sugestão oculta",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_showHidden_many": {
+    "message": "Mostrar $count$ sugestões ocultas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_showHidden_other": {
+    "message": "Mostrar $count$ sugestões ocultas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_hideHidden": {
+    "message": "Ocultá-las de novo"
+  },
+  "dashboard_health_show": {
+    "message": "Mostrar quais"
+  },
+  "dashboard_health_showClosed": {
+    "message": "Mostrar ou reabrir algumas"
+  },
+  "dashboard_health_hideList": {
+    "message": "Ocultar a lista"
+  },
+  "dashboard_health_isOnNow": {
+    "message": "A regra está ativa"
+  },
+  "dashboard_health_isOn": {
+    "message": "Esta regra já está ativa."
+  },
+  "dashboard_health_undoClosed": {
+    "message": "Desfazer reabre todas e desativa a regra. O que a regra fechar depois fica 30 dias em Abas fechadas."
+  },
+  "dashboard_health_undoSnoozed": {
+    "message": "Desfazer reabre todas e desativa a regra."
+  },
+  "dashboard_health_undoGrouped": {
+    "message": "Desfazer devolve cada aba ao lugar e desativa a regra."
+  },
+  "dashboard_health_undoRule": {
+    "message": "Desfazer desativa a regra."
+  },
+  "dashboard_health_nothingYet": {
+    "message": "Ainda não havia nada a fazer."
+  },
+  "dashboard_health_stay": {
+    "message": "Quer que continue assim? A regra ainda não está ativa."
+  },
+  "dashboard_health_changeRule": {
+    "message": "Alterar no motor de regras"
+  },
+  "dashboard_health_openAgainRule": {
+    "message": "Aberta de novo. A regra não mexe nela"
+  },
+  "dashboard_health_lastUsed": {
+    "message": "último uso: $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_openedApp": {
+    "message": "abriu o aplicativo"
+  },
+  "dashboard_health_fewer": {
+    "message": "Menos abas"
+  },
+  "dashboard_health_more": {
+    "message": "Mais abas"
+  },
+  "dashboard_health_failed": {
+    "message": "Não funcionou: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_loadFailed": {
+    "message": "Não foi possível carregar as sugestões"
+  },
+  "dashboard_health_week": {
+    "message": "O que suas regras fizeram esta semana"
+  },
+  "dashboard_health_manageRules": {
+    "message": "Gerenciar regras"
+  },
+  "dashboard_health_reopen": {
+    "message": "Reabrir…"
+  },
+  "dashboard_health_numbers": {
+    "message": "Suas abas em números"
+  },
+  "dashboard_health_privacy": {
+    "message": "Tudo fica neste computador. Sem conta, sem rastreamento."
+  },
   "dashboard_history_today": {
     "message": "Hoje"
   },
@@ -6419,6 +6752,14 @@
   },
   "dashboard_closed_byRule": {
     "message": "Regra: $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byReport": {
+    "message": "Saúde das abas, só uma vez: $rule$",
     "placeholders": {
       "rule": {
         "content": "$1"
@@ -7124,6 +7465,12 @@
   "dashboard_rules_subject_lastAccess": {
     "message": "Último acesso"
   },
+  "dashboard_rules_subject_lastSound": {
+    "message": "Último som"
+  },
+  "dashboard_rules_subject_meeting": {
+    "message": "Página de reunião"
+  },
   "dashboard_rules_subject_pinned": {
     "message": "Fixada"
   },
@@ -7262,6 +7609,12 @@
   "dashboard_rules_origin_bookmark": {
     "message": "De um favorito"
   },
+  "dashboard_rules_meeting_app": {
+    "message": "a que abriu o aplicativo"
+  },
+  "dashboard_rules_meeting_browser": {
+    "message": "uma chamada no navegador"
+  },
   "dashboard_rules_category_social": {
     "message": "Redes sociais"
   },
@@ -7328,6 +7681,9 @@
   "dashboard_rules_category_test": {
     "message": "Teste"
   },
+  "dashboard_rules_category_ai": {
+    "message": "Assistentes de IA"
+  },
   "dashboard_rules_action_close": {
     "message": "Fechar abas"
   },
@@ -7393,6 +7749,9 @@
       }
     }
   },
+  "dashboard_rules_actionUntilWeekend": {
+    "message": "até sábado às 9h"
+  },
   "dashboard_rules_confirmDelete": {
     "message": "Tem certeza de que deseja excluir esta regra?"
   },
@@ -7401,6 +7760,100 @@
   },
   "dashboard_rules_templateAdded": {
     "message": "Modelo adicionado, mas desativado. Confira o que ele faz e depois ative-o."
+  },
+  "ruleTemplate_duplicates_name": {
+    "message": "Fechar abas duplicadas"
+  },
+  "ruleTemplate_duplicates_text": {
+    "message": "Fecha as abas duplicadas de todas as janelas e mantém a mais antiga"
+  },
+  "ruleTemplate_windowDuplicates_name": {
+    "message": "Fechar duplicatas na mesma janela"
+  },
+  "ruleTemplate_windowDuplicates_text": {
+    "message": "Quando uma página é aberta de novo na mesma janela, fecha a aba mais antiga. As cópias em outras janelas ficam"
+  },
+  "ruleTemplate_tabLimit_name": {
+    "message": "Manter no máximo $count$ abas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_tabLimit_text": {
+    "message": "Quando há mais de $count$ abas, fecha as que estão sem uso há mais tempo",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_meetings_name": {
+    "message": "Fechar páginas de reuniões que sobraram"
+  },
+  "ruleTemplate_meetings_text": {
+    "message": "Fecha páginas do Google Meet, Zoom e Teams que já abriram o aplicativo. As chamadas no navegador ficam até a aba passar 2 horas em silêncio e sem uso"
+  },
+  "ruleTemplate_oldAiChats_name": {
+    "message": "Fechar chats de IA antigos"
+  },
+  "ruleTemplate_oldAiChats_text": {
+    "message": "Fecha chats com assistentes de IA após uma semana sem uso"
+  },
+  "ruleTemplate_social_name": {
+    "message": "Fechar abas de redes sociais sem uso"
+  },
+  "ruleTemplate_social_text": {
+    "message": "Fecha abas de redes sociais que você não olhou por 60 minutos"
+  },
+  "ruleTemplate_chromePages_name": {
+    "message": "Limpar páginas do Chrome sem uso"
+  },
+  "ruleTemplate_chromePages_text": {
+    "message": "Fecha páginas internas do Chrome que você não olhou por 30 minutos"
+  },
+  "ruleTemplate_domainGroups_name": {
+    "message": "Agrupar abas por domínio"
+  },
+  "ruleTemplate_domainGroups_text": {
+    "message": "Agrupa abas do mesmo domínio quando há 3 ou mais"
+  },
+  "ruleTemplate_aiGroup_name": {
+    "message": "Agrupar chats de IA"
+  },
+  "ruleTemplate_aiGroup_text": {
+    "message": "Coloca todas as abas de assistentes de IA em um grupo"
+  },
+  "ruleTemplate_shoppingGroup_name": {
+    "message": "Agrupar abas de compras"
+  },
+  "ruleTemplate_shoppingGroup_text": {
+    "message": "Coloca todos os sites de compras em um grupo"
+  },
+  "ruleTemplate_articlesWeekend_name": {
+    "message": "Adiar artigos não lidos até o fim de semana"
+  },
+  "ruleTemplate_articlesWeekend_text": {
+    "message": "Adia artigos que você não leu por uma semana. Eles voltam no sábado às 9h"
+  },
+  "ruleTemplate_articles_name": {
+    "message": "Adiar artigos sem uso"
+  },
+  "ruleTemplate_articles_text": {
+    "message": "Adia artigos que você não olhou por 30 minutos"
+  },
+  "ruleTemplate_unused_name": {
+    "message": "Suspender abas sem uso"
+  },
+  "ruleTemplate_unused_text": {
+    "message": "Suspende abas após um dia sem uso para liberar memória. Elas carregam de novo quando você as abre"
+  },
+  "ruleTemplate_video_name": {
+    "message": "Suspender abas de vídeo que usam muita memória"
+  },
+  "ruleTemplate_video_text": {
+    "message": "Suspende abas de streaming de vídeo após 30 minutos sem uso"
   },
   "dashboard_rules_deleted": {
     "message": "Regra excluída"
@@ -7487,6 +7940,9 @@
   },
   "dashboard_rules_paramSnoozeFor": {
     "message": "Adiar por:"
+  },
+  "dashboard_rules_paramSnooze": {
+    "message": "Adiar:"
   },
   "dashboard_rules_paramUnitMinutes": {
     "message": "minutos"

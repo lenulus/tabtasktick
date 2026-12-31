@@ -1,8 +1,9 @@
 /**
- * TabTimeService - Remembers when each open tab was opened, and when the user left it
+ * TabTimeService - Remembers when each open tab was opened, when the user left it, and since when it is silent
  *
- * Chrome only says when the user switched to a tab (`tab.lastAccessed`). This service notes the
- * rest, and stores it, because the service worker stops whenever it has nothing to do.
+ * Chrome only says when the user switched to a tab (`tab.lastAccessed`), and whether it plays sound
+ * now. This service notes the rest, and stores it, because the service worker stops whenever it has
+ * nothing to do.
  *
  * Tabs have new IDs after a restart of Chrome. Restored tabs are then recognized by their windows:
  * a window is back if more than half of its pages, and at least two, are open in one window again,
@@ -12,7 +13,8 @@
  *
  * If it is not known when a tab was opened, it counts as opened when it was last used. A tab can
  * look younger than it is then, but never older: a rule may close old tabs. For the same reason, a
- * tab that was left at an unknown time counts as left when that is noticed.
+ * tab that was left at an unknown time counts as left when that is noticed, and one that may have
+ * played sound earlier counts as silent since then.
  *
  * ARCHITECTURE:
  * - Layer: Execution Service
@@ -23,11 +25,17 @@
 
 import { safeAsyncListener } from '../utils/listeners.js';
 
-/** Stored as [{ id, windowId, url, created, active, leftAt }], in the order of the tabs */
+/** Stored as [{ id, windowId, url, created, active, leftAt, quietSince }], in the order of the tabs */
 const STORAGE_KEY = 'tabTimes';
 
 /** When that was stored. The session of Chrome that it is about was still running then */
 const SAVED_AT_KEY = 'tabTimesSavedAt';
+
+/**
+ * People pause while they talk, so a call starts and ends playing sound every few seconds. The end is
+ * rounded up to this, so that not every pause has to be stored
+ */
+const QUIET_PRECISION_MS = 60 * 1000;
 
 /** Longer addresses are mostly pages inside a data: URL. They are not worth storing. */
 const MAX_URL_LENGTH = 2000;
@@ -35,7 +43,7 @@ const MAX_URL_LENGTH = 2000;
 let saveDelay = null; // Set by initialize(): only the background stores anything
 let tellWindowsRestored = null;
 let saveTimer = null;
-let loading = null; // Promise of a Map: tab ID -> { created, active, leftAt }
+let loading = null; // Promise of a Map: tab ID -> { created, active, leftAt, quietSince }
 let resets = 0; // Counts the calls of reset()
 
 /**
@@ -55,7 +63,7 @@ export async function initialize({ saveDelayMs = 2000, onWindowsRestored = null 
   chrome.tabs.onCreated.addListener(safeAsyncListener(async tab => {
     const created = getEarliestKnownTime(tab); // Before waiting for anything
     const times = await load();
-    if (!times.has(tab.id)) times.set(tab.id, { created });
+    if (!times.has(tab.id)) times.set(tab.id, { created, quietSince: created });
     scheduleSave();
   }));
 
@@ -75,10 +83,16 @@ export async function initialize({ saveDelayMs = 2000, onWindowsRestored = null 
     scheduleSave();
   }));
 
-  // What is needed to recognize the tabs after a restart has changed
-  chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
-    if (changeInfo.url) scheduleSave();
-  });
+  chrome.tabs.onUpdated.addListener(safeAsyncListener(async (tabId, changeInfo) => {
+    if (changeInfo.url) scheduleSave(); // It is needed to recognize the tab after a restart
+    if (changeInfo.audible === undefined) return;
+
+    const quietSince = Math.ceil(Date.now() / QUIET_PRECISION_MS) * QUIET_PRECISION_MS;
+    const time = (await load()).get(tabId);
+    if (!time || time.quietSince === quietSince) return;
+    time.quietSince = quietSince;
+    scheduleSave();
+  }));
 
   // The active tab of a window has changed, or an active tab was moved and is not in front any more
   const noteChange = async () => {
@@ -99,8 +113,9 @@ export async function initialize({ saveDelayMs = 2000, onWindowsRestored = null 
  * Adds to tabs what Chrome does not say about them.
  *
  * @param {Object[]} tabs - Chrome tabs
- * @returns {Promise<Object[]>} Copies of the tabs with `createdAt`, and with `leftAt` if the user
- *   has left them. See getLastUse() for when a tab was last in use
+ * @returns {Promise<Object[]>} Copies of the tabs with `createdAt`, with `quietSince` (when a tab that
+ *   is silent now has last played sound, or was opened), and with `leftAt` if the user has left them.
+ *   See getLastUse() for when a tab was last in use
  *
  * @example
  * const tabs = await addTabTimes(await chrome.tabs.query({}));
@@ -109,10 +124,11 @@ export async function initialize({ saveDelayMs = 2000, onWindowsRestored = null 
 export async function addTabTimes(tabs) {
   const times = await load();
   return tabs.map(tab => {
-    const { created, active, leftAt } = times.get(tab.id) ?? {};
+    const { created, active, leftAt, quietSince } = times.get(tab.id) ?? {};
     return {
       ...tab,
       createdAt: tab.createdAt || created,
+      quietSince,
       leftAt: active && !tab.active ? Date.now() : leftAt // Left just now: the event is still on its way
     };
   });
@@ -181,14 +197,16 @@ async function readTimes() {
 
   const unknownTabs = tabs.filter(tab => !times.has(tab.id));
   unknownTabs.forEach(tab => times.set(tab.id, { created: getEarliestKnownTime(tab) }));
-  const hasChanged = noteLeftTabs(times, tabs, Date.now()); // Switching to another tab may have started the service worker
+  const neverHeard = [...times.values()].filter(time => !time.quietSince); // Also those that an earlier version has stored
+  neverHeard.forEach(time => { time.quietSince = Date.now(); });
+  const hasLeft = noteLeftTabs(times, tabs, Date.now()); // Switching to another tab may have started the service worker
 
   if (tabs.length === 0) loading = null; // Chrome has no window yet: look again when it has
-  else if (unknownTabs.length > 0 || hasChanged || !isSameSession) scheduleSave();
+  else if (neverHeard.length > 0 || hasLeft || !isSameSession) scheduleSave();
   return times;
 }
 
-const pickTimes = ({ created, active, leftAt }) => ({ created, active, leftAt });
+const pickTimes = ({ created, active, leftAt, quietSince }) => ({ created, active, leftAt, quietSince });
 
 /**
  * Notes which tabs the user has left: they were the active one of a window, and are not any more.
@@ -280,7 +298,7 @@ async function save() {
       id: tab.id,
       windowId: tab.windowId,
       url: isWorthStoring(tab) ? getUrl(tab) : undefined,
-      ...times.get(tab.id) ?? { created: getEarliestKnownTime(tab), active: tab.active }
+      ...times.get(tab.id) ?? { created: getEarliestKnownTime(tab), active: tab.active, quietSince: Date.now() }
     }))
   });
 }

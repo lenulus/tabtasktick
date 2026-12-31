@@ -582,13 +582,13 @@ describe('ReviewPromptService', () => {
   // ---------------------------------------------------------------------------
   describe('seedInstall', () => {
     it('seeds installedAt from empty storage', async () => {
-      await ReviewPromptService.seedInstall({ now: NOW });
+      expect(await ReviewPromptService.seedInstall({ now: NOW })).toBe(true);
       expect((await readStored()).installedAt).toBe(NOW);
     });
 
     it('is a no-op when installedAt is already set', async () => {
       await seed({ installedAt: NOW - 30 * DAY });
-      await ReviewPromptService.seedInstall({ now: NOW });
+      expect(await ReviewPromptService.seedInstall({ now: NOW })).toBe(false);
       expect((await readStored()).installedAt).toBe(NOW - 30 * DAY);
     });
   });

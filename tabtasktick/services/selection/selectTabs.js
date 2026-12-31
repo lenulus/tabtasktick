@@ -689,6 +689,10 @@ function buildRuleContext(tabs, windows) {
       tab.age = Date.now() - tab.lastAccessed;
     }
 
+    if (tab.quietSince) {
+      tab.last_sound = tab.audible ? 0 : Math.max(0, Date.now() - tab.quietSince);
+    }
+
     const lastUse = getLastUse(tab);
     if (lastUse) {
       tab.last_access = Date.now() - lastUse;

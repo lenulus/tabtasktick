@@ -121,6 +121,31 @@
   "common_edit": {
     "message": "Bearbeiten"
   },
+  "common_undo": {
+    "message": "Rückgängig"
+  },
+  "undo_done": {
+    "message": "Rückgängig gemacht"
+  },
+  "undo_incomplete_one": {
+    "message": "$count$ Tab konnte nicht wieder geöffnet werden",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_incomplete_other": {
+    "message": "$count$ Tabs konnten nicht wieder geöffnet werden",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo_tooLate": {
+    "message": "Das lässt sich nicht mehr rückgängig machen."
+  },
   "common_loading": {
     "message": "Wird geladen..."
   },
@@ -1699,8 +1724,21 @@
   "activity_verb_close": {
     "message": "geschlossen"
   },
-  "activity_verb_closeDuplicate": {
-    "message": "Duplikat geschlossen"
+  "activity_closedDuplicates_one": {
+    "message": "$count$ Duplikat geschlossen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_closedDuplicates_other": {
+    "message": "$count$ Duplikate geschlossen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "activity_verb_reopen": {
     "message": "wieder geöffnet"
@@ -1755,6 +1793,14 @@
   },
   "activity_ruleDeleted": {
     "message": "Regel gelöscht: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "activity_undone": {
+    "message": "Rückgängig gemacht: $name$",
     "placeholders": {
       "name": {
         "content": "$1"
@@ -3012,9 +3058,6 @@
   },
   "dashboard_footer_settings": {
     "message": "Einstellungen"
-  },
-  "dashboard_overview_title": {
-    "message": "Dashboard-Übersicht"
   },
   "dashboard_overview_quickOrganize": {
     "message": "Schnell organisieren"
@@ -4401,83 +4444,6 @@
   "dashboard_modal_confirmMessage": {
     "message": "Möchten Sie wirklich fortfahren?"
   },
-  "dashboard_organize_title": {
-    "message": "Schnell organisieren"
-  },
-  "dashboard_organize_closeDupes": {
-    "message": "Doppelte Tabs schließen"
-  },
-  "dashboard_organize_dupeCount": {
-    "message": "($count$ gefunden)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_one": {
-    "message": "($count$ Gruppe)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupCount_other": {
-    "message": "($count$ Gruppen)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_one": {
-    "message": "($count$ Tab)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_tabCount_other": {
-    "message": "($count$ Tabs)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_groupDomains": {
-    "message": "Tabs nach Domain gruppieren"
-  },
-  "dashboard_organize_snoozeInactive": {
-    "message": "Tabs in Schlummer versetzen, die 7 Tage nicht benutzt wurden (sie kommen in einer Woche zurück)"
-  },
-  "dashboard_organize_suspendUnused": {
-    "message": "Nicht benutzte Tabs anhalten, um Speicher freizugeben"
-  },
-  "dashboard_organize_nothing": {
-    "message": "Es gab nichts aufzuräumen"
-  },
-  "dashboard_organize_done": {
-    "message": "Fertig: $actions$",
-    "placeholders": {
-      "actions": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_failed": {
-    "message": "Es konnte nicht alles aufgeräumt werden: $error$",
-    "placeholders": {
-      "error": {
-        "content": "$1"
-      }
-    }
-  },
-  "dashboard_organize_organizeNow": {
-    "message": "Jetzt organisieren"
-  },
   "dashboard_rule_addNew": {
     "message": "Neue Regel hinzufügen"
   },
@@ -5614,6 +5580,299 @@
   "dashboard_overview_noActivity": {
     "message": "Keine aktuelle Aktivität"
   },
+  "dashboard_health_title": {
+    "message": "Tab-Check"
+  },
+  "dashboard_health_intro": {
+    "message": "Sie haben $tabs$ in $windows$. Jede Regel unten bringt eine Sache jetzt in Ordnung und hält sie in Ordnung. Nichts ändert sich, bis Sie eine aktivieren, und Sie können es sofort rückgängig machen.",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_introTidy": {
+    "message": "Sie haben $tabs$ in $windows$, und im Moment gibt es nichts aufzuräumen.",
+    "placeholders": {
+      "tabs": {
+        "content": "$1"
+      },
+      "windows": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_duplicates_one": {
+    "message": "Tab ist doppelt im selben Fenster"
+  },
+  "dashboard_health_duplicates_other": {
+    "message": "Tabs sind doppelt im selben Fenster"
+  },
+  "dashboard_health_meetings_one": {
+    "message": "Tab ist von einem Meeting übrig"
+  },
+  "dashboard_health_meetings_other": {
+    "message": "Tabs sind von Meetings übrig"
+  },
+  "dashboard_health_tabLimit_one": {
+    "message": "Tab ist mehr, als Sie vielleicht offen haben möchten"
+  },
+  "dashboard_health_tabLimit_other": {
+    "message": "Tabs sind mehr, als Sie vielleicht offen haben möchten"
+  },
+  "dashboard_health_aiChats_one": {
+    "message": "KI-Chat wurde eine Woche nicht geöffnet"
+  },
+  "dashboard_health_aiChats_other": {
+    "message": "KI-Chats wurden eine Woche nicht geöffnet"
+  },
+  "dashboard_health_articles_one": {
+    "message": "Artikel wurde eine Woche nicht gelesen"
+  },
+  "dashboard_health_articles_other": {
+    "message": "Artikel wurden eine Woche nicht gelesen"
+  },
+  "dashboard_health_unused_one": {
+    "message": "Tab belegt Speicher, wurde aber einen Tag nicht benutzt"
+  },
+  "dashboard_health_unused_other": {
+    "message": "Tabs belegen Speicher, wurden aber einen Tag nicht benutzt"
+  },
+  "dashboard_health_groups_one": {
+    "message": "Tab lässt sich in $groups$ einordnen",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groups_other": {
+    "message": "Tabs lassen sich in $groups$ einordnen",
+    "placeholders": {
+      "groups": {
+        "content": "$2"
+      }
+    }
+  },
+  "dashboard_health_groupCount_one": {
+    "message": "$count$ Gruppe",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupCount_other": {
+    "message": "$count$ Gruppen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_one": {
+    "message": "Schließt jetzt $count$ Tab.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_closesNow_other": {
+    "message": "Schließt jetzt $count$ Tabs.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_one": {
+    "message": "Lässt jetzt $count$ Tab schlummern.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_snoozesNow_other": {
+    "message": "Lässt jetzt $count$ Tabs schlummern.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_one": {
+    "message": "Setzt jetzt $count$ Tab aus.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_suspendsNow_other": {
+    "message": "Setzt jetzt $count$ Tabs aus.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_one": {
+    "message": "Gruppiert jetzt $count$ Tab nach Website. Schließt nichts.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_groupsNow_other": {
+    "message": "Gruppiert jetzt $count$ Tabs nach Website. Schließt nichts.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_belowLimit": {
+    "message": "Schließt jetzt nichts. Sie liegen unter dieser Grenze."
+  },
+  "dashboard_health_tabLimitNote": {
+    "message": "Keiner davon wurde in dieser Zeit benutzt: $duration$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_aiChatsNote": {
+    "message": "Gespeicherte Chats bleiben in Ihrem Konto auf der jeweiligen Website."
+  },
+  "dashboard_health_rule": {
+    "message": "Regel:"
+  },
+  "dashboard_health_storedOff": {
+    "message": "Diese Regel haben Sie schon, sie ist aber deaktiviert."
+  },
+  "dashboard_health_turnOn": {
+    "message": "Regel aktivieren"
+  },
+  "dashboard_health_once": {
+    "message": "Nur dieses Mal"
+  },
+  "dashboard_health_hide": {
+    "message": "Ausblenden"
+  },
+  "dashboard_health_hideTitle": {
+    "message": "Das nicht mehr vorschlagen"
+  },
+  "dashboard_health_suggestAgain": {
+    "message": "Wieder vorschlagen"
+  },
+  "dashboard_health_showHidden_one": {
+    "message": "$count$ ausgeblendeten Vorschlag zeigen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_showHidden_other": {
+    "message": "$count$ ausgeblendete Vorschläge zeigen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_hideHidden": {
+    "message": "Wieder ausblenden"
+  },
+  "dashboard_health_show": {
+    "message": "Zeigen, welche"
+  },
+  "dashboard_health_showClosed": {
+    "message": "Zeigen oder einzelne wieder öffnen"
+  },
+  "dashboard_health_hideList": {
+    "message": "Liste ausblenden"
+  },
+  "dashboard_health_isOnNow": {
+    "message": "Regel ist aktiv"
+  },
+  "dashboard_health_isOn": {
+    "message": "Diese Regel ist schon aktiv."
+  },
+  "dashboard_health_undoClosed": {
+    "message": "„Rückgängig“ öffnet sie wieder und deaktiviert die Regel. Was die Regel später schließt, steht 30 Tage unter „Geschlossene Tabs“."
+  },
+  "dashboard_health_undoSnoozed": {
+    "message": "„Rückgängig“ öffnet sie wieder und deaktiviert die Regel."
+  },
+  "dashboard_health_undoGrouped": {
+    "message": "„Rückgängig“ bringt jeden Tab dorthin zurück, wo er war, und deaktiviert die Regel."
+  },
+  "dashboard_health_undoRule": {
+    "message": "„Rückgängig“ deaktiviert die Regel."
+  },
+  "dashboard_health_nothingYet": {
+    "message": "Es gab noch nichts zu tun."
+  },
+  "dashboard_health_stay": {
+    "message": "Soll es so bleiben? Die Regel ist noch nicht aktiv."
+  },
+  "dashboard_health_changeRule": {
+    "message": "In der Regel-Engine ändern"
+  },
+  "dashboard_health_openAgainRule": {
+    "message": "Wieder offen. Die Regel lässt ihn in Ruhe"
+  },
+  "dashboard_health_lastUsed": {
+    "message": "zuletzt benutzt: $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_openedApp": {
+    "message": "hat die App geöffnet"
+  },
+  "dashboard_health_fewer": {
+    "message": "Weniger Tabs"
+  },
+  "dashboard_health_more": {
+    "message": "Mehr Tabs"
+  },
+  "dashboard_health_failed": {
+    "message": "Das hat nicht geklappt: $error$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_health_loadFailed": {
+    "message": "Die Vorschläge konnten nicht geladen werden"
+  },
+  "dashboard_health_week": {
+    "message": "Was Ihre Regeln diese Woche getan haben"
+  },
+  "dashboard_health_manageRules": {
+    "message": "Regeln verwalten"
+  },
+  "dashboard_health_reopen": {
+    "message": "Wieder öffnen …"
+  },
+  "dashboard_health_numbers": {
+    "message": "Ihre Tabs in Zahlen"
+  },
+  "dashboard_health_privacy": {
+    "message": "Alles bleibt auf diesem Computer. Kein Konto, kein Tracking."
+  },
   "dashboard_history_today": {
     "message": "Heute"
   },
@@ -5698,6 +5957,14 @@
   },
   "dashboard_closed_byRule": {
     "message": "Regel: $rule$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "dashboard_closed_byReport": {
+    "message": "Tab-Check, nur einmal: $rule$",
     "placeholders": {
       "rule": {
         "content": "$1"
@@ -6280,6 +6547,12 @@
   "dashboard_rules_subject_lastAccess": {
     "message": "Zuletzt aufgerufen"
   },
+  "dashboard_rules_subject_lastSound": {
+    "message": "Letzter Ton"
+  },
+  "dashboard_rules_subject_meeting": {
+    "message": "Meeting-Seite"
+  },
   "dashboard_rules_subject_pinned": {
     "message": "Angeheftet"
   },
@@ -6418,6 +6691,12 @@
   "dashboard_rules_origin_bookmark": {
     "message": "Aus Lesezeichen"
   },
+  "dashboard_rules_meeting_app": {
+    "message": "hat die App geöffnet"
+  },
+  "dashboard_rules_meeting_browser": {
+    "message": "ein Anruf im Browser"
+  },
   "dashboard_rules_category_social": {
     "message": "Soziale Medien"
   },
@@ -6484,6 +6763,9 @@
   "dashboard_rules_category_test": {
     "message": "Test"
   },
+  "dashboard_rules_category_ai": {
+    "message": "KI-Assistenten"
+  },
   "dashboard_rules_action_close": {
     "message": "Tabs schließen"
   },
@@ -6549,6 +6831,9 @@
       }
     }
   },
+  "dashboard_rules_actionUntilWeekend": {
+    "message": "bis Samstag, 9 Uhr"
+  },
   "dashboard_rules_confirmDelete": {
     "message": "Möchten Sie diese Regel wirklich löschen?"
   },
@@ -6557,6 +6842,100 @@
   },
   "dashboard_rules_templateAdded": {
     "message": "Vorlage hinzugefügt, aber noch deaktiviert. Prüfen Sie, was sie tut, und aktivieren Sie sie dann."
+  },
+  "ruleTemplate_duplicates_name": {
+    "message": "Doppelte Tabs schließen"
+  },
+  "ruleTemplate_duplicates_text": {
+    "message": "Doppelte Tabs in allen Fenstern schließen und den ältesten behalten"
+  },
+  "ruleTemplate_windowDuplicates_name": {
+    "message": "Doppelte Tabs im selben Fenster schließen"
+  },
+  "ruleTemplate_windowDuplicates_text": {
+    "message": "Wenn eine Seite im selben Fenster noch einmal geöffnet wird, den älteren Tab schließen. Kopien in anderen Fenstern bleiben"
+  },
+  "ruleTemplate_tabLimit_name": {
+    "message": "Höchstens $count$ Tabs behalten",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_tabLimit_text": {
+    "message": "Bei mehr als $count$ Tabs die schließen, die am längsten nicht benutzt wurden",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ruleTemplate_meetings_name": {
+    "message": "Übrig gebliebene Meeting-Seiten schließen"
+  },
+  "ruleTemplate_meetings_text": {
+    "message": "Seiten von Google Meet, Zoom und Teams schließen, die die App geöffnet haben. Anrufe im Browser bleiben, bis der Tab 2 Stunden still und unbenutzt war"
+  },
+  "ruleTemplate_oldAiChats_name": {
+    "message": "Alte KI-Chats schließen"
+  },
+  "ruleTemplate_oldAiChats_text": {
+    "message": "Chats mit KI-Assistenten schließen, die eine Woche nicht benutzt wurden"
+  },
+  "ruleTemplate_social_name": {
+    "message": "Unbenutzte Social-Media-Tabs schließen"
+  },
+  "ruleTemplate_social_text": {
+    "message": "Social-Media-Tabs schließen, die Sie 60 Minuten nicht angesehen haben"
+  },
+  "ruleTemplate_chromePages_name": {
+    "message": "Unbenutzte Chrome-Seiten aufräumen"
+  },
+  "ruleTemplate_chromePages_text": {
+    "message": "Interne Chrome-Seiten schließen, die Sie 30 Minuten nicht angesehen haben"
+  },
+  "ruleTemplate_domainGroups_name": {
+    "message": "Tabs nach Domain gruppieren"
+  },
+  "ruleTemplate_domainGroups_text": {
+    "message": "Tabs derselben Domain gruppieren, wenn es 3 oder mehr sind"
+  },
+  "ruleTemplate_aiGroup_name": {
+    "message": "KI-Chats zusammen gruppieren"
+  },
+  "ruleTemplate_aiGroup_text": {
+    "message": "Alle Tabs von KI-Assistenten in eine Tab-Gruppe legen"
+  },
+  "ruleTemplate_shoppingGroup_name": {
+    "message": "Shopping-Tabs zusammen gruppieren"
+  },
+  "ruleTemplate_shoppingGroup_text": {
+    "message": "Alle Shopping-Seiten in eine Tab-Gruppe legen"
+  },
+  "ruleTemplate_articlesWeekend_name": {
+    "message": "Ungelesene Artikel bis zum Wochenende schlummern"
+  },
+  "ruleTemplate_articlesWeekend_text": {
+    "message": "Artikel schlummern, die Sie eine Woche nicht gelesen haben. Sie kommen am Samstag um 9 Uhr zurück"
+  },
+  "ruleTemplate_articles_name": {
+    "message": "Unbenutzte Artikel schlummern"
+  },
+  "ruleTemplate_articles_text": {
+    "message": "Artikel schlummern, die Sie 30 Minuten nicht angesehen haben"
+  },
+  "ruleTemplate_unused_name": {
+    "message": "Unbenutzte Tabs aussetzen"
+  },
+  "ruleTemplate_unused_text": {
+    "message": "Tabs nach einem Tag ohne Benutzung aussetzen, um Speicher freizugeben. Sie laden neu, wenn Sie sie öffnen"
+  },
+  "ruleTemplate_video_name": {
+    "message": "Speicherintensive Video-Tabs aussetzen"
+  },
+  "ruleTemplate_video_text": {
+    "message": "Videostreaming-Tabs nach 30 Minuten ohne Benutzung aussetzen"
   },
   "dashboard_rules_deleted": {
     "message": "Regel gelöscht"
@@ -6643,6 +7022,9 @@
   },
   "dashboard_rules_paramSnoozeFor": {
     "message": "Schlummern für:"
+  },
+  "dashboard_rules_paramSnooze": {
+    "message": "Schlummern:"
   },
   "dashboard_rules_paramUnitMinutes": {
     "message": "Minuten"
