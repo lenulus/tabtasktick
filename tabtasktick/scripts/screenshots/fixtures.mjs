@@ -17,7 +17,7 @@
  *  - tasks[]:    { summary, status, priority, notes }
  *                status ∈ open|active|fixed|abandoned (the four Kanban columns)
  *                priority ∈ low|medium|high (urgent also valid)
- *  - rule:       { name } (full rule object built in capture.mjs)
+ *  - headlines:  one for each picture, up to about 45 characters
  */
 
 export const CONTENT = {
@@ -109,9 +109,15 @@ export const CONTENT = {
         notes: 'Cut from scope this quarter — revisit for the Q4 push.',
       },
     ],
-    rule: {
-      name: 'Group tabs by domain',
-      description: 'When 2+ tabs share a domain, auto-group them so the strip stays tidy.',
+    headlines: {
+      health: 'See what can go, then let a rule handle it',
+      rules: 'Rules tidy up for you, and say what they did',
+      tabLimit: 'Too many tabs? Close the ones you forgot',
+      closed: 'Closed by mistake? Reopen it within 30 days',
+      popup: 'The whole cleanup, one click away',
+      tasks: 'Turn tabs into tasks',
+      collections: 'Save a window, open it again later',
+      snooze: 'Not now? Snooze it until tomorrow',
     },
   },
 
@@ -203,10 +209,6 @@ export const CONTENT = {
         notes: 'Dieses Quartal aus dem Umfang gestrichen — für den Q4-Push erneut prüfen.',
       },
     ],
-    rule: {
-      name: 'Tabs nach Domain gruppieren',
-      description: 'Bei 2+ Tabs derselben Domain automatisch gruppieren, damit die Leiste aufgeräumt bleibt.',
-    },
   },
 
   es: {
@@ -297,10 +299,6 @@ export const CONTENT = {
         notes: 'Fuera del alcance este trimestre — retomar para el impulso de Q4.',
       },
     ],
-    rule: {
-      name: 'Agrupar pestañas por dominio',
-      description: 'Cuando 2+ pestañas comparten dominio, agruparlas automáticamente para mantener la barra ordenada.',
-    },
   },
 
   fr: {
@@ -391,10 +389,6 @@ export const CONTENT = {
         notes: 'Retiré du périmètre ce trimestre — à revoir pour la poussée du T4.',
       },
     ],
-    rule: {
-      name: 'Grouper les onglets par domaine',
-      description: 'Quand 2 onglets ou plus partagent un domaine, les grouper automatiquement pour garder la barre nette.',
-    },
   },
 
   ja: {
@@ -485,10 +479,6 @@ export const CONTENT = {
         notes: '今四半期はスコープ外に — Q4 の施策で再検討。',
       },
     ],
-    rule: {
-      name: 'タブをドメインごとにグループ化',
-      description: '同じドメインのタブが2つ以上あれば自動でグループ化し、タブバーを整然と保ちます。',
-    },
   },
 
   ko: {
@@ -579,10 +569,6 @@ export const CONTENT = {
         notes: '이번 분기 범위에서 제외 — Q4 푸시 때 재검토.',
       },
     ],
-    rule: {
-      name: '도메인별로 탭 그룹화',
-      description: '같은 도메인의 탭이 2개 이상이면 자동으로 그룹화하여 탭 바를 깔끔하게 유지합니다.',
-    },
   },
 
   pt_BR: {
@@ -673,16 +659,37 @@ export const CONTENT = {
         notes: 'Fora do escopo neste trimestre — revisitar no push do Q4.',
       },
     ],
-    rule: {
-      name: 'Agrupar abas por domínio',
-      description: 'Quando 2+ abas compartilham um domínio, agrupá-las automaticamente para manter a barra organizada.',
-    },
   },
 };
 
 export const LOCALES = ['de', 'en', 'es', 'fr', 'ja', 'ko', 'pt_BR'];
 
-/** Returns curated content for a locale, falling back to English. */
+/** What the rules did in the last days, and what they closed. `ruleId` is the ID of the template */
+const HISTORY = {
+  snoozed: ['https://dev.to/lee/small-tools', 'https://www.youtube.com/watch?v=bread', 'https://www.amazon.com/dp/B03'],
+  results: [
+    { daysAgo: 0, ruleId: 'sample_2', counts: { 'close-duplicates': 4 } },
+    { daysAgo: 0, ruleId: 'close_meetings', counts: { close: 2 } },
+    { daysAgo: 0, ruleId: 'limit_tabs', counts: { close: 3 } },
+    { daysAgo: 1, ruleId: 'sample_2', counts: { 'close-duplicates': 9 } },
+    { daysAgo: 1, ruleId: 'limit_tabs', counts: { close: 8 } },
+    { daysAgo: 2, ruleId: 'close_meetings', counts: { close: 5 } },
+    { daysAgo: 3, ruleId: 'sample_2', counts: { 'close-duplicates': 11 } },
+    { daysAgo: 3, ruleId: 'sample_3', counts: { group: 52 } }
+  ],
+  closedTabs: [
+    { ruleId: 'close_meetings', minutesAgo: 6, unusedMinutes: 34, url: 'https://us02web.zoom.us/j/83945612345#success', title: 'Launch Meeting - Zoom' },
+    { ruleId: 'close_meetings', minutesAgo: 6, unusedMinutes: 95, url: 'https://us02web.zoom.us/j/81122334455#success', title: 'Launch Meeting - Zoom' },
+    { ruleId: 'limit_tabs', minutesAgo: 18, unusedMinutes: 20 * 1440, url: 'https://gemini.google.com/app/dinner', title: 'Dinner ideas' },
+    { ruleId: 'limit_tabs', minutesAgo: 18, unusedMinutes: 15 * 1440, url: 'https://gardening.substack.com/p/tomatoes', title: 'Tomatoes on a balcony' },
+    { ruleId: 'limit_tabs', minutesAgo: 18, unusedMinutes: 14 * 1440, url: 'https://medium.com/@jonas/one-database', title: 'Moving to one database' },
+    { ruleId: 'sample_2', minutesAgo: 42, unusedMinutes: 70, url: 'https://github.com/acme/app/pull/482', title: 'Pricing page redesign by sam · Pull Request #482' },
+    { ruleId: 'sample_2', minutesAgo: 42, unusedMinutes: 130, url: 'https://docs.google.com/document/d/launch-plan/edit', title: 'Launch plan' },
+    { ruleId: 'sample_2', minutesAgo: 42, unusedMinutes: 260, url: 'https://www.amazon.com/dp/B01', title: 'Desk lamp' }
+  ]
+};
+
+/** Returns the example content for a language, with what is missing in English. */
 export function getContent(locale) {
-  return CONTENT[locale] || CONTENT.en;
+  return { ...CONTENT.en, ...CONTENT[locale], history: HISTORY };
 }

@@ -1,127 +1,110 @@
-# TabTaskTick — Chrome Web Store Listing (V2)
+# Chrome Web Store: text and pictures for 1.5.0
 
-> Draft rewrite based on the 6-Month GTM plan (sections A & C). The goal is ASO:
-> get the two highest-volume keywords ("tab manager", "task") into the title,
-> lead each feature with the user's *problem*, and make the local-first / open-source
-> wedge explicit. Compare against `WEBSTORE_DESCRIPTION.md` (V1) before publishing.
+The store shows plain text, without headings, bold text or tables. The blocks below can be pasted as they are.
 
----
+The translations ([de](./WEBSTORE_DESCRIPTION-V2-de.md), [es](./WEBSTORE_DESCRIPTION-V2-es.md), [fr](./WEBSTORE_DESCRIPTION-V2-fr.md), [ja](./WEBSTORE_DESCRIPTION-V2-ja.md), [ko](./WEBSTORE_DESCRIPTION-V2-ko.md), [pt_BR](./WEBSTORE_DESCRIPTION-V2-pt_BR.md)) still have the text for 1.4.13.
 
-## Listing metadata
+## Title
 
-**Title** (≤ ~45 chars displayed):
-```
+Comes from `appName` in `_locales/*/messages.json`.
+
+```text
 TabTaskTick: Tab & Task Manager
 ```
 
-(Dropped "— Kanban" from the original V2 draft — overflowed in the OS context menu.)
+## Short description
 
-A/B variants to test if the dashboard allows multiple updates:
-- `TabTaskTick — Tab Manager, To-Do & Snooze`
-- `TabTaskTick: Tabs + Tasks for Power Users`
+Comes from `appDesc` in `_locales/*/messages.json`. Chrome allows 132 characters.
 
-**Short description** (≤ 132 chars):
+```text
+Tab manager with rules: close duplicates and forgotten tabs, group and snooze the rest, reopen what you miss. Local, no account.
 ```
-Tab manager with built-in to-dos, Kanban, auto-grouping, and snooze. Local-only, no account, no tracking. Built for GTD.
-```
-
-**Category:** Test **Workflow & Planning** (where Todoist and TasksBoard sit, more
-conversion-ready) against the current **Tools**.
-
-**Assets still required** (produce separately, not in this doc):
-- 5 screenshots (1280×800) with overlay headlines — Kanban view, populated Collection, a configured auto-grouping rule, the snooze dialog, the Dashboard stats.
-- 1 marquee promo image (1400×560) — required for Featured-badge eligibility. Suggested line: "Tabs + Tasks. Local-first. Open source."
-- 30-second demo GIF — Kanban + a tab being snoozed + a Collection being restored.
-
----
 
 ## Long description
 
-**Stop tab hoarding. Start working with confidence.**
+```text
+Too many tabs? TabTaskTick shows you what can go, and its rules keep it that way.
 
-TabTaskTick is a tab manager with a to-do list built in. Save entire windows, attach tasks and notes to the tabs you're actually working on, snooze what you don't need yet, and let rules keep the clutter down — all stored locally in your browser. No account. No cloud. No tracking.
+Open it and see what has piled up: the same page three times, leftover meeting pages, AI chats from last week, articles you never got to. For each of them you can look at the tabs it means. Then clean up just this once, or turn on the rule and let it happen by itself. Changed your mind? Undo brings the tabs back.
 
-### Who it's for
+Everything stays on your computer. No account, no tracking, free and open source.
 
-*   **Researchers** juggling 100+ tabs who can't afford to lose a source.
-*   **Developers** context-switching across projects all day.
-*   **GTD practitioners** who keep a real weekly review.
 
----
+RULES THAT TIDY UP FOR YOU
 
-### 📁 Closing a window shouldn't mean losing the work inside it.
-**Collections** save an entire window — URLs, notes, and tasks — as one named workspace.
-*   **One-click restore** brings a whole project back exactly as you left it.
-*   **Context preserved**, not just bookmarks: the notes and tasks come back too.
-*   **Shareable** — export a Collection to hand a colleague your research pack.
-*   Close windows freely. Everything is safe in your local database.
+• Close duplicates, in each window or everywhere. The same page can stay open in two windows if you want it there.
+• Keep at most 100 tabs, or any other number. When there are more, only as many as needed are closed, starting with those you have not used for longest.
+• Close the pages that Google Meet, Zoom and Teams leave behind after a call.
+• Close AI chats that you have not opened for a week. The chats themselves stay in your account.
+• Close videos and other media a day after you stopped using them.
+• Group tabs by website.
+• Snooze unread articles until the weekend.
+• Suspend tabs that you have not used for a day, to free memory.
 
-### ✓ You've been using tabs as a to-do list. They're terrible at it.
-**Tasks & Notes** let you attach real to-dos and context to a tab or a whole Collection — so three weeks later you still know *why* you kept it.
-*   **Kanban board** in the dashboard to see everything in flight.
-*   Your to-dos live where the work lives, with the URL still attached.
+Start with one of 15 ready-made rules, or build your own from 20 conditions: website, category, age, last use, last sound, tab group and more. Test a rule before you turn it on, and see which tabs it would change.
 
-### 🤖 Your browser shouldn't need babysitting.
-The **Rules Engine** keeps things tidy automatically.
-*   **Auto-grouping** by domain or custom criteria.
-*   **De-duplication** — find and close duplicate tabs, globally or per-window.
-*   **Smart snoozing** — make a tab or a whole window disappear now and return later ("snooze until tomorrow morning").
-*   **Memory suspension** of inactive tabs to keep Chrome fast.
 
-### 📊 200 tabs across 5 windows? See it all at once.
-The **Dashboard** gives you the bird's-eye view.
-*   Overview stats, top domains, and a log of what you and your rules did last.
-*   Bulk actions — select, move, close, or group tabs across every window at once.
+YOU STAY IN CONTROL
 
-### 💾 Never lose a session again.
-*   Export your full session or a single window to **JSON, CSV, or Markdown**.
-*   **Scheduled backups** with a retention policy.
-*   Restore one window or everything from any backup file.
+• No rule runs until you turn it on.
+• New rules leave your pinned tabs and tab groups alone. You can change that for each rule.
+• Every tab that a rule closes is listed for 30 days, with the reason. Reopen it with one click, in its old window and tab group.
+• Each rule tells you what it did this week.
 
----
 
-### 🛡️ Why local-only matters
+ONE CLICK IN THE POPUP
 
-The most common complaint about cloud tab managers is "they made me create an account, and now my data is hostage." TabTaskTick is built the opposite way.
+Close duplicates, group tabs by website, snooze a tab or a whole window, suspend what you have not used for an hour, or save the window for later.
 
-| | **TabTaskTick** | Toby / Workona |
-|---|---|---|
-| Where your data lives | Your browser (local) | Their cloud |
-| Account required | No | Yes |
-| Works offline | Yes | Limited |
-| Tracking | None | Analytics |
-| Open source | Yes (MIT) | No |
-| Price | Free | Freemium / paywall |
 
-All data — Collections, Tasks, Rules, history — is stored locally in your browser (IndexedDB). We never send it anywhere.
+NOT NOW? SNOOZE IT
 
----
+Send a tab or a whole window away, and it comes back tomorrow morning, on Monday, or whenever you say.
 
-### ⌨️ Keyboard shortcuts
 
-Power users live here:
-*   **Ctrl/Cmd + Shift + S** — quick-snooze the current tab
-*   **Alt + Shift + G** — group all tabs by domain
-*   **Alt + Shift + D** — close duplicate tabs
+BACKUPS
 
-Remap any of them at `chrome://extensions/shortcuts`.
+Back up every hour, day or week, to your Downloads folder. Restore everything, only the tabs that are missing, or only your rules and settings, for example on another computer.
 
----
 
-### 🔓 Open source on GitHub
+ALSO INCLUDED
 
-TabTaskTick is MIT-licensed and fully open. Read the code, file an issue, or contribute:
-**https://github.com/lenulus/tabtasktick**
+• Collections: save a window with its tabs, groups and notes, and open it again later.
+• Tasks: a to-do list and a board, linked to the tabs you need for them.
+• A dashboard to search, sort, move and close tabs in all windows at once.
+• Light and dark mode, and seven languages.
 
----
 
-**Regain control of your browser today.**
+PRIVATE BY DESIGN
 
-*Version 1.4.13*
-*Open Source (MIT) | Local Storage | Privacy Focused*
+• Your data is stored in your browser and is never sent anywhere.
+• TabTaskTick sees the titles and addresses of your tabs, not what is on the pages.
+• Tabs that you open in Incognito are never put on the list of closed tabs.
 
----
 
-> **Translations:** see sibling files per locale:
-> [`-de`](./WEBSTORE_DESCRIPTION-V2-de.md) · [`-es`](./WEBSTORE_DESCRIPTION-V2-es.md) · [`-fr`](./WEBSTORE_DESCRIPTION-V2-fr.md) · [`-ja`](./WEBSTORE_DESCRIPTION-V2-ja.md) · [`-ko`](./WEBSTORE_DESCRIPTION-V2-ko.md) · [`-pt_BR`](./WEBSTORE_DESCRIPTION-V2-pt_BR.md).
-> All are AI-translated and should be proofread by a native speaker before publishing in the Chrome Web Store Developer Dashboard.
+KEYBOARD SHORTCUTS
+
+Ctrl+Shift+S (Mac: Cmd+Shift+S): snooze the current tab
+Alt+Shift+G: group tabs by website
+Alt+Shift+D: close duplicates
+You can change them at chrome://extensions/shortcuts
+
+
+OPEN SOURCE
+
+Read the code, report a problem or suggest something: https://github.com/lenulus/tabtasktick
+```
+
+## Pictures
+
+`npm run screenshots -- --locale=en` in `tabtasktick/` makes them in `tabtasktick/screenshots/en/`, 1280 x 800 pixels. The store shows five at most. See [the README of the script](./tabtasktick/scripts/screenshots/README.md).
+
+| File | Headline |
+|---|---|
+| `01-tab-health.png` | See what can go, then let a rule handle it |
+| `02-rules.png` | Rules tidy up for you, and say what they did |
+| `03-tab-limit.png` | Too many tabs? Close the ones you forgot |
+| `04-closed-tabs.png` | Closed by mistake? Reopen it within 30 days |
+| `05-popup.png` | The whole cleanup, one click away |
+
+There are three more to choose from: `06-tasks.png`, `07-collection.png` and `08-snooze.png`.

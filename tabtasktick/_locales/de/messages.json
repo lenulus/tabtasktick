@@ -3,7 +3,7 @@
     "message": "TabTaskTick: Tab- & Aufgabenmanager"
   },
   "appDesc": {
-    "message": "Tab-Manager mit integrierten Aufgaben, Kanban, automatischer Gruppierung und Schlummerfunktion. Nur lokal, kein Konto, kein Tracking. Für GTD entwickelt."
+    "message": "Tab-Manager mit Regeln: Duplikate und vergessene Tabs schließen, den Rest gruppieren oder schlummern. Nur lokal, ohne Konto."
   },
   "cmd_quickSnooze": {
     "message": "Aktuellen Tab schnell zurückstellen"

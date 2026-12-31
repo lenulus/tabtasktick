@@ -28,7 +28,8 @@ export function openDialog(element, onDismiss) {
 
   openDialogs.push({ element, onDismiss, previousFocus: document.activeElement });
   const focusable = getFocusable(element);
-  (focusable.find(item => !item.matches('.close-btn, .modal-close')) || focusable[0])?.focus();
+  const first = focusable.find(item => !item.matches('.close-btn, .modal-close')) || focusable[0];
+  first?.focus({ preventScroll: true }); // It can be the button below a long text, which starts at the top
 }
 
 /** Hides a dialog and gives the focus back to where it was */

@@ -19,7 +19,7 @@
  */
 export async function seedIndexedDB(seedPage, content) {
   return seedPage.evaluate(async (data) => {
-    const { clearAllData, withTransaction, putInStore } = await import('./services/utils/db.js');
+    const { clearAllData } = await import('./services/utils/db.js');
     await clearAllData();
 
     const CollectionService = await import('./services/execution/CollectionService.js');
@@ -35,16 +35,6 @@ export async function seedIndexedDB(seedPage, content) {
       color: data.collection.color,
       tags: data.collection.tags || [],
     });
-
-    // The collection-details modal formats `collection.createdAt` (top-level),
-    // but createCollection only stores it under `metadata.createdAt` — so the
-    // modal shows "Created: Unknown". Mirror the timestamp to the top-level
-    // field the modal reads. This is a seed-side data fix (no product change):
-    // we just add the field the UI looks for to the stored record.
-    collection.createdAt = collection.metadata.createdAt;
-    await withTransaction('collections', 'readwrite', (tx) =>
-      putInStore(tx.objectStore('collections'), collection)
-    );
 
     // Folder
     const folder = await FolderService.createFolder({
@@ -93,134 +83,109 @@ export async function seedIndexedDB(seedPage, content) {
 }
 
 /**
- * Seeds one auto-grouping rule via the background message handler (keeps the
- * SW in-memory rules state in sync — a raw storage.local.set would desync).
+ * Leaves only the given tabs and the page that is used for seeding open, in three windows, and makes
+ * them look unused for as long as they say.
  *
- * @param {import('@playwright/test').Page} seedPage
- * @param {object} ruleContent  { name, description }
+ * @param {object} options
+ * @param {import('@playwright/test').Page} options.page  an extension page
+ * @param {import('@playwright/test').Worker} options.serviceWorker
+ * @param {string} options.extId
+ * @param {{window: number, url: string, unusedFor: number}[]} options.tabs
+ * @returns {Promise<number>} how many tabs are open
  */
-export async function seedRule(seedPage, ruleContent) {
-  return seedPage.evaluate(async (rc) => {
-    // Shape mirrors what the dashboard rules view renders (rules.js sample_3):
-    // when.all[] items are {subject, operator, value}; then[] items are
-    // {type, group_by}. The engine-DSL {gte:[...]}/{action:...} shape used by
-    // test-mode rule-builder is NOT parsed by the dashboard card.
-    const rule = {
-      name: rc.name,
-      description: rc.description,
-      enabled: true,
-      when: { all: [{ subject: 'domainCount', operator: 'gte', value: 3 }] },
-      then: [{ type: 'group', group_by: 'domain' }],
-      trigger: { type: 'immediate' },
-      priority: 1,
-    };
-    return new Promise((resolve, reject) => {
-      try {
-        chrome.runtime.sendMessage({ action: 'addRule', rule }, (response) => {
-          if (chrome.runtime.lastError) {
-            reject(new Error(chrome.runtime.lastError.message));
-          } else {
-            resolve(response);
-          }
-        });
-      } catch (err) {
-        reject(err);
+export async function openTabs({ page, serviceWorker, extId, tabs }) {
+  const ages = await page.evaluate(async ({ tabs, extId }) => {
+    const here = await chrome.tabs.getCurrent();
+    const others = (await chrome.tabs.query({})).filter(tab => tab.id !== here.id);
+    await chrome.tabs.remove(others.map(tab => tab.id));
+
+    const ages = {};
+    const windowIds = [here.windowId];
+    for (const { window, url, unusedFor } of tabs) {
+      if (windowIds[window] === undefined) {
+        // Its active tab is in use, so it is one that no rule is about
+        windowIds[window] = (await chrome.windows.create({ focused: false, url: `chrome-extension://${extId}/test-page.html` })).id;
       }
-    });
-  }, ruleContent);
-}
-
-/**
- * Opens `count` lightweight real tabs via data: URLs, driven from the service
- * worker so they are real browser tabs counted by chrome.tabs.query.
- *
- * Returns the new total tab count.
- *
- * @param {import('@playwright/test').Worker} serviceWorker
- * @param {number} count  how many data: tabs to create
- */
-export async function openDataTabs(serviceWorker, count) {
-  return serviceWorker.evaluate(async (n) => {
-    const titles = [
-      'Docs', 'Inbox', 'Calendar', 'Jira', 'Slack', 'GitHub', 'Figma',
-      'Notion', 'Drive', 'Analytics', 'Sentry', 'Linear', 'Confluence',
-      'Stack Overflow', 'MDN', 'Pull Request', 'Design Review', 'Roadmap',
-    ];
-    for (let i = 0; i < n; i++) {
-      const title = titles[i % titles.length] + ' ' + (Math.floor(i / titles.length) + 1);
-      const url = 'data:text/html,' + encodeURIComponent(
-        `<title>${title}</title><body style="font-family:sans-serif;padding:2rem;color:#444">${title}</body>`
-      );
-      await chrome.tabs.create({ url, active: false });
+      const tab = await chrome.tabs.create({ windowId: windowIds[window], url, active: false });
+      ages[tab.id] = unusedFor;
     }
-    const all = await chrome.tabs.query({});
-    return all.length;
-  }, count);
+    return ages;
+  }, { tabs, extId });
+
+  // Chrome says that all of them were just opened
+  await serviceWorker.evaluate((ages) => {
+    const query = chrome.tabs.query.bind(chrome.tabs);
+    const now = Date.now();
+    chrome.tabs.query = async options => (await query(options)).map(tab => (
+      tab.id in ages ? { ...tab, lastAccessed: now - ages[tab.id] } : tab
+    ));
+  }, ages);
+
+  await page.waitForFunction(async () => (await chrome.tabs.query({})).every(tab => tab.status === 'complete'));
+  return page.evaluate(async () => (await chrome.tabs.query({})).length);
 }
 
 /**
- * Opens `count` tabs across a rotating set of well-known https domains with
- * varied paths, so the Overview's "Top Domains" donut shows believable real
- * domain names (extractDomain reads tab.url directly from chrome.tabs.query —
- * no page load needed). Tabs are created fire-and-forget: chrome.tabs.create
- * resolves on tab *creation* (the URL/hostname is known immediately), not on
- * page load, so pages never need to finish loading for the stat to be correct.
+ * Adds rules from their templates, switched off: they must not change the tabs yet.
  *
- * Returns the new total tab count.
- *
- * @param {import('@playwright/test').Worker} serviceWorker
- * @param {number} count  how many real-domain tabs to create
+ * @param {import('@playwright/test').Page} page  an extension page
+ * @param {string[]} templateIds
  */
-export async function openRealTabs(serviceWorker, count) {
-  return serviceWorker.evaluate(async (n) => {
-    // ~12 well-known domains with varied paths. Rotating across them gives the
-    // Top Domains donut a realistic spread of real hostnames.
-    const urls = [
-      'https://github.com/acme/launch-site/pull/482',
-      'https://stackoverflow.com/questions/12345678/async-await-ordering',
-      'https://www.figma.com/file/abc123/Launch-Hero-Mockups',
-      'https://www.notion.so/Press-Kit-and-Messaging-9f2',
-      'https://linear.app/acme/issue/ENG-204/onboarding-qa',
-      'https://www.google.com/search?q=mixpanel+funnel+setup',
-      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      'https://www.reddit.com/r/programming/comments/abc/launch',
-      'https://docs.google.com/document/d/launch-checklist/edit',
-      'https://news.ycombinator.com/item?id=39876543',
-      'https://en.wikipedia.org/wiki/Product_launch',
-      'https://www.amazon.com/dp/B09XYZ1234',
-    ];
-    const paths = ['', '/', '#section', '?ref=ttt', '/page/2', '#top'];
-    for (let i = 0; i < n; i++) {
-      const base = urls[i % urls.length];
-      const suffix = paths[Math.floor(i / urls.length) % paths.length];
-      const url = base + (suffix && !base.includes(suffix) ? suffix : '');
-      // Fire-and-forget: do not await page load. create() resolves on creation;
-      // we still await it so the subsequent count query is deterministic.
-      await chrome.tabs.create({ url, active: false });
+export async function addTemplateRules(page, templateIds) {
+  await page.evaluate(async (ids) => {
+    const { getRuleTemplates } = await import('./services/utils/ruleTemplates.js');
+    const { sendMessage } = await import('./services/utils/messages.js');
+    for (const [index, id] of ids.entries()) {
+      const { id: originalSampleId, ...rule } = getRuleTemplates().find(template => template.id === id);
+      await sendMessage({ action: 'addRule', rule: { ...rule, id, originalSampleId, priority: index + 1 } });
     }
-    return (await chrome.tabs.query({})).length;
-  }, count);
+  }, templateIds);
 }
 
 /**
- * Ensures the total open tab count equals `target` by creating just enough
- * real-domain tabs to reach it (the overview stat counts EVERY open tab,
- * including the dashboard itself). Creates the difference; never overshoots.
+ * Turns the rules on and lets them tidy up, and then adds what they did during the last days.
  *
- * Tops up with `openRealTabs` (not `openDataTabs`) so the Top Domains donut
- * shows real hostnames. The few titled data: tabs from shot #4 persist but,
- * with ~190 real tabs across 12 domains, rank well below the top-5 donut.
- *
- * @param {import('@playwright/test').Worker} serviceWorker
- * @param {number} target  desired chrome.tabs.query({}) length
+ * @param {import('@playwright/test').Page} page  an extension page
+ * @param {object} content  one locale's entry from fixtures.CONTENT
  */
-export async function ensureTabCount(serviceWorker, target) {
-  const current = await serviceWorker.evaluate(async () => {
-    const all = await chrome.tabs.query({});
-    return all.length;
-  });
-  if (current < target) {
-    await openRealTabs(serviceWorker, target - current);
-  }
-  return serviceWorker.evaluate(async () => (await chrome.tabs.query({})).length);
+export async function runRules(page, content) {
+  await page.evaluate(async ({ results, closedTabs, snoozed }) => {
+    const { sendMessage } = await import('./services/utils/messages.js');
+    const { saveClosedTabs } = await import('./services/utils/storage-queries.js');
+
+    const toSnooze = (await chrome.tabs.query({})).filter(tab => snoozed.includes(tab.url));
+    await sendMessage({ action: 'snoozeTabs', tabIds: toSnooze.map(tab => tab.id), duration: 18 * 60 * 60 * 1000, reason: 'manual' });
+
+    const rules = await sendMessage({ action: 'getRules' });
+    await sendMessage({ action: 'patchRules', updates: rules.map(({ id }) => ({ id, enabled: true })) });
+    await sendMessage({ action: 'executeAllRules' });
+    // The pages that are opened for the pictures must not be too many tabs again
+    const unused = (await chrome.tabs.query({ active: false, url: 'https://en.wikipedia.org/*' })).slice(-6);
+    await chrome.tabs.remove(unused.map(tab => tab.id));
+    await new Promise(resolve => setTimeout(resolve, 4000)); // Rules also run after changes to tabs
+    await sendMessage({ action: 'clearClosedTabs' });
+
+    const getName = ruleId => rules.find(({ id }) => id === ruleId).name;
+    const getDay = (daysAgo) => {
+      const date = new Date();
+      date.setDate(date.getDate() - daysAgo);
+      return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+    };
+    const ruleResults = {};
+    for (const { daysAgo, ruleId, counts } of results) {
+      (ruleResults[getDay(daysAgo)] ??= {})[ruleId] = { name: getName(ruleId), counts };
+    }
+    await chrome.storage.local.set({ ruleResults });
+
+    const now = Date.now();
+    const minute = 60 * 1000;
+    await saveClosedTabs(closedTabs.map(({ url, title, ruleId, minutesAgo, unusedMinutes }, index) => {
+      const closedAt = now - minutesAgo * minute;
+      return {
+        id: `${closedAt}-${index}`, url, title, pinned: false, lastUsed: closedAt - unusedMinutes * minute,
+        windowId: 1, index, isWholeWindow: false, group: null, closedAt,
+        closedBy: { type: 'rule', ruleId, ruleName: getName(ruleId) }
+      };
+    }));
+  }, content.history);
 }

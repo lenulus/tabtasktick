@@ -162,6 +162,16 @@ test.describe('Collections', () => {
     await dashboard.fill('#searchCollections', '');
     await dashboard.locator('.collection-card', { hasText: 'Travel' }).locator('[data-action="view-details"]').click();
     await expect(dashboard.locator('#collectionDetailsModal')).toContainText(`${new Date().getFullYear()}`); // Created
+
+    // Its only button is below the text. A long text starts at the top anyway
+    await dashboard.click('#closeCollectionDetails');
+    await dashboard.setViewportSize({ width: 1000, height: 300 });
+    await dashboard.locator('.collection-card', { hasText: 'Travel' }).locator('[data-action="view-details"]').click();
+    await expect(dashboard.locator('#closeCollectionDetails')).toBeFocused();
+    const { scrollTop, isLong } = await dashboard.locator('#collectionDetailsModal .modal-content').evaluate(element => ({
+      scrollTop: element.scrollTop, isLong: element.scrollHeight > element.clientHeight
+    }));
+    expect({ scrollTop, isLong }).toEqual({ scrollTop: 0, isLong: true });
     await dashboard.close();
   });
 
