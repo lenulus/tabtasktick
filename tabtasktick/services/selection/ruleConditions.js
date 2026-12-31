@@ -46,6 +46,8 @@ export const CONDITION_SUBJECTS = {
   pinned: { type: 'boolean', read: tab => Boolean(tab.pinned) },
   // How long the tab has been silent. A call that is going on is silent for seconds, not for hours
   last_sound: { type: 'duration', read: tab => tab.last_sound },
+  // How long it has played on its website, without short sounds such as those of new messages
+  time_playing: { type: 'duration', read: tab => tab.playedFor },
   audible: { type: 'boolean', read: tab => Boolean(tab.audible) },
   muted: { type: 'boolean', read: tab => Boolean(tab.mutedInfo?.muted) },
   group: { type: 'boolean', read: tab => isGrouped(tab) },

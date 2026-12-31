@@ -6,6 +6,7 @@ import { CONDITION_SUBJECTS, findConditionProblem, isGroup, simplifyConditions }
 import { parseDuration, splitDuration } from './utils/time.js';
 import {
   describeCondition, describeConditions, getCategoryLabel, getJunctionLabel, getMeetingPageKinds, getOperatorLabel, getOrigins,
+  getSubjectHint,
   getSubjectLabel
 } from '../services/utils/conditionFormatter.js';
 import { escapeHtml } from '../services/utils/html.js';
@@ -45,7 +46,7 @@ export class ConditionsBuilder {
     return Object.entries(CONDITION_SUBJECTS).map(([value, { type }]) => ({ value, type, label: getSubjectLabel(value) }));
   }
 
-  getOperatorsForType(type) {
+  getOperatorsFor({ value: subject, type }) {
     const operators = {
       string: ['eq', 'neq', 'contains', 'notContains', 'startsWith', 'endsWith', 'regex'],
       number: ['eq', 'neq', 'gt', 'lt', 'gte', 'lte'],
@@ -55,7 +56,7 @@ export class ConditionsBuilder {
       origin: ['eq', 'neq'],
       meeting: ['eq', 'neq']
     };
-    return (operators[type] || operators.string).map(value => ({ value, label: getOperatorLabel(value, type) }));
+    return (operators[type] || operators.string).map(value => ({ value, label: getOperatorLabel(value, subject) }));
   }
 
   init() {
@@ -139,7 +140,7 @@ export class ConditionsBuilder {
    */
   canEdit(condition) {
     const type = this.subjects.find(s => s.value === condition?.subject)?.type;
-    if (!type || !this.getOperatorsForType(type).some(op => op.value === condition.operator)) return false;
+    if (!type || !this.getOperatorsFor({ value: condition.subject, type }).some(op => op.value === condition.operator)) return false;
 
     const { value } = condition;
     if (value === undefined || value === null || value === '') return true;
@@ -173,7 +174,7 @@ export class ConditionsBuilder {
     row.className = 'condition-row';
     
     const subject = this.subjects.find(s => s.value === condition.subject) || this.subjects[0];
-    const operators = this.getOperatorsForType(subject.type);
+    const operators = this.getOperatorsFor(subject);
     
     row.innerHTML = `
       <label class="not-toggle" title="${escapeHtml(t('dashboard_rules_builder_notTitle'))}">
@@ -194,6 +195,7 @@ export class ConditionsBuilder {
         ${this.createValueInput(subject.type, condition.value)}
       </div>
       <button class="btn-icon remove-condition" title="${escapeHtml(t('dashboard_rules_builder_removeCondition'))}">×</button>
+      <p class="condition-hint">${escapeHtml(getSubjectHint(subject.value))}</p>
     `;
     
     return row;
@@ -387,7 +389,7 @@ export class ConditionsBuilder {
   handleSubjectChange(select) {
     const row = select.closest('.condition-row');
     const newType = select.selectedOptions[0].dataset.type;
-    const operators = this.getOperatorsForType(newType);
+    const operators = this.getOperatorsFor({ value: select.value, type: newType });
     
     // Update operators
     const operatorSelect = row.querySelector('.operator-select');
@@ -398,6 +400,7 @@ export class ConditionsBuilder {
     // Update value input
     const valueContainer = row.querySelector('.value-input-container');
     valueContainer.innerHTML = this.createValueInput(newType, null);
+    row.querySelector('.condition-hint').textContent = getSubjectHint(select.value);
     
     this.updatePreview();
     this.triggerChange();

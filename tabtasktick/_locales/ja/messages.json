@@ -5733,6 +5733,15 @@
   "dashboard_health_aiChatsNote": {
     "message": "保存されたチャットは各サイトのアカウントに残ります。"
   },
+  "dashboard_health_media_one": {
+    "message": "個の動画や音声のタブが1日使われていません"
+  },
+  "dashboard_health_media_other": {
+    "message": "個の動画や音声のタブが1日使われていません"
+  },
+  "dashboard_health_mediaNote": {
+    "message": "再生を止めた位置を覚えていないサイトもあります。"
+  },
   "dashboard_health_rule": {
     "message": "ルール:"
   },
@@ -6532,6 +6541,15 @@
   "dashboard_rules_subject_lastSound": {
     "message": "最後の音声"
   },
+  "dashboard_rules_subject_timePlaying": {
+    "message": "再生時間"
+  },
+  "dashboard_rules_hint_lastSound": {
+    "message": "タブが最後に音声を再生してからの時間です。一度も再生していないタブは、開いた時から数えます。"
+  },
+  "dashboard_rules_hint_timePlaying": {
+    "message": "このサイトでタブが音声を再生した合計時間です。新着メッセージの音など、10秒未満の音は数えません。"
+  },
   "dashboard_rules_subject_meeting": {
     "message": "会議のページ"
   },
@@ -6864,6 +6882,12 @@
   },
   "ruleTemplate_oldAiChats_text": {
     "message": "1週間使っていないAIアシスタントとのチャットを閉じます"
+  },
+  "ruleTemplate_media_name": {
+    "message": "メディアのタブを1日後に閉じる"
+  },
+  "ruleTemplate_media_text": {
+    "message": "動画など1分を超えて音声を再生したタブを、1日無音で使われていなければ閉じます"
   },
   "ruleTemplate_social_name": {
     "message": "使っていないSNSのタブを閉じる"

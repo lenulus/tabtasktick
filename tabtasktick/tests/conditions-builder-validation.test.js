@@ -30,7 +30,7 @@ test('every subject and operator in the editor is known to the engine', () => {
   expect(builder.subjects.map(s => s.value).sort()).toEqual(Object.keys(CONDITION_SUBJECTS).sort());
 
   for (const subject of builder.subjects) {
-    for (const operator of builder.getOperatorsForType(subject.type)) {
+    for (const operator of builder.getOperatorsFor(subject)) {
       const condition = { subject: subject.value, operator: operator.value, value: SAMPLE_VALUES[subject.type] };
       expect({ condition, problem: findConditionProblem(condition) }).toEqual({ condition, problem: null });
     }

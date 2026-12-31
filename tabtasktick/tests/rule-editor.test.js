@@ -143,6 +143,20 @@ test.each([
   expect((await edit(rule)).updates).toEqual({ updatedAt: expect.any(Number) });
 });
 
+test('conditions about sound say how they count', () => {
+  const when = { all: [{ subject: 'time_playing', operator: 'gt', value: '1m' }] };
+  openRuleModal({ id: 'r1', name: 'Rule', enabled: true, when, then: THEN, trigger: TRIGGER });
+  const hint = document.querySelector('.condition-hint');
+  expect(hint.textContent).toContain('do not count');
+  expect(document.querySelector('.operator-select').selectedOptions[0].textContent).toBe('greater than'); // Not "older than", as for the age
+
+  choose('.subject-select', 'last_sound');
+  expect(hint.textContent).toContain('from when it was opened');
+  expect(document.querySelector('.operator-select').selectedOptions[0].textContent).toBe('older than');
+  choose('.subject-select', 'url');
+  expect(hint.textContent).toBe('');
+});
+
 test('"Add Condition" adds one condition, however often the editor was opened', () => {
   for (let n = 0; n < 3; n++) {
     if (n > 0) closeRuleModal();

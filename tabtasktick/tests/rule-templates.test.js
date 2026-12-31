@@ -30,7 +30,7 @@ describe.each(getRuleTemplates().map(template => [template.id, template]))('temp
 
 test('installed templates are recognized by their IDs, which must not change', () => {
   expect(getRuleTemplates().map(({ id }) => id).sort()).toEqual([
-    'close_ai_chats', 'close_meetings', 'group_ai_chats', 'limit_tabs', 'sample_1', 'sample_2', 'sample_3', 'sample_4', 'sample_5',
+    'close_ai_chats', 'close_media', 'close_meetings', 'group_ai_chats', 'limit_tabs', 'sample_1', 'sample_2', 'sample_3', 'sample_4', 'sample_5',
     'sample_6', 'sample_7', 'sample_8', 'snooze_articles', 'suspend_unused'
   ]);
 });

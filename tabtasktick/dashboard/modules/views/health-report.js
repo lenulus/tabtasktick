@@ -27,6 +27,7 @@ const EFFECTS = {
     return unusedFor > MINUTE_MS ? [effect, t('dashboard_health_tabLimitNote', formatDuration(unusedFor))] : [effect];
   },
   aiChats: ({ tabs }) => [tPlural('dashboard_health_closesNow', tabs.length), t('dashboard_health_aiChatsNote')],
+  media: ({ tabs }) => [tPlural('dashboard_health_closesNow', tabs.length), t('dashboard_health_mediaNote')],
   articles: ({ tabs }) => [tPlural('dashboard_health_snoozesNow', tabs.length)],
   unused: ({ tabs }) => [tPlural('dashboard_health_suspendsNow', tabs.length)],
   groups: ({ tabs }) => [tPlural('dashboard_health_groupsNow', tabs.length)]

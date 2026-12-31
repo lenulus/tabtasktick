@@ -5972,6 +5972,18 @@
   "dashboard_health_aiChatsNote": {
     "message": "Los chats guardados siguen en tu cuenta de cada sitio web."
   },
+  "dashboard_health_media_one": {
+    "message": "pestaña con video o sonido lleva un día sin usarse"
+  },
+  "dashboard_health_media_many": {
+    "message": "pestañas con video o sonido llevan un día sin usarse"
+  },
+  "dashboard_health_media_other": {
+    "message": "pestañas con video o sonido llevan un día sin usarse"
+  },
+  "dashboard_health_mediaNote": {
+    "message": "No todos los sitios web recuerdan por dónde ibas."
+  },
   "dashboard_health_rule": {
     "message": "Regla:"
   },
@@ -6822,6 +6834,15 @@
   "dashboard_rules_subject_lastSound": {
     "message": "Último sonido"
   },
+  "dashboard_rules_subject_timePlaying": {
+    "message": "Tiempo de reproducción"
+  },
+  "dashboard_rules_hint_lastSound": {
+    "message": "Cuánto hace que la pestaña reprodujo sonido. Si nunca lo hizo, cuenta desde que se abrió."
+  },
+  "dashboard_rules_hint_timePlaying": {
+    "message": "Cuánto tiempo en total ha reproducido sonido la pestaña en este sitio web. Los sonidos de menos de 10 segundos, como los de mensajes nuevos, no cuentan."
+  },
   "dashboard_rules_subject_meeting": {
     "message": "Página de reunión"
   },
@@ -6973,7 +6994,7 @@
     "message": "Redes sociales"
   },
   "dashboard_rules_category_video": {
-    "message": "Streaming y vídeo"
+    "message": "Streaming y video"
   },
   "dashboard_rules_category_news": {
     "message": "Noticias y medios"
@@ -7155,6 +7176,12 @@
   "ruleTemplate_oldAiChats_text": {
     "message": "Cierra los chats con asistentes de IA tras una semana sin usarlos"
   },
+  "ruleTemplate_media_name": {
+    "message": "Cerrar pestañas multimedia tras un día"
+  },
+  "ruleTemplate_media_text": {
+    "message": "Cierra las pestañas que hayan reproducido sonido durante más de un minuto, como los videos, cuando lleven un día en silencio y sin usarse"
+  },
   "ruleTemplate_social_name": {
     "message": "Cerrar pestañas de redes sociales sin usar"
   },
@@ -7204,10 +7231,10 @@
     "message": "Suspende las pestañas tras un día sin usarse para liberar memoria. Se cargan de nuevo al abrirlas"
   },
   "ruleTemplate_video_name": {
-    "message": "Suspender pestañas de vídeo que usan mucha memoria"
+    "message": "Suspender pestañas de video que usan mucha memoria"
   },
   "ruleTemplate_video_text": {
-    "message": "Suspende las pestañas de vídeo tras 30 minutos sin usarse"
+    "message": "Suspende las pestañas de video tras 30 minutos sin usarse"
   },
   "dashboard_rules_deleted": {
     "message": "Regla eliminada"

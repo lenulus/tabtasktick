@@ -5733,6 +5733,15 @@
   "dashboard_health_aiChatsNote": {
     "message": "저장된 채팅은 각 웹사이트의 계정에 남아 있습니다."
   },
+  "dashboard_health_media_one": {
+    "message": "개 동영상·오디오 탭이 하루 동안 사용되지 않았습니다"
+  },
+  "dashboard_health_media_other": {
+    "message": "개 동영상·오디오 탭이 하루 동안 사용되지 않았습니다"
+  },
+  "dashboard_health_mediaNote": {
+    "message": "멈춘 위치를 기억하지 않는 웹사이트도 있습니다."
+  },
   "dashboard_health_rule": {
     "message": "규칙:"
   },
@@ -6532,6 +6541,15 @@
   "dashboard_rules_subject_lastSound": {
     "message": "마지막 소리"
   },
+  "dashboard_rules_subject_timePlaying": {
+    "message": "재생 시간"
+  },
+  "dashboard_rules_hint_lastSound": {
+    "message": "탭이 마지막으로 소리를 재생한 후 지난 시간입니다. 소리를 재생한 적이 없는 탭은 열린 때부터 셉니다."
+  },
+  "dashboard_rules_hint_timePlaying": {
+    "message": "이 웹사이트에서 탭이 소리를 재생한 총 시간입니다. 새 메시지 알림음처럼 10초 미만의 소리는 세지 않습니다."
+  },
   "dashboard_rules_subject_meeting": {
     "message": "회의 페이지"
   },
@@ -6864,6 +6882,12 @@
   },
   "ruleTemplate_oldAiChats_text": {
     "message": "일주일 동안 사용하지 않은 AI 어시스턴트 채팅을 닫습니다"
+  },
+  "ruleTemplate_media_name": {
+    "message": "하루 지난 미디어 탭 닫기"
+  },
+  "ruleTemplate_media_text": {
+    "message": "동영상처럼 1분 넘게 소리를 재생한 탭이 하루 동안 소리가 없고 사용되지 않으면 닫습니다"
   },
   "ruleTemplate_social_name": {
     "message": "사용하지 않는 소셜 미디어 탭 닫기"

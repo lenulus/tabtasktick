@@ -30,6 +30,7 @@ export function getSubjectLabel(subject) {
     last_access: t('dashboard_rules_subject_lastAccess'),
     pinned: t('dashboard_rules_subject_pinned'),
     last_sound: t('dashboard_rules_subject_lastSound'),
+    time_playing: t('dashboard_rules_subject_timePlaying'),
     audible: t('dashboard_rules_subject_audible'),
     muted: t('dashboard_rules_subject_muted'),
     group: t('dashboard_rules_subject_group'),
@@ -44,12 +45,22 @@ export function getSubjectLabel(subject) {
   return Object.hasOwn(labels, subject) ? labels[subject] : String(subject);
 }
 
+/** @returns {string} What there is to know about a condition subject that its name does not say, or '' */
+export function getSubjectHint(subject) {
+  const hints = {
+    last_sound: t('dashboard_rules_hint_lastSound'),
+    time_playing: t('dashboard_rules_hint_timePlaying')
+  };
+  return hints[subject] ?? '';
+}
+
 /**
  * @param {string} operator - Main name of an operator, such as 'gt'
- * @param {string} [type] - Type of the subject: "greater than" is "older than" for a duration
+ * @param {string} [subject] - Subject of the condition: "greater than" is "older than" for the age of a tab
  * @returns {string} The name of an operator. One that is not known stays as it is
  */
-export function getOperatorLabel(operator, type) {
+export function getOperatorLabel(operator, subject) {
+  const type = CONDITION_SUBJECTS[subject]?.type;
   const labels = {
     eq: t('dashboard_rules_op_eq'),
     neq: t('dashboard_rules_op_neq'),
@@ -67,7 +78,7 @@ export function getOperatorLabel(operator, type) {
     is: t('dashboard_rules_op_is'),
     isNot: t('dashboard_rules_op_isNot')
   };
-  if (type === 'duration') {
+  if (type === 'duration' && subject !== 'time_playing') { // Those say how long ago something was
     Object.assign(labels, { gt: t('dashboard_rules_op_olderThan'), lt: t('dashboard_rules_op_newerThan') });
   } else if (type === 'origin' || type === 'meeting') {
     Object.assign(labels, { eq: labels.is, neq: labels.isNot });
@@ -157,7 +168,7 @@ export function describeCondition(condition) {
   const { subject, operator, value, not } = condition;
   const type = CONDITION_SUBJECTS[subject]?.type;
   const description = t('dashboard_rules_condTriple', [
-    getSubjectLabel(subject), getOperatorLabel(operator, type), describeValue(value, type)
+    getSubjectLabel(subject), getOperatorLabel(operator, subject), describeValue(value, type)
   ]);
   return not ? t('dashboard_rules_condNot', description) : description;
 }

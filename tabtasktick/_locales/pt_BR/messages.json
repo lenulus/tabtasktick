@@ -6530,6 +6530,18 @@
   "dashboard_health_aiChatsNote": {
     "message": "Os chats salvos continuam na sua conta em cada site."
   },
+  "dashboard_health_media_one": {
+    "message": "aba com vídeo ou som não é usada há um dia"
+  },
+  "dashboard_health_media_many": {
+    "message": "abas com vídeo ou som não são usadas há um dia"
+  },
+  "dashboard_health_media_other": {
+    "message": "abas com vídeo ou som não são usadas há um dia"
+  },
+  "dashboard_health_mediaNote": {
+    "message": "Nem todo site lembra onde você parou."
+  },
   "dashboard_health_rule": {
     "message": "Regra:"
   },
@@ -7468,6 +7480,15 @@
   "dashboard_rules_subject_lastSound": {
     "message": "Último som"
   },
+  "dashboard_rules_subject_timePlaying": {
+    "message": "Tempo de reprodução"
+  },
+  "dashboard_rules_hint_lastSound": {
+    "message": "Há quanto tempo a aba tocou som. Uma aba que nunca tocou conta desde que foi aberta."
+  },
+  "dashboard_rules_hint_timePlaying": {
+    "message": "Quanto tempo no total a aba tocou som neste site. Sons com menos de 10 segundos, como os de mensagens novas, não contam."
+  },
   "dashboard_rules_subject_meeting": {
     "message": "Página de reunião"
   },
@@ -7800,6 +7821,12 @@
   },
   "ruleTemplate_oldAiChats_text": {
     "message": "Fecha chats com assistentes de IA após uma semana sem uso"
+  },
+  "ruleTemplate_media_name": {
+    "message": "Fechar abas de mídia após um dia"
+  },
+  "ruleTemplate_media_text": {
+    "message": "Fecha abas que tocaram som por mais de um minuto, como vídeos, após um dia em silêncio e sem uso"
   },
   "ruleTemplate_social_name": {
     "message": "Fechar abas de redes sociais sem uso"

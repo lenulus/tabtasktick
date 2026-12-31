@@ -5751,6 +5751,15 @@
   "dashboard_health_aiChatsNote": {
     "message": "Gespeicherte Chats bleiben in Ihrem Konto auf der jeweiligen Website."
   },
+  "dashboard_health_media_one": {
+    "message": "Tab mit Video oder Ton wurde einen Tag nicht benutzt"
+  },
+  "dashboard_health_media_other": {
+    "message": "Tabs mit Video oder Ton wurden einen Tag nicht benutzt"
+  },
+  "dashboard_health_mediaNote": {
+    "message": "Nicht jede Website merkt sich, wo Sie aufgehört haben."
+  },
   "dashboard_health_rule": {
     "message": "Regel:"
   },
@@ -6550,6 +6559,15 @@
   "dashboard_rules_subject_lastSound": {
     "message": "Letzter Ton"
   },
+  "dashboard_rules_subject_timePlaying": {
+    "message": "Spieldauer"
+  },
+  "dashboard_rules_hint_lastSound": {
+    "message": "Wie lange es her ist, dass der Tab Ton abgespielt hat. Ein Tab, der das nie getan hat, zählt ab dem Öffnen."
+  },
+  "dashboard_rules_hint_timePlaying": {
+    "message": "Wie lange der Tab auf dieser Website insgesamt Ton abgespielt hat. Töne unter 10 Sekunden, etwa die neuer Nachrichten, zählen nicht."
+  },
   "dashboard_rules_subject_meeting": {
     "message": "Meeting-Seite"
   },
@@ -6882,6 +6900,12 @@
   },
   "ruleTemplate_oldAiChats_text": {
     "message": "Chats mit KI-Assistenten schließen, die eine Woche nicht benutzt wurden"
+  },
+  "ruleTemplate_media_name": {
+    "message": "Medien-Tabs nach einem Tag schließen"
+  },
+  "ruleTemplate_media_text": {
+    "message": "Tabs schließen, die länger als eine Minute Ton abgespielt haben, etwa Videos, sobald sie einen Tag still und unbenutzt waren"
   },
   "ruleTemplate_social_name": {
     "message": "Unbenutzte Social-Media-Tabs schließen"

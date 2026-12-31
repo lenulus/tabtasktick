@@ -267,7 +267,7 @@ graph TB
 | **SuspensionService** | Execution | chrome.tabs | Rules engine, bulk actions |
 | **SnoozeService** | Execution | WindowService, windowCreation, chrome.tabs, chrome.alarms, chrome.storage | WindowService, ExportImportService, executeSnoozeOperations |
 | **groupTabs** | Execution | chrome.tabs, chrome.tabGroups, chrome.windows | Rules engine, bulk actions |
-| **TabTimeService** | Execution | chrome.tabs, chrome.storage | Background (rules), selectTabs, ExportImportService, DeduplicationOrchestrator, ClearDataService, dashboard (All Tabs) |
+| **TabTimeService** | Execution | domainUtils, chrome.tabs, chrome.storage | Background (rules), selectTabs, ExportImportService, DeduplicationOrchestrator, ClearDataService, dashboard (All Tabs) |
 | **ExportImportService** | Execution | windowCreation, SnoozeService, TabActionsService, TabTimeService, WindowService, ProgressiveSyncService, chrome.tabs, chrome.windows, chrome.downloads | ScheduledExportService |
 | **DeduplicationOrchestrator** | Execution | selectTabs, selectDuplicates, TabTimeService, chrome.tabs | WindowService, rules engine, background (popup, shortcut) |
 | **executeSnoozeOperations** | Orchestrator | WindowService, SnoozeService | Background handlers, UI |
@@ -528,7 +528,7 @@ These services have no dependencies on other services (only Chrome APIs):
 5. **detectSnoozeOperations** - Self-contained detection
 6. **SuspensionService** - Thin Chrome API wrapper
 7. **groupTabs** - Self-contained grouping logic
-8. **TabTimeService** - When each tab was opened and left
+8. **TabTimeService** - When each tab was opened and left, and how long it has played
 9. **closedTabGroups** - What the list of closed tabs looks like (pure utility)
 10. **tabLimitFormatter** - Tab limits of rules in words (pure utility)
 11. **meetingPages** - Pages of Google Meet, Zoom and Teams (pure utility)

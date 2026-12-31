@@ -91,6 +91,51 @@ test('a suspended tab keeps its age', async ({ testPage }) => {
   expect(await readCreationTimes(testPage)).toEqual(before);
 });
 
+test('how long a tab has played is known, also if the service worker was stopped meanwhile', async ({ context, testPage }) => {
+  /** Plays a real tone in a new tab, without waiting for its end */
+  async function play(path, ms) {
+    const page = await context.newPage();
+    await page.goto(website.base + path);
+    await page.mouse.click(100, 100); // Chrome lets a page play once the user has clicked on it
+    const end = page.evaluate(async duration => {
+      const audio = new window.AudioContext();
+      const tone = audio.createOscillator();
+      tone.connect(audio.destination);
+      tone.start();
+      await new Promise(resolve => setTimeout(resolve, duration));
+      await audio.close();
+    }, ms);
+    return { page, end };
+  }
+  /** Which pages of the website have played for more than so many seconds */
+  const findPlayed = async seconds => {
+    const when = { all: [{ subject: 'time_playing', operator: 'gt', value: `${seconds}s` }] };
+    const rule = { id: 'played', name: 'Played', enabled: true, when, then: [{ type: 'close' }], trigger: { type: 'manual' } };
+    const { affectedTabs } = await send(testPage, { action: 'previewRule', rule });
+    return affectedTabs.map(tab => tab.url.replace(website.base, ''));
+  };
+
+  const video = await play('/video', 12000);
+  const chat = await play('/chat', 1000);
+  await chat.end;
+  await testPage.waitForTimeout(1500);
+  // Something else makes the service worker store everything: it does so by itself after 20 seconds
+  await openTab(testPage, '/other');
+  await testPage.waitForTimeout(3000);
+  await stopWorker(testPage);
+  await video.end;
+
+  await expect.poll(() => findPlayed(11)).toEqual(['/video']);
+  await testPage.waitForTimeout(2500); // Chrome says a little later that it is silent
+  expect(await findPlayed(20)).toEqual([]);
+  expect(await findPlayed(1)).toEqual(['/video']); // The sound of the chat was too short
+
+  await video.page.goto(website.base.replace('127.0.0.1', 'localhost'));
+  await expect.poll(() => findPlayed(1)).toEqual([]); // Another website
+  await video.page.close();
+  await chat.page.close();
+});
+
 test.describe('after a restart of Chrome', () => {
   const EIGHT_DAYS = 8 * 24 * 60 * 60 * 1000;
 

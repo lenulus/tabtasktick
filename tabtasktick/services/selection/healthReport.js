@@ -31,6 +31,7 @@ const SUGGESTIONS = [
   { id: 'meetings', templateId: 'close_meetings' },
   { id: 'tabLimit', templateId: 'limit_tabs' },
   { id: 'aiChats', templateId: 'close_ai_chats' },
+  { id: 'media', templateId: 'close_media' },
   { id: 'articles', templateId: 'snooze_articles' },
   { id: 'unused', templateId: 'suspend_unused', minTabs: 10 },
   { id: 'groups', templateId: 'sample_3' }
