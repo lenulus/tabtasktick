@@ -1379,6 +1379,9 @@
   "options_about_desc": {
     "message": "タブ、コレクション、タスクを管理し、決まった作業はルールに任せられます。"
   },
+  "options_link_website": {
+    "message": "ウェブサイト"
+  },
   "options_link_github": {
     "message": "GitHub"
   },

@@ -599,6 +599,7 @@
   "options_openDashboard_btn": { "message": "Open Dashboard" },
   "options_version_loading": { "message": "Version loading..." },
   "options_about_desc": { "message": "Manage your tabs, collections and tasks, with rules that do the routine work for you." },
+  "options_link_website": { "message": "Website" },
   "options_link_github": { "message": "GitHub" },
   "options_link_reportIssue": { "message": "Report Issue" },
   "options_saved": { "message": "Settings saved successfully!" },

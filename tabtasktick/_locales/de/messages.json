@@ -1397,6 +1397,9 @@
   "options_about_desc": {
     "message": "Verwalten Sie Ihre Tabs, Sammlungen und Aufgaben, mit Regeln, die Ihnen die Routinearbeit abnehmen."
   },
+  "options_link_website": {
+    "message": "Website"
+  },
   "options_link_github": {
     "message": "GitHub"
   },

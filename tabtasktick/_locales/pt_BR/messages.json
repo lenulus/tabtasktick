@@ -1644,6 +1644,9 @@
   "options_about_desc": {
     "message": "Gerencie suas abas, coleções e tarefas, com regras que fazem o trabalho repetitivo por você."
   },
+  "options_link_website": {
+    "message": "Site"
+  },
   "options_link_github": {
     "message": "GitHub"
   },

@@ -1482,6 +1482,9 @@
   "options_about_desc": {
     "message": "Gestiona tus pestañas, colecciones y tareas, con reglas que hacen el trabajo rutinario por ti."
   },
+  "options_link_website": {
+    "message": "Sitio web"
+  },
   "options_link_github": {
     "message": "GitHub"
   },

@@ -1201,6 +1201,14 @@ import { groupTabs } from '../services/execution/groupTabs.js';
 - Test changes incrementally - one small change at a time
 - Keep original working files intact until new versions are proven
 
+## The Website
+
+https://lenulus.github.io/tabtasktick/ is the branch `gh-pages`: plain HTML, CSS and JavaScript, no build step and no workflow. GitHub publishes every push to it right away, so ask the user first.
+
+- It describes what is in the store. With a release that changes rule templates, conditions, permissions, or what is stored and for how long, update `index.html`, `privacy.html` and `changes.html`
+- It keeps the promise of the extension: no cookies, no analytics, and nothing from other websites, fonts included
+- It is not in `docs/`, because that folder has internal notes, and GitHub would publish them
+
 ## Service Pattern Example
 
 ```javascript
