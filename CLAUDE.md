@@ -88,6 +88,7 @@
   │   ├── ClosedTabsService.js      # Remembers what the extension has closed, and reopens it
   │   ├── UndoService.js            # Takes back what was just done to many tabs
   │   ├── RuleResultsService.js     # What each rule did in the last seven days
+  │   ├── TabHistoryService.js      # When tabs were opened and closed, for the overview
   │   ├── DeduplicationOrchestrator.js # Duplicate removal
   │   ├── executeSnoozeOperations.js # Snooze orchestration
   │   ├── ScheduledExportService.js # Auto-backup system
@@ -571,6 +572,16 @@ await undo(undoId); // When the user clicks "Undo"
 
 ---
 
+#### TabHistoryService.js
+
+**Purpose**: When tabs were opened and closed in the last 30 days, for "opened today" and the chart on the overview (`addOpenedTab`, `addClosedTab`, `addToHistory`)
+
+**Rules**:
+- Closing a window makes Chrome report all of its tabs at the same moment. Listeners that each read a stored list, add to it and write it back overwrite each other: 20 tabs counted as one. Collect what is new, and write it in a `createSerialQueue`
+- The start and the end of Chrome do not count. At its start it reports every restored tab through `onCreated`, with the status `unloaded`; a tab that the user opens never has that status there. Only an installed extension gets these events, not one that Playwright loads
+
+---
+
 #### groupTabs.js
 
 **Purpose**: Tab grouping by domain, by website category, or under a name
@@ -1039,6 +1050,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 - **Never write `rules` to storage directly in the background.** Use `changeRules(rules => newRules)` in `background-integrated.js`: it stores them, brings the alarms in line and switches off "once" rules whose time has been used. Return new objects; the scheduler compares old and new rules
 - Saving rules never runs a rule, unless it was just switched on (repeat) or given a time that has passed (once). Pass `{ runStarted: false }` if not even those may run, as for imports
 - **When you change what stored rules mean**, raise `RULES_VERSION` in `lib/migrate-rules.js` and extend `updateOldRules`. It runs once, when the rules are loaded and before any of them can run. Rules that would act on tabs they left alone before are switched off with the mark `switchedOffByUpdate`, and the user is told: a rule that never did anything must not start to close tabs because of an update. Likewise, version 4 has written into each rule what it left alone so far (see ruleProtection.js). `convertOldConditions` reads the forms that early versions wrote, such as `{ eq: ['tab.domain', 'x.com'] }`
+- Immediate rules run after a tab was opened, has loaded, or was moved to another window (`onAttached`). Moves that a rule makes do not start them (`applyRules` counts the rules that are running): two rules that want the same tab in different windows would take turns forever. Run rules in the background through `applyRules`
 - Templates are added switched off: some of them close tabs, and the user has not seen yet which ones. The health report turns them on: it has shown which tabs they change
 - Every time of a "once" rule is used at most once. A time missed while Chrome was closed is made up for at the next start
 
@@ -1056,6 +1068,7 @@ The rules are the source of truth and Chrome's alarms (`rule-repeat:<id>`, `rule
 | Add a rule template, or a suggestion of the health report | `ruleTemplates`, `healthReport` |
 | Offer "Undo" after changing many tabs | `UndoService`, and `undo.js` in pages |
 | Find out what a rule did this week | `RuleResultsService` |
+| Count opened and closed tabs | `TabHistoryService` |
 | Compare stored rules | `isSameValue` (in `sameValue.js`), never `JSON.stringify`: Chrome sorts the fields |
 | Detect window vs tab operations | `detectSnoozeOperations` |
 | Close/pin/mute tabs | `TabActionsService` |

@@ -28,6 +28,7 @@ import * as ClearDataService from './services/execution/ClearDataService.js';
 import * as ClosedTabsService from './services/execution/ClosedTabsService.js';
 import * as UndoService from './services/execution/UndoService.js';
 import * as RuleResultsService from './services/execution/RuleResultsService.js';
+import * as TabHistoryService from './services/execution/TabHistoryService.js';
 
 // Import activity formatter for detailed rule execution messages
 import { t, tPlural } from './services/utils/i18n.js';
@@ -272,25 +273,6 @@ function reloadRules() {
 // Activity Tracking
 // ============================================================================
 
-// Track tab history for the activity chart
-async function trackTabHistory(action) {
-  const history = await chrome.storage.local.get(['tabHistory']);
-  const tabHistory = history.tabHistory || [];
-
-  // Add new entry
-  tabHistory.push({
-    action,
-    timestamp: Date.now()
-  });
-
-  // Keep only last 30 days of history
-  const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
-  const recentHistory = tabHistory.filter(h => h.timestamp > thirtyDaysAgo);
-
-  // Save back to storage
-  await chrome.storage.local.set({ tabHistory: recentHistory });
-}
-
 /** Never fails: what it notes has been done, whether it can be noted or not */
 async function logActivity(action, details, source = 'manual') {
   const activity = {
@@ -477,6 +459,18 @@ async function loadStatistics() {
 // rule waiting until the user answers, so the next rule does not wait forever.
 const ruleRuns = createSerialQueue({ maxWaitMs: 10000 });
 
+let rulesRunning = 0;
+
+/** Lets the rules engine change tabs. Moves that it makes start no other rules */
+async function applyRules(rules, context, options) {
+  rulesRunning++;
+  try {
+    return await getEngine().runRules(rules, context, { ...options, dryRun: false });
+  } finally {
+    rulesRunning--;
+  }
+}
+
 const byPriority = (a, b) => (a.priority || 999) - (b.priority || 999);
 
 /**
@@ -553,7 +547,6 @@ async function executeRule(ruleId, triggerType = 'manual', testMode = false) {
  */
 async function runRuleNow(rule, triggerType, testMode) {
   try {
-    const { runRules } = getEngine();
     console.log(`Using engine: ${state.testEngine} for rule execution`);
 
     const context = await getRuleContext(triggerType !== 'manual' && closesTabs(rule));
@@ -567,11 +560,7 @@ async function runRuleNow(rule, triggerType, testMode) {
     // Run the single rule
     // The checks whether it may run have been made: disabled rules can be run by hand
     const closedBy = await getClosedBy(rule.id ? 'rule' : 'report', rule);
-    const results = await runRules([rule], context, {
-      dryRun: false,
-      closedBy,
-      forceExecution: true
-    });
+    const results = await applyRules([rule], context, { closedBy, forceExecution: true });
 
     const executionTime = performance.now() - startTime;
     console.log('runRules results:', JSON.stringify(results, null, 2));
@@ -615,11 +604,11 @@ async function runRuleNow(rule, triggerType, testMode) {
             break;
           case 'snooze':
             state.statistics.tabsSnoozed++;
-            await trackTabHistory('snoozed');
+            await TabHistoryService.addToHistory('snoozed');
             break;
           case 'group':
             state.statistics.tabsGrouped++;
-            await trackTabHistory('grouped');
+            await TabHistoryService.addToHistory('grouped');
             break;
           }
         }
@@ -765,14 +754,13 @@ async function executeAllRules() {
   const enabledRules = state.rules.filter(r => r.enabled).sort(byPriority);
 
   try {
-    const { runRules } = getEngine();
     console.log(`Using engine: ${state.testEngine} for executing all rules`);
 
     const totals = { matches: 0, actions: 0, errors: [] };
     await ruleRuns(async () => {
       for (const rule of enabledRules) {
         const closedBy = await getClosedBy('rule', rule);
-        const results = await runRules([rule], await getRuleContext(), { dryRun: false, closedBy });
+        const results = await applyRules([rule], await getRuleContext(), { closedBy });
         if (closedBy) await RuleResultsService.addResults(rule, countActions(results.rules[0]?.actions ?? []));
         totals.matches += results.totalMatches;
         totals.actions += results.totalActions;
@@ -808,12 +796,8 @@ async function executeAllRules() {
 // ============================================================================
 
 // Handle tab creation for immediate triggers
-chrome.tabs.onCreated.addListener(safeAsyncListener(async () => {
-  // Track history (use 'opened' to match chart expectations)
-  await trackTabHistory('opened');
-
-  // Check immediate triggers
-  await checkImmediateTriggers();
+chrome.tabs.onCreated.addListener(safeAsyncListener(async tab => {
+  await Promise.all([TabHistoryService.addOpenedTab(tab), checkImmediateTriggers()]);
 }));
 
 // Handle tab updates
@@ -823,9 +807,15 @@ chrome.tabs.onUpdated.addListener(safeAsyncListener(async (tabId, changeInfo, ta
   }
 }));
 
+// Handle a tab that was moved to another window: Chrome does not report it as created or updated.
+// Not if a rule has moved it. Two rules that want the same tab in different windows would take turns forever
+chrome.tabs.onAttached.addListener(safeAsyncListener(async () => {
+  if (rulesRunning === 0) await checkImmediateTriggers();
+}));
+
 // Handle tab removal
-chrome.tabs.onRemoved.addListener(safeAsyncListener(async () => {
-  await trackTabHistory('closed');
+chrome.tabs.onRemoved.addListener(safeAsyncListener(async (tabId, removeInfo) => {
+  await TabHistoryService.addClosedTab(removeInfo);
 }));
 
 // ============================================================================
