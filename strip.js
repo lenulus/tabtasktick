@@ -27,30 +27,54 @@
     ['other', 'Museum opening hours', 8]
   ].map(([site, title, unused], id) => ({ id, site, title, unused }));
 
-  const LIMIT = 20;
-  const open = tab => tabs.filter(other => other.site === tab.site && other.title === tab.title);
+  // Closed before the visitor came, so that the list is not empty
+  const YESTERDAY = [
+    { id: 90, site: 'docs', title: 'Press release, draft 1', unused: 3, why: 'duplicates', day: 'Yesterday' },
+    { id: 91, site: 'meet', title: 'Design review - Zoom', unused: 1, why: 'meetings', day: 'Yesterday' },
+    { id: 92, site: 'ai', title: 'Gift for a runner', unused: 8, why: 'chats', day: 'Yesterday' }
+  ];
 
-  // What each rule would act on now
+  const LIMIT = 20;
+  const isCopy = (tab, tabs) => tabs.some(other => other.site === tab.site && other.title === tab.title && other.unused < tab.unused);
+
+  // Which of these tabs each rule acts on. Tabs that were reopened are left alone, as the extension does
+  const closable = tabs => tabs.filter(tab => !reopened.has(tab.id));
   const RULES = {
-    duplicates: () => tabs.filter(tab => !tab.reopened && open(tab).some(copy => copy.unused < tab.unused)),
-    meetings: () => tabs.filter(tab => !tab.reopened && tab.site === 'meet'),
-    chats: () => tabs.filter(tab => !tab.reopened && tab.site === 'ai' && tab.unused >= 7),
-    media: () => tabs.filter(tab => !tab.reopened && tab.site === 'video' && tab.unused >= 1),
-    groups: () => tabs.filter(tab => !tab.group && tabs.filter(other => other.site === tab.site).length > 2 && SITES[tab.site][2]),
-    limit: () => tabs.filter(tab => !tab.reopened).sort((a, b) => b.unused - a.unused).slice(0, Math.max(0, tabs.length + 1 - LIMIT))
+    duplicates: tabs => closable(tabs).filter(tab => isCopy(tab, tabs)),
+    meetings: tabs => closable(tabs).filter(tab => tab.site === 'meet'),
+    chats: tabs => closable(tabs).filter(tab => tab.site === 'ai' && tab.unused >= 7),
+    media: tabs => closable(tabs).filter(tab => tab.site === 'video' && tab.unused >= 1),
+    groups: tabs => tabs.filter(tab => !tab.group && SITES[tab.site][2] && tabs.filter(other => other.site === tab.site).length > 2),
+    limit: tabs => closable(tabs).sort((a, b) => b.unused - a.unused).slice(0, Math.max(0, closable(tabs).length + 1 - LIMIT))
   };
 
+  let on = []; // The rules that are on, in the order in which they were turned on
+  const reopened = new Map(); // ID of each tab that was reopened, and the rule that had closed it
   let tabs, closed, done;
 
-  function reset() {
-    tabs = TABS.map(tab => ({ ...tab }));
-    closed = [
-      { id: 90, site: 'docs', title: 'Press release, draft 1', unused: 3, why: 'duplicates', day: 'Yesterday' },
-      { id: 91, site: 'meet', title: 'Design review - Zoom', unused: 1, why: 'meetings', day: 'Yesterday' },
-      { id: 92, site: 'ai', title: 'Gift for a runner', unused: 8, why: 'chats', day: 'Yesterday' }
-    ];
+  /**
+   * Starts with all tabs and lets each rule that is on do its work. So turning a rule off brings back
+   * what it has closed, and ungroups what it has grouped.
+   */
+  function update() {
+    tabs = [...TABS, ...YESTERDAY.filter(tab => reopened.has(tab.id))].map(tab => ({ ...tab }));
+    closed = YESTERDAY.filter(tab => !reopened.has(tab.id));
     done = {};
-    for (const input of document.querySelectorAll('.rule input')) input.checked = false;
+    for (const name of on) {
+      const found = RULES[name](tabs);
+      done[name] = found.length;
+      if (name === 'groups') {
+        for (const tab of found) tab.group = tab.site;
+      } else {
+        tabs = tabs.filter(tab => !found.includes(tab));
+        closed = [...found.map(tab => ({ ...tab, why: name, day: 'Just now' })), ...closed];
+      }
+    }
+    const order = Object.keys(GROUP_COLORS);
+    tabs.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.id - b.id); // Tabs without a group first
+    showStrip();
+    showNumbers();
+    showClosed();
   }
 
   const node = (name, props = {}, ...children) => {
@@ -74,8 +98,23 @@
     return element;
   }
 
+  const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340;
+  let shown = new Map(); // The elements in the strip, by the ID of their tab
+  let timer;
+
+  /** Tabs that are gone shrink first. Then the strip is drawn again, and tabs that came back grow */
   function showStrip() {
-    const elements = [];
+    clearTimeout(timer);
+    const gone = [...shown].filter(([id]) => !tabs.some(tab => tab.id === id));
+    for (const [, element] of gone) element.classList.add('gone');
+    if (gone.length && wait) timer = setTimeout(drawStrip, wait);
+    else drawStrip();
+  }
+
+  function drawStrip() {
+    const isNew = tab => shown.size > 0 && (!shown.has(tab.id) || shown.get(tab.id).classList.contains('gone'));
+    const elements = [], growing = [];
+    const next = new Map();
     let group;
     for (const tab of tabs) {
       if (tab.group && tab.group !== group) {
@@ -84,9 +123,16 @@
         elements.push(chip);
       }
       group = tab.group;
-      elements.push(tab.element = showTab(tab));
+      const element = showTab(tab);
+      if (isNew(tab)) growing.push(element);
+      next.set(tab.id, element);
+      elements.push(element);
     }
+    for (const element of growing) element.classList.add('gone');
     strip.replaceChildren(here, ...elements);
+    shown = next;
+    strip.getBoundingClientRect(); // The browser notes how wide they are now, and so they grow from there
+    for (const element of growing) element.classList.remove('gone');
   }
 
   function showNumbers() {
@@ -102,7 +148,7 @@
     for (const input of document.querySelectorAll('.rule input')) {
       const name = input.value;
       const [now, past] = name === 'groups' ? ['Would group', 'Grouped'] : ['Would close', 'Closed'];
-      const number = input.checked ? done[name] : RULES[name]().length;
+      const number = input.checked ? done[name] : RULES[name](tabs).length;
       input.closest('.rule').querySelector('output').textContent = `${input.checked ? past : now} ${number}`;
     }
   }
@@ -123,29 +169,23 @@
     $('all').hidden = closed.length === 0;
   }
 
-  const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340;
-  let timer;
+  const say = text => { $('status').textContent = `${text} ${tabs.length + 1} tabs are open.`; };
 
-  function run(name) {
-    const found = RULES[name]();
-    done[name] = found.length;
-    clearTimeout(timer);
-    if (name === 'groups') {
-      for (const tab of found) tab.group = tab.site;
-      tabs = [...tabs.filter(tab => !tab.group), ...Object.keys(GROUP_COLORS).flatMap(site => tabs.filter(tab => tab.group === site))];
-      showStrip();
-    } else {
-      tabs = tabs.filter(tab => !found.includes(tab));
-      closed = [...found.map(tab => ({ ...tab, why: name, day: 'Just now' })), ...closed];
-      for (const { element } of found) element.classList.add('gone');
-      timer = setTimeout(showStrip, wait);
-    }
-    showNumbers();
-    showClosed();
-    say(name === 'groups' ? `Grouped ${found.length} tabs.` : `Closed ${found.length}. ${tabs.length + 1} tabs are open.`);
+  function turn(name, isOn) {
+    const before = done[name];
+    on = on.filter(other => other !== name);
+    if (isOn) on.push(name);
+    else for (const [id, rule] of reopened) if (rule === name) reopened.delete(id); // It starts afresh when it is turned on again
+    update();
+    if (name === 'groups') say(isOn ? `Grouped ${done[name]} tabs.` : `Ungrouped ${before} tabs.`);
+    else say(isOn ? `Closed ${done[name]}.` : `Reopened ${before}.`);
   }
 
-  const say = text => { $('status').textContent = text; };
+  function reopen(list) {
+    for (const tab of list) reopened.set(tab.id, tab.why);
+    update();
+    say(`Reopened ${list.length}.`);
+  }
 
   // The focus goes to the next button: the one that was clicked is gone
   function reopenOne(tab) {
@@ -155,27 +195,17 @@
     (buttons[Math.min(index, buttons.length - 1)] ?? $('again')).focus();
   }
 
-  function reopen(list) {
-    clearTimeout(timer);
-    closed = closed.filter(tab => !list.includes(tab));
-    tabs = [...tabs, ...list.map(tab => ({ ...tab, reopened: true }))].sort((a, b) => (a.group ? 1 : 0) - (b.group ? 1 : 0)
-      || (a.group ? Object.keys(GROUP_COLORS).indexOf(a.group) - Object.keys(GROUP_COLORS).indexOf(b.group) : 0) || a.id - b.id);
-    showStrip();
-    showNumbers();
-    showClosed();
-    say(`Reopened ${list.length}. ${tabs.length + 1} tabs are open.`);
+  function startOver() {
+    on = [];
+    reopened.clear();
+    for (const input of document.querySelectorAll('.rule input')) input.checked = false;
+    update();
   }
 
-  document.querySelector('.rules').addEventListener('change', ({ target }) => {
-    if (target.checked) run(target.value);
-    else showNumbers();
-  });
+  document.querySelector('.rules').addEventListener('change', ({ target }) => turn(target.value, target.checked));
   $('more').addEventListener('click', () => { showAll = !showAll; showClosed(); });
   $('all').addEventListener('click', () => { reopen(closed); $('again').focus(); });
-  $('again').addEventListener('click', () => { reset(); showStrip(); showNumbers(); showClosed(); });
+  $('again').addEventListener('click', startOver);
 
-  reset();
-  showStrip();
-  showNumbers();
-  showClosed();
+  startOver();
 }
