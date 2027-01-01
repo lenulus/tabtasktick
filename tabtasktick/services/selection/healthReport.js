@@ -30,9 +30,11 @@ const SUGGESTIONS = [
   { id: 'duplicates', templateId: 'sample_2' },
   { id: 'meetings', templateId: 'close_meetings' },
   { id: 'tabLimit', templateId: 'limit_tabs' },
+  { id: 'oldTabs', templateId: 'close_unused' },
   { id: 'aiChats', templateId: 'close_ai_chats' },
   { id: 'media', templateId: 'close_media' },
   { id: 'articles', templateId: 'snooze_articles' },
+  { id: 'chromePages', templateId: 'sample_5', minTabs: 3 },
   { id: 'unused', templateId: 'suspend_unused', minTabs: 10 },
   { id: 'groups', templateId: 'sample_3' }
 ];

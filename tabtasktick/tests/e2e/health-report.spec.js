@@ -173,6 +173,58 @@ test('groups: a website that is open in two windows is one row, and gets a group
   for (const id of windowIds) await closeWindow(testPage, id);
 });
 
+/** Makes all tabs of a window look unused since then, but the active one. Chrome says that they were just opened */
+async function makeUnused(worker, windowId, unusedFor) {
+  await worker.evaluate(([id, time]) => {
+    const query = chrome.tabs.query.bind(chrome.tabs);
+    chrome.tabs.query = async options => (await query(options)).map(tab => (tab.windowId === id ? { ...tab, lastAccessed: time } : tab));
+  }, [windowId, Date.now() - unusedFor]);
+}
+
+test('tabs that were not used for 30 days are closed, and can be opened again', async ({ context, extensionId, testPage, serviceWorkerPage }) => {
+  const windowId = await openWindow(testPage, ['/just-left', '/old', '/older', '/last']); // A window starts with its first tab
+  await makeUnused(serviceWorkerPage, windowId, 31 * 24 * 60 * 60 * 1000);
+  const dashboard = await openDashboard(context, extensionId, 'overview');
+  const card = getCard(dashboard, 'oldTabs');
+  await expect(card.locator('h2')).toHaveText('2 tabs were not used for 30 days');
+  await card.getByRole('button', { name: 'Show which' }).click();
+  await expect(card.locator('.closed-tab-title')).toHaveText(['/old', '/older']);
+
+  await card.getByRole('button', { name: 'Turn on rule' }).click();
+  await expect(card.locator('.health-next')).toContainText('Closed 2 tabs. Undo brings everything back and turns the rule off.');
+  expect(await readWindow(testPage, windowId)).toEqual(['/just-left', '/last']);
+  expect(await readRules(testPage)).toEqual([['Close tabs unused for 30 days', true]]);
+  await card.getByRole('button', { name: 'Undo' }).click();
+  await expect(dashboard.locator('.notification')).toHaveText('Undone');
+  expect(await readWindow(testPage, windowId)).toEqual(['/just-left', '/old', '/older', '/last']);
+  expect(await readRules(testPage)).toEqual([]);
+  await dashboard.close();
+  await closeWindow(testPage, windowId);
+});
+
+test('leftover pages of Chrome are closed, and "Undo" opens all but the empty tab', async ({ context, extensionId, testPage, serviceWorkerPage }) => {
+  const windowId = await openWindow(testPage, ['/last']);
+  await testPage.evaluate(async id => {
+    for (const url of ['chrome://downloads/', 'chrome://newtab/', 'chrome://settings/']) await chrome.tabs.create({ windowId: id, url, active: false });
+  }, windowId);
+  const pages = ['/last', 'chrome://downloads/', 'chrome://newtab/', 'chrome://settings/'];
+  await expect.poll(() => readWindow(testPage, windowId)).toEqual(pages);
+  await makeUnused(serviceWorkerPage, windowId, 60 * 60 * 1000);
+  const dashboard = await openDashboard(context, extensionId, 'overview');
+  const card = getCard(dashboard, 'chromePages');
+  await expect(card.locator('h2')).toHaveText('3 Chrome pages were left open');
+
+  await card.getByRole('button', { name: 'Turn on rule' }).click();
+  await expect(card.locator('.health-next')).toContainText('Closed 3 tabs. Undo brings everything back, except empty tabs, and turns the rule off.');
+  expect(await readWindow(testPage, windowId)).toEqual(['/last']);
+  await card.getByRole('button', { name: 'Undo' }).click();
+  await expect(dashboard.locator('.notification')).toHaveText('Undone');
+  await expect.poll(() => readWindow(testPage, windowId)).toEqual(['/last', 'chrome://downloads/', 'chrome://settings/']);
+  expect(await readRules(testPage)).toEqual([]);
+  await dashboard.close();
+  await closeWindow(testPage, windowId);
+});
+
 test('the number of the tab limit can be chosen, and suggestions can be hidden', async ({ context, extensionId, testPage }) => {
   await send(testPage, { action: 'addRule', rule: {
     name: 'Not too many', enabled: false, originalSampleId: 'limit_tabs', when: { all: [] }, then: [{ type: 'close' }], trigger: { type: 'immediate' },

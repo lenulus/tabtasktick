@@ -8,7 +8,7 @@ import { t, tPlural } from '../../../services/utils/i18n.js';
 import { escapeHtml } from '../../../services/utils/html.js';
 import { getFaviconUrl } from '../../../services/utils/favicon.js';
 import { sendMessage } from '../../../services/utils/messages.js';
-import { extractDomain } from '../../../services/utils/domainUtils.js';
+import { extractDomain, isEmptyPage } from '../../../services/utils/domainUtils.js';
 import { formatDuration } from '../../../services/utils/duration.js';
 import { formatActionCounts, getActivityText } from '../../../services/utils/activityFormatter.js';
 import { undo as takeBack } from '../../../services/utils/undo.js';
@@ -26,9 +26,11 @@ const EFFECTS = {
     const effect = tPlural('dashboard_health_closesNow', tabs.length);
     return unusedFor > MINUTE_MS ? [effect, t('dashboard_health_tabLimitNote', formatDuration(unusedFor))] : [effect];
   },
+  oldTabs: ({ tabs }) => [tPlural('dashboard_health_closesNow', tabs.length)],
   aiChats: ({ tabs }) => [tPlural('dashboard_health_closesNow', tabs.length), t('dashboard_health_aiChatsNote')],
   media: ({ tabs }) => [tPlural('dashboard_health_closesNow', tabs.length), t('dashboard_health_mediaNote')],
   articles: ({ tabs }) => [tPlural('dashboard_health_snoozesNow', tabs.length)],
+  chromePages: ({ tabs }) => [tPlural('dashboard_health_closesNow', tabs.length)],
   unused: ({ tabs }) => [tPlural('dashboard_health_suspendsNow', tabs.length)],
   groups: ({ tabs }) => [tPlural('dashboard_health_groupsNow', tabs.length)]
 };
@@ -261,9 +263,12 @@ function renderNext(result) {
       </div>
     `;
   }
-  const { actionCounts } = result;
+  const { actionCounts, suggestion } = result;
   let undoText = t('dashboard_health_undoRule');
-  if (actionCounts.close || actionCounts['close-duplicates']) undoText = t('dashboard_health_undoClosed');
+  if (actionCounts.close || actionCounts['close-duplicates']) {
+    const hasEmptyTabs = suggestion.tabs.some(tab => isEmptyPage(tab.url)); // They are not on the list of closed tabs
+    undoText = t(hasEmptyTabs ? 'dashboard_health_undoClosedNotEmpty' : 'dashboard_health_undoClosed');
+  }
   else if (actionCounts.snooze) undoText = t('dashboard_health_undoSnoozed');
   else if (actionCounts.group) undoText = t('dashboard_health_undoGrouped');
   return `

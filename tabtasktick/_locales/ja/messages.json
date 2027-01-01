@@ -5792,6 +5792,12 @@
   "dashboard_health_tabLimit_other": {
     "message": "個のタブは開きすぎかもしれません"
   },
+  "dashboard_health_oldTabs_one": {
+    "message": "個のタブが30日間使われていません"
+  },
+  "dashboard_health_oldTabs_other": {
+    "message": "個のタブが30日間使われていません"
+  },
   "dashboard_health_aiChats_one": {
     "message": "個のAIチャットが1週間開かれていません"
   },
@@ -5803,6 +5809,12 @@
   },
   "dashboard_health_articles_other": {
     "message": "件の記事が1週間読まれていません"
+  },
+  "dashboard_health_chromePages_one": {
+    "message": "個のChromeのページが開いたままです"
+  },
+  "dashboard_health_chromePages_other": {
+    "message": "個のChromeのページが開いたままです"
   },
   "dashboard_health_unused_one": {
     "message": "個のタブが1日使われていないのにメモリを使っています"
@@ -5986,6 +5998,9 @@
   },
   "dashboard_health_undoClosed": {
     "message": "「元に戻す」で開き直し、ルールを無効にします。今後ルールが閉じたものは、30日間「閉じたタブ」に残ります。"
+  },
+  "dashboard_health_undoClosedNotEmpty": {
+    "message": "「元に戻す」で空のタブ以外を開き直し、ルールを無効にします。今後ルールが閉じたものは、30日間「閉じたタブ」に残ります。"
   },
   "dashboard_health_undoSnoozed": {
     "message": "「元に戻す」で開き直し、ルールを無効にします。"
@@ -7102,6 +7117,12 @@
         "content": "$1"
       }
     }
+  },
+  "ruleTemplate_oldTabs_name": {
+    "message": "30日間使っていないタブを閉じる"
+  },
+  "ruleTemplate_oldTabs_text": {
+    "message": "30日間使っていないタブを閉じます。閉じた後も30日間は開き直せます"
   },
   "ruleTemplate_meetings_name": {
     "message": "会議が終わったページを閉じる"

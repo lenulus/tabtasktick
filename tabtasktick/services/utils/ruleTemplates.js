@@ -61,6 +61,14 @@ export function getRuleTemplates({ tabLimit = DEFAULT_TAB_LIMIT } = {}) {
       trigger: { type: 'immediate' }
     },
     {
+      id: 'close_unused',
+      name: t('ruleTemplate_oldTabs_name'),
+      description: t('ruleTemplate_oldTabs_text'),
+      when: { all: [isUnusedFor('30d')] },
+      then: [{ type: 'close' }],
+      trigger: { type: 'repeat', repeat_every: '1h' }
+    },
+    {
       id: 'close_meetings',
       name: t('ruleTemplate_meetings_name'),
       description: t('ruleTemplate_meetings_text'),

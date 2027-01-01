@@ -35,7 +35,7 @@ REGELN, DIE FÜR SIE AUFRÄUMEN
 • Ungelesene Artikel bis zum Wochenende schlummern lassen.
 • Tabs aussetzen, die Sie einen Tag lang nicht benutzt haben, um Speicher freizugeben.
 
-Beginnen Sie mit einer von 15 fertigen Regeln, oder bauen Sie eine eigene aus 20 Bedingungen: Website, Kategorie, Alter, letzte Benutzung, letzter Ton, Tab-Gruppe und mehr. Testen Sie eine Regel, bevor Sie sie aktivieren, und sehen Sie, welche Tabs sie ändern würde.
+Beginnen Sie mit einer von 16 fertigen Regeln, oder bauen Sie eine eigene aus 20 Bedingungen: Website, Kategorie, Alter, letzte Benutzung, letzter Ton, Tab-Gruppe und mehr. Testen Sie eine Regel, bevor Sie sie aktivieren, und sehen Sie, welche Tabs sie ändern würde.
 
 
 SIE BEHALTEN DIE KONTROLLE
