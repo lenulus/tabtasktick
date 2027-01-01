@@ -122,6 +122,12 @@ export async function openTabs({ page, serviceWorker, extId, tabs }) {
   }, ages);
 
   await page.waitForFunction(async () => (await chrome.tabs.query({})).every(tab => tab.status === 'complete'));
+  // "Opened today" counts only those that were used in the last 24 hours, and the chart has the others on the days before
+  await page.evaluate(async (ages) => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const tabHistory = Object.values(ages).map(age => ({ action: 'opened', timestamp: Date.now() - Math.floor(age / DAY) * DAY }));
+    await chrome.storage.local.set({ tabHistory: tabHistory.sort((a, b) => a.timestamp - b.timestamp) });
+  }, ages);
   return page.evaluate(async () => (await chrome.tabs.query({})).length);
 }
 
