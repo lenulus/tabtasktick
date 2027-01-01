@@ -4,7 +4,7 @@
 
 TabTaskTick is a Chrome extension that finds what has piled up in your windows: duplicates, leftover meeting pages, old AI chats, articles you never got to. Clean up once, or turn on a rule that does it from now on. What it closes can be reopened for 30 days. Everything stays on your computer: no account, no cloud, no tracking.
 
-**[Try the rules on the website](https://lenulus.github.io/tabtasktick/)**
+**[Try the rules on the website](https://tabtasktick.com/)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-success.svg)](tabtasktick/manifest.json)
@@ -107,7 +107,7 @@ Tabs that TabTaskTick has closed are listed for 30 days, so that you can reopen 
 
 The extension has no access to the content of the pages you visit. It reads the titles and addresses of your tabs for the features above, and never transmits them. Page icons come from Chrome's own icon store, so showing a list of saved or snoozed tabs contacts no website.
 
-What is stored, for how long, and what each permission is for: [Privacy](https://lenulus.github.io/tabtasktick/privacy.html).
+What is stored, for how long, and what each permission is for: [Privacy](https://tabtasktick.com/privacy.html).
 
 ---
 
