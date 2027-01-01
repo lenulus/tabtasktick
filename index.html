@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TabTaskTick: rules for too many tabs</title>
+<meta name="description" content="A Chrome extension with rules for your tabs: close duplicates, leftover meetings and forgotten tabs, group and snooze the rest, and reopen what you miss. Free, open source, no account.">
+<meta property="og:title" content="TabTaskTick: rules for too many tabs">
+<meta property="og:description" content="A Chrome extension with rules for your tabs: close duplicates, leftover meetings and forgotten tabs, group and snooze the rest, and reopen what you miss. Free, open source, no account.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://lenulus.github.io/tabtasktick/images/card.png">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<noscript><style>.rule input, .rule output, .rules > p, .closed { display: none; } .rule { grid-template-columns: 1fr; cursor: auto; } .rule small { grid-column: 1; }</style></noscript>
+</head>
+<body>
+<header class="frame">
+  <div class="strip" id="strip" role="img" aria-label="Example of crowded tabs">
+    <div class="tab here"><div><img src="images/icon.svg" alt="" width="20" height="20"><span>TabTaskTick</span></div></div>
+  </div>
+</header>
+<nav aria-label="Pages">
+  <a href="#closed-tabs">Closed tabs</a>
+  <a href="#rules">All rules</a>
+  <a href="privacy.html">Privacy</a>
+  <a href="changes.html">What’s new</a>
+  <a href="https://github.com/lenulus/tabtasktick">GitHub</a>
+</nav>
+
+<main>
+<section class="band hero">
+  <div class="two">
+    <div class="say">
+      <h1 id="title"><span>Too many</span> <span>open tabs.</span></h1>
+      <p class="lead">TabTaskTick is a Chrome extension with rules for your tabs. Turn on the ones you like, and they keep closing, grouping and snoozing what you would clean up yourself.</p>
+      <a class="get" href="https://chromewebstore.google.com/detail/kninondobdcahcnbfknfeijdljkkbbgc">Get it from the Chrome Web Store</a>
+      <p class="small">Free and open source. There is no account.</p>
+    </div>
+    <div class="rules" id="try">
+      <p>The tabs at the top are an example. Turn on a rule and watch them.</p>
+      <p class="hidden" role="status" id="status"></p>
+      <label class="rule">
+        <input type="checkbox" role="switch" value="duplicates">
+        <b>Close duplicates in the same window.</b>
+        <output aria-live="off"></output>
+        <small>When a page is opened again, the older tab goes. Copies in other windows stay.</small>
+      </label>
+      <label class="rule">
+        <input type="checkbox" role="switch" value="meetings">
+        <b>Close what meetings leave behind.</b>
+        <output aria-live="off"></output>
+        <small>Pages of Google Meet, Zoom and Teams that have opened the app.</small>
+      </label>
+      <label class="rule">
+        <input type="checkbox" role="switch" value="chats">
+        <b>Close AI chats after a week without use.</b>
+        <output aria-live="off"></output>
+        <small>Only the tabs. The chats stay in your account.</small>
+      </label>
+      <label class="rule">
+        <input type="checkbox" role="switch" value="media">
+        <b>Close videos a day after I last watched.</b>
+        <output aria-live="off"></output>
+        <small>That is any tab that played sound for more than a minute.</small>
+      </label>
+      <label class="rule">
+        <input type="checkbox" role="switch" value="groups">
+        <b>Group tabs of the same website.</b>
+        <output aria-live="off"></output>
+        <small>When there are three or more.</small>
+      </label>
+      <label class="rule">
+        <input type="checkbox" role="switch" value="limit">
+        <b>Keep at most 20 tabs.</b>
+        <output aria-live="off"></output>
+        <small>Closes only as many as needed, and the longest unused first.</small>
+      </label>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="closed-tabs">
+  <div class="two">
+    <div>
+      <h2>What a rule closes, you can reopen for 30 days</h2>
+      <p class="lead">Every tab is listed with the rule that closed it. Reopened, it goes back to its old window, place and tab group, even after a restart of Chrome. Rules that run on their own then leave it alone until you close it yourself or restart Chrome.</p>
+      <p class="lead small">Tabs in Incognito windows are never on the list. A page is loaded again when you reopen it, so what you had typed into it is gone.</p>
+    </div>
+    <div class="closed">
+      <ul id="closed"></ul>
+      <p><button class="plain" id="more" hidden></button> <button class="plain" id="all">Reopen all</button> <button class="plain" id="again">Start the example over</button></p>
+    </div>
+  </div>
+</section>
+
+<section class="band shown">
+  <div class="two">
+    <h2>First it shows you what has piled up</h2>
+    <p class="lead">For each thing it finds, you see the rule that takes care of it and the tabs it means. Clean up just this once, or turn the rule on. Undo takes both back.</p>
+  </div>
+  <picture>
+    <source srcset="images/dashboard-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/dashboard-light.webp" width="2224" height="1204" loading="lazy" alt="The dashboard of TabTaskTick with 124 open tabs. It suggests rules for 13 duplicates in the same window and 3 pages left over from meetings, each with the buttons Turn on rule, Just this once and Hide.">
+  </picture>
+</section>
+
+<section class="band" id="rules">
+  <div class="two">
+    <h2>16 rules to start with, or write your own</h2>
+    <p>A rule can look at the website, its category, the age of a tab, when you last used it, when it last made a sound, its group and more: 20 conditions in all. It runs when tabs change, at an interval, once at a set time, or only when you say so. None runs before you turn it on, and each can show you first which tabs it would change.</p>
+  </div>
+  <div class="verbs">
+    <div>
+      <h3>Close</h3>
+      <ul>
+        <li>Duplicates in the same window</li>
+        <li>Duplicates in all windows</li>
+        <li>The longest unused, when there are more than 100 tabs</li>
+        <li>Tabs unused for 30 days</li>
+        <li>Leftover meeting pages</li>
+        <li>AI chats after a week</li>
+        <li>Videos and other media after a day</li>
+        <li>Social media after an hour</li>
+        <li>Chrome’s own pages, such as settings</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Group</h3>
+      <ul>
+        <li>Three or more tabs of one website</li>
+        <li>All AI chats</li>
+        <li>All shops</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Snooze</h3>
+      <ul>
+        <li>Unread articles, until Saturday morning</li>
+        <li>Articles you haven’t looked at for half an hour</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Suspend</h3>
+      <ul>
+        <li>Tabs unused for a day, to free memory</li>
+        <li>Video websites after half an hour</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="two rest">
+    <picture>
+      <source srcset="images/popup-dark.webp" media="(prefers-color-scheme: dark)">
+      <img src="images/popup-light.webp" width="836" height="1200" loading="lazy" alt="The popup of TabTaskTick: the number of tabs, buttons such as Close Duplicates and Group by Domain, and what the rules closed today.">
+    </picture>
+    <div>
+      <h2>The rest is one click away</h2>
+      <dl>
+        <div><dt>Snooze</dt><dd>Send a tab or a whole window away until tomorrow morning, Monday, or any time you choose.</dd></div>
+        <div><dt>Backups</dt><dd>Every hour, day or week, to your Downloads folder. Restore everything, only the tabs that are missing, or only your rules and settings.</dd></div>
+        <div><dt>All tabs in one list</dt><dd>Search, sort, close, group and move the tabs of all windows together.</dd></div>
+        <div><dt>Collections</dt><dd>Save a window with its tabs and groups, add notes, and open it again later.</dd></div>
+        <div><dt>Tasks</dt><dd>A list and a board, with links to the tabs that each task needs.</dd></div>
+        <div><dt>Shortcuts</dt><dd><kbd>Alt+Shift+D</kbd> closes duplicates, <kbd>Alt+Shift+G</kbd> groups by website, <kbd>Ctrl+Shift+S</kbd> snoozes the tab (on a Mac, <kbd>Cmd+Shift+S</kbd>).</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="band quiet">
+  <p>It knows the titles and addresses of your tabs. It can’t see what is on the pages, and it sends nothing to anyone.</p>
+  <p>Everything stays in your browser. This website is just as quiet: no cookies, no analytics, and nothing loaded from anywhere else. <a href="privacy.html">Read the details</a></p>
+</section>
+</main>
+
+<footer>
+  <ul>
+    <li><a href="https://chromewebstore.google.com/detail/kninondobdcahcnbfknfeijdljkkbbgc">Chrome Web Store</a></li>
+    <li><a href="https://github.com/lenulus/tabtasktick">Source code</a></li>
+    <li><a href="https://github.com/lenulus/tabtasktick/issues">Report a problem</a></li>
+    <li><a href="privacy.html">Privacy</a></li>
+    <li><a href="changes.html">What’s new</a></li>
+  </ul>
+  <p>TabTaskTick is free software under the MIT license. It is not made by Google. Chrome is a trademark of Google LLC.</p>
+</footer>
+<script src="strip.js"></script>
+</body>
+</html>

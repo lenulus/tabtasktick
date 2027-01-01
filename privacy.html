@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy: TabTaskTick</title>
+<meta name="description" content="What TabTaskTick stores, where, for how long, and what each permission is for. Nothing leaves your computer.">
+<meta property="og:title" content="Privacy: TabTaskTick">
+<meta property="og:description" content="What TabTaskTick stores, where, for how long, and what each permission is for. Nothing leaves your computer.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://lenulus.github.io/tabtasktick/images/card.png">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="frame"><nav class="strip sites" aria-label="Pages">
+  <a href="index.html">TabTaskTick</a>
+  <a href="privacy.html" aria-current="page">Privacy</a>
+  <a href="changes.html">What’s new</a>
+</nav></header>
+<main class="band text">
+  <h1>Nothing leaves your computer</h1>
+  <section class="two">
+    <h2>In short</h2>
+    <div>
+      <p>TabTaskTick reads the titles and addresses of your tabs, because it has to: a rule that closes duplicates must know which pages are open. It keeps what it needs in your browser. It has no server, no account, no analytics and no ads, and it makes no connection to the internet.</p>
+      <p>It can’t read or change the pages that you visit. Chrome would ask you for that permission, and TabTaskTick doesn’t request it.</p>
+    </div>
+  </section>
+  <section class="two">
+    <h2>What it stores</h2>
+    <div>
+      <ul>
+        <li>Your rules, settings, collections, notes and tasks, until you delete them</li>
+        <li>Snoozed tabs, until they wake up</li>
+        <li>For each open tab: its address, when it was opened and last used, and when and how long it played sound</li>
+        <li>Tabs that TabTaskTick has closed, with the reason, for 30 days. You can clear the list at any time</li>
+        <li>When tabs were opened and closed, for 30 days, and what each rule did, for 7 days. These are numbers, without addresses</li>
+        <li>The last 50 things that you and your rules did</li>
+        <li>Names that you gave to windows, with the websites in them, to find them again after a restart</li>
+        <li>Small notes for itself, such as which suggestions you have hidden and whether it has asked you for a review</li>
+        <li>What Undo needs, and technical messages for finding errors, until Chrome is closed. Both can contain titles and addresses</li>
+      </ul>
+    </div>
+  </section>
+  <section class="two">
+    <h2>Where it is stored</h2>
+    <div>
+      <p>In the storage that Chrome gives each extension, in your profile on your computer. It isn’t synced, and websites and other extensions can’t read it. It is not encrypted beyond what Chrome and your computer do.</p>
+      <p>Backups are files in your Downloads folder. They hold the addresses of your tabs in readable form, so treat them like any other private file. If another program copies that folder to a cloud, it copies them too.</p>
+    </div>
+  </section>
+  <section class="two">
+    <h2>Incognito windows</h2>
+    <div>
+      <p>TabTaskTick sees them only if you allow it in Chrome’s settings. Their tabs are never put on the list of closed tabs, can’t be snoozed, and are not in backups. They are stored only if you do it yourself, for example by saving such a window as a collection or exporting it.</p>
+    </div>
+  </section>
+  <section class="two">
+    <h2>What the permissions are for</h2>
+    <div>
+      <ul>
+        <li><b>Tabs, tab groups:</b> read titles and addresses, and close, move, group and suspend tabs</li>
+        <li><b>Storage:</b> keep the things listed above</li>
+        <li><b>Alarms:</b> wake snoozed tabs, run rules and make backups on time</li>
+        <li><b>Downloads:</b> save backups and exports, and delete old backups</li>
+        <li><b>Favicon:</b> show page icons from Chrome’s own store, so that no website is asked for them</li>
+        <li><b>Context menus, side panel, notifications:</b> the entries in the right-click menu, the panel for tasks and collections, and messages such as a tab that woke up</li>
+      </ul>
+    </div>
+  </section>
+  <section class="two">
+    <h2>Deleting it</h2>
+    <div>
+      <p>“Clear All Data” in the settings deletes everything except your backup files. Removing the extension from Chrome does the same.</p>
+    </div>
+  </section>
+  <section class="two">
+    <h2>Google’s rules for extensions</h2>
+    <div>
+      <p>The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+      <p>That means: your data is used only for the features described here. It is not sold, not passed on, not used for ads or credit checks, and read by nobody, because nobody but you has it.</p>
+    </div>
+  </section>
+  <section class="two">
+    <h2>This website</h2>
+    <div>
+      <p>It sets no cookies, counts no visitors and loads nothing from other websites. It is hosted by GitHub, which logs the IP addresses of visitors for security.</p>
+    </div>
+  </section>
+  <section class="two">
+    <h2>Questions and changes</h2>
+    <div>
+      <p>Ask in the <a href="https://github.com/lenulus/tabtasktick/issues">list of issues</a>, or read <a href="https://github.com/lenulus/tabtasktick">the source code</a> and check for yourself. If this page ever changes, the history of its file shows how.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <ul>
+    <li><a href="https://chromewebstore.google.com/detail/kninondobdcahcnbfknfeijdljkkbbgc">Chrome Web Store</a></li>
+    <li><a href="https://github.com/lenulus/tabtasktick">Source code</a></li>
+    <li><a href="https://github.com/lenulus/tabtasktick/issues">Report a problem</a></li>
+    <li><a href="privacy.html">Privacy</a></li>
+    <li><a href="changes.html">What’s new</a></li>
+  </ul>
+  <p>TabTaskTick is free software under the MIT license. It is not made by Google. Chrome is a trademark of Google LLC.</p>
+</footer>
+</body>
+</html>
