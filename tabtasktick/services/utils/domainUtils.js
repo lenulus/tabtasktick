@@ -127,3 +127,15 @@ export function extractDomainForCategorization(url) {
 export function extractDomainForGrouping(url) {
   return extractDomain(url, { handleSpecialUrls: 'filter' });
 }
+
+const EMPTY_PAGES = /^(about:blank|(chrome|edge):\/\/(newtab|new-tab-page)\/?)?$/;
+
+/**
+ * Whether a tab with this address is empty. Nobody misses such a tab: it is not remembered when it is closed
+ *
+ * @param {string} url
+ * @returns {boolean}
+ */
+export function isEmptyPage(url) {
+  return EMPTY_PAGES.test(url);
+}

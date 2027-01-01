@@ -35,7 +35,7 @@ REGLAS QUE ORDENAN POR TI
 • Pospón los artículos sin leer hasta el fin de semana.
 • Suspende las pestañas que no has usado en un día, para liberar memoria.
 
-Empieza con una de las 15 reglas ya preparadas, o crea la tuya con 20 condiciones: sitio web, categoría, antigüedad, último uso, último sonido, grupo de pestañas y más. Prueba una regla antes de activarla y mira qué pestañas cambiaría.
+Empieza con una de las 16 reglas ya preparadas, o crea la tuya con 20 condiciones: sitio web, categoría, antigüedad, último uso, último sonido, grupo de pestañas y más. Prueba una regla antes de activarla y mira qué pestañas cambiaría.
 
 
 TÚ TIENES EL CONTROL

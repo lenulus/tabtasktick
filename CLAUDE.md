@@ -277,7 +277,8 @@ const isMatch = matchesConditions(tab, { all: [{ subject: 'muted', operator: 'is
 **Rules**:
 - **A suggestion says exactly what its buttons do.** A suggestion is a rule template (`ruleTemplates.js`), and what it finds is the preview of that rule by the rules engine (`getHealthReport`). Never count or select tabs for it in another way
 - A rule that the user has already, switched off, is suggested itself, so that there are not two of them. Nothing is suggested if it is on, or if the user has changed what it does (`getSuggestedRule`). Do not change the IDs of templates: installed rules have them as `originalSampleId`
-- To add a suggestion, add a template and an entry in `SUGGESTIONS`, and the texts `dashboard_health_<id>_one` and `_other`
+- To add a suggestion, add a template and an entry in `SUGGESTIONS`, and the texts `dashboard_health_<id>_one` and `_other`. With `minTabs` it is only shown for that many tabs: three pages of Chrome are worth a suggestion, one is not. README and store texts say how many templates there are
+- "Undo" does not open empty tabs (`isEmptyPage`), because they are not on the list of closed tabs. The text below the suggestion says so
 - Messages: `getHealthReport`, `runSuggestion { id, tabLimit, keep }` (`keep: true` turns the rule on, `false` runs it once), `hideSuggestion`, `undo { undoIds }`. "Undo" also takes back the rule: a new one is deleted, one that the user had is as before. If the user has changed it since, it is only switched off
 - "Just this once" is `closedBy.type: 'report'` on the list of closed tabs, and does not count as something that a rule did
 - The dashboard opens by itself once, after the installation, and never after an update. Chrome also reports `install` for an unpacked extension each time it starts: `seedInstall()` knows whether the user is new

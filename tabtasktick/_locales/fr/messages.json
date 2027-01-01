@@ -6583,6 +6583,15 @@
   "dashboard_health_tabLimit_other": {
     "message": "onglets sont peut-être en trop"
   },
+  "dashboard_health_oldTabs_one": {
+    "message": "onglet n'a pas servi depuis 30 jours"
+  },
+  "dashboard_health_oldTabs_many": {
+    "message": "onglets n'ont pas servi depuis 30 jours"
+  },
+  "dashboard_health_oldTabs_other": {
+    "message": "onglets n'ont pas servi depuis 30 jours"
+  },
   "dashboard_health_aiChats_one": {
     "message": "chat d'IA n'a pas été ouvert depuis une semaine"
   },
@@ -6600,6 +6609,15 @@
   },
   "dashboard_health_articles_other": {
     "message": "articles n'ont pas été lus depuis une semaine"
+  },
+  "dashboard_health_chromePages_one": {
+    "message": "page de Chrome est restée ouverte"
+  },
+  "dashboard_health_chromePages_many": {
+    "message": "pages de Chrome sont restées ouvertes"
+  },
+  "dashboard_health_chromePages_other": {
+    "message": "pages de Chrome sont restées ouvertes"
   },
   "dashboard_health_unused_one": {
     "message": "onglet occupe de la mémoire sans avoir servi depuis un jour"
@@ -6845,6 +6863,9 @@
   },
   "dashboard_health_undoClosed": {
     "message": "Annuler rétablit tout et désactive la règle. Ce que la règle fermera ensuite reste 30 jours dans Onglets fermés."
+  },
+  "dashboard_health_undoClosedNotEmpty": {
+    "message": "Annuler rétablit tout, sauf les onglets vides, et désactive la règle. Ce que la règle fermera ensuite reste 30 jours dans Onglets fermés."
   },
   "dashboard_health_undoSnoozed": {
     "message": "Annuler rétablit tout et désactive la règle."
@@ -8092,6 +8113,12 @@
         "content": "$1"
       }
     }
+  },
+  "ruleTemplate_oldTabs_name": {
+    "message": "Fermer les onglets inutilisés après 30 jours"
+  },
+  "ruleTemplate_oldTabs_text": {
+    "message": "Ferme les onglets que vous n'avez pas utilisés depuis 30 jours. Vous pouvez les rouvrir pendant 30 jours de plus"
   },
   "ruleTemplate_meetings_name": {
     "message": "Fermer les pages de réunion restées ouvertes"

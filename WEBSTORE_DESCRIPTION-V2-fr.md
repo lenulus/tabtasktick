@@ -35,7 +35,7 @@ DES RÈGLES QUI RANGENT POUR VOUS
 • Reportez les articles non lus au week-end.
 • Suspendez les onglets que vous n'avez pas utilisés depuis un jour, pour libérer de la mémoire.
 
-Commencez avec l'une des 15 règles prêtes à l'emploi, ou créez la vôtre à partir de 20 conditions : site web, catégorie, âge, dernière utilisation, dernier son, groupe d'onglets, etc. Testez une règle avant de l'activer et voyez quels onglets elle modifierait.
+Commencez avec l'une des 16 règles prêtes à l'emploi, ou créez la vôtre à partir de 20 conditions : site web, catégorie, âge, dernière utilisation, dernier son, groupe d'onglets, etc. Testez une règle avant de l'activer et voyez quels onglets elle modifierait.
 
 
 VOUS GARDEZ LE CONTRÔLE

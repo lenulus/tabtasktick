@@ -6583,6 +6583,15 @@
   "dashboard_health_tabLimit_other": {
     "message": "abas talvez estejam sobrando"
   },
+  "dashboard_health_oldTabs_one": {
+    "message": "aba não é usada há 30 dias"
+  },
+  "dashboard_health_oldTabs_many": {
+    "message": "abas não são usadas há 30 dias"
+  },
+  "dashboard_health_oldTabs_other": {
+    "message": "abas não são usadas há 30 dias"
+  },
   "dashboard_health_aiChats_one": {
     "message": "chat de IA não é aberto há uma semana"
   },
@@ -6600,6 +6609,15 @@
   },
   "dashboard_health_articles_other": {
     "message": "artigos não são lidos há uma semana"
+  },
+  "dashboard_health_chromePages_one": {
+    "message": "página do Chrome ficou aberta"
+  },
+  "dashboard_health_chromePages_many": {
+    "message": "páginas do Chrome ficaram abertas"
+  },
+  "dashboard_health_chromePages_other": {
+    "message": "páginas do Chrome ficaram abertas"
   },
   "dashboard_health_unused_one": {
     "message": "aba usa memória, mas não é usada há um dia"
@@ -6845,6 +6863,9 @@
   },
   "dashboard_health_undoClosed": {
     "message": "Desfazer traz tudo de volta e desativa a regra. O que a regra fechar depois fica 30 dias em Abas fechadas."
+  },
+  "dashboard_health_undoClosedNotEmpty": {
+    "message": "Desfazer traz tudo de volta, menos as abas vazias, e desativa a regra. O que a regra fechar depois fica 30 dias em Abas fechadas."
   },
   "dashboard_health_undoSnoozed": {
     "message": "Desfazer traz tudo de volta e desativa a regra."
@@ -8092,6 +8113,12 @@
         "content": "$1"
       }
     }
+  },
+  "ruleTemplate_oldTabs_name": {
+    "message": "Fechar abas sem uso após 30 dias"
+  },
+  "ruleTemplate_oldTabs_text": {
+    "message": "Fecha abas que você não usou por 30 dias. Você pode reabri-las por mais 30 dias"
   },
   "ruleTemplate_meetings_name": {
     "message": "Fechar páginas de reuniões que sobraram"

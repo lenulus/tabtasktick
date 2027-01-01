@@ -5792,6 +5792,12 @@
   "dashboard_health_tabLimit_other": {
     "message": "개 탭은 너무 많이 열린 것일 수 있습니다"
   },
+  "dashboard_health_oldTabs_one": {
+    "message": "개 탭이 30일 동안 사용되지 않았습니다"
+  },
+  "dashboard_health_oldTabs_other": {
+    "message": "개 탭이 30일 동안 사용되지 않았습니다"
+  },
   "dashboard_health_aiChats_one": {
     "message": "개 AI 채팅이 일주일 동안 열리지 않았습니다"
   },
@@ -5803,6 +5809,12 @@
   },
   "dashboard_health_articles_other": {
     "message": "개 글을 일주일 동안 읽지 않았습니다"
+  },
+  "dashboard_health_chromePages_one": {
+    "message": "개 Chrome 페이지가 열린 채로 남아 있습니다"
+  },
+  "dashboard_health_chromePages_other": {
+    "message": "개 Chrome 페이지가 열린 채로 남아 있습니다"
   },
   "dashboard_health_unused_one": {
     "message": "개 탭이 하루 동안 사용되지 않았지만 메모리를 차지합니다"
@@ -5986,6 +5998,9 @@
   },
   "dashboard_health_undoClosed": {
     "message": "실행 취소하면 다시 열리고 규칙이 꺼집니다. 이후 규칙이 닫는 탭은 닫은 탭에 30일 동안 남습니다."
+  },
+  "dashboard_health_undoClosedNotEmpty": {
+    "message": "실행 취소하면 빈 탭을 제외하고 다시 열리고 규칙이 꺼집니다. 이후 규칙이 닫는 탭은 닫은 탭에 30일 동안 남습니다."
   },
   "dashboard_health_undoSnoozed": {
     "message": "실행 취소하면 다시 열리고 규칙이 꺼집니다."
@@ -7102,6 +7117,12 @@
         "content": "$1"
       }
     }
+  },
+  "ruleTemplate_oldTabs_name": {
+    "message": "30일 동안 사용하지 않은 탭 닫기"
+  },
+  "ruleTemplate_oldTabs_text": {
+    "message": "30일 동안 사용하지 않은 탭을 닫습니다. 닫은 뒤에도 30일 동안 다시 열 수 있습니다"
   },
   "ruleTemplate_meetings_name": {
     "message": "끝난 회의 페이지 닫기"

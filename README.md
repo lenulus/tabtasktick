@@ -16,10 +16,11 @@ TabTaskTick is a Chrome extension that finds what has piled up in your windows: 
 The Overview page of the dashboard shows what there is to tidy up, and the rule for each of it. Look at the tabs it means, clean up **just this once**, or **turn on the rule**. You can undo both right away. Nothing changes until you click.
 
 ### Rules: tidying up that happens by itself
-Start with one of 15 templates, which say what they would do with your tabs now, or build your own rule.
+Start with one of 16 templates, which say what they would do with your tabs now, or build your own rule.
 
 - **Close duplicates** in each window or everywhere
 - **Keep at most 100 tabs**, or any other number, in all windows together or in each one. Only as many tabs as needed are closed, starting with those you have not used for longest
+- **Close tabs that you have not used for 30 days**
 - **Close leftover meeting pages** of Google Meet, Zoom, and Teams
 - **Close old AI chats**, and **videos and other media** that you stopped using
 - **Group** tabs by domain or category, or under a name

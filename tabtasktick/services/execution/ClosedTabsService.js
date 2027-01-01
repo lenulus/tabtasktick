@@ -19,6 +19,7 @@
  */
 
 import { addTabTimes } from './TabTimeService.js';
+import { isEmptyPage } from '../utils/domainUtils.js';
 import { getLastUse } from '../utils/lastUse.js';
 import { safeAsyncListener } from '../utils/listeners.js';
 import { createSerialQueue } from '../utils/serialQueue.js';
@@ -44,7 +45,6 @@ const MAX_WAIT_MS = 5 * 60 * 1000;
 /** In chrome.storage.session: IDs of the open tabs that were opened again */
 const REOPENED_KEY = 'reopenedTabs';
 
-const EMPTY_PAGES = /^(about:blank|(chrome|edge):\/\/(newtab|new-tab-page)\/?)?$/;
 
 const closing = new Map(); // Tab ID -> what will be stored about it, once it is closed
 let closed = []; // Closed, and about to be stored
@@ -101,7 +101,7 @@ export async function expectClosing(tabIds, closedBy) {
 
     for (const tab of openTabs) {
       const url = tab.url || tab.pendingUrl || '';
-      if (!ids.has(tab.id) || tab.incognito || EMPTY_PAGES.test(url)) continue;
+      if (!ids.has(tab.id) || tab.incognito || isEmptyPage(url)) continue;
 
       const group = groups.find(({ id }) => id === tab.groupId);
       closing.set(tab.id, {

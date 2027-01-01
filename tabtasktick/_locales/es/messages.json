@@ -5951,6 +5951,15 @@
   "dashboard_health_tabLimit_other": {
     "message": "pestañas son más de las que quizá quieras tener abiertas"
   },
+  "dashboard_health_oldTabs_one": {
+    "message": "pestaña lleva 30 días sin usarse"
+  },
+  "dashboard_health_oldTabs_many": {
+    "message": "pestañas llevan 30 días sin usarse"
+  },
+  "dashboard_health_oldTabs_other": {
+    "message": "pestañas llevan 30 días sin usarse"
+  },
   "dashboard_health_aiChats_one": {
     "message": "chat de IA lleva una semana sin abrirse"
   },
@@ -5968,6 +5977,15 @@
   },
   "dashboard_health_articles_other": {
     "message": "artículos llevan una semana sin leerse"
+  },
+  "dashboard_health_chromePages_one": {
+    "message": "página de Chrome se quedó abierta"
+  },
+  "dashboard_health_chromePages_many": {
+    "message": "páginas de Chrome se quedaron abiertas"
+  },
+  "dashboard_health_chromePages_other": {
+    "message": "páginas de Chrome se quedaron abiertas"
   },
   "dashboard_health_unused_one": {
     "message": "pestaña ocupa memoria, pero lleva un día sin usarse"
@@ -6213,6 +6231,9 @@
   },
   "dashboard_health_undoClosed": {
     "message": "Deshacer lo recupera todo y desactiva la regla. Lo que la regla cierre después está 30 días en Pestañas cerradas."
+  },
+  "dashboard_health_undoClosedNotEmpty": {
+    "message": "Deshacer lo recupera todo, menos las pestañas vacías, y desactiva la regla. Lo que la regla cierre después está 30 días en Pestañas cerradas."
   },
   "dashboard_health_undoSnoozed": {
     "message": "Deshacer lo recupera todo y desactiva la regla."
@@ -7372,6 +7393,12 @@
         "content": "$1"
       }
     }
+  },
+  "ruleTemplate_oldTabs_name": {
+    "message": "Cerrar pestañas sin usar tras 30 días"
+  },
+  "ruleTemplate_oldTabs_text": {
+    "message": "Cierra las pestañas que no has usado en 30 días. Puedes volver a abrirlas durante otros 30 días"
   },
   "ruleTemplate_meetings_name": {
     "message": "Cerrar páginas de reuniones terminadas"

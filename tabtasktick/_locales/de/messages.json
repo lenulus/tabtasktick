@@ -5810,6 +5810,12 @@
   "dashboard_health_tabLimit_other": {
     "message": "Tabs sind mehr, als Sie vielleicht offen haben möchten"
   },
+  "dashboard_health_oldTabs_one": {
+    "message": "Tab wurde 30 Tage nicht benutzt"
+  },
+  "dashboard_health_oldTabs_other": {
+    "message": "Tabs wurden 30 Tage nicht benutzt"
+  },
   "dashboard_health_aiChats_one": {
     "message": "KI-Chat wurde eine Woche nicht geöffnet"
   },
@@ -5821,6 +5827,12 @@
   },
   "dashboard_health_articles_other": {
     "message": "Artikel wurden eine Woche nicht gelesen"
+  },
+  "dashboard_health_chromePages_one": {
+    "message": "Chrome-Seite ist offen geblieben"
+  },
+  "dashboard_health_chromePages_other": {
+    "message": "Chrome-Seiten sind offen geblieben"
   },
   "dashboard_health_unused_one": {
     "message": "Tab belegt Speicher, wurde aber einen Tag nicht benutzt"
@@ -6004,6 +6016,9 @@
   },
   "dashboard_health_undoClosed": {
     "message": "„Rückgängig“ holt alles zurück und deaktiviert die Regel. Was die Regel später schließt, steht 30 Tage unter „Geschlossene Tabs“."
+  },
+  "dashboard_health_undoClosedNotEmpty": {
+    "message": "„Rückgängig“ holt alles außer leeren Tabs zurück und deaktiviert die Regel. Was die Regel später schließt, steht 30 Tage unter „Geschlossene Tabs“."
   },
   "dashboard_health_undoSnoozed": {
     "message": "„Rückgängig“ holt alles zurück und deaktiviert die Regel."
@@ -7120,6 +7135,12 @@
         "content": "$1"
       }
     }
+  },
+  "ruleTemplate_oldTabs_name": {
+    "message": "Unbenutzte Tabs nach 30 Tagen schließen"
+  },
+  "ruleTemplate_oldTabs_text": {
+    "message": "Tabs schließen, die Sie 30 Tage nicht benutzt haben. Sie lassen sich weitere 30 Tage wieder öffnen"
   },
   "ruleTemplate_meetings_name": {
     "message": "Übrig gebliebene Meeting-Seiten schließen"

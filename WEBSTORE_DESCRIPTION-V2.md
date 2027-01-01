@@ -41,7 +41,7 @@ RULES THAT TIDY UP FOR YOU
 • Snooze unread articles until the weekend.
 • Suspend tabs that you have not used for a day, to free memory.
 
-Start with one of 15 ready-made rules, or build your own from 20 conditions: website, category, age, last use, last sound, tab group and more. Test a rule before you turn it on, and see which tabs it would change.
+Start with one of 16 ready-made rules, or build your own from 20 conditions: website, category, age, last use, last sound, tab group and more. Test a rule before you turn it on, and see which tabs it would change.
 
 
 YOU STAY IN CONTROL

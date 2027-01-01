@@ -97,6 +97,28 @@ describe('suggestions', () => {
     expect((await getReport()).suggestions).toMatchObject([{ id: 'unused', tabs: { length: 10 } }]);
   });
 
+  test('tabs that were not used for 30 days, but not those that are in front or were used since', async () => {
+    const { tabIds } = await openWindow([
+      ['https://a.test/', 31 * DAY],
+      ['https://b.test/', 29 * DAY],
+      ['https://c.test/', 31 * DAY, { leftAt: Date.now() - 2 * DAY }], // Read for a month, so to speak
+      ['https://d.test/', 90 * DAY],
+      ['https://e.test/', 40 * DAY, { pinned: true }],
+      ['https://f.test/', 40 * DAY, { active: true }]
+    ]);
+    const { suggestions } = await getReport();
+    expect(suggestions.map(({ id, tabs }) => [id, tabs.map(tab => tab.id)])).toEqual([['oldTabs', [tabIds[0], tabIds[3]]]]);
+  });
+
+  test('pages of Chrome only if there are three', async () => {
+    await openWindow([['chrome://extensions/', HOUR], ['chrome://newtab/', HOUR], ['chrome://settings/passwords', 10 * 60 * 1000], ['https://a.test/']]);
+    expect((await getReport()).suggestions).toEqual([]);
+    await openWindow([['chrome://downloads/', HOUR], ['https://b.test/']]);
+    expect((await getReport()).suggestions).toMatchObject([
+      { id: 'chromePages', tabs: [{ url: 'chrome://extensions/' }, { url: 'chrome://newtab/' }, { url: 'chrome://downloads/' }] }
+    ]);
+  });
+
   test('groups: each website once, and in how many windows it gets a group', async () => {
     await openWindow([['https://a.test/1'], ['https://a.test/2'], ['https://a.test/3'], ['https://b.test/1']]);
     await openWindow([['https://b.test/2'], ['https://b.test/3'], ['https://b.test/4'], ['https://a.test/4'], ['https://a.test/5']]);

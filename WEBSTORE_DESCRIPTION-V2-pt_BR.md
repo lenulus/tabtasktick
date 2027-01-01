@@ -35,7 +35,7 @@ REGRAS QUE ARRUMAM POR VOCÊ
 • Adie artigos não lidos até o fim de semana.
 • Suspenda abas que você não usa há um dia, para liberar memória.
 
-Comece com uma das 15 regras prontas, ou crie a sua com 20 condições: site, categoria, idade, último uso, último som, grupo de abas e mais. Teste uma regra antes de ativá-la e veja quais abas ela mudaria.
+Comece com uma das 16 regras prontas, ou crie a sua com 20 condições: site, categoria, idade, último uso, último som, grupo de abas e mais. Teste uma regra antes de ativá-la e veja quais abas ela mudaria.
 
 
 VOCÊ NO CONTROLE
