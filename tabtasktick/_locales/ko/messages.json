@@ -1379,6 +1379,9 @@
   "options_about_desc": {
     "message": "탭, 컬렉션, 작업을 관리하고 반복적인 일은 규칙에 맡기세요."
   },
+  "options_link_website": {
+    "message": "웹사이트"
+  },
   "options_link_github": {
     "message": "GitHub"
   },

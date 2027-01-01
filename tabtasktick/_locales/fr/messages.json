@@ -1644,6 +1644,9 @@
   "options_about_desc": {
     "message": "Gérez vos onglets, vos collections et vos tâches, avec des règles qui font le travail répétitif à votre place."
   },
+  "options_link_website": {
+    "message": "Site web"
+  },
   "options_link_github": {
     "message": "GitHub"
   },

@@ -411,4 +411,14 @@ test.describe('Settings', () => {
     expect(await buttons.evaluateAll(all => all.map(button => button.classList.contains('btn-danger')))).toEqual([false, false, true]);
     await options.close();
   });
+
+  test('About links to the website, which is also the homepage that Chrome shows', async ({ context, extensionId }) => {
+    const options = await openExtensionPage(context, extensionId, 'options/options.html');
+    await options.click('[data-tab="about"]');
+    const links = options.locator('#about .links a');
+    expect(await texts(links)).toEqual(['Website', 'GitHub', 'Report Issue']);
+    const homepage = await options.evaluate(() => chrome.runtime.getManifest().homepage_url);
+    await expect(links.first()).toHaveAttribute('href', homepage);
+    await options.close();
+  });
 });
